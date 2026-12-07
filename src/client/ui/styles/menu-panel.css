@@ -1,0 +1,124 @@
+/* Menu panels, loading overlay, responsive layout. */
+.panel {
+  position: relative;
+  display: grid;
+  gap: 20px;
+  padding: 28px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+  animation: panel-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.panel header h2 {
+  margin: 0 0 4px;
+  font: 700 20px / 1.2 var(--display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.panel header p {
+  margin: 0;
+  color: var(--muted);
+}
+
+#loading {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  background: rgba(5, 7, 11, 0.72);
+  backdrop-filter: blur(6px);
+  color: var(--muted);
+  font: 500 13px var(--body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.loader {
+  width: 220px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.loader i {
+  display: block;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation: load 1.1s ease-in-out infinite;
+}
+
+@keyframes load {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@media (max-width: 900px) {
+  #menu {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+    align-content: start;
+    padding: 24px 16px;
+    gap: 20px;
+  }
+  .menu-left {
+    height: auto;
+    gap: 24px;
+    padding: 8px 0 0;
+  }
+  .menu-nav {
+    grid-auto-flow: column;
+  }
+  .nav-item {
+    font-size: 16px;
+    border-left: 0;
+    border-bottom: 2px solid transparent;
+    padding: 10px 0;
+  }
+  .nav-item.active {
+    border-bottom-color: var(--accent);
+  }
+}
+
+/* Short viewports (laptops, small windows): tighter panel, scroll instead of clipping. */
+@media (max-height: 760px) {
+  #menu {
+    overflow-y: auto;
+  }
+  .panel {
+    gap: 14px;
+    padding: 20px 22px;
+  }
+  .menu-left {
+    gap: 28px;
+  }
+  .brand h1 {
+    font-size: clamp(44px, 6vw, 64px);
+  }
+}
+
+/* Let grid/flex children shrink instead of overflowing the panel. */
+.panel,
+.panel > * {
+  min-width: 0;
+}

@@ -1,4 +1,3 @@
-import * as THREE from "three";
 import {
   BloomEffect,
   EffectComposer,
@@ -10,6 +9,7 @@ import {
   ToneMappingMode,
   VignetteEffect,
 } from "postprocessing";
+import * as THREE from "three";
 import type { QualitySettings } from "./Quality";
 
 /**
@@ -53,7 +53,16 @@ export class Renderer {
 
     const effects = [];
     if (quality.bloom) {
-      effects.push(new BloomEffect({ intensity: 1.1, luminanceThreshold: 0.9, luminanceSmoothing: 0.25, mipmapBlur: true, radius: 0.7, levels: 6 }));
+      effects.push(
+        new BloomEffect({
+          intensity: 1.1,
+          luminanceThreshold: 0.9,
+          luminanceSmoothing: 0.25,
+          mipmapBlur: true,
+          radius: 0.7,
+          levels: 6,
+        }),
+      );
     }
     effects.push(new VignetteEffect({ offset: 0.32, darkness: 0.48 }));
     effects.push(new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC }));

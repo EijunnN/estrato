@@ -1,0 +1,67 @@
+import { Room } from "../../src/server/Room";
+import type { GameSocket, Publisher, SocketData } from "../../src/server/types";
+import { encodeClientState, type Inventory, PlayerFlags, type ServerMsg } from "../../src/shared/net/protocol";
+import type { WorldGen } from "../../src/shared/world/worldgen";
+
+type Msg<T extends ServerMsg["t"]> = Extract<ServerMsg, { t: T }>;
+
+/** In-memory client socket: records every JSON event it receives. */
+export class FakeSocket implements GameSocket {
+  data: SocketData = { room: "test", playerId: 0 };
+  readonly inbox: ServerMsg[] = [];
+  constructor(private readonly bus: FakeBus) {}
+  send(m: string | Uint8Array) {
+    if (typeof m === "string") this.inbox.push(JSON.parse(m) as ServerMsg);
+  }
+  subscribe(topic: string) {
+    this.bus.join(topic, this);
+  }
+  unsubscribe(topic: string) {
+    this.bus.leave(topic, this);
+  }
+  close() {}
+
+  all<T extends ServerMsg["t"]>(t: T): Msg<T>[] {
+    return this.inbox.filter((m): m is Msg<T> => m.t === t);
+  }
+  last<T extends ServerMsg["t"]>(t: T): Msg<T> | undefined {
+    return this.all(t).at(-1);
+  }
+  inventory(): Inventory {
+    return this.last("inv")?.inventory ?? {};
+  }
+}
+
+/** Pub/sub stand-in for Bun's server.publish. */
+export class FakeBus implements Publisher {
+  private readonly topics = new Map<string, Set<FakeSocket>>();
+  join(topic: string, s: FakeSocket) {
+    const set = this.topics.get(topic) ?? new Set<FakeSocket>();
+    set.add(s);
+    this.topics.set(topic, set);
+  }
+  leave(topic: string, s: FakeSocket) {
+    this.topics.get(topic)?.delete(s);
+  }
+  publish(topic: string, data: string | Uint8Array) {
+    for (const s of this.topics.get(topic) ?? []) s.send(data);
+  }
+}
+
+/** A room plus helpers to connect players and move them around. */
+export function createRoom(name: string) {
+  const bus = new FakeBus();
+  const room = new Room(name, bus);
+  const join = (playerName: string, hue = 10) => {
+    const s = new FakeSocket(bus);
+    room.add(s);
+    room.onText(s, JSON.stringify({ t: "hello", name: playerName, hue }));
+    return s;
+  };
+  const moveTo = (s: FakeSocket, world: WorldGen, x: number, z: number) => {
+    const state = { x, y: world.height(x, z), z, yaw: 0, pitch: 0, flags: PlayerFlags.Grounded };
+    room.onBinary(s, new Uint8Array(encodeClientState(state)));
+  };
+  const send = (s: FakeSocket, msg: object) => room.onText(s, JSON.stringify(msg));
+  return { room, join, moveTo, send };
+}

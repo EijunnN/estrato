@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { Ground } from "../world/Ground";
+import type { Ground } from "../world/streaming/Ground";
 
 interface P {
   alive: boolean;
@@ -21,7 +21,14 @@ class Pool {
   private readonly q = new THREE.Quaternion();
   private readonly s = new THREE.Vector3();
 
-  constructor(geo: THREE.BufferGeometry, mat: THREE.Material, readonly cap: number, readonly gravity: number, readonly bounce: boolean, readonly stretch: boolean) {
+  constructor(
+    geo: THREE.BufferGeometry,
+    mat: THREE.Material,
+    readonly cap: number,
+    readonly gravity: number,
+    readonly bounce: boolean,
+    readonly stretch: boolean,
+  ) {
     this.mesh = new THREE.InstancedMesh(geo, mat, cap);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.frustumCulled = false;
@@ -106,12 +113,23 @@ export class Particles {
   private readonly v = new THREE.Vector3();
 
   constructor(private readonly grid: Ground) {
-    const chipMat = new THREE.MeshStandardMaterial({ color: "#5a4136", roughness: 0.7, metalness: 0.3, flatShading: true });
+    const chipMat = new THREE.MeshStandardMaterial({
+      color: "#5a4136",
+      roughness: 0.7,
+      metalness: 0.3,
+      flatShading: true,
+    });
     this.chips = new Pool(new THREE.IcosahedronGeometry(1, 0), chipMat, 160, 14, true, false);
     this.chips.mesh.castShadow = true;
     const sparkMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 2.4, 0.6) });
     this.sparks = new Pool(new THREE.BoxGeometry(1, 1, 1), sparkMat, 160, 9, false, true);
-    const dustMat = new THREE.MeshStandardMaterial({ color: "#8a7766", roughness: 1, transparent: true, opacity: 0.35, depthWrite: false });
+    const dustMat = new THREE.MeshStandardMaterial({
+      color: "#8a7766",
+      roughness: 1,
+      transparent: true,
+      opacity: 0.35,
+      depthWrite: false,
+    });
     this.dust = new Pool(new THREE.IcosahedronGeometry(1, 1), dustMat, 60, -0.4, false, false);
     this.group.add(this.chips.mesh, this.sparks.mesh, this.dust.mesh);
   }
@@ -142,7 +160,11 @@ export class Particles {
   }
 
   private randomCone(n: THREE.Vector3, spread: number, speed: number) {
-    this.v.set(n.x + (Math.random() - 0.5) * spread * 2, n.y + (Math.random() - 0.5) * spread * 2, n.z + (Math.random() - 0.5) * spread * 2);
+    this.v.set(
+      n.x + (Math.random() - 0.5) * spread * 2,
+      n.y + (Math.random() - 0.5) * spread * 2,
+      n.z + (Math.random() - 0.5) * spread * 2,
+    );
     this.v.normalize().multiplyScalar(speed);
   }
 

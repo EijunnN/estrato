@@ -1,11 +1,19 @@
-import type { ServerWebSocket } from "bun";
-
 export interface SocketData {
   room: string;
   playerId: number;
 }
 
-export type GameSocket = ServerWebSocket<SocketData>;
+/**
+ * The slice of a WebSocket the game server uses. Bun's `ServerWebSocket<SocketData>`
+ * satisfies it structurally; tests can provide a tiny in-memory fake.
+ */
+export interface GameSocket {
+  data: SocketData;
+  send(message: string | Uint8Array): unknown;
+  subscribe(topic: string): unknown;
+  unsubscribe(topic: string): unknown;
+  close(code?: number, reason?: string): unknown;
+}
 
 /** Minimal broadcast capability rooms need from the HTTP server. */
 export interface Publisher {

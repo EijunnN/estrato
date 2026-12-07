@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { damp } from "../../shared/math";
+import { damp } from "../../shared/util/math";
+import { Spring } from "../core/Spring";
 import type { PlayerController } from "./PlayerController";
-import { Spring } from "./Spring";
 
 /**
  * First-person camera: interpolated eye position + layered procedural motion
@@ -19,7 +19,10 @@ export class CameraRig {
   private readonly eye = new THREE.Vector3();
   private readonly euler = new THREE.Euler(0, 0, 0, "YXZ");
 
-  constructor(readonly camera: THREE.PerspectiveCamera, private readonly player: PlayerController) {}
+  constructor(
+    readonly camera: THREE.PerspectiveCamera,
+    private readonly player: PlayerController,
+  ) {}
 
   onLand(impact: number) {
     this.landDip.impulse(-Math.min(impact, 14) * 0.22);

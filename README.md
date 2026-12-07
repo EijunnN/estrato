@@ -19,7 +19,14 @@ Co-op: abre `http://<host>:3000/?room=mi-sala` en varias máquinas/pestañas.
 | `bun run dev` | Servidor de desarrollo con hot reload |
 | `bun run start` | Producción |
 | `bun run typecheck` | TypeScript estricto |
-| `bun test` | Tests de protocolo, generación de mundo y lógica de sala |
+| `bun run lint` / `bun run format` | Biome: lint (sin `any`) y formato (120 columnas) |
+| `bun test` | Tests de protocolo, mundo, sala co-op y tamaño de archivos |
+| `bun run check` | Todo lo anterior junto (úsalo antes de cada commit) |
+
+### Convenciones
+- **Archivos pequeños**: máximo 200 líneas, una responsabilidad por archivo. Un test (`tests/codebase.test.ts`) falla si alguno se pasa.
+- **Tipado estricto**: sin `any` ni `as unknown as` (Biome lo bloquea). Mensajes de red y eventos tipados de punta a punta.
+- **GLSL en módulos propios** (`*.glsl.ts`, `*Shader.ts`) separado de la lógica.
 
 Parámetros de URL para desarrollo: `quality=low|medium|high`, `pr=1` (pixel ratio máx.), `bloom=0|1`, `aa=0|1`, `shadow=2048`, `grass=8`.
 
@@ -36,26 +43,32 @@ WASD moverse · Shift correr · Espacio saltar · Ctrl/C agacharse · Clic minar
 
 ## Arquitectura
 
+Organizado por **dominio**: cada carpeta agrupa una sola cosa (máx. 8 archivos; si crece, se divide en subcarpetas).
+
 ```
 src/
-  shared/        Código común cliente/servidor (determinista)
-    constants    Parámetros de simulación, red y minería
-    protocol     Binario (movimiento, 22 B/jugador) + JSON (eventos)
-    terrain      Campo de alturas natural infinito (continentes, montañas, lagos)
-    worldgen     WorldGen: alturas + zonas niveladas, yacimientos por región, cachés
-    vegetation   Biomas y contenido por chunk (árboles, rocas, ramas)
-    ids          Tamaños de región/chunk e ids estables
-    items        Registro data-driven de ítems y nodos
-  server/        Bun.serve + WebSocket pub/sub
-    Room         Sala co-op: autoritativa para nodos/inventarios, valida alcance y cooldown
+  shared/                 Código común cliente/servidor (determinista)
+    net/                  protocol: binario (movimiento) + JSON (eventos)
+    data/                 constants, items (registro data-driven)
+    util/                 math, noise (simplex), lruCache
+    world/                terrain, worldgen, deposits, vegetation, ids
+  server/                 Bun.serve + WebSocket pub/sub
+    Room, RoomManager     sala co-op autoritativa (solo guarda cambios)
+    state/                DepositLedger, BranchLedger, players
   client/
-    core/        Loop de paso fijo (60 Hz) con render interpolado, input, eventos
-    render/      Renderer (HDR, bloom, ACES, SMAA, resolución dinámica), cielo, luz/sombras
-    world/       ChunkManager (streaming+LOD), Ground (alturas exactas), césped GPU, agua, vegetación, yacimientos
-    player/      Controlador cinemático, cámara, brazos FP con IK de 2 huesos + animación procedural
-    entities/    Avatares remotos (rig procedural) con interpolación de snapshots
-    systems/     Minería, partículas
-    net/ audio/ ui/
+    main.ts, Game.ts      arranque y raíz de composición (index.html, styles.css)
+    app/                  ajustes persistidos, tipos globales
+    core/                 Loop (paso fijo), Input, Events, Spring
+    audio/ net/ session/  audio procedural, NetClient, sesión del jugador + handlers de red
+    render/               Renderer (post HDR), Quality, Lighting, MenuCamera, InstancePool
+      sky/                cielo + planetas (GLSL en *.glsl.ts)
+    player/               PlayerController, CameraRig, colisión
+      viewmodel/          brazos + pico: animation/ (poses, acciones, balanceo), rig/ (modelos, IK)
+    remote/               otros jugadores: interpolación + avatar/ (rig, animación, nombre)
+    systems/              minería, interacción (E), partículas
+    ui/                   hud/, menu/, styles/, dom
+    world/                WorldScene + streaming/ terrain/ physics/ rock/ vegetation/ deposits/ grass/ water/
+tests/                    codebase (tamaño/estructura), shared/, server/, support/
 ```
 
 ### Decisiones de rendimiento

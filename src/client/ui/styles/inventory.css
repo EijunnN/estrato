@@ -1,0 +1,84 @@
+/* Hotbar slots and item icons. */
+#hotbar {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+}
+
+.slot {
+  width: 56px;
+  height: 56px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  backdrop-filter: blur(6px);
+}
+
+.slot.full {
+  border-color: rgba(255, 140, 60, 0.4);
+}
+
+.slot b {
+  position: absolute;
+  right: 6px;
+  bottom: 3px;
+  font-size: 13px;
+  text-shadow: 0 1px 2px #000;
+}
+
+.ore {
+  width: 22px;
+  height: 22px;
+  background:
+    radial-gradient(circle at 35% 30%, #fff6 0 10%, transparent 30%), linear-gradient(135deg, #4a3a36, #2a1f1d);
+  clip-path: polygon(50% 0, 95% 30%, 85% 85%, 30% 100%, 0 45%);
+  box-shadow: inset 0 0 0 2px var(--c);
+  position: relative;
+}
+
+.ore::after {
+  content: "";
+  position: absolute;
+  inset: 40% 20% 35% 30%;
+  background: var(--c);
+  filter: blur(2px);
+}
+
+.sticks {
+  width: 30px;
+  height: 22px;
+  position: relative;
+}
+
+.sticks::before,
+.sticks::after,
+.sticks i {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #6b4a2c, var(--c));
+}
+
+.sticks::before {
+  top: 4px;
+  transform: rotate(-14deg);
+}
+
+.sticks::after {
+  top: 14px;
+  transform: rotate(10deg);
+}
+
+.sticks i {
+  top: 9px;
+  transform: rotate(-3deg);
+}

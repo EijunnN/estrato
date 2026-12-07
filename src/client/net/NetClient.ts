@@ -1,13 +1,13 @@
-import { NET } from "../../shared/constants";
+import { NET } from "../../shared/data/constants";
 import {
   BinOp,
+  type ClientMsg,
   decodeSnapshot,
   encodeClientState,
-  type ClientMsg,
   type PlayerNetState,
   type ServerMsg,
   type SnapshotEntry,
-} from "../../shared/protocol";
+} from "../../shared/net/protocol";
 import { Emitter } from "../core/Events";
 
 type NetEvents = {

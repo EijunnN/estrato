@@ -23,7 +23,7 @@ export class Audio {
 
   setListener(x: number, y: number, z: number, fx: number, fy: number, fz: number) {
     const l = this.ctx?.listener;
-    if (!l || !l.positionX) return;
+    if (!l?.positionX) return;
     const t = this.ctx!.currentTime;
     l.positionX.setTargetAtTime(x, t, 0.02);
     l.positionY.setTargetAtTime(y, t, 0.02);
@@ -48,7 +48,16 @@ export class Audio {
     return p;
   }
 
-  private burst(opts: { type: BiquadFilterType; freq: number; q?: number; dur: number; gain: number; attack?: number; sweepTo?: number; pos?: { x: number; y: number; z: number } }) {
+  private burst(opts: {
+    type: BiquadFilterType;
+    freq: number;
+    q?: number;
+    dur: number;
+    gain: number;
+    attack?: number;
+    sweepTo?: number;
+    pos?: { x: number; y: number; z: number };
+  }) {
     const ctx = this.ctx;
     if (!ctx) return;
     const t = ctx.currentTime;
@@ -68,7 +77,14 @@ export class Audio {
     src.start(t, Math.random() * 0.5, opts.dur + 0.05);
   }
 
-  private tone(freq: number, dur: number, gain: number, type: OscillatorType = "sine", pos?: { x: number; y: number; z: number }, delay = 0) {
+  private tone(
+    freq: number,
+    dur: number,
+    gain: number,
+    type: OscillatorType = "sine",
+    pos?: { x: number; y: number; z: number },
+    delay = 0,
+  ) {
     const ctx = this.ctx;
     if (!ctx) return;
     const t = ctx.currentTime + delay;
@@ -85,7 +101,13 @@ export class Audio {
   }
 
   footstep(intensity: number) {
-    this.burst({ type: "lowpass", freq: 500 + intensity * 500, dur: 0.09 + intensity * 0.05, gain: 0.12 + intensity * 0.18, q: 0.7 });
+    this.burst({
+      type: "lowpass",
+      freq: 500 + intensity * 500,
+      dur: 0.09 + intensity * 0.05,
+      gain: 0.12 + intensity * 0.18,
+      q: 0.7,
+    });
     this.burst({ type: "bandpass", freq: 2400, dur: 0.05, gain: 0.03 + intensity * 0.03, q: 1.5 });
   }
 

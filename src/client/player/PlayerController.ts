@@ -1,9 +1,10 @@
 import * as THREE from "three";
-import { PLAYER, WORLD } from "../../shared/constants";
-import { clamp } from "../../shared/math";
+import { PLAYER, WORLD } from "../../shared/data/constants";
+import { clamp } from "../../shared/util/math";
 import type { Input } from "../core/Input";
-import type { Colliders, CylinderCollider } from "../world/Colliders";
-import type { Ground } from "../world/Ground";
+import type { Colliders, CylinderCollider } from "../world/physics/Colliders";
+import type { Ground } from "../world/streaming/Ground";
+import { pushOutOfCylinders, standingTop } from "./collision";
 
 export interface MovementEvents {
   onJump(): void;
@@ -82,13 +83,15 @@ export class PlayerController {
     this.sprinting = input.down("sprint") && fwd > 0 && !this.crouching && !this.sprintBlocked;
     this.crouchT += ((this.crouching ? 1 : 0) - this.crouchT) * (1 - Math.exp(-14 * dt));
 
-    const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
+    const sin = Math.sin(this.yaw),
+      cos = Math.cos(this.yaw);
     this.wish.set(-sin * fwd + cos * strafe, 0, -cos * fwd - sin * strafe);
     if (this.wish.lengthSq() > 1) this.wish.normalize();
     // Wading slows you down proportionally to water depth.
     this.waterDepth = Math.max(0, WORLD.SEA_LEVEL - this.pos.y);
     const wade = 1 - Math.min(this.waterDepth / 1.2, 1) * 0.45;
-    const maxSpeed = (this.crouching ? PLAYER.CROUCH_SPEED : this.sprinting ? PLAYER.SPRINT_SPEED : PLAYER.WALK_SPEED) * wade;
+    const maxSpeed =
+      (this.crouching ? PLAYER.CROUCH_SPEED : this.sprinting ? PLAYER.SPRINT_SPEED : PLAYER.WALK_SPEED) * wade;
 
     // --- Jump buffering / coyote time ---
     if (input.pressedFixed("jump")) this.jumpBuffer = PLAYER.JUMP_BUFFER;
@@ -121,14 +124,14 @@ export class PlayerController {
     this.vel.y -= PLAYER.GRAVITY * dt;
     this.pos.addScaledVector(this.vel, dt);
 
-    this.resolveColliders();
-
+    this.colliders.query(this.pos.x, this.pos.z, PLAYER.RADIUS + 4, this.near);
+    pushOutOfCylinders(this.near, this.pos, this.vel, this.height);
 
     // --- Ground ---
     const wasGrounded = this.grounded;
     const fallSpeed = -this.vel.y;
     let ground = this.grid.height(this.pos.x, this.pos.z);
-    ground = Math.max(ground, this.standOnColliders());
+    ground = Math.max(ground, standingTop(this.near, this.pos));
     const snap = wasGrounded && this.vel.y <= 0 ? 0.45 : 0.02; // stick to slopes when walking downhill
     if (this.pos.y <= ground + snap && this.vel.y <= 0.01) {
       this.pos.y = ground;
@@ -173,38 +176,5 @@ export class PlayerController {
     const a = Math.min(accel * wishSpeed * dt * 0.2, add);
     this.vel.x += dir.x * a;
     this.vel.z += dir.z * a;
-  }
-
-  /** Push the player out of cylinders; small ones can be stepped onto. */
-  private resolveColliders() {
-    const r = PLAYER.RADIUS;
-    this.colliders.query(this.pos.x, this.pos.z, r + 4, this.near);
-    for (const c of this.near) {
-      if (this.pos.y >= c.top - 0.05 || this.pos.y + this.height <= c.bottom) continue;
-      const dx = this.pos.x - c.x;
-      const dz = this.pos.z - c.z;
-      const d = Math.hypot(dx, dz);
-      const minD = c.radius + r;
-      if (d >= minD) continue;
-      if (c.top - this.pos.y < 0.45 && this.vel.y <= 0.1) continue; // step-up handled by standOnColliders
-      const nx = d > 1e-4 ? dx / d : 1;
-      const nz = d > 1e-4 ? dz / d : 0;
-      this.pos.x = c.x + nx * minD;
-      this.pos.z = c.z + nz * minD;
-      const vn = this.vel.x * nx + this.vel.z * nz;
-      if (vn < 0) {
-        this.vel.x -= vn * nx;
-        this.vel.z -= vn * nz;
-      }
-    }
-  }
-
-  private standOnColliders(): number {
-    let top = -Infinity;
-    for (const c of this.near) {
-      const d = Math.hypot(this.pos.x - c.x, this.pos.z - c.z);
-      if (d < c.radius * 0.9 && this.pos.y >= c.top - 0.45) top = Math.max(top, c.top);
-    }
-    return top;
   }
 }

@@ -12,9 +12,36 @@ export interface QualitySettings {
 }
 
 export const QUALITY: Record<QualityLevel, QualitySettings> = {
-  low: { level: "low", maxPixelRatio: 1, shadowMapSize: 1024, shadowDistance: 40, grassDensity: 5, grassRadius: 36, bloom: false, antialias: false },
-  medium: { level: "medium", maxPixelRatio: 1.5, shadowMapSize: 2048, shadowDistance: 60, grassDensity: 8, grassRadius: 48, bloom: true, antialias: true },
-  high: { level: "high", maxPixelRatio: 2, shadowMapSize: 4096, shadowDistance: 80, grassDensity: 12, grassRadius: 60, bloom: true, antialias: true },
+  low: {
+    level: "low",
+    maxPixelRatio: 1,
+    shadowMapSize: 1024,
+    shadowDistance: 40,
+    grassDensity: 5,
+    grassRadius: 36,
+    bloom: false,
+    antialias: false,
+  },
+  medium: {
+    level: "medium",
+    maxPixelRatio: 1.5,
+    shadowMapSize: 2048,
+    shadowDistance: 60,
+    grassDensity: 8,
+    grassRadius: 48,
+    bloom: true,
+    antialias: true,
+  },
+  high: {
+    level: "high",
+    maxPixelRatio: 2,
+    shadowMapSize: 4096,
+    shadowDistance: 80,
+    grassDensity: 12,
+    grassRadius: 60,
+    bloom: true,
+    antialias: true,
+  },
 };
 
 export function detectQuality(): QualityLevel {

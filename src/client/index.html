@@ -20,10 +20,10 @@
           <h1>Estrato</h1>
           <p class="tagline">Explora un planeta infinito, extrae sus recursos y construye industria junto a tu equipo.</p>
         </div>
-        <nav class="menu-nav" role="tablist">
-          <button class="nav-item active" data-panel="play" role="tab"><span class="idx">01</span>Jugar</button>
-          <button class="nav-item" data-panel="settings" role="tab"><span class="idx">02</span>Ajustes</button>
-          <button class="nav-item" data-panel="controls" role="tab"><span class="idx">03</span>Controles</button>
+        <nav class="menu-nav">
+          <button type="button" class="nav-item active" data-panel="play"><span class="idx">01</span>Jugar</button>
+          <button type="button" class="nav-item" data-panel="settings"><span class="idx">02</span>Ajustes</button>
+          <button type="button" class="nav-item" data-panel="controls"><span class="idx">03</span>Controles</button>
         </nav>
         <footer class="menu-status">
           <span class="dot" id="srv-dot"></span>
@@ -38,7 +38,7 @@
           <input id="m-name" maxlength="20" autocomplete="off" spellcheck="false" />
         </div>
         <div class="field">
-          <label>Color del traje</label>
+          <span class="label">Color del traje</span>
           <div class="swatches" id="m-swatches"></div>
         </div>
         <div class="field">
@@ -46,13 +46,13 @@
           <div class="input-row">
             <span class="prefix">#</span>
             <input id="m-room" maxlength="32" autocomplete="off" spellcheck="false" />
-            <button class="ghost" id="m-room-random" title="Sala nueva">Nueva</button>
+            <button type="button" class="ghost" id="m-room-random" title="Sala nueva">Nueva</button>
           </div>
           <p class="hint" id="m-room-hint">Cada sala es un mundo distinto. Comparte su enlace para jugar en cooperativo.</p>
         </div>
         <div class="actions">
-          <button class="primary" id="m-play"><span>Entrar al mundo</span><kbd>↵</kbd></button>
-          <button class="ghost" id="m-copy">Copiar enlace</button>
+          <button type="button" class="primary" id="m-play"><span>Entrar al mundo</span><kbd>↵</kbd></button>
+          <button type="button" class="ghost" id="m-copy">Copiar enlace</button>
         </div>
         <p class="error" id="m-error"></p>
       </section>
@@ -60,9 +60,9 @@
       <section class="panel" id="panel-settings" data-panel="settings" hidden>
         <header><h2>Ajustes</h2><p>Se guardan en este navegador.</p></header>
         <div class="field">
-          <label>Calidad gráfica</label>
+          <span class="label">Calidad gráfica</span>
           <div class="segmented" id="s-quality">
-            <button data-v="low">Baja</button><button data-v="medium">Media</button><button data-v="high">Alta</button>
+            <button type="button" data-v="low">Baja</button><button type="button" data-v="medium">Media</button><button type="button" data-v="high">Alta</button>
           </div>
           <p class="hint" id="s-quality-hint">Se aplica al volver a cargar.</p>
         </div>

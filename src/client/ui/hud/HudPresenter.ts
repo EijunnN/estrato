@@ -1,0 +1,56 @@
+import type { RemotePlayers } from "../../remote/RemotePlayers";
+import type { Renderer } from "../../render/Renderer";
+import type { Session } from "../../session/Session";
+import type { ChunkManager } from "../../world/streaming/ChunkManager";
+import type { HUD } from "./HUD";
+
+/** Pushes per-frame game state into the DOM HUD (the HUD itself only diffs + renders). */
+export class HudPresenter {
+  showPlayers = false;
+  private fpsAcc = 0;
+  private fpsFrames = 0;
+  private fps = 0;
+  private wasUnderwater = false;
+
+  constructor(
+    private readonly hud: HUD,
+    private readonly renderer: Renderer,
+    private readonly chunks: ChunkManager,
+    private readonly remotes: RemotePlayers,
+    private readonly frameMs: () => number,
+  ) {}
+
+  update(s: Session, dt: number, underwater: boolean) {
+    const hud = this.hud;
+    if (underwater !== this.wasUnderwater) {
+      this.wasUnderwater = underwater;
+      hud.setUnderwater(underwater);
+    }
+    hud.setTarget(s.mining.target);
+    hud.setPrompt(s.interaction.prompt);
+    hud.setInventory(s.inventory);
+    hud.setPlayers(s.self, this.remotes.list(), this.showPlayers, s.room);
+
+    this.fpsAcc += dt;
+    this.fpsFrames++;
+    if (this.fpsAcc >= 0.5) {
+      this.fps = this.fpsFrames / this.fpsAcc;
+      this.fpsAcc = 0;
+      this.fpsFrames = 0;
+    }
+    if (!hud.debugVisible) return hud.setDebug(null);
+    const info = this.renderer.gl.info.render;
+    hud.setDebug({
+      fps: this.fps,
+      ms: this.frameMs(),
+      calls: info.calls,
+      tris: info.triangles,
+      res: this.renderer.resolutionScale,
+      ping: s.net.rtt,
+      pos: s.player.pos,
+      players: this.remotes.list().length + 1,
+      chunks: this.chunks.loadedCount,
+      pending: this.chunks.pending,
+    });
+  }
+}

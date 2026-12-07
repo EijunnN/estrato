@@ -1,0 +1,138 @@
+/* HUD panels: toasts, player list, debug, status, pause. */
+#toasts {
+  position: absolute;
+  right: 24px;
+  bottom: 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-end;
+}
+
+.toast {
+  padding: 7px 12px;
+  background: var(--panel);
+  border-left: 3px solid var(--c);
+  border-radius: 6px;
+  font-weight: 600;
+  backdrop-filter: blur(6px);
+  animation: tin 0.2s ease-out;
+  transition:
+    opacity 0.4s,
+    transform 0.4s;
+}
+
+.toast.out {
+  opacity: 0;
+  transform: translateX(20px);
+}
+
+@keyframes tin {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+}
+
+#players {
+  position: absolute;
+  left: 50%;
+  top: 16%;
+  transform: translateX(-50%);
+  min-width: 360px;
+  padding: 18px 22px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  backdrop-filter: blur(12px);
+}
+
+#players h3 {
+  margin: 0 0 10px;
+  font: 700 14px var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+#players ul {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+#players .dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 8px;
+}
+
+#players em {
+  color: var(--muted);
+  font-style: normal;
+}
+
+#players p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+#debug {
+  position: absolute;
+  left: 12px;
+  top: 10px;
+  margin: 0;
+  padding: 8px 10px;
+  background: var(--panel);
+  border-radius: 8px;
+  font:
+    12px / 1.5 ui-monospace,
+    monospace;
+}
+
+#status {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  background: rgba(160, 40, 40, 0.8);
+  border-radius: 8px;
+}
+
+#pause {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(5, 7, 10, 0.45);
+  backdrop-filter: blur(3px);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.pause-card {
+  display: grid;
+  gap: 6px;
+  text-align: center;
+  padding: 22px 34px;
+  background: var(--panel);
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+
+.pause-card h3 {
+  margin: 0;
+  font: 700 22px var(--display);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.pause-card p {
+  margin: 0;
+  color: var(--muted);
+}

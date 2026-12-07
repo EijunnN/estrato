@@ -1,4 +1,4 @@
-import { sanitizeRoom } from "../shared/math";
+import { sanitizeRoom } from "../shared/util/math";
 import { Room } from "./Room";
 import type { GameSocket, Publisher } from "./types";
 

@@ -1,13 +1,13 @@
 import * as THREE from "three";
-import { MINING } from "../../shared/constants";
-import { ITEMS, RESOURCE_NODES } from "../../shared/items";
+import { MINING } from "../../shared/data/constants";
+import { ITEMS, RESOURCE_NODES } from "../../shared/data/items";
 import type { Audio } from "../audio/Audio";
 import type { Input } from "../core/Input";
 import type { NetClient } from "../net/NetClient";
 import type { CameraRig } from "../player/CameraRig";
-import type { ViewModelAnimator } from "../player/ViewModelAnimator";
-import type { Ground } from "../world/Ground";
-import type { ResourceNodes, ResourceNodeView } from "../world/ResourceNodes";
+import type { ViewModelAnimator } from "../player/viewmodel/ViewModelAnimator";
+import type { ResourceNodes, ResourceNodeView } from "../world/deposits/ResourceNodes";
+import type { Ground } from "../world/streaming/Ground";
 import type { Particles } from "./Particles";
 
 export interface MiningTarget {

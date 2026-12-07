@@ -1,0 +1,95 @@
+import * as THREE from "three";
+import { WorldGen } from "../../shared/world/worldgen";
+import { Lighting } from "../render/Lighting";
+import type { QualitySettings } from "../render/Quality";
+import type { Renderer } from "../render/Renderer";
+import { Sky } from "../render/sky/Sky";
+import { Particles } from "../systems/Particles";
+import { ResourceNodes } from "./deposits/ResourceNodes";
+import { Grass } from "./grass/Grass";
+import { Colliders } from "./physics/Colliders";
+import { depositUniform } from "./rock/rockMaterial";
+import { ChunkManager } from "./streaming/ChunkManager";
+import { Ground } from "./streaming/Ground";
+import { LocalHeightmap } from "./streaming/LocalHeightmap";
+import { createTerrainMaterial } from "./terrain/chunkGeometry";
+import { Vegetation } from "./vegetation/Vegetation";
+import { Water } from "./water/Water";
+
+const DEPOSIT_RANGE = 330;
+
+/**
+ * The deterministic world for one seed: environment (sky, light, fog), streamed
+ * terrain, vegetation, deposits, grass, water and particles. Knows nothing
+ * about players or networking; it just follows a focus point (the camera).
+ */
+export class WorldScene {
+  readonly world: WorldGen;
+  readonly ground: Ground;
+  readonly colliders = new Colliders();
+  readonly lighting: Lighting;
+  readonly vegetation: Vegetation;
+  readonly nodes: ResourceNodes;
+  readonly particles: Particles;
+  readonly chunks: ChunkManager;
+  private readonly sky: Sky;
+  private readonly heightmap: LocalHeightmap;
+  private readonly grass: Grass;
+  private readonly water: Water;
+  private frameCount = 0;
+  private depositTimer = 0;
+
+  constructor(scene: THREE.Scene, renderer: Renderer, quality: QualitySettings, seed: number) {
+    this.world = new WorldGen(seed);
+    this.ground = new Ground(this.world);
+
+    this.lighting = new Lighting(scene, quality);
+    this.sky = new Sky(this.lighting.sunDir);
+    scene.add(this.sky.mesh);
+    scene.environment = this.sky.bakeEnvironment(renderer.gl);
+    scene.environmentIntensity = 0.55;
+    scene.fog = new THREE.FogExp2(new THREE.Color("#a9c2d6"), 0.0042);
+
+    this.vegetation = new Vegetation(this.colliders);
+    const viewRadius = quality.level === "low" ? 5 : quality.level === "medium" ? 6 : 7;
+    const vegRadius = quality.level === "low" ? 3 : 4;
+    const terrain = createTerrainMaterial();
+    this.chunks = new ChunkManager(this.world, this.ground, terrain, this.vegetation, viewRadius, vegRadius);
+    this.heightmap = new LocalHeightmap(this.ground);
+    this.grass = new Grass(this.heightmap, quality);
+    this.water = new Water(this.heightmap);
+    this.nodes = new ResourceNodes(this.colliders);
+    this.particles = new Particles(this.ground);
+    scene.add(
+      this.vegetation.group,
+      this.chunks.group,
+      this.grass.mesh,
+      this.water.mesh,
+      this.nodes.group,
+      this.particles.group,
+    );
+
+    this.chunks.preload(0, 0);
+    this.nodes.sync(this.world.depositsNear(0, 0, DEPOSIT_RANGE));
+    this.heightmap.update(0, 0, true);
+  }
+
+  /** Stream and animate everything around `eye`. `players` push the grass aside. */
+  update(dt: number, time: number, eye: THREE.Vector3, players: THREE.Vector3[]) {
+    this.chunks.update(eye.x, eye.z);
+    this.depositTimer -= dt;
+    if (this.depositTimer <= 0) {
+      this.depositTimer = 0.5;
+      this.nodes.sync(this.world.depositsNear(eye.x, eye.z, DEPOSIT_RANGE));
+    }
+    if (this.frameCount++ % 15 === 0) this.nodes.nearest(eye.x, eye.z, depositUniform.value);
+    this.heightmap.update(eye.x, eye.z);
+    this.grass.update(time, eye, players);
+    this.water.update(time, eye);
+    this.vegetation.update(dt, eye);
+    this.nodes.update(dt, time, eye);
+    this.particles.update(dt);
+    this.sky.update(time, eye);
+    this.lighting.update(eye);
+  }
+}

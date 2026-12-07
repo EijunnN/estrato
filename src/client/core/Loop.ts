@@ -1,4 +1,4 @@
-import { FIXED_DT } from "../../shared/constants";
+import { FIXED_DT } from "../../shared/data/constants";
 
 export interface LoopHandlers {
   /** Deterministic simulation step at FIXED_DT. */

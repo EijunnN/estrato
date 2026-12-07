@@ -3,21 +3,38 @@
  * can query `pressed()` for one-shot actions and `down()` for held ones.
  */
 export type Action =
-  | "forward" | "back" | "left" | "right"
-  | "jump" | "sprint" | "crouch"
-  | "primary" | "inspect" | "holster" | "interact" | "debug" | "players";
+  | "forward"
+  | "back"
+  | "left"
+  | "right"
+  | "jump"
+  | "sprint"
+  | "crouch"
+  | "primary"
+  | "inspect"
+  | "holster"
+  | "interact"
+  | "debug"
+  | "players";
 
 const KEYMAP: Record<string, Action> = {
-  KeyW: "forward", ArrowUp: "forward",
-  KeyS: "back", ArrowDown: "back",
-  KeyA: "left", ArrowLeft: "left",
-  KeyD: "right", ArrowRight: "right",
+  KeyW: "forward",
+  ArrowUp: "forward",
+  KeyS: "back",
+  ArrowDown: "back",
+  KeyA: "left",
+  ArrowLeft: "left",
+  KeyD: "right",
+  ArrowRight: "right",
   Space: "jump",
-  ShiftLeft: "sprint", ShiftRight: "sprint",
-  ControlLeft: "crouch", KeyC: "crouch",
+  ShiftLeft: "sprint",
+  ShiftRight: "sprint",
+  ControlLeft: "crouch",
+  KeyC: "crouch",
   KeyF: "inspect",
   KeyE: "interact",
-  KeyH: "holster", Digit1: "holster",
+  KeyH: "holster",
+  Digit1: "holster",
   F3: "debug",
   Tab: "players",
 };

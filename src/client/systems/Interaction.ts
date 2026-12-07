@@ -1,13 +1,13 @@
 import * as THREE from "three";
-import { PICKUP } from "../../shared/constants";
-import { ITEMS } from "../../shared/items";
-import type { BranchSpawn } from "../../shared/vegetation";
+import { PICKUP } from "../../shared/data/constants";
+import { ITEMS } from "../../shared/data/items";
+import type { BranchSpawn } from "../../shared/world/vegetation";
 import type { Audio } from "../audio/Audio";
 import type { Input } from "../core/Input";
 import type { NetClient } from "../net/NetClient";
 import type { PlayerController } from "../player/PlayerController";
-import type { ViewModelAnimator } from "../player/ViewModelAnimator";
-import type { Vegetation } from "../world/Vegetation";
+import type { ViewModelAnimator } from "../player/viewmodel/ViewModelAnimator";
+import type { Vegetation } from "../world/vegetation/Vegetation";
 
 export interface InteractPrompt {
   key: string;

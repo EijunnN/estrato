@@ -1,0 +1,120 @@
+/* In-game HUD: crosshair, target info, interaction prompt, underwater tint. */
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+#underwater {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 40%, rgba(20, 90, 100, 0.35), rgba(4, 30, 40, 0.8));
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+#underwater.on {
+  opacity: 1;
+}
+
+#crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0);
+  transition:
+    border-color 0.15s,
+    transform 0.15s;
+}
+
+#crosshair i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 3px #000;
+}
+
+#crosshair.target {
+  border-color: rgba(255, 160, 90, 0.9);
+  transform: scale(1.15);
+}
+
+#target {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 34px);
+  transform: translateX(-50%);
+  min-width: 180px;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.15s;
+  text-shadow: 0 1px 3px #000;
+}
+
+#target.on {
+  opacity: 1;
+}
+
+#target-name {
+  font: 700 14px var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+#target-bar {
+  height: 4px;
+  margin: 5px 0 3px;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+#target-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ff6a1f, #ffc07a);
+  transform-origin: left;
+  transition: transform 0.2s;
+}
+
+#target-amount {
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+#prompt {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 40px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px 7px 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+#prompt.on {
+  opacity: 1;
+}
+
+#prompt kbd {
+  background: var(--accent);
+  border-color: #c95714;
+  color: #1b0d03;
+}
