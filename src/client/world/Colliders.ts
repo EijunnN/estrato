@@ -1,0 +1,69 @@
+/**
+ * Static vertical-cylinder colliders (trunks, rocks, deposits, later: buildings).
+ * Bucketed in a uniform grid for O(1) neighborhood queries; grouped by owner
+ * (e.g. a streamed chunk) so they can be removed when that owner unloads.
+ */
+export interface CylinderCollider {
+  x: number;
+  z: number;
+  radius: number;
+  bottom: number;
+  top: number;
+}
+
+const CELL = 8;
+
+export class Colliders {
+  private cells = new Map<number, CylinderCollider[]>();
+  private owners = new Map<string, CylinderCollider[]>();
+
+  private key(cx: number, cz: number) {
+    return cx * 131072 + cz;
+  }
+
+  private cellsOf(c: CylinderCollider, fn: (k: number) => void) {
+    const x0 = Math.floor((c.x - c.radius) / CELL), x1 = Math.floor((c.x + c.radius) / CELL);
+    const z0 = Math.floor((c.z - c.radius) / CELL), z1 = Math.floor((c.z + c.radius) / CELL);
+    for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) fn(this.key(cx, cz));
+  }
+
+  add(c: CylinderCollider, owner = "static") {
+    this.cellsOf(c, (k) => {
+      let list = this.cells.get(k);
+      if (!list) this.cells.set(k, (list = []));
+      list.push(c);
+    });
+    let o = this.owners.get(owner);
+    if (!o) this.owners.set(owner, (o = []));
+    o.push(c);
+  }
+
+  removeOwner(owner: string) {
+    const list = this.owners.get(owner);
+    if (!list) return;
+    const dead = new Set(list);
+    for (const c of list) {
+      this.cellsOf(c, (k) => {
+        const cell = this.cells.get(k);
+        if (!cell) return;
+        const kept = cell.filter((x) => !dead.has(x));
+        if (kept.length) this.cells.set(k, kept);
+        else this.cells.delete(k);
+      });
+    }
+    this.owners.delete(owner);
+  }
+
+  /** Colliders whose cells overlap the circle (deduplicated). */
+  query(x: number, z: number, r: number, out: Set<CylinderCollider>) {
+    out.clear();
+    const x0 = Math.floor((x - r) / CELL), x1 = Math.floor((x + r) / CELL);
+    const z0 = Math.floor((z - r) / CELL), z1 = Math.floor((z + r) / CELL);
+    for (let cx = x0; cx <= x1; cx++)
+      for (let cz = z0; cz <= z1; cz++) {
+        const list = this.cells.get(this.key(cx, cz));
+        if (list) for (const c of list) out.add(c);
+      }
+    return out;
+  }
+}

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#07090d" />
+    <title>Estrato</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 22 16 4l12 18-12 6z' fill='%23ff7a2a'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body class="in-menu">
+    <canvas id="game"></canvas>
+
+    <!-- ================= MAIN MENU ================= -->
+    <div id="menu">
+      <div class="scrim"></div>
+      <aside class="menu-left">
+        <div class="brand">
+          <span class="pill">Pre-alfa 0.2</span>
+          <h1>Estrato</h1>
+          <p class="tagline">Explora un planeta infinito, extrae sus recursos y construye industria junto a tu equipo.</p>
+        </div>
+        <nav class="menu-nav" role="tablist">
+          <button class="nav-item active" data-panel="play" role="tab"><span class="idx">01</span>Jugar</button>
+          <button class="nav-item" data-panel="settings" role="tab"><span class="idx">02</span>Ajustes</button>
+          <button class="nav-item" data-panel="controls" role="tab"><span class="idx">03</span>Controles</button>
+        </nav>
+        <footer class="menu-status">
+          <span class="dot" id="srv-dot"></span>
+          <span id="srv-text">Conectando con el servidor…</span>
+        </footer>
+      </aside>
+
+      <section class="panel" id="panel-play" data-panel="play">
+        <header><h2>Expedición</h2><p>Elige tu identidad y la sala donde aterrizarás.</p></header>
+        <div class="field">
+          <label for="m-name">Nombre</label>
+          <input id="m-name" maxlength="20" autocomplete="off" spellcheck="false" />
+        </div>
+        <div class="field">
+          <label>Color del traje</label>
+          <div class="swatches" id="m-swatches"></div>
+        </div>
+        <div class="field">
+          <label for="m-room">Sala</label>
+          <div class="input-row">
+            <span class="prefix">#</span>
+            <input id="m-room" maxlength="32" autocomplete="off" spellcheck="false" />
+            <button class="ghost" id="m-room-random" title="Sala nueva">Nueva</button>
+          </div>
+          <p class="hint" id="m-room-hint">Cada sala es un mundo distinto. Comparte su enlace para jugar en cooperativo.</p>
+        </div>
+        <div class="actions">
+          <button class="primary" id="m-play"><span>Entrar al mundo</span><kbd>↵</kbd></button>
+          <button class="ghost" id="m-copy">Copiar enlace</button>
+        </div>
+        <p class="error" id="m-error"></p>
+      </section>
+
+      <section class="panel" id="panel-settings" data-panel="settings" hidden>
+        <header><h2>Ajustes</h2><p>Se guardan en este navegador.</p></header>
+        <div class="field">
+          <label>Calidad gráfica</label>
+          <div class="segmented" id="s-quality">
+            <button data-v="low">Baja</button><button data-v="medium">Media</button><button data-v="high">Alta</button>
+          </div>
+          <p class="hint" id="s-quality-hint">Se aplica al volver a cargar.</p>
+        </div>
+        <div class="field">
+          <label for="s-sens">Sensibilidad del ratón <output id="s-sens-v"></output></label>
+          <input type="range" id="s-sens" min="0.2" max="3" step="0.05" />
+        </div>
+        <div class="field">
+          <label for="s-fov">Campo de visión <output id="s-fov-v"></output></label>
+          <input type="range" id="s-fov" min="60" max="105" step="1" />
+        </div>
+        <div class="field">
+          <label for="s-vol">Volumen <output id="s-vol-v"></output></label>
+          <input type="range" id="s-vol" min="0" max="1" step="0.01" />
+        </div>
+        <label class="toggle"><input type="checkbox" id="s-invert" /><span></span>Invertir eje vertical</label>
+      </section>
+
+      <section class="panel" id="panel-controls" data-panel="controls" hidden>
+        <header><h2>Controles</h2><p>Teclado y ratón.</p></header>
+        <dl class="keys">
+          <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Moverse</dd>
+          <dt><kbd>Shift</kbd></dt><dd>Correr</dd>
+          <dt><kbd>Espacio</kbd></dt><dd>Saltar</dd>
+          <dt><kbd>Ctrl</kbd></dt><dd>Agacharse</dd>
+          <dt><kbd>Clic</kbd></dt><dd>Minar (mantener)</dd>
+          <dt><kbd>E</kbd></dt><dd>Recoger / interactuar</dd>
+          <dt><kbd>F</kbd></dt><dd>Inspeccionar herramienta</dd>
+          <dt><kbd>H</kbd></dt><dd>Guardar herramienta</dd>
+          <dt><kbd>Tab</kbd></dt><dd>Jugadores en la sala</dd>
+          <dt><kbd>F3</kbd></dt><dd>Rendimiento</dd>
+        </dl>
+      </section>
+    </div>
+
+    <div id="loading" hidden>
+      <div class="loader"><i></i></div>
+      <span id="loading-text">Generando mundo…</span>
+    </div>
+
+    <!-- ================= HUD ================= -->
+    <div id="hud" hidden>
+      <div id="underwater"></div>
+      <div id="crosshair"><i></i></div>
+      <div id="target"><div id="target-name"></div><div id="target-bar"><i></i></div><div id="target-amount"></div></div>
+      <div id="prompt"><kbd id="prompt-key">E</kbd><span id="prompt-label"></span></div>
+      <div id="toasts"></div>
+      <div id="hotbar"></div>
+      <div id="players" hidden></div>
+      <pre id="debug" hidden></pre>
+      <div id="status" hidden></div>
+      <div id="pause" hidden>
+        <div class="pause-card">
+          <h3>En pausa</h3>
+          <p>Haz clic para volver al juego</p>
+          <p class="hint">Tab: jugadores · F3: rendimiento</p>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

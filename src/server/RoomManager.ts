@@ -1,0 +1,52 @@
+import { sanitizeRoom } from "../shared/math";
+import { Room } from "./Room";
+import type { GameSocket, Publisher } from "./types";
+
+export class RoomManager {
+  private rooms = new Map<string, Room>();
+  private publisher: Publisher | null = null;
+
+  attach(pub: Publisher) {
+    this.publisher = pub;
+  }
+
+  static sanitizeRoom(name: string | null): string {
+    return sanitizeRoom(name);
+  }
+
+  open(ws: GameSocket) {
+    if (!this.publisher) throw new Error("RoomManager not attached to a server");
+    let room = this.rooms.get(ws.data.room);
+    if (!room) {
+      room = new Room(ws.data.room, this.publisher);
+      this.rooms.set(ws.data.room, room);
+      console.log(`[room] created "${room.name}" seed=${room.seed}`);
+    }
+    if (!room.add(ws)) {
+      ws.send(JSON.stringify({ t: "error", message: "La sala está llena." }));
+      ws.close(4001, "room full");
+    }
+  }
+
+  message(ws: GameSocket, msg: string | Uint8Array) {
+    const room = this.rooms.get(ws.data.room);
+    if (!room) return;
+    if (typeof msg === "string") room.onText(ws, msg);
+    else room.onBinary(ws, msg);
+  }
+
+  close(ws: GameSocket) {
+    const room = this.rooms.get(ws.data.room);
+    if (!room) return;
+    room.remove(ws);
+    if (room.size === 0) {
+      room.dispose();
+      this.rooms.delete(room.name);
+      console.log(`[room] closed "${room.name}"`);
+    }
+  }
+
+  stats() {
+    return [...this.rooms.values()].map((r) => ({ room: r.name, players: r.size }));
+  }
+}

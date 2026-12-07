@@ -1,0 +1,112 @@
+import { NET } from "../../shared/constants";
+import {
+  BinOp,
+  decodeSnapshot,
+  encodeClientState,
+  type ClientMsg,
+  type PlayerNetState,
+  type ServerMsg,
+  type SnapshotEntry,
+} from "../../shared/protocol";
+import { Emitter } from "../core/Events";
+
+type NetEvents = {
+  [K in ServerMsg["t"]]: Extract<ServerMsg, { t: K }>;
+} & {
+  snapshot: { time: number; entries: SnapshotEntry[] };
+  disconnected: { reason: string };
+};
+
+/**
+ * WebSocket transport. Binary for movement, JSON for events.
+ * Also maintains a server-clock estimate for snapshot interpolation and RTT.
+ */
+export class NetClient extends Emitter<NetEvents> {
+  private ws: WebSocket | null = null;
+  private stateBuf = new ArrayBuffer(22);
+  private sendAcc = 0;
+  private clockOffset: number | null = null; // local - server (ms)
+  private pingId = 0;
+  private pingSentAt = new Map<number, number>();
+  private pingTimer = 0;
+  rtt = 0;
+  selfId = 0;
+
+  connect(room: string, name: string, hue: number): Promise<Extract<ServerMsg, { t: "welcome" }>> {
+    const proto = location.protocol === "https:" ? "wss" : "ws";
+    const ws = new WebSocket(`${proto}://${location.host}/ws?room=${encodeURIComponent(room)}`);
+    ws.binaryType = "arraybuffer";
+    this.ws = ws;
+    return new Promise((resolve, reject) => {
+      const off = this.on("welcome", (w) => {
+        off();
+        this.selfId = w.id;
+        this.clockOffset = performance.now() - w.time;
+        resolve(w);
+      });
+      ws.onopen = () => this.send({ t: "hello", name, hue });
+      ws.onerror = () => reject(new Error("No se pudo conectar al servidor."));
+      ws.onclose = (e) => {
+        clearInterval(this.pingTimer);
+        reject(new Error(e.reason || "Conexión cerrada."));
+        this.emit("disconnected", { reason: e.reason || "Conexión perdida" });
+      };
+      ws.onmessage = (e) => this.onMessage(e.data);
+      this.pingTimer = window.setInterval(() => this.ping(), 2000);
+    });
+  }
+
+  send(msg: ClientMsg) {
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg));
+  }
+
+  /** Rate-limited state upload; call every frame. */
+  sendState(dt: number, s: PlayerNetState) {
+    this.sendAcc += dt;
+    if (this.sendAcc < 1 / NET.CLIENT_SEND_HZ) return;
+    this.sendAcc = 0;
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(encodeClientState(s, this.stateBuf));
+  }
+
+  /** Server-clock time at which remote entities should be rendered. */
+  renderTime(): number {
+    if (this.clockOffset === null) return 0;
+    return performance.now() - this.clockOffset - NET.INTERP_DELAY_MS;
+  }
+
+  private ping() {
+    const id = ++this.pingId;
+    this.pingSentAt.set(id, performance.now());
+    this.send({ t: "ping", id });
+  }
+
+  private onMessage(data: string | ArrayBuffer) {
+    if (typeof data !== "string") {
+      if (new DataView(data).getUint8(0) === BinOp.Snapshot) {
+        const snap = decodeSnapshot(data);
+        if (!snap) return;
+        // Clock sync: keep the smallest observed offset (least-delayed packet), drift slowly.
+        const sample = performance.now() - snap.time;
+        if (this.clockOffset === null || sample < this.clockOffset) this.clockOffset = sample;
+        else this.clockOffset += (sample - this.clockOffset) * 0.002;
+        this.emit("snapshot", snap);
+      }
+      return;
+    }
+    let msg: ServerMsg;
+    try {
+      msg = JSON.parse(data);
+    } catch {
+      return;
+    }
+    if (msg.t === "pong") {
+      const sent = this.pingSentAt.get(msg.id);
+      if (sent !== undefined) {
+        this.pingSentAt.delete(msg.id);
+        const r = performance.now() - sent;
+        this.rtt = this.rtt ? this.rtt * 0.8 + r * 0.2 : r;
+      }
+    }
+    this.emit(msg.t, msg as never);
+  }
+}

@@ -1,0 +1,57 @@
+/** Shared simulation constants (client + server). Units: meters, seconds. */
+
+export const NET = {
+  /** Client -> server state upload rate. */
+  CLIENT_SEND_HZ: 20,
+  /** Server -> clients snapshot broadcast rate. */
+  SNAPSHOT_HZ: 20,
+  /** Remote entities are rendered this far in the past for smooth interpolation. */
+  INTERP_DELAY_MS: 110,
+  MAX_PLAYERS_PER_ROOM: 8,
+  MAX_NAME_LEN: 20,
+} as const;
+
+export const PLAYER = {
+  HEIGHT: 1.8,
+  CROUCH_HEIGHT: 1.2,
+  EYE_OFFSET: 0.12, // eye distance below top of capsule
+  RADIUS: 0.35,
+  WALK_SPEED: 5.2,
+  SPRINT_SPEED: 8.6,
+  CROUCH_SPEED: 2.6,
+  GROUND_ACCEL: 60,
+  AIR_ACCEL: 12,
+  GROUND_FRICTION: 9,
+  JUMP_VELOCITY: 6.4,
+  GRAVITY: 19,
+  COYOTE_TIME: 0.12,
+  JUMP_BUFFER: 0.14,
+  MAX_SLOPE_STEP: 0.6,
+} as const;
+
+export const MINING = {
+  /** Max distance (eye -> node surface) for a valid hit. Server adds slack. */
+  REACH: 3.4,
+  /** Seconds between strikes while the button is held. */
+  SWING_INTERVAL: 0.62,
+  /** Normalized time (0..1) within a swing where the tool hits. */
+  STRIKE_AT: 0.42,
+  /** Ore units granted per strike. */
+  YIELD_PER_HIT: 1,
+} as const;
+
+export const PICKUP = {
+  REACH: 3.2,
+  /** Seconds until a collected branch pile grows back. */
+  BRANCH_RESPAWN: 180,
+  BRANCH_YIELD: 3,
+} as const;
+
+export const WORLD = {
+  SIZE: 1024, // playable square, centered on origin
+  CHUNK_SIZE: 64,
+  CHUNK_RES: 48, // quads per chunk side
+  SEA_LEVEL: -2,
+} as const;
+
+export const FIXED_DT = 1 / 60;
