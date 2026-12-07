@@ -9,6 +9,7 @@ import { bindMenuNav } from "./ui/menu/nav";
 import { PlayPanel } from "./ui/menu/playPanel";
 import { ServerStatus } from "./ui/menu/serverStatus";
 import { bindSettingsPanel } from "./ui/menu/settingsPanel";
+import { loadModels } from "./world/models/modelLibrary";
 
 const params = new URLSearchParams(location.search);
 const settings = loadSettings();
@@ -54,6 +55,8 @@ async function play() {
   if (!game.world) return; // still generating; autoplay retries once ready
   panel.playButton.disabled = true;
   panel.error.textContent = "";
+  setLoading("Cargando el mundo…");
+  await loadModels().catch(() => undefined); // trees & props pop in otherwise; failures are logged elsewhere
   setLoading("Conectando…");
   audio.init();
   game.applySettings(settings);

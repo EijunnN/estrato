@@ -6,6 +6,8 @@ export interface RockMaterialOptions {
   /** 0..1 amount of glowing ore veins on the rock surface. */
   veins: number;
   veinColor?: THREE.Color;
+  /** Vertex colors already hold full albedo (moss, lichen, strata baked in Blender): skip the procedural lichen. */
+  baked?: boolean;
 }
 
 export interface RockUniforms {
@@ -50,9 +52,13 @@ export function createRockMaterial(opts: RockMaterialOptions, uniforms?: RockUni
           vec3 op = vObjPos;
           float n = fbm3(op * 2.2);
           float strata = sin(op.y * 14.0 + n * 5.0) * 0.5 + 0.5;
-          diffuseColor.rgb *= 0.72 + 0.38 * n + 0.12 * strata;
-          // Lichen/dust on top faces.
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.44, 0.30), smoothstep(0.55, 0.9, normalize(vObjPos).y) * smoothstep(0.45, 0.7, n) * 0.5);
+          #ifdef BAKED_ALBEDO
+            diffuseColor.rgb *= 0.86 + 0.24 * n; // gentle breakup only: the bake carries the look
+          #else
+            diffuseColor.rgb *= 0.72 + 0.38 * n + 0.12 * strata;
+            // Lichen/dust on top faces.
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.44, 0.30), smoothstep(0.55, 0.9, normalize(vObjPos).y) * smoothstep(0.45, 0.7, n) * 0.5);
+          #endif
           // Ore veins: thin ridged noise lines.
           float v = 1.0 - abs(fbm3(op * 3.4 + 3.0) * 2.0 - 1.0);
           rVein = smoothstep(0.93, 0.985, v) * uVeins;
@@ -72,7 +78,8 @@ export function createRockMaterial(opts: RockMaterialOptions, uniforms?: RockUni
         }`,
       );
   };
-  mat.customProgramCacheKey = () => "rock-v1";
+  if (opts.baked) mat.defines = { BAKED_ALBEDO: "" };
+  mat.customProgramCacheKey = () => `rock-v1-${opts.baked ? "baked" : "proc"}`;
   return mat;
 }
 

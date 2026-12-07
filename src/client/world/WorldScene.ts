@@ -50,7 +50,7 @@ export class WorldScene {
     scene.environmentIntensity = 0.55;
     scene.fog = new THREE.FogExp2(new THREE.Color("#a9c2d6"), 0.0042);
 
-    this.vegetation = new Vegetation(this.colliders);
+    this.vegetation = new Vegetation(this.colliders, this.world, quality);
     const viewRadius = quality.level === "low" ? 5 : quality.level === "medium" ? 6 : 7;
     const vegRadius = quality.level === "low" ? 3 : 4;
     const terrain = createTerrainMaterial();

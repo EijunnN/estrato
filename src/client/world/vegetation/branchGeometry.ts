@@ -2,7 +2,10 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { mulberry32 } from "../../../shared/util/math";
 
-/** Procedural pile of dry branches: roughly parallel sticks, a few crossing, some twigs. */
+/**
+ * Procedural pile of dry branches (stand-in until the Blender piles load): roughly
+ * parallel sticks, a few crossing, some twigs. Carries a flat bark vertex color.
+ */
 export function createBranchGeometry(): THREE.BufferGeometry {
   const rand = mulberry32(4711);
   const parts: THREE.BufferGeometry[] = [];
@@ -25,6 +28,11 @@ export function createBranchGeometry(): THREE.BufferGeometry {
   }
   const merged = mergeGeometries(parts);
   if (!merged) throw new Error("branch geometry merge failed");
+  const bark = new THREE.Color("#7a5b3c");
+  const count = merged.getAttribute("position").count;
+  const colors = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) bark.toArray(colors, i * 3);
+  merged.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   return merged;
 }
 

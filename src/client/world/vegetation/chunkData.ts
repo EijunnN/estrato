@@ -2,12 +2,15 @@ import * as THREE from "three";
 import { mulberry32 } from "../../../shared/util/math";
 import { type BranchSpawn, TRUNK_RADIUS, type VegetationChunk } from "../../../shared/world/vegetation";
 import type { CylinderCollider } from "../physics/Colliders";
+import { ROCK_SHAPES } from "../rock/RockPools";
+import { TREE_VARIANTS } from "./TreePools";
 
 /** A vegetation chunk pre-packed for fast instancing (matrices computed once on load). */
 export interface PackedChunk {
   key: string;
   treeMats: Float32Array; // 16 floats per tree
   treeSpecies: Uint8Array;
+  treeVariant: Uint8Array; // which model of the species
   treePos: Float32Array; // x,z per tree
   tints: Float32Array; // rgb per tree
   rockMats: Float32Array;
@@ -19,6 +22,13 @@ export interface PackedChunk {
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
+
+/** Stable per-tree pick among the models of its species. */
+function variantOf(x: number, z: number, count: number): number {
+  let h = Math.imul(Math.floor(x * 8), 0x9e3779b1) ^ Math.imul(Math.floor(z * 8), 0x85ebca77);
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  return ((h ^ (h >>> 13)) >>> 0) % count;
+}
 
 export const chunkKey = (cx: number, cz: number) => `${cx},${cz}`;
 
@@ -51,7 +61,9 @@ export function packChunk(c: VegetationChunk): PackedChunk {
     q.setFromUnitVectors(UP, n).multiply(spin.setFromAxisAngle(UP, r.rot));
     m.compose(p.set(r.x, r.y, r.z), q, s.set(r.sx, r.sy, r.sz)).toArray(rockMats, i * 16);
     const big = Math.max(r.sx, r.sz);
-    if (big > 0.45) colliders.push({ x: r.x, z: r.z, radius: big * 0.85, bottom: r.y - 1, top: r.y + r.sy * 0.8 });
+    const shape = ROCK_SHAPES[r.variant]!;
+    if (big > 0.45)
+      colliders.push({ x: r.x, z: r.z, radius: big * shape.radius, bottom: r.y - 1, top: r.y + r.sy * shape.top });
   });
 
   const branchMats = new Float32Array(c.branches.length * 16);
@@ -63,6 +75,7 @@ export function packChunk(c: VegetationChunk): PackedChunk {
     key: chunkKey(c.cx, c.cz),
     treeMats,
     treeSpecies: Uint8Array.from(c.trees.map((t) => t.species)),
+    treeVariant: Uint8Array.from(c.trees.map((t) => variantOf(t.x, t.z, TREE_VARIANTS[t.species]))),
     treePos: Float32Array.from(c.trees.flatMap((t) => [t.x, t.z])),
     tints,
     rockMats,
