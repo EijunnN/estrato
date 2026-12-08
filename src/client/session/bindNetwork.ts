@@ -24,6 +24,7 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio }: N
     const r = remotes.get(id);
     if (r) hud.toast(`${r.info.name} salió`, "#888");
     remotes.remove(id);
+    s.ghosts.remove(id);
   });
   net.on("snapshot", ({ time, entries }) => remotes.pushSnapshot(time, entries, s.self.id));
   net.on("node", ({ id, amount }) => scene.nodes.setAmount(id, amount));
@@ -35,9 +36,38 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio }: N
       const gained = v - (s.inventory[k] ?? 0);
       if (gained <= 0) continue;
       hud.toast(`+${gained} ${ITEMS[k].name}`, ITEMS[k].color);
-      audio.pickup();
+      if (ITEMS[k].kind === "machine") {
+        audio.ui("done");
+        s.menu.say(`Fabricado: ${ITEMS[k].name}`);
+      } else audio.pickup();
     }
     s.inventory = inventory;
+  });
+  net.on("queue", ({ queue }) => {
+    s.queue = queue;
+  });
+  net.on("machines", ({ list }) => s.machines.set(list));
+  net.on("unmachine", ({ id }) => s.machines.remove(id));
+  net.on("ghost", ({ player, ...g }) => {
+    if (player !== s.self.id) s.ghosts.set(player, g);
+  });
+  net.on("mark", ({ player, x, y, z }) => {
+    const who = player === s.self.id ? s.self : remotes.get(player)?.info;
+    if (who) s.marks.show(who, x, y, z);
+  });
+  net.on("built", ({ ok, reason }) => {
+    audio.ui(ok ? "build" : "error");
+    if (!ok) hud.toast(reason ?? "No se pudo construir", "#ff6a50");
+  });
+  net.on("chopped", ({ tree, player, hits, felled }) => {
+    s.mining.treeHits.set(tree, hits);
+    if (!felled) {
+      if (player !== s.self.id) s.mining.remoteChop(tree);
+      return;
+    }
+    s.mining.treeHits.delete(tree);
+    const from = player === s.self.id ? s.player.pos : remotes.get(player)?.avatar.root.position;
+    s.felling.fell(tree, from?.x ?? 0, from?.z ?? 0);
   });
   net.on("disconnected", ({ reason }) => hud.setStatus(`Desconectado: ${reason}. Recarga para volver.`));
 }

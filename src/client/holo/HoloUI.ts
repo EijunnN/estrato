@@ -1,0 +1,159 @@
+/**
+ * Tiny immediate-mode UI over a 2D canvas (the hologram's texture): pages draw
+ * themselves every refresh and register clickable regions; the menu resolves
+ * hover and clicks against those regions at the cursor.
+ */
+
+export const W = 1280;
+export const H = 720;
+export const C = {
+  cyan: "#4fe0ff",
+  text: "#dcf8ff",
+  dim: "rgba(150,225,255,0.55)",
+  faint: "rgba(79,224,255,0.16)",
+  ok: "#6dffb0",
+  bad: "#ff6a50",
+  amber: "#ffc04a",
+};
+const FONT = '"Chakra Petch", "Segoe UI", ui-sans-serif, sans-serif';
+
+interface Region {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface TextStyle {
+  size?: number;
+  color?: string;
+  bold?: boolean;
+  align?: CanvasTextAlign;
+}
+
+export class HoloUI {
+  readonly canvas = document.createElement("canvas");
+  readonly ctx: CanvasRenderingContext2D;
+  /** Region id under the cursor (from the previous draw). */
+  hover: string | null = null;
+  private regions: Region[] = [];
+
+  constructor() {
+    this.canvas.width = W;
+    this.canvas.height = H;
+    const ctx = this.canvas.getContext("2d");
+    if (!ctx) throw new Error("2D canvas unavailable");
+    this.ctx = ctx;
+  }
+
+  begin() {
+    this.regions = [];
+    this.ctx.clearRect(0, 0, W, H);
+  }
+
+  /** Register a clickable area; returns whether the cursor is over it. */
+  region(id: string, x: number, y: number, w: number, h: number): boolean {
+    this.regions.push({ id, x, y, w, h });
+    return this.hover === id;
+  }
+
+  /** Topmost region at canvas pixel (px, py). */
+  hit(px: number, py: number): string | null {
+    for (let i = this.regions.length - 1; i >= 0; i--) {
+      const r = this.regions[i]!;
+      if (px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h) return r.id;
+    }
+    return null;
+  }
+
+  text(s: string, x: number, y: number, st: TextStyle = {}) {
+    const c = this.ctx;
+    c.font = `${st.bold ? 700 : 500} ${st.size ?? 18}px ${FONT}`;
+    c.fillStyle = st.color ?? C.text;
+    c.textAlign = st.align ?? "left";
+    c.textBaseline = "middle";
+    c.fillText(s, x, y);
+  }
+
+  /** Word-wrapped text; returns the y after the last line. */
+  wrap(s: string, x: number, y: number, maxW: number, lineH: number, st: TextStyle = {}): number {
+    const c = this.ctx;
+    c.font = `${st.bold ? 700 : 500} ${st.size ?? 18}px ${FONT}`;
+    let line = "";
+    for (const word of s.split(" ")) {
+      const next = line ? `${line} ${word}` : word;
+      if (c.measureText(next).width > maxW && line) {
+        this.text(line, x, y, st);
+        y += lineH;
+        line = word;
+      } else line = next;
+    }
+    if (line) this.text(line, x, y, st);
+    return y + lineH;
+  }
+
+  fill(x: number, y: number, w: number, h: number, color: string) {
+    this.ctx.fillStyle = color;
+    this.ctx.fillRect(x, y, w, h);
+  }
+
+  stroke(x: number, y: number, w: number, h: number, color: string, width = 1.5) {
+    this.ctx.strokeStyle = color;
+    this.ctx.lineWidth = width;
+    this.ctx.strokeRect(x + 0.5, y + 0.5, w, h);
+  }
+
+  /** Corner brackets (the hologram's framing motif). */
+  brackets(x: number, y: number, w: number, h: number, color = C.cyan, len = 14, width = 2) {
+    const c = this.ctx;
+    c.strokeStyle = color;
+    c.lineWidth = width;
+    c.beginPath();
+    for (const [cx, cy, dx, dy] of [
+      [x, y, 1, 1],
+      [x + w, y, -1, 1],
+      [x, y + h, 1, -1],
+      [x + w, y + h, -1, -1],
+    ] as const) {
+      c.moveTo(cx + dx * len, cy);
+      c.lineTo(cx, cy);
+      c.lineTo(cx, cy + dy * len);
+    }
+    c.stroke();
+  }
+
+  /** Clickable button; returns true while hovered. */
+  button(
+    id: string,
+    label: string,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    enabled = true,
+    accent = C.cyan,
+  ): boolean {
+    const hot = this.region(id, x, y, w, h) && enabled;
+    this.fill(x, y, w, h, hot ? accent : enabled ? "rgba(79,224,255,0.12)" : "rgba(120,140,150,0.08)");
+    this.stroke(x, y, w, h, enabled ? accent : "rgba(150,170,180,0.35)");
+    this.text(label, x + w / 2, y + h / 2 + 1, {
+      size: 20,
+      bold: true,
+      align: "center",
+      color: hot ? "#02131a" : enabled ? C.text : C.dim,
+    });
+    return hot;
+  }
+
+  bar(x: number, y: number, w: number, h: number, frac: number, color = C.cyan) {
+    this.fill(x, y, w, h, "rgba(79,224,255,0.12)");
+    this.fill(x, y, w * Math.max(0, Math.min(1, frac)), h, color);
+  }
+
+  /** Small square swatch with the item color (stand-in for an icon). */
+  swatch(x: number, y: number, size: number, color: string) {
+    this.fill(x, y, size, size, color);
+    this.stroke(x - 2, y - 2, size + 3, size + 3, "rgba(220,248,255,0.4)", 1);
+  }
+}

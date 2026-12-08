@@ -82,3 +82,34 @@
   top: 9px;
   transform: rotate(-3deg);
 }
+
+/* Cut logs: three round ends stacked */
+.logs {
+  width: 28px;
+  height: 22px;
+  position: relative;
+  background:
+    radial-gradient(circle at 25% 72%, #e9c08a 0 3px, var(--c) 3.5px 7px, transparent 7.5px),
+    radial-gradient(circle at 75% 72%, #e9c08a 0 3px, var(--c) 3.5px 7px, transparent 7.5px),
+    radial-gradient(circle at 50% 30%, #e9c08a 0 3px, var(--c) 3.5px 7px, transparent 7.5px);
+}
+
+/* Machine kit: a crate with a hazard stripe */
+.kit {
+  width: 24px;
+  height: 22px;
+  position: relative;
+  border: 2px solid var(--c);
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(-45deg, #e8b21e 0 4px, #1d1f24 4px 8px) center / 100% 6px no-repeat,
+    #2a2d33;
+}
+
+.kit i {
+  position: absolute;
+  inset: 3px 7px auto;
+  height: 3px;
+  background: var(--c);
+  box-shadow: 0 0 6px var(--c);
+}

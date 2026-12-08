@@ -73,6 +73,11 @@ export class ResourceNodeView {
     this.crystals.customDepthMaterial?.dispose();
   }
 
+  /** An extractor stands on it: its drill replaces the crystals. */
+  setOccupied(on: boolean) {
+    this.crystals.visible = !on;
+  }
+
   setHighlighted(on: boolean) {
     this.highlightTarget = on ? 1 : 0;
   }

@@ -12,6 +12,7 @@ import { MenuCamera } from "./render/MenuCamera";
 import type { QualitySettings } from "./render/Quality";
 import { Renderer } from "./render/Renderer";
 import { bindSessionNetwork } from "./session/bindNetwork";
+import { updatePlay } from "./session/playFrame";
 import { createSession, type Session, type Welcome } from "./session/Session";
 import { HUD } from "./ui/hud/HUD";
 import { HudPresenter } from "./ui/hud/HudPresenter";
@@ -83,7 +84,11 @@ export class Game {
     const scene = this.world;
     if (!scene) throw new Error("join() before loadWorld()");
     const { camera, audio } = this;
-    const session = createSession({ camera, scene, audio, net, welcome, name, hue, fov: this.settings.fov });
+    const input = this.input;
+    const who = (id: number) => (id === welcome.id ? { id, name, hue } : this.remotes.get(id)?.info);
+    const stage = this.scene;
+    const fov = this.settings.fov;
+    const session = createSession({ camera, scene, audio, net, input, stage, who, welcome, name, hue, fov });
     this.session = session;
     for (const p of welcome.players) this.remotes.add(p);
     bindSessionNetwork({ session, scene, remotes: this.remotes, hud: this.hud, audio });
@@ -102,6 +107,11 @@ export class Game {
     if (!this.session) return;
     this.session.player.spawn(x, z, yaw);
     this.session.player.pitch = pitch;
+  }
+
+  /** Debug/automation hook: open the wrist menu on a page ("craft" | "inventory" | "gear"). */
+  debugMenu(page: "craft" | "inventory" | "gear", x?: number, y?: number) {
+    this.session?.menu.pin(page, x, y);
   }
 
   // ------------------------------------------------------------------ loop
@@ -130,19 +140,22 @@ export class Game {
 
   private framePlaying(s: Session, dt: number, alpha: number) {
     const input = this.input;
-    const [dx, dy] = input.consumeLook();
-    s.player.look(dx, dy);
-    s.anim.addLook(dx, dy);
-    if (input.pressed("inspect")) s.anim.inspect();
-    if (input.pressed("holster")) s.anim.toggleHolster();
+    const menu = s.menu;
     if (input.pressed("debug")) this.hud.debugVisible = !this.hud.debugVisible;
-
-    s.rig.update(dt, alpha);
-    s.mining.update(input);
-    s.interaction.update(input);
+    updatePlay(s, input, this.camera, dt, alpha);
+    s.anim.menuT = menu.openT * (2 - menu.openT);
+    this.hud.setHolo(menu.isOpen);
     s.anim.update(dt);
 
     const p = s.player;
+    menu.update(dt, {
+      inventory: s.inventory,
+      queue: s.queue,
+      player: { ...s.self, room: s.room, players: this.remotes.list().length + 1, x: p.pos.x, z: p.pos.z, yaw: p.yaw },
+      machines: () => s.machines.footprints(),
+      machineById: (id) => s.machines.placed.get(id)?.state,
+    });
+    s.viewModel.screen.update(dt, { x: p.pos.x, z: p.pos.z, yaw: p.yaw, inventory: s.inventory });
     s.net.sendState(dt, { x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw, pitch: p.pitch, flags: this.flags(s) });
     this.remotes.update(dt, s.net.renderTime());
 

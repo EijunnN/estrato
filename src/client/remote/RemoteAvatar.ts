@@ -4,7 +4,7 @@ import { AvatarAnimator } from "./avatar/AvatarAnimator";
 import { type AvatarJoints, buildAvatarRig } from "./avatar/avatarRig";
 import { makeNameTag } from "./avatar/nameTag";
 
-/** Third-person body for another player: procedural rig + animator + name plate. */
+/** Third-person body for another player: Blender-modeled rig + animator + name plate. */
 export class RemoteAvatar {
   readonly root = new THREE.Group();
   private readonly joints: AvatarJoints;
@@ -26,12 +26,12 @@ export class RemoteAvatar {
   }
 
   dispose() {
+    // Geometry is shared by every avatar (character library); only the suit material is ours.
+    const mats = new Set<THREE.Material>();
     this.root.traverse((o) => {
-      if (!(o instanceof THREE.Mesh)) return;
-      o.geometry.dispose();
-      const mats: THREE.Material[] = Array.isArray(o.material) ? o.material : [o.material];
-      for (const m of mats) m.dispose();
+      if (o instanceof THREE.Mesh && !Array.isArray(o.material)) mats.add(o.material);
     });
+    for (const m of mats) m.dispose();
     this.tag.material.map?.dispose();
     this.tag.material.dispose();
   }

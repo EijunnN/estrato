@@ -1,7 +1,9 @@
 import { roomSeed, sanitizeRoom } from "../shared/util/math";
 import { loadSettings, saveSettings } from "./app/settings";
 import { Audio } from "./audio/Audio";
+import { loadCharacter } from "./character/characterLibrary";
 import { Game } from "./Game";
+import { loadMachines } from "./machines/machineLibrary";
 import { NetClient } from "./net/NetClient";
 import { detectQuality, QUALITY, type QualityLevel, type QualitySettings } from "./render/Quality";
 import { byId } from "./ui/dom";
@@ -56,11 +58,12 @@ async function play() {
   panel.playButton.disabled = true;
   panel.error.textContent = "";
   setLoading("Cargando el mundo…");
-  await loadModels().catch(() => undefined); // trees & props pop in otherwise; failures are logged elsewhere
-  setLoading("Conectando…");
-  audio.init();
-  game.applySettings(settings);
   try {
+    // Trees & props would pop in otherwise (their failures are logged elsewhere); the suit is required.
+    await Promise.all([loadModels().catch(() => undefined), loadCharacter(), loadMachines()]);
+    setLoading("Conectando…");
+    audio.init();
+    game.applySettings(settings);
     const net = new NetClient();
     const welcome = await net.connect(target, settings.name, settings.hue);
     history.replaceState(null, "", `?room=${encodeURIComponent(target)}`);

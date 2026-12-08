@@ -1,6 +1,7 @@
 import { NET } from "../../shared/data/constants";
 import type { Inventory, PlayerInfo, PlayerNetState } from "../../shared/net/protocol";
 import type { GameSocket } from "../types";
+import type { CraftQueue } from "./CraftQueue";
 
 export interface ServerPlayer {
   ws: GameSocket;
@@ -9,6 +10,7 @@ export interface ServerPlayer {
   joined: boolean;
   lastMineAt: number;
   inventory: Inventory;
+  queue: CraftQueue;
 }
 
 /** Display name: letters/digits/space/_-. only, trimmed to the max length. */

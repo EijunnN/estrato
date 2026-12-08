@@ -1,5 +1,7 @@
 import * as THREE from "three";
-import { type ArmParts, buildArm } from "./rig/armModel";
+import { createSuitMaterial } from "../../character/suitMaterial";
+import { WristScreen } from "../../character/WristScreen";
+import { type ArmParts, buildArm, FORE_LEN } from "./rig/armModel";
 import { createRigMaterials } from "./rig/rigMaterials";
 import { buildTool, TOOL } from "./rig/toolModel";
 import { solveArm } from "./rig/twoBoneIK";
@@ -8,11 +10,22 @@ export { TOOL } from "./rig/toolModel";
 export { viewModelMaterial } from "./rig/viewModelMaterial";
 
 const UP = new THREE.Vector3(0, 1, 0);
+/** Left wrist position while reading the wrist computer (camera space). */
+const MENU_WRIST = new THREE.Vector3(-0.1, -0.21, -0.36);
+/** Hand relative to the forearm with a straight wrist. */
+const HAND_IN_FORE = new THREE.Quaternion()
+  .setFromAxisAngle(UP, Math.PI / 2)
+  .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2));
+const _axis = new THREE.Vector3();
+const _face = new THREE.Vector3();
+const _eye = new THREE.Vector3();
+const _q = new THREE.Quaternion();
 
 /**
- * Procedural first-person rig: two arms (suit sleeves + gloves) solved with
- * analytic two-bone IK onto grip points of a held tool. Animation code only
- * drives the tool pose; hands, elbows and shoulders follow naturally.
+ * First-person rig: two arms (Blender-modeled suit sleeves, vambraces and
+ * gloves, the left one wearing the wrist computer) solved with analytic two-bone
+ * IK onto grip points of a held tool. Animation code only drives the tool pose;
+ * hands, elbows and shoulders follow naturally.
  */
 export class ViewModel {
   /** Attach to camera. */
@@ -21,6 +34,12 @@ export class ViewModel {
   readonly pivot = new THREE.Group();
   /** Animated by ViewModelAnimator. */
   readonly tool = new THREE.Group();
+  /** Live display on the wrist computer. */
+  readonly screen = new WristScreen();
+  /** The wrist computer's projector lens (the menu's hologram beam starts here). */
+  readonly projector = new THREE.Object3D();
+  /** 0..1 left arm raised to read the wrist computer. */
+  menuT = 0;
   private readonly arms: ArmParts[];
   private readonly gripPos = new THREE.Vector3();
   private readonly wrist = new THREE.Vector3();
@@ -32,7 +51,13 @@ export class ViewModel {
     this.pivot.add(this.tool);
     const mats = createRigMaterials(hue);
     buildTool(this.tool, mats);
-    this.arms = [buildArm(this.pivot, 1, mats), buildArm(this.pivot, -1, mats)];
+    const suit = createSuitMaterial(hue, true);
+    this.arms = [
+      buildArm(this.pivot, 1, suit, this.screen.material),
+      buildArm(this.pivot, -1, suit, this.screen.material),
+    ];
+    this.arms[1]!.fore.add(this.projector);
+    this.projector.position.set(0, 0.24, 0.1);
     this.root.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
       o.castShadow = false;
@@ -61,7 +86,32 @@ export class ViewModel {
         .set(0.045 * arm.side, -0.01, 0.085)
         .applyQuaternion(this.gripQ)
         .add(this.gripPos);
+      const raise = arm.side === -1 ? this.menuT : 0;
+      if (raise > 0.001) this.wrist.lerp(MENU_WRIST, raise);
       solveArm(arm, this.wrist);
+      if (raise > 0.001) this.raise(arm, raise);
     }
+  }
+
+  /** Turn the forearm so the wrist computer faces the eye, and straighten the hand. */
+  private raise(arm: ArmParts, t: number) {
+    const fore = arm.fore;
+    _axis.copy(UP).applyQuaternion(fore.quaternion);
+    _face.set(0, 0, 1).applyQuaternion(fore.quaternion);
+    _eye
+      .copy(fore.position)
+      .addScaledVector(_axis, 0.17 * fore.scale.y)
+      .negate();
+    _eye.addScaledVector(_axis, -_eye.dot(_axis)).normalize();
+    _face.addScaledVector(_axis, -_face.dot(_axis)).normalize();
+    let angle = Math.acos(THREE.MathUtils.clamp(_face.dot(_eye), -1, 1));
+    if (_face.cross(_eye).dot(_axis) < 0) angle = -angle;
+    fore.quaternion.premultiply(_q.setFromAxisAngle(_axis, angle * t));
+    arm.hand.quaternion.slerp(_q.copy(fore.quaternion).multiply(HAND_IN_FORE), t);
+    const end = _eye
+      .set(0, FORE_LEN * fore.scale.y, 0)
+      .applyQuaternion(fore.quaternion)
+      .add(fore.position);
+    arm.hand.position.copy(end).sub(_face.set(0.045 * arm.side, -0.01, 0.085).applyQuaternion(arm.hand.quaternion));
   }
 }

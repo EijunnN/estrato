@@ -8,6 +8,7 @@ import { TREE_VARIANTS } from "./TreePools";
 /** A vegetation chunk pre-packed for fast instancing (matrices computed once on load). */
 export interface PackedChunk {
   key: string;
+  treeIds: number[];
   treeMats: Float32Array; // 16 floats per tree
   treeSpecies: Uint8Array;
   treeVariant: Uint8Array; // which model of the species
@@ -19,6 +20,8 @@ export interface PackedChunk {
   branches: BranchSpawn[];
   branchMats: Float32Array;
   colliders: CylinderCollider[];
+  /** Trunk collider per tree id (removed when the tree is felled). */
+  trunks: Map<number, CylinderCollider>;
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -42,6 +45,7 @@ export function packChunk(c: VegetationChunk): PackedChunk {
   const n = new THREE.Vector3();
   const rand = mulberry32((c.cx * 73856093) ^ (c.cz * 19349663));
   const colliders: CylinderCollider[] = [];
+  const trunks = new Map<number, CylinderCollider>();
 
   const treeMats = new Float32Array(c.trees.length * 16);
   const tints = new Float32Array(c.trees.length * 3);
@@ -51,7 +55,10 @@ export function packChunk(c: VegetationChunk): PackedChunk {
     const k = 0.85 + rand() * 0.3;
     tints.set([k * (0.95 + rand() * 0.1), k, k * (0.85 + rand() * 0.2)], i * 3);
     const r = TRUNK_RADIUS[t.species] * t.scale;
-    if (r > 0) colliders.push({ x: t.x, z: t.z, radius: r, bottom: t.y - 1, top: t.y + 6 * t.scale });
+    if (r <= 0) return;
+    const trunk = { x: t.x, z: t.z, radius: r, bottom: t.y - 1, top: t.y + 6 * t.scale };
+    colliders.push(trunk);
+    trunks.set(t.id, trunk);
   });
 
   const rockMats = new Float32Array(c.rocks.length * 16);
@@ -73,6 +80,7 @@ export function packChunk(c: VegetationChunk): PackedChunk {
 
   return {
     key: chunkKey(c.cx, c.cz),
+    treeIds: c.trees.map((t) => t.id),
     treeMats,
     treeSpecies: Uint8Array.from(c.trees.map((t) => t.species)),
     treeVariant: Uint8Array.from(c.trees.map((t) => variantOf(t.x, t.z, TREE_VARIANTS[t.species]))),
@@ -84,5 +92,6 @@ export function packChunk(c: VegetationChunk): PackedChunk {
     branches: c.branches,
     branchMats,
     colliders,
+    trunks,
   };
 }

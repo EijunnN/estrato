@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { MINING } from "../../shared/data/constants";
+import { CHOP, MINING } from "../../shared/data/constants";
 import { ITEMS, RESOURCE_NODES } from "../../shared/data/items";
 import type { Audio } from "../audio/Audio";
 import type { Input } from "../core/Input";
@@ -8,14 +8,22 @@ import type { CameraRig } from "../player/CameraRig";
 import type { ViewModelAnimator } from "../player/viewmodel/ViewModelAnimator";
 import type { ResourceNodes, ResourceNodeView } from "../world/deposits/ResourceNodes";
 import type { Ground } from "../world/streaming/Ground";
+import { pickTree, type TreeHit } from "../world/vegetation/treeQuery";
+import type { Vegetation } from "../world/vegetation/Vegetation";
 import type { Particles } from "./Particles";
 
+/** What the crosshair is on (shown in the HUD target panel). */
 export interface MiningTarget {
-  node: ResourceNodeView;
+  key: string;
   name: string;
   amount: number;
   capacity: number;
+  /** Replaces the "amount / capacity" line. */
+  status?: string;
 }
+
+/** Strikes a tree of scale `s` needs (mirrors the server's TreeLedger). */
+const hitsToFell = (s: number) => Math.max(3, Math.round(CHOP.HITS * s));
 
 /**
  * Hand-mining: aim at a node, hold the button to swing. The strike frame of the
@@ -26,6 +34,8 @@ export class MiningSystem {
   target: MiningTarget | null = null;
   /** True while the player is actively mining (replicated as a flag). */
   active = false;
+  /** Strikes landed per tree (from the server, everyone's). */
+  readonly treeHits = new Map<number, number>();
   private highlighted: ResourceNodeView | null = null;
   private readonly dir = new THREE.Vector3();
   private readonly tmp = new THREE.Vector3();
@@ -40,6 +50,7 @@ export class MiningSystem {
     private readonly particles: Particles,
     private readonly audio: Audio,
     private readonly net: NetClient,
+    private readonly vegetation: Vegetation,
   ) {
     anim.onStrike = () => this.strike();
   }
@@ -52,14 +63,17 @@ export class MiningSystem {
       node?.setHighlighted(true);
       this.highlighted = node;
     }
+    const tree = node ? null : this.pickTree();
     this.target = node
       ? {
-          node,
+          key: `n${node.id}:${Math.floor(node.amount)}`,
           name: ITEMS[RESOURCE_NODES[node.spawn.type].item].name,
           amount: Math.floor(node.amount),
           capacity: node.capacity,
         }
-      : null;
+      : tree
+        ? this.treeTarget(tree)
+        : null;
 
     this.active = input.down("primary") && !this.anim.holstered;
     if (this.active) this.anim.swing();
@@ -73,6 +87,30 @@ export class MiningSystem {
       setTimeout(() => this.audio.whoosh(), MINING.SWING_INTERVAL * 1000 * 0.28);
       setTimeout(() => (this.whooshArmed = true), MINING.SWING_INTERVAL * 1000);
     }
+  }
+
+  private treeTarget(t: TreeHit): MiningTarget {
+    const need = hitsToFell(this.treeScale(t));
+    const done = this.treeHits.get(t.id) ?? 0;
+    return {
+      key: `t${t.id}:${done}`,
+      name: "Árbol",
+      amount: need - done,
+      capacity: need,
+      status: `Talar · ${done}/${need} golpes`,
+    };
+  }
+
+  private treeScale(t: TreeHit): number {
+    const m = t.chunk.treeMats;
+    const i = t.index * 16;
+    return Math.hypot(m[i]!, m[i + 1]!, m[i + 2]!);
+  }
+
+  private pickTree(): TreeHit | null {
+    this.camera.getWorldDirection(this.dir);
+    this.camera.getWorldPosition(this.tmp);
+    return pickTree(this.vegetation, this.tmp, this.dir, CHOP.REACH);
   }
 
   private pickFromCamera() {
@@ -96,6 +134,15 @@ export class MiningSystem {
       this.net.send({ t: "mine", node: hit.node.id });
       return;
     }
+    const tree = this.pickTree();
+    if (tree) {
+      this.particles.oreImpact(tree.point, tree.normal, false);
+      this.anim.impact(0.8);
+      this.rig.addTrauma(0.22);
+      this.audio.wood("chop");
+      this.net.send({ t: "chop", tree: tree.id });
+      return;
+    }
     // Missed the node: check for ground in reach for a softer thud.
     this.camera.getWorldDirection(this.dir);
     this.camera.getWorldPosition(this.tmp);
@@ -108,6 +155,18 @@ export class MiningSystem {
         this.audio.dullHit();
         return;
       }
+    }
+  }
+
+  /** Another player's strike on a trunk. */
+  remoteChop(treeId: number) {
+    for (const c of this.vegetation.chunks.values()) {
+      const trunk = c.trunks.get(treeId);
+      if (!trunk) continue;
+      this.tmp.set(trunk.x, trunk.bottom + 2, trunk.z);
+      this.particles.oreImpact(this.tmp, this.tmpN.set(0, 1, 0), false);
+      this.audio.wood("chop", this.tmp);
+      return;
     }
   }
 

@@ -45,6 +45,11 @@ export class HUD {
     this.root.hidden = false;
   }
 
+  /** Wrist menu open: hide the crosshair, hotbar and prompts (the hologram replaces them). */
+  setHolo(open: boolean) {
+    this.root.classList.toggle("holo", open);
+  }
+
   setPaused(p: boolean) {
     this.pause.hidden = !p;
   }
@@ -70,14 +75,15 @@ export class HUD {
   }
 
   setTarget(t: MiningTarget | null) {
-    const key = t ? `${t.node.id}:${t.amount}` : "";
+    const key = t?.key ?? "";
     if (key === this.lastTargetKey) return;
     this.lastTargetKey = key;
     this.target.classList.toggle("on", !!t);
     this.crosshair.classList.toggle("target", !!t);
     if (!t) return;
     this.targetName.textContent = t.name;
-    this.targetAmount.textContent = t.amount > 0 ? `${t.amount} / ${t.capacity}` : "Agotado — regenerando…";
+    this.targetAmount.textContent =
+      t.status ?? (t.amount > 0 ? `${t.amount} / ${t.capacity}` : "Agotado — regenerando…");
     this.targetBar.style.transform = `scaleX(${t.amount / t.capacity})`;
   }
 
@@ -86,14 +92,14 @@ export class HUD {
     if (key === this.lastInv) return;
     this.lastInv = key;
     const slots: string[] = [];
+    const held = (Object.entries(inv) as [ItemId, number][]).filter(([, n]) => n > 0);
     for (let i = 0; i < 6; i++) {
-      const entry = Object.entries(inv)[i] as [ItemId, number] | undefined;
-      if (entry && entry[1] > 0) {
+      const entry = held[i];
+      if (entry) {
         const def = ITEMS[entry[0]];
-        const icon =
-          def.id === "branches"
-            ? `<span class="sticks" style="--c:${def.color}"><i></i></span>`
-            : `<span class="ore" style="--c:${def.color}"></span>`;
+        const shape =
+          def.kind === "machine" ? "kit" : def.id === "branches" ? "sticks" : def.id === "logs" ? "logs" : "ore";
+        const icon = `<span class="${shape}" style="--c:${def.color}"><i></i></span>`;
         slots.push(`<div class="slot full" title="${def.name}">${icon}<b>${entry[1]}</b></div>`);
       } else slots.push(`<div class="slot"></div>`);
     }

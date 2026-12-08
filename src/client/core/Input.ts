@@ -11,6 +11,10 @@ export type Action =
   | "sprint"
   | "crouch"
   | "primary"
+  | "secondary"
+  | "menu"
+  | "rotate"
+  | "mark"
   | "inspect"
   | "holster"
   | "interact"
@@ -33,6 +37,9 @@ const KEYMAP: Record<string, Action> = {
   KeyC: "crouch",
   KeyF: "inspect",
   KeyE: "interact",
+  KeyQ: "menu",
+  KeyR: "rotate",
+  KeyT: "mark",
   KeyH: "holster",
   Digit1: "holster",
   F3: "debug",
@@ -46,6 +53,9 @@ export class Input {
   private fixedEdges = new Set<Action>();
   private mdx = 0;
   private mdy = 0;
+  private wheel = 0;
+  /** While set, key presses go here first (e.g. typing in the wrist menu's search); return true to swallow. */
+  textSink: ((e: KeyboardEvent) => boolean) | null = null;
   sensitivity = 0.0022;
   invertY = false;
   locked = false;
@@ -57,6 +67,14 @@ export class Input {
     canvas.addEventListener("mousedown", this.onMouseDown);
     window.addEventListener("mouseup", this.onMouseUp);
     document.addEventListener("mousemove", this.onMouseMove);
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+    window.addEventListener(
+      "wheel",
+      (e) => {
+        if (this.locked) this.wheel += Math.sign(e.deltaY);
+      },
+      { passive: true },
+    );
     document.addEventListener("pointerlockchange", () => {
       this.locked = document.pointerLockElement === this.canvas;
       if (!this.locked) this.held.clear();
@@ -96,6 +114,20 @@ export class Input {
     return r;
   }
 
+  /** Mouse wheel steps since last call (+ = down). */
+  consumeWheel(): number {
+    const w = this.wheel;
+    this.wheel = 0;
+    return w;
+  }
+
+  /** Raw mouse delta in pixels since last call (for on-screen cursors). */
+  consumePointer(): [number, number] {
+    const r: [number, number] = [this.mdx, this.mdy];
+    this.mdx = this.mdy = 0;
+    return r;
+  }
+
   /** Call once at the end of each rendered frame. */
   endFrame() {
     this.edges.clear();
@@ -110,6 +142,10 @@ export class Input {
   }
 
   private onKeyDown = (e: KeyboardEvent) => {
+    if (this.locked && this.textSink?.(e)) {
+      e.preventDefault();
+      return;
+    }
     const a = KEYMAP[e.code];
     if (!a) return;
     if (a === "players" || a === "debug" || (this.locked && (a === "crouch" || a === "jump"))) e.preventDefault();
@@ -125,10 +161,12 @@ export class Input {
   private onMouseDown = (e: MouseEvent) => {
     if (!this.locked) return;
     if (e.button === 0) this.press("primary");
+    if (e.button === 2) this.press("secondary");
   };
 
   private onMouseUp = (e: MouseEvent) => {
     if (e.button === 0) this.held.delete("primary");
+    if (e.button === 2) this.held.delete("secondary");
   };
 
   private onMouseMove = (e: MouseEvent) => {

@@ -6,6 +6,8 @@ import os
 import bpy
 from mathutils import Vector
 
+from kit import TO_BLENDER
+
 
 def node_material(name, build):
     mat = bpy.data.materials.new(name)
@@ -128,3 +130,66 @@ def render(directory, atlas, trees, others):
         scene.render.resolution_x, scene.render.resolution_y = 2000, 700 if label == "trees" else 520
         scene.render.filepath = os.path.join(directory, f"{label}.png")
         bpy.ops.render.render(write_still=True)
+
+
+# ---- hard-surface previews (character, machines): the suit shader approximated in EEVEE ----
+
+SUIT = (0.9, 0.38, 0.08)  # suit color used for the preview (linear)
+GLOW = (1.0, 0.45, 0.1)
+
+
+def suit_material():
+    mat = bpy.data.materials.new("suit")
+    mat.use_nodes = True
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    bsdf = nodes["Principled BSDF"]
+
+    def attr(name):
+        a = nodes.new("ShaderNodeAttribute")
+        a.attribute_name = name
+        return a.outputs["Fac"]
+
+    vcol = nodes.new("ShaderNodeVertexColor").outputs["Color"]
+    tint = attr("_tint")
+    base = nodes.new("ShaderNodeMix")
+    base.data_type, base.blend_type = "RGBA", "MULTIPLY"
+    links.new(tint, base.inputs["Factor"])
+    links.new(vcol, base.inputs["A"])
+    base.inputs["B"].default_value = (*SUIT, 1)
+    links.new(base.outputs["Result"], bsdf.inputs["Base Color"])
+    emit = nodes.new("ShaderNodeMix")
+    emit.data_type = "RGBA"
+    links.new(tint, emit.inputs["Factor"])
+    links.new(vcol, emit.inputs["A"])
+    emit.inputs["B"].default_value = (*GLOW, 1)
+    links.new(emit.outputs["Result"], bsdf.inputs["Emission Color"])
+    strength = nodes.new("ShaderNodeMath")
+    strength.operation = "MULTIPLY"
+    strength.inputs[1].default_value = 4.0
+    links.new(attr("_glow"), strength.inputs[0])
+    links.new(strength.outputs["Value"], bsdf.inputs["Emission Strength"])
+    links.new(attr("_rough"), bsdf.inputs["Roughness"])
+    links.new(attr("_metal"), bsdf.inputs["Metallic"])
+    return mat
+
+
+def place(src, matrix_three, mat):
+    """Instance `src` (stored in Blender space) at a three.js-space transform."""
+    obj = bpy.data.objects.new(src.name + "_inst", src.data)
+    obj.matrix_world = TO_BLENDER @ matrix_three @ TO_BLENDER.inverted()
+    if not src.data.materials:
+        src.data.materials.append(mat)
+    bpy.context.scene.collection.objects.link(obj)
+    return obj
+
+
+def shoot(scene, cam, path, eye, target, lens=50, res=(1100, 1100)):
+    eye_b, target_b = TO_BLENDER @ Vector(eye), TO_BLENDER @ Vector(target)
+    cam.location = eye_b
+    cam.rotation_euler = (target_b - eye_b).to_track_quat("-Z", "Y").to_euler()
+    cam.data.lens = lens
+    scene.render.resolution_x, scene.render.resolution_y = res
+    scene.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+
+

@@ -1,0 +1,97 @@
+import type { RecipeCategory } from "../../../shared/data/recipes";
+import { C, H, type HoloUI, W } from "../HoloUI";
+import type { HoloContext, PageId } from "./context";
+
+const TABS: Array<[PageId, string]> = [
+  ["craft", "FABRICAR"],
+  ["inventory", "INVENTARIO"],
+  ["gear", "EQUIPO"],
+  ["machine", "MÁQUINA"],
+];
+
+/** Area shared by every page for the 3D hologram (HoloPreview is placed over it). */
+export const PREVIEW = { x: 652, y: 104, w: 250, h: 280 };
+
+/** The frame around every page: header with tabs and clock, footer with hints and the last message. */
+export function drawChrome(c: HoloContext, message: { text: string; color: string } | null) {
+  const { ui } = c;
+  ui.fill(0, 0, W, H, "rgba(6,40,60,0.38)");
+  ui.brackets(10, 10, W - 20, H - 20, C.cyan, 28, 3);
+  for (let y = 120; y < H - 60; y += 24) ui.fill(16, y, y % 96 === 0 ? 10 : 5, 1.5, C.dim);
+  ui.text("R·I·G", 38, 50, { size: 34, bold: true, color: C.cyan });
+  ui.text("TERMINAL DE CAMPO · v2.4", 140, 42, { size: 13, color: C.dim });
+  ui.text(`OPERADOR ${c.player.name.toUpperCase()}`, 140, 60, { size: 13, color: `hsl(${c.player.hue} 90% 66%)` });
+  const tabs = TABS.filter(([id]) => id !== "machine" || c.sel.machine !== null);
+  tabs.forEach(([id, label], i) => {
+    const x = (tabs.length > 3 ? 360 : 430) + i * 180;
+    const active = c.sel.page === id;
+    const hot = ui.region(`tab:${id}`, x, 24, 170, 48);
+    ui.fill(x, 24, 170, 48, active ? "rgba(79,224,255,0.22)" : hot ? "rgba(79,224,255,0.12)" : "rgba(79,224,255,0.04)");
+    if (active) ui.fill(x, 68, 170, 4, C.cyan);
+    ui.text(label, x + 85, 48, { size: 20, bold: true, align: "center", color: active ? C.text : C.dim });
+  });
+  const d = new Date();
+  const clock = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  ui.text(clock, W - 40, 42, { size: 24, bold: true, align: "right" });
+  ui.text("[Q] CERRAR", W - 40, 64, { size: 13, align: "right", color: C.dim });
+  ui.fill(30, 86, W - 60, 1.5, C.faint);
+  ui.fill(30, H - 50, W - 60, 1.5, C.faint);
+  ui.text("CLIC seleccionar · / buscar · WASD sigue moviendo · Q cerrar", 38, H - 28, { size: 14, color: C.dim });
+  if (message) ui.text(message.text, W - 40, H - 28, { size: 16, bold: true, align: "right", color: message.color });
+}
+
+/** Tab clicks: returns the page to switch to. */
+export function tabClick(id: string): PageId | null {
+  return id.startsWith("tab:") ? (id.slice(4) as PageId) : null;
+}
+
+/** Section label with a short rule. */
+export function label(ui: HoloUI, text: string, x: number, y: number) {
+  ui.text(text, x, y, { size: 13, bold: true, color: C.dim });
+  ui.fill(x, y + 12, 40, 2, C.cyan);
+}
+
+/** Brackets, floor grid and caption around the hologram area. */
+export function drawPreviewFrame(ui: HoloUI, caption: string) {
+  const { x, y, w, h } = PREVIEW;
+  ui.fill(x, y, w, h, "rgba(79,224,255,0.05)");
+  ui.brackets(x, y, w, h, C.cyan, 18, 2);
+  for (let i = 1; i < 5; i++) ui.fill(x + 12, y + (h * i) / 5, w - 24, 1, "rgba(79,224,255,0.08)");
+  ui.text("VISTA HOLO", x + 12, y + 16, { size: 12, color: C.dim });
+  ui.text(caption, x + w - 12, y + h - 16, { size: 12, align: "right", color: C.dim });
+}
+
+/** Little line icons for the categories. */
+export function glyph(ui: HoloUI, cat: RecipeCategory, x: number, y: number, color: string) {
+  const g = ui.ctx;
+  g.strokeStyle = color;
+  g.lineWidth = 2.5;
+  g.beginPath();
+  if (cat === "extraction") {
+    g.moveTo(x - 10, y - 12);
+    g.lineTo(x + 10, y - 12);
+    g.lineTo(x, y + 14);
+    g.closePath();
+    g.moveTo(x - 5, y - 2);
+    g.lineTo(x + 5, y - 2);
+  } else if (cat === "power") {
+    g.moveTo(x + 4, y - 14);
+    g.lineTo(x - 7, y + 2);
+    g.lineTo(x + 2, y + 2);
+    g.lineTo(x - 4, y + 14);
+    g.lineTo(x + 8, y - 3);
+    g.lineTo(x - 1, y - 3);
+    g.closePath();
+  } else if (cat === "logistics") {
+    for (const dy of [-6, 6]) {
+      g.moveTo(x - 12, y + dy);
+      g.lineTo(x + 12, y + dy);
+      g.lineTo(x + 6, y + dy - 5);
+    }
+  } else {
+    g.rect(x - 12, y - 2, 11, 11);
+    g.rect(x + 1, y - 2, 11, 11);
+    g.rect(x - 6, y - 14, 11, 11);
+  }
+  g.stroke();
+}

@@ -1,6 +1,8 @@
 import type * as THREE from "three";
-import type { Inventory, PlayerInfo, ServerMsg } from "../../shared/net/protocol";
+import type { Inventory, PlayerInfo, QueueState, ServerMsg } from "../../shared/net/protocol";
 import type { Audio } from "../audio/Audio";
+import type { Input } from "../core/Input";
+import { HoloMenu } from "../holo/HoloMenu";
 import type { NetClient } from "../net/NetClient";
 import { CameraRig } from "../player/CameraRig";
 import { PlayerController } from "../player/PlayerController";
@@ -9,11 +11,12 @@ import { ViewModelAnimator } from "../player/viewmodel/ViewModelAnimator";
 import { Interaction } from "../systems/Interaction";
 import { MiningSystem } from "../systems/MiningSystem";
 import type { WorldScene } from "../world/WorldScene";
+import { createTools, holoActionHandler, type Tools } from "./tools";
 
 export type Welcome = Extract<ServerMsg, { t: "welcome" }>;
 
 /** Everything that only exists once the local player has joined a room. */
-export interface Session {
+export interface Session extends Tools {
   net: NetClient;
   self: PlayerInfo;
   room: string;
@@ -24,6 +27,8 @@ export interface Session {
   mining: MiningSystem;
   interaction: Interaction;
   inventory: Inventory;
+  queue: QueueState;
+  menu: HoloMenu;
 }
 
 export interface SessionDeps {
@@ -31,6 +36,11 @@ export interface SessionDeps {
   scene: WorldScene;
   audio: Audio;
   net: NetClient;
+  input: Input;
+  /** The three.js scene (world-placed things go here). */
+  stage: THREE.Scene;
+  /** Player info by id (self or remote). */
+  who: (id: number) => PlayerInfo | undefined;
   welcome: Welcome;
   name: string;
   hue: number;
@@ -74,8 +84,39 @@ export function createSession(d: SessionDeps): Session {
   late.rig = rig;
   late.anim = anim;
 
-  const mining = new MiningSystem(camera, scene.nodes, scene.ground, anim, rig, scene.particles, audio, net);
+  const mining = new MiningSystem(
+    camera,
+    scene.nodes,
+    scene.ground,
+    anim,
+    rig,
+    scene.particles,
+    audio,
+    net,
+    scene.vegetation,
+  );
   const interaction = new Interaction(camera, player, scene.vegetation, anim, audio, net);
+  const menu = new HoloMenu(camera, viewModel.projector, audio, d.input);
+  camera.add(menu.root);
   const self = { id: w.id, name: d.name, hue: d.hue };
-  return { net, self, room: w.room, player, rig, viewModel, anim, mining, interaction, inventory: w.inventory };
+  const session = { inventory: w.inventory };
+  const tools = createTools({ ...d, player, inventory: () => session.inventory });
+  tools.machines.set(w.machines);
+  for (const id of w.felled) scene.vegetation.fell(id);
+  menu.onAction = holoActionHandler(menu, net, tools.build);
+  const queue = { jobs: [], elapsed: 0 };
+  return Object.assign(session, {
+    ...tools,
+    net,
+    self,
+    room: w.room,
+    player,
+    rig,
+    viewModel,
+    anim,
+    mining,
+    interaction,
+    queue,
+    menu,
+  });
 }

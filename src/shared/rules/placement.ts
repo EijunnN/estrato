@@ -1,0 +1,93 @@
+import { WORLD } from "../data/constants";
+import { BUILD_REACH, DEPOSIT_SNAP, MACHINES, type MachineType } from "../data/machines";
+import { VEG_CHUNK } from "../world/ids";
+import { TRUNK_RADIUS } from "../world/vegetation";
+import { depositRadius, type WorldGen } from "../world/worldgen";
+
+/** A machine already standing (only what placement needs). */
+export interface Footprint {
+  type: MachineType;
+  x: number;
+  z: number;
+  node: number | null;
+}
+
+export type Placement =
+  | { ok: true; x: number; z: number; node: number | null }
+  | { ok: false; x: number; z: number; reason: string };
+
+export interface PlacementQuery {
+  type: MachineType;
+  x: number;
+  z: number;
+  /** Builder position (reach check). */
+  from: { x: number; z: number };
+  machines: Iterable<Footprint>;
+  /** Trees cut down (by id) no longer block. */
+  felled?: (treeId: number) => boolean;
+}
+
+/**
+ * Where a machine may stand: extractors snap onto the center of a free deposit;
+ * everything must be on dry, not-too-steep land, within reach, clear of other
+ * machines, deposit crusts (generators) and tree trunks. Shared so the build
+ * ghost shows exactly what the server will accept.
+ */
+export function checkPlacement(world: WorldGen, q: PlacementQuery): Placement {
+  const def = MACHINES[q.type];
+  let { x, z } = q;
+  let node: number | null = null;
+  const fail = (reason: string): Placement => ({ ok: false, x, z, reason });
+  const near = world.depositsNear(x, z, 14);
+  if (def.onDeposit) {
+    let best = Number.POSITIVE_INFINITY;
+    for (const d of near) {
+      const dist = Math.hypot(d.x - x, d.z - z);
+      if (dist < Math.max(DEPOSIT_SNAP, depositRadius(d)) && dist < best) {
+        best = dist;
+        node = d.id;
+        x = d.x;
+        z = d.z;
+      }
+    }
+    if (node === null) return fail("Debe ir sobre un yacimiento");
+  }
+  if (Math.hypot(x - q.from.x, z - q.from.z) > BUILD_REACH) return fail("Demasiado lejos");
+  for (const m of q.machines) {
+    if (node !== null && m.node === node) return fail("Yacimiento ocupado");
+    if (Math.hypot(m.x - x, m.z - z) < def.radius + MACHINES[m.type].radius) return fail("Choca con otra máquina");
+  }
+  if (!def.onDeposit) {
+    for (const d of near)
+      if (Math.hypot(d.x - x, d.z - z) < depositRadius(d) + def.radius) return fail("Encima de un yacimiento");
+  }
+  let lo = Number.POSITIVE_INFINITY;
+  let hi = Number.NEGATIVE_INFINITY;
+  for (let k = 0; k < 9; k++) {
+    const r = k === 8 ? 0 : def.radius * 0.85;
+    const h = world.height(x + Math.cos(k * 0.785) * r, z + Math.sin(k * 0.785) * r);
+    lo = Math.min(lo, h);
+    hi = Math.max(hi, h);
+  }
+  if (lo < WORLD.SEA_LEVEL + 0.2) return fail("No se puede construir en el agua");
+  if (hi - lo > def.radius * 0.9) return fail("Terreno demasiado inclinado");
+  if (treeInTheWay(world, x, z, def.radius, q.felled)) return fail("Hay un árbol en medio");
+  return { ok: true, x, z, node };
+}
+
+function treeInTheWay(world: WorldGen, x: number, z: number, r: number, felled?: (id: number) => boolean): boolean {
+  const c0x = Math.floor((x - r - 2) / VEG_CHUNK);
+  const c1x = Math.floor((x + r + 2) / VEG_CHUNK);
+  const c0z = Math.floor((z - r - 2) / VEG_CHUNK);
+  const c1z = Math.floor((z + r + 2) / VEG_CHUNK);
+  for (let cx = c0x; cx <= c1x; cx++) {
+    for (let cz = c0z; cz <= c1z; cz++) {
+      for (const t of world.vegetationChunk(cx, cz).trees) {
+        const trunk = TRUNK_RADIUS[t.species] * t.scale;
+        if (trunk <= 0 || felled?.(t.id)) continue;
+        if (Math.hypot(t.x - x, t.z - z) < r + trunk) return true;
+      }
+    }
+  }
+  return false;
+}

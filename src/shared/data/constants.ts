@@ -40,6 +40,15 @@ export const MINING = {
   YIELD_PER_HIT: 1,
 } as const;
 
+/** Felling trees with the pick (trees never grow back). */
+export const CHOP = {
+  /** Strikes to fell a tree at scale 1 (bigger trees take more). */
+  HITS: 5,
+  REACH: 3.6,
+  /** Logs per tree at scale 1, per species (bushes can't be felled). */
+  LOGS: [4, 3, 0] as const,
+};
+
 export const PICKUP = {
   REACH: 3.2,
   /** Seconds until a collected branch pile grows back. */

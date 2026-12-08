@@ -1,0 +1,129 @@
+import * as THREE from "three";
+
+/** Depth squeezed into the nearest 5% so camera-attached holograms never clip into the world. */
+const NEAR_DEPTH = "gl_Position.z = gl_Position.z * 0.05 - 0.95 * gl_Position.w;";
+
+const HASH = "float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }";
+
+/**
+ * The projected wrist panel: the UI canvas as light (additive), with scanlines,
+ * a faint flicker and an "unfold" reveal that sweeps up from the projector with
+ * glitching rows while `uOpen` goes 0 → 1.
+ */
+export function createPanelMaterial(map: THREE.Texture): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: { uMap: { value: map }, uTime: { value: 0 }, uOpen: { value: 0 } },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        ${NEAR_DEPTH}
+      }`,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      uniform float uTime, uOpen;
+      varying vec2 vUv;
+      ${HASH}
+      void main() {
+        vec2 uv = vUv;
+        float front = uOpen * 1.15;
+        float g = hash(vec2(floor(uv.y * 70.0), floor(uTime * 30.0)));
+        uv.x += (g - 0.5) * 0.06 * (1.0 - uOpen) * step(0.72, g);
+        vec3 col = texture2D(uMap, uv).rgb;
+        float scan = 0.84 + 0.16 * sin(uv.y * 950.0 - uTime * 9.0);
+        float band = 0.9 + 0.1 * smoothstep(0.0, 0.02, abs(fract(uv.y * 1.3 - uTime * 0.25) - 0.5));
+        float flick = 0.95 + 0.05 * sin(uTime * 41.0) * sin(uTime * 13.0);
+        col *= scan * band * flick;
+        col += vec3(0.25, 0.85, 1.0) * exp(-abs(uv.y - front) * 70.0) * (1.0 - uOpen * 0.8);
+        float shown = 1.0 - smoothstep(front - 0.02, front, uv.y);
+        // light on top of a smoked-glass backing: out = col + dst * (1 - alpha)
+        gl_FragColor = vec4(col * shown * 1.15, 0.62 * shown);
+      }`,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+    transparent: true,
+    depthWrite: false,
+    depthTest: false,
+    toneMapped: false,
+  });
+}
+
+export interface HoloOptions {
+  /** Camera-attached (wrist menu) instead of placed in the world (build ghosts). */
+  nearDepth?: boolean;
+  opacity?: number;
+}
+
+/**
+ * Solid-light look for 3D holograms (menu previews, build ghosts): fresnel rim,
+ * a faint body and scan bands sweeping up in object space.
+ */
+export function createHoloMaterial(color: THREE.ColorRepresentation, o: HoloOptions = {}): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(color) }, uTime: { value: 0 }, uOpacity: { value: o.opacity ?? 1 } },
+    vertexShader: `
+      varying vec3 vNormal, vView;
+      varying float vY;
+      void main() {
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vNormal = normalize(normalMatrix * normal);
+        vView = -mv.xyz;
+        vY = position.y;
+        gl_Position = projectionMatrix * mv;
+        ${o.nearDepth ? NEAR_DEPTH : ""}
+      }`,
+    fragmentShader: `
+      uniform vec3 uColor;
+      uniform float uTime, uOpacity;
+      varying vec3 vNormal, vView;
+      varying float vY;
+      void main() {
+        float f = 1.0 - abs(dot(normalize(vNormal), normalize(vView)));
+        float rim = pow(f, 2.2);
+        float scan = smoothstep(0.92, 1.0, fract(vY * 1.6 - uTime * 0.6));
+        float lines = 0.75 + 0.25 * sin(vY * 160.0);
+        vec3 col = uColor * (0.1 + rim * 1.6 + scan * 0.8) * lines;
+        gl_FragColor = vec4(col * uOpacity, 1.0);
+      }`,
+    blending: THREE.AdditiveBlending,
+    transparent: true,
+    depthWrite: false,
+    depthTest: !o.nearDepth,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+}
+
+/** A small arrow cursor drawn once into a canvas. */
+export function createCursorMaterial(): THREE.MeshBasicMaterial {
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const g = c.getContext("2d");
+  if (g) {
+    g.fillStyle = "#e6fdff";
+    g.strokeStyle = "#0a6c88";
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(32, 32);
+    g.lineTo(32, 60);
+    g.lineTo(40, 52);
+    g.lineTo(48, 62);
+    g.lineTo(53, 59);
+    g.lineTo(45, 49);
+    g.lineTo(56, 48);
+    g.closePath();
+    g.stroke();
+    g.fill();
+  }
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.MeshBasicMaterial({
+    map,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+  });
+}

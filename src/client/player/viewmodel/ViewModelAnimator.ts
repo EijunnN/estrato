@@ -17,6 +17,8 @@ export class ViewModelAnimator {
   private readonly base: Pose = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
   private sprintBlend = 0;
   private crouchBlend = 0;
+  /** 0..1 wrist menu raise (set by the game each frame). */
+  menuT = 0;
 
   constructor(
     private readonly vm: ViewModel,
@@ -80,6 +82,9 @@ export class ViewModelAnimator {
     this.crouchBlend = damp(this.crouchBlend, p.crouchT, 10, dt);
     this.base.p.copy(POSES.rest.p).lerp(POSES.crouch.p, this.crouchBlend).lerp(POSES.sprint.p, this.sprintBlend);
     this.base.q.copy(POSES.rest.q).slerp(POSES.crouch.q, this.crouchBlend).slerp(POSES.sprint.q, this.sprintBlend);
+    this.base.p.lerp(POSES.menu.p, this.menuT);
+    this.base.q.slerp(POSES.menu.q, this.menuT);
+    this.vm.menuT = this.menuT;
 
     const pose = this.actions.update(dt, this.base);
     const tool = this.vm.tool;

@@ -24,6 +24,8 @@ export class ResourceNodes {
   private readonly crystals: THREE.BufferGeometry[];
   /** Server-reported amounts for deposits that aren't full (sparse). */
   readonly amounts = new Map<number, number>();
+  /** Deposits with an extractor on them. */
+  private readonly occupied = new Set<number>();
 
   constructor(private readonly colliders: Colliders) {
     // A handful of shape variants shared across deposits (keeps memory & build time low).
@@ -42,6 +44,7 @@ export class ResourceNodes {
       const view = new ResourceNodeView(s, this.crusts[v]!, this.crystals[v]!);
       view.amount = this.amounts.get(s.id) ?? view.capacity;
       view.uniforms.uFill.value = view.fill;
+      view.setOccupied(this.occupied.has(s.id));
       this.views.set(s.id, view);
       this.group.add(view.group);
       // Walkable: a low platform the controller steps onto.
@@ -54,6 +57,12 @@ export class ResourceNodes {
       this.colliders.removeOwner(`dep:${id}`);
       this.views.delete(id);
     }
+  }
+
+  setOccupied(id: number, on: boolean) {
+    if (on) this.occupied.add(id);
+    else this.occupied.delete(id);
+    this.views.get(id)?.setOccupied(on);
   }
 
   setAmount(id: number, amount: number) {

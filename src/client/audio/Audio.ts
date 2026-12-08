@@ -1,3 +1,5 @@
+import { type Pos, type UiSound, uiSound, type WoodSound, woodSound } from "./sfx";
+
 /**
  * Procedural sound effects (no assets): filtered noise + oscillators, shaped by
  * envelopes. Spatialized with PannerNodes for remote players' actions.
@@ -48,7 +50,8 @@ export class Audio {
     return p;
   }
 
-  private burst(opts: {
+  /** @internal for sfx.ts */
+  burst(opts: {
     type: BiquadFilterType;
     freq: number;
     q?: number;
@@ -77,7 +80,8 @@ export class Audio {
     src.start(t, Math.random() * 0.5, opts.dur + 0.05);
   }
 
-  private tone(
+  /** @internal for sfx.ts */
+  tone(
     freq: number,
     dur: number,
     gain: number,
@@ -155,5 +159,15 @@ export class Audio {
   pickup() {
     this.tone(880, 0.12, 0.05, "sine");
     this.tone(1320, 0.18, 0.04, "sine", undefined, 0.06);
+  }
+
+  /** Pick biting into a trunk, the trunk giving way, the tree hitting the ground. */
+  wood(kind: WoodSound, pos?: Pos) {
+    woodSound(this, kind, pos);
+  }
+
+  /** Wrist computer / hologram blips. */
+  ui(kind: UiSound) {
+    uiSound(this, kind);
   }
 }

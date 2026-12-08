@@ -118,3 +118,11 @@
   border-color: #c95714;
   color: #1b0d03;
 }
+
+/* Wrist menu open: the hologram takes over */
+#hud.holo #crosshair,
+#hud.holo #hotbar,
+#hud.holo #prompt {
+  opacity: 0;
+  transition: opacity 0.15s;
+}

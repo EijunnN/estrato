@@ -1,3 +1,5 @@
+import type { ClientMsg } from "../shared/net/protocol";
+
 export interface SocketData {
   room: string;
   playerId: number;
@@ -18,4 +20,14 @@ export interface GameSocket {
 /** Minimal broadcast capability rooms need from the HTTP server. */
 export interface Publisher {
   publish(topic: string, data: string | Uint8Array): unknown;
+}
+
+/** Parse a client JSON message; unknown/malformed input yields null. */
+export function parseClientMsg(raw: string): ClientMsg | null {
+  try {
+    const m: unknown = JSON.parse(raw);
+    return m && typeof m === "object" && "t" in m ? (m as ClientMsg) : null;
+  } catch {
+    return null;
+  }
 }

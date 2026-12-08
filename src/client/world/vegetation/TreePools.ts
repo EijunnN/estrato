@@ -49,6 +49,12 @@ export class TreePools {
     }
   }
 
+  /** Detailed pools of one model (for single-tree copies, e.g. a falling tree). */
+  detailed(species: number, variant: number): { trunk: InstancePool | null; foliage: InstancePool } {
+    const model = this.models[species]![variant]!;
+    return { trunk: model.trunk?.[0] ?? null, foliage: model.foliage[0] };
+  }
+
   /** Append tree `i` of a packed chunk to the pools of its model and LOD. */
   push(species: number, variant: number, lod: 0 | 1, mats: Float32Array, i: number, tints: Float32Array) {
     const model = this.models[species]![variant]!;

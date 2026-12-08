@@ -30,9 +30,10 @@ export class Vegetation implements ChunkListener {
   readonly taken = new Set<number>();
   /** Visible, available branches near the camera (for interaction). */
   readonly nearbyBranches: BranchSpawn[] = [];
-
-  private readonly chunks = new Map<string, PackedChunk>();
-  private readonly trees: TreePools;
+  /** Trees cut down (server state): not drawn, no collider. */
+  readonly felled = new Set<number>();
+  readonly chunks = new Map<string, PackedChunk>();
+  readonly trees: TreePools;
   private readonly rocks: RockPools;
   private readonly cover: GroundCover;
   private readonly branches: InstancePool[] = [];
@@ -69,6 +70,7 @@ export class Vegetation implements ChunkListener {
   onVegetationLoad(c: VegetationChunk) {
     const packed = packChunk(c);
     for (const col of packed.colliders) this.colliders.add(col, packed.key);
+    for (const [id, trunk] of packed.trunks) if (this.felled.has(id)) this.colliders.remove(trunk, packed.key);
     this.chunks.set(packed.key, packed);
     this.cover.load(packed.key, c.cx, c.cz, c.trees);
     this.dirty = true;
@@ -83,6 +85,16 @@ export class Vegetation implements ChunkListener {
   }
 
   markBranchesDirty() {
+    this.dirty = true;
+  }
+
+  /** A tree came down: stop drawing it and let players walk through. */
+  fell(id: number) {
+    this.felled.add(id);
+    for (const c of this.chunks.values()) {
+      const trunk = c.trunks.get(id);
+      if (trunk) this.colliders.remove(trunk, c.key);
+    }
     this.dirty = true;
   }
 
@@ -121,7 +133,7 @@ export class Vegetation implements ChunkListener {
     for (const c of this.chunks.values()) {
       for (let i = 0; i < c.treeSpecies.length; i++) {
         const d2 = dist2(c.treePos[i * 2]!, c.treePos[i * 2 + 1]!);
-        if (d2 > far2) continue;
+        if (d2 > far2 || this.felled.has(c.treeIds[i]!)) continue;
         this.trees.push(c.treeSpecies[i]!, c.treeVariant[i]!, d2 < near2 ? 0 : 1, c.treeMats, i, c.tints);
       }
       for (let i = 0; i < c.rockVariant.length; i++) {

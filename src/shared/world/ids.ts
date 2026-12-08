@@ -12,6 +12,9 @@ export const regionDepositId = (rx: number, rz: number, i: number) =>
 export const vegChunkKey = (cx: number, cz: number) => (cx + ID_OFFSET) * ID_SPAN + (cz + ID_OFFSET);
 /** Branch ids: chunkKey * 64 + index. */
 export const branchId = (cx: number, cz: number, i: number) => vegChunkKey(cx, cz) * 64 + i + 1;
+/** Trees per chunk stay well under 1024. */
+export const treeId = (cx: number, cz: number, i: number) => vegChunkKey(cx, cz) * 1024 + i;
+export const treeChunkKey = (id: number) => Math.floor(id / 1024);
 
 export function decodeKey(key: number): [number, number] {
   const a = Math.floor(key / ID_SPAN);

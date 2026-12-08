@@ -1,0 +1,188 @@
+import * as THREE from "three";
+import { damp } from "../../shared/util/math";
+import type { Audio } from "../audio/Audio";
+import type { Input } from "../core/Input";
+import { HoloBeam } from "./HoloBeam";
+import { HoloPreview } from "./HoloPreview";
+import { H, HoloUI, W } from "./HoloUI";
+import { createCursorMaterial, createPanelMaterial } from "./holoMaterial";
+import { drawChrome, PREVIEW, tabClick } from "./pages/chrome";
+import {
+  type HoloAction,
+  type HoloContext,
+  type PageId,
+  previewItem,
+  type Selection,
+  typeSearch,
+} from "./pages/context";
+import { FIRST_SELECTION, PAGES } from "./pages/index";
+
+/** Panel size and placement in camera space (m). */
+const PW = 1.08;
+const PH = (PW * H) / W;
+const CENTER = new THREE.Vector3(0.03, 0.07, -0.62);
+const CURSOR_SPEED = 1.5;
+
+export type HoloData = Omit<HoloContext, "ui" | "sel" | "time">;
+
+/**
+ * The wrist computer's projected menu (Q): a hologram panel unfolding from the
+ * left wrist, driven by a virtual cursor while the player keeps walking. Pages
+ * draw into a canvas; the rotating 3D preview and the cursor float over it.
+ */
+export class HoloMenu {
+  readonly root = new THREE.Group();
+  /** 0..1 how far the menu is open (drives the wrist raise). */
+  openT = 0;
+  isOpen = false;
+  onAction: (a: NonNullable<HoloAction>) => void = () => {};
+  private readonly ui = new HoloUI();
+  private readonly texture = new THREE.CanvasTexture(this.ui.canvas);
+  private readonly panelMat = createPanelMaterial(this.texture);
+  private readonly panel = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), this.panelMat);
+  private readonly cursor = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 0.04), createCursorMaterial());
+  private readonly preview = new HoloPreview(0.15);
+  private readonly beam = new HoloBeam();
+  private readonly sel: Selection = { ...FIRST_SELECTION };
+  private readonly cur = new THREE.Vector2(W * 0.6, H * 0.45);
+  private readonly lens = new THREE.Vector3();
+  private message: { text: string; color: string; until: number } | null = null;
+  private redrawIn = 0;
+  private pinned = false;
+  private time = 0;
+
+  constructor(
+    private readonly camera: THREE.Camera,
+    private readonly projector: THREE.Object3D,
+    private readonly audio: Audio,
+    private readonly input: Input,
+  ) {
+    this.texture.colorSpace = THREE.SRGBColorSpace;
+    this.texture.minFilter = THREE.LinearFilter;
+    this.panel.position.copy(CENTER);
+    this.panel.rotation.x = 0.06;
+    this.panel.renderOrder = 10;
+    this.panel.add(this.preview.group, this.cursor);
+    this.preview.group.position.set(
+      (PREVIEW.x + PREVIEW.w / 2) / W - 0.5,
+      0.5 - (PREVIEW.y + PREVIEW.h - 36) / H,
+      0.03,
+    );
+    this.preview.group.position.multiply(new THREE.Vector3(PW, PH, 1));
+    this.preview.group.rotation.x = 0.32;
+    this.preview.group.traverse((o) => {
+      o.renderOrder = 11;
+    });
+    this.cursor.renderOrder = 12;
+    this.root.add(this.panel, this.beam.mesh);
+    this.root.visible = false;
+    input.textSink = (e) => this.onKey(e);
+  }
+
+  toggle() {
+    if (this.isOpen) this.close();
+    else if (this.input.locked) {
+      this.isOpen = true;
+      this.redrawIn = 0;
+      this.audio.ui("open");
+    }
+  }
+
+  /** Open on a machine's page (E on a machine). */
+  openMachine(id: number) {
+    this.sel.machine = id;
+    this.sel.page = "machine";
+    if (!this.isOpen) this.toggle();
+    this.redrawIn = 0;
+  }
+
+  /** Debug/automation: open on a page without pointer lock (screenshots). */
+  pin(page: PageId, cursorX = W * 0.6, cursorY = H * 0.45) {
+    this.pinned = this.isOpen = true;
+    this.sel.page = page;
+    this.cur.set(cursorX, cursorY);
+    this.ui.hover = null;
+    this.redrawIn = 0;
+  }
+
+  close() {
+    if (!this.isOpen) return;
+    this.isOpen = this.pinned = false;
+    this.sel.searching = false;
+    this.sel.machine = null;
+    if (this.sel.page === "machine") this.sel.page = "craft";
+    this.audio.ui("close");
+  }
+
+  /** Feedback line in the footer. */
+  say(text: string, color = "#6dffb0") {
+    this.message = { text, color, until: this.time + 3.5 };
+    this.redrawIn = 0;
+  }
+
+  /** Per frame (after the view model is solved, so the projector is in place). */
+  update(dt: number, data: HoloData) {
+    this.time += dt;
+    if (this.isOpen && !this.input.locked && !this.pinned) this.close();
+    this.openT = damp(this.openT, this.isOpen ? 1 : 0, this.isOpen ? 7 : 11, dt);
+    this.root.visible = this.openT > 0.01;
+    if (!this.root.visible) return;
+    const c: HoloContext = { ...data, ui: this.ui, sel: this.sel, time: this.time };
+    if (this.isOpen) this.interact(c);
+    this.redrawIn -= dt;
+    if (this.redrawIn <= 0) this.redraw(c);
+    const open = Math.min(1, this.openT * 1.05);
+    this.panelMat.uniforms.uOpen!.value = open;
+    this.panelMat.uniforms.uTime!.value = this.time;
+    this.panel.scale.set(0.75 + 0.25 * open, 1, 1);
+    this.preview.group.visible = this.sel.page !== "gear" && open > 0.6;
+    this.preview.update(dt);
+    this.cursor.visible = this.isOpen;
+    this.cursor.position.set((this.cur.x / W - 0.5) * PW, (0.5 - this.cur.y / H) * PH, 0.004);
+    this.projector.getWorldPosition(this.lens);
+    this.beam.set(this.camera.worldToLocal(this.lens), this.panel, PW * 0.84, PH, open, this.time);
+  }
+
+  private interact(c: HoloContext) {
+    const [dx, dy] = this.input.consumePointer();
+    this.cur.x = THREE.MathUtils.clamp(this.cur.x + dx * CURSOR_SPEED, 0, W);
+    this.cur.y = THREE.MathUtils.clamp(this.cur.y + dy * CURSOR_SPEED, 0, H);
+    const hover = this.ui.hit(this.cur.x, this.cur.y);
+    if (hover !== this.ui.hover) {
+      this.ui.hover = hover;
+      this.redrawIn = 0;
+      if (hover) this.audio.ui("hover");
+    }
+    if (!this.input.pressed("primary") || !hover) return;
+    this.audio.ui("click");
+    this.redrawIn = 0;
+    const tab = tabClick(hover);
+    if (tab) {
+      this.sel.page = tab;
+      return;
+    }
+    const action = PAGES[this.sel.page].click(hover, c);
+    if (action) this.onAction(action);
+    else if (hover.startsWith("make:")) {
+      this.audio.ui("error");
+      this.say("Materiales insuficientes o cola llena", "#ff6a50");
+    }
+  }
+
+  private redraw(c: HoloContext) {
+    this.redrawIn = 0.1;
+    const ui = this.ui;
+    ui.begin();
+    if (this.message && this.time > this.message.until) this.message = null;
+    drawChrome(c, this.message);
+    PAGES[this.sel.page].draw(c);
+    this.preview.show(previewItem(this.sel, c));
+    this.texture.needsUpdate = true;
+  }
+
+  private onKey(e: KeyboardEvent): boolean {
+    if (!this.isOpen || !typeSearch(this.sel, e)) return false;
+    this.redrawIn = 0;
+    return true;
+  }
+}

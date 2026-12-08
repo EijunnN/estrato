@@ -1,0 +1,53 @@
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import characterUrl from "../../../assets/character/character.glb" with { type: "file" };
+
+/**
+ * The player character authored in Blender (`tools/blender/character/build.py`):
+ * first-person rig pieces (`fp_*`) and third-person body parts (`tp_*`), each in
+ * its joint's local frame. Loaded once before joining; then read synchronously.
+ */
+export const CHARACTER_PARTS = [
+  "fp_upper",
+  "fp_fore",
+  "fp_device",
+  "fp_screen",
+  "fp_hand",
+  "tp_pelvis",
+  "tp_torso",
+  "tp_head",
+  "tp_upperarm",
+  "tp_forearm",
+  "tp_device",
+  "tp_hand",
+  "tp_thigh",
+  "tp_shin",
+  "tp_pick",
+] as const;
+export type CharacterPart = (typeof CHARACTER_PARTS)[number];
+
+let loading: Promise<void> | null = null;
+const parts = new Map<string, THREE.BufferGeometry>();
+
+export function loadCharacter(): Promise<void> {
+  loading ??= new GLTFLoader().loadAsync(characterUrl).then((gltf) => {
+    gltf.scene.traverse((o) => {
+      if (o instanceof THREE.Mesh) parts.set(o.name, o.geometry);
+    });
+  });
+  return loading;
+}
+
+/** Geometry of a character part (call after `loadCharacter` resolved). */
+export function characterGeometry(name: CharacterPart): THREE.BufferGeometry {
+  const geo = parts.get(name);
+  if (!geo) throw new Error(`character.glb is missing "${name}" (rebuild with tools/blender/character/build.py)`);
+  return geo;
+}
+
+/** A part as a mesh; `mirror` flips it to the left side of the body. */
+export function characterMesh(name: CharacterPart, material: THREE.Material, mirror = false): THREE.Mesh {
+  const mesh = new THREE.Mesh(characterGeometry(name), material);
+  if (mirror) mesh.scale.x = -1;
+  return mesh;
+}

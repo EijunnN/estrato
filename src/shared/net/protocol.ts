@@ -4,6 +4,7 @@
  *  - Events (join, mining, inventory…): JSON text frames, low frequency.
  */
 import type { ItemId } from "../data/items";
+import type { BuildClientMsg, BuildServerMsg, MachineState } from "./buildMsgs";
 
 // ---------- Binary ----------
 
@@ -114,6 +115,8 @@ function toView(buf: ArrayBuffer | Uint8Array): DataView {
 
 // ---------- JSON events ----------
 
+export type { GhostState, MachineOp, MachineState } from "./buildMsgs";
+
 export interface PlayerInfo {
   id: number;
   name: string;
@@ -123,11 +126,20 @@ export interface PlayerInfo {
 
 export type Inventory = Partial<Record<ItemId, number>>;
 
+/** A player's fabrication queue: recipe ids in order, seconds spent on the first. */
+export interface QueueState {
+  jobs: string[];
+  elapsed: number;
+}
+
 export type ClientMsg =
   | { t: "hello"; name: string; hue: number }
   | { t: "mine"; node: number }
   | { t: "pickup"; id: number }
-  | { t: "ping"; id: number };
+  | { t: "craft"; recipe: string; count: number }
+  | { t: "cancel"; slot: number }
+  | { t: "ping"; id: number }
+  | BuildClientMsg;
 
 export type ServerMsg =
   | {
@@ -141,6 +153,9 @@ export type ServerMsg =
       /** Branch piles currently taken (all others are available). */
       taken: number[];
       inventory: Inventory;
+      machines: MachineState[];
+      /** Trees cut down so far (they never regrow). */
+      felled: number[];
     }
   | { t: "join"; player: PlayerInfo }
   | { t: "leave"; id: number }
@@ -149,5 +164,7 @@ export type ServerMsg =
   | { t: "taken"; id: number; by: number }
   | { t: "respawn"; ids: number[] }
   | { t: "inv"; inventory: Inventory }
+  | { t: "queue"; queue: QueueState }
   | { t: "pong"; id: number; time: number }
-  | { t: "error"; message: string };
+  | { t: "error"; message: string }
+  | BuildServerMsg;

@@ -1,7 +1,7 @@
 import { WORLD } from "../data/constants";
 import { mulberry32, smoothstep } from "../util/math";
 import { Simplex2 } from "../util/noise";
-import { branchId, VEG_CHUNK } from "./ids";
+import { branchId, treeId, VEG_CHUNK } from "./ids";
 import type { WorldGen } from "./worldgen";
 
 export enum Species {
@@ -12,6 +12,8 @@ export enum Species {
 export const SPECIES_COUNT = 3;
 
 export interface TreeSpawn {
+  /** Stable id (chunk + index): felled trees are stored by it. */
+  id: number;
   x: number;
   y: number;
   z: number;
@@ -156,7 +158,7 @@ export function generateVegetationChunk(world: WorldGen, cx: number, cz: number)
       if (world.nearDeposit(x, z, species === Species.Bush ? 1 : 3)) continue;
 
       const scale = species === Species.Bush ? 0.7 + r2 * 0.7 : 0.75 + r2 * 0.6;
-      trees.push({ x, y: h, z, species, scale, rot: r4 * Math.PI * 2 });
+      trees.push({ id: treeId(cx, cz, trees.length), x, y: h, z, species, scale, rot: r4 * Math.PI * 2 });
       if (species !== Species.Bush && r3 < 0.16) {
         const a = rand() * Math.PI * 2;
         const d = 1.6 + rand() * 2.2;

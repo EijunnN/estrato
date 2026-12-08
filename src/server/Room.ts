@@ -1,18 +1,14 @@
 import { MINING, NET, PICKUP } from "../shared/data/constants";
 import type { ItemId } from "../shared/data/items";
-import {
-  type ClientMsg,
-  decodeClientState,
-  encodeSnapshot,
-  type ServerMsg,
-  type SnapshotEntry,
-} from "../shared/net/protocol";
+import { decodeClientState, encodeSnapshot, type ServerMsg, type SnapshotEntry } from "../shared/net/protocol";
 import { roomSeed } from "../shared/util/math";
 import { WorldGen } from "../shared/world/worldgen";
+import { BuildSystem } from "./machines/BuildSystem";
 import { BranchLedger } from "./state/BranchLedger";
+import { CraftQueue } from "./state/CraftQueue";
 import { DepositLedger } from "./state/DepositLedger";
 import { PlayerIds, type ServerPlayer, sanitizeHue, sanitizeName } from "./state/players";
-import type { GameSocket, Publisher } from "./types";
+import { type GameSocket, type Publisher, parseClientMsg } from "./types";
 
 const INVENTORY_CAP = 999;
 
@@ -29,6 +25,7 @@ export class Room {
   private readonly players = new Map<number, ServerPlayer>();
   private readonly deposits: DepositLedger;
   private readonly branches: BranchLedger;
+  private readonly build: BuildSystem;
   private readonly ids = new PlayerIds();
   private readonly startedAt = performance.now();
   private timer: ReturnType<typeof setInterval> | null = null;
@@ -42,6 +39,14 @@ export class Room {
     this.world = new WorldGen(this.seed);
     this.deposits = new DepositLedger(this.world);
     this.branches = new BranchLedger(this.world);
+    this.build = new BuildSystem({
+      world: this.world,
+      now: () => this.now(),
+      send: (p, m) => this.send(p, m),
+      broadcast: (m) => this.broadcast(m),
+      give: (p, item, n) => this.give(p, item, n),
+      syncInventory: (p) => this.send(p, { t: "inv", inventory: p.inventory }),
+    });
     this.timer = setInterval(() => this.tick(1 / NET.SNAPSHOT_HZ), 1000 / NET.SNAPSHOT_HZ);
   }
 
@@ -63,7 +68,7 @@ export class Room {
     const z = Math.sin(a) * 3;
     const state = { x, y: this.world.height(x, z), z, yaw: 0, pitch: 0, flags: 0 };
     const info = { id, name: `Pionero ${id}`, hue: 30 };
-    this.players.set(id, { ws, info, state, joined: false, lastMineAt: 0, inventory: {} });
+    this.players.set(id, { ws, info, state, joined: false, lastMineAt: 0, inventory: {}, queue: new CraftQueue() });
     return true;
   }
 
@@ -72,7 +77,9 @@ export class Room {
     if (!p) return;
     this.players.delete(ws.data.playerId);
     ws.unsubscribe(this.topic);
-    if (p.joined) this.broadcast({ t: "leave", id: p.info.id });
+    if (!p.joined) return;
+    this.build.leave(p);
+    this.broadcast({ t: "leave", id: p.info.id });
   }
 
   onBinary(ws: GameSocket, data: Uint8Array) {
@@ -92,8 +99,12 @@ export class Room {
     if (msg.t === "hello") return this.hello(p, msg.name, msg.hue);
     if (msg.t === "ping") return this.send(p, { t: "pong", id: msg.id, time: this.now() });
     if (!p.joined) return;
+    if (this.build.handles(msg)) return this.build.handle(p, msg);
     if (msg.t === "mine" && typeof msg.node === "number") this.mine(p, msg.node);
     if (msg.t === "pickup" && typeof msg.id === "number") this.pickup(p, msg.id);
+    if (msg.t === "craft" && typeof msg.recipe === "string")
+      this.craft(p, () => p.queue.enqueue(p.inventory, msg.recipe, Number(msg.count)) > 0);
+    if (msg.t === "cancel" && typeof msg.slot === "number") this.craft(p, () => p.queue.cancel(p.inventory, msg.slot));
   }
 
   dispose() {
@@ -116,6 +127,8 @@ export class Room {
       nodes: this.deposits.snapshot(),
       taken: this.branches.ids(),
       inventory: p.inventory,
+      machines: [...this.build.machines.all.values()],
+      felled: [...this.build.trees.felled],
     });
     // Subscribe after the welcome so the joining player doesn't get their own join event.
     this.broadcast({ t: "join", player: p.info });
@@ -138,15 +151,33 @@ export class Room {
     this.give(p, "branches", PICKUP.BRANCH_YIELD);
   }
 
-  private give(p: ServerPlayer, item: ItemId, count: number) {
-    p.inventory[item] = Math.min(INVENTORY_CAP, (p.inventory[item] ?? 0) + count);
+  /** Run a queue change; on success sync the inventory and queue to the player. */
+  private craft(p: ServerPlayer, change: () => boolean) {
+    if (!change()) return;
     this.send(p, { t: "inv", inventory: p.inventory });
+    this.send(p, { t: "queue", queue: p.queue.state() });
+  }
+
+  /** Returns how many fit under the cap. */
+  private give(p: ServerPlayer, item: ItemId, count: number): number {
+    const have = p.inventory[item] ?? 0;
+    const n = Math.max(0, Math.min(count, INVENTORY_CAP - have));
+    p.inventory[item] = have + n;
+    this.send(p, { t: "inv", inventory: p.inventory });
+    return n;
   }
 
   private tick(dt: number) {
     this.deposits.tick(dt, (id, amount) => this.broadcast({ t: "node", id, amount }));
     const back = this.branches.regrow(this.now());
     if (back.length) this.broadcast({ t: "respawn", ids: back });
+    for (const p of this.players.values()) {
+      if (!p.queue.busy) continue;
+      const done = p.queue.tick(dt);
+      for (const r of done) this.give(p, r.output, r.count);
+      if (done.length) this.send(p, { t: "queue", queue: p.queue.state() });
+    }
+    this.build.tick(dt);
     const entries: SnapshotEntry[] = [];
     for (const p of this.players.values()) if (p.joined) entries.push({ id: p.info.id, ...p.state });
     if (entries.length > 1) this.pub.publish(this.topic, encodeSnapshot(this.now(), entries));
@@ -158,15 +189,5 @@ export class Room {
 
   private broadcast(msg: ServerMsg) {
     this.pub.publish(this.topic, JSON.stringify(msg));
-  }
-}
-
-/** Parse a client JSON message; unknown/malformed input yields null. */
-function parseClientMsg(raw: string): ClientMsg | null {
-  try {
-    const m: unknown = JSON.parse(raw);
-    return m && typeof m === "object" && "t" in m ? (m as ClientMsg) : null;
-  } catch {
-    return null;
   }
 }

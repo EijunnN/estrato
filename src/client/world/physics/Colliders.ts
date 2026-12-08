@@ -40,6 +40,19 @@ export class Colliders {
     owned.push(c);
   }
 
+  /** Remove one collider (e.g. a felled tree's trunk). */
+  remove(c: CylinderCollider, owner = "static") {
+    this.cellsOf(c, (k) => {
+      const cell = this.cells.get(k);
+      const i = cell?.indexOf(c) ?? -1;
+      if (cell && i >= 0) cell.splice(i, 1);
+      if (cell && !cell.length) this.cells.delete(k);
+    });
+    const owned = this.owners.get(owner);
+    const i = owned?.indexOf(c) ?? -1;
+    if (owned && i >= 0) owned.splice(i, 1);
+  }
+
   removeOwner(owner: string) {
     const list = this.owners.get(owner);
     if (!list) return;
