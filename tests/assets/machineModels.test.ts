@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { MACHINE_PARTS } from "../../src/client/machines/machineLibrary";
+import { isScreen, MACHINE_PARTS } from "../../src/client/machines/machineLibrary";
 import { MACHINES } from "../../src/shared/data/machines";
 import { attributesOf, readGlb } from "../support/glb";
 
@@ -11,8 +11,16 @@ test("machines.glb holds every machine part with the attributes the shaders read
   const gltf = await readGlb(PATH);
   const present = new Set(gltf.nodes.map((n) => n.name));
   expect(NAMES.filter((n) => !present.has(n))).toEqual([]);
-  for (const name of NAMES)
+  for (const name of NAMES.filter((n) => !isScreen(n)))
     expect(attributesOf(gltf, name)).toEqual(expect.arrayContaining(["NORMAL", "COLOR_0", "_ROUGH", "_METAL"]));
+});
+
+test("every machine but the pole has a status display with UVs for its canvas", async () => {
+  const gltf = await readGlb(PATH);
+  const screens = NAMES.filter(isScreen);
+  expect(screens.sort()).toEqual(["extractor_screen", "generator_screen", "smelter_screen", "storage_screen"]);
+  for (const name of screens)
+    expect([name, attributesOf(gltf, name)]).toEqual([name, expect.arrayContaining(["TEXCOORD_0"])]);
 });
 
 test("item ports in machines.ts sit on the mouths modeled in the Blender scripts", async () => {

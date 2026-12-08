@@ -265,6 +265,20 @@ def screen_mesh(name, width, length, center, curve=0.12, cols=6, rows=8):
     return make_mesh(name, co, faces, None, uv, no)
 
 
+def flat_screen(name, width, height, center, yaw):
+    """Flat display (UV 0..1, v up) facing `yaw` (0 = +Z, 90° = +X), its center at `center` (game space)."""
+    cx, cy, cz = center
+    s, c = math.sin(yaw), math.cos(yaw)
+    co, uv, no = [], [], []
+    for v in (0, 1):
+        for u in (0, 1):
+            x = (u - 0.5) * width  # along the viewer's right: (cos yaw, 0, -sin yaw)
+            co.append(TO_BLENDER @ Vector((cx + x * c, cy + (v - 0.5) * height, cz - x * s)))
+            no.append(TO_BLENDER.to_3x3() @ Vector((s, 0, c)))
+            uv.append((u, v))
+    return make_mesh(name, co, [(0, 1, 3, 2)], None, uv, no)
+
+
 def export_glb(path):
     """Export every mesh in the scene with vertex colors and custom attributes, no materials."""
     wanted = dict(

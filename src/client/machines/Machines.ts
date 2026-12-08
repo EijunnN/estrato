@@ -1,15 +1,16 @@
 import * as THREE from "three";
 import { MACHINES, type MachineType } from "../../shared/data/machines";
-import type { CableState, Inventory, MachineState } from "../../shared/net/protocol";
+import type { CableState, MachineState } from "../../shared/net/protocol";
 import { type NetworkStats, networkStats, networks } from "../../shared/rules/network";
 import { createSuitMaterial } from "../character/suitMaterial";
 import type { ResourceNodes } from "../world/deposits/ResourceNodes";
 import type { Colliders } from "../world/physics/Colliders";
 import type { Ground } from "../world/streaming/Ground";
 import { hangCable } from "./cableGeometry";
-import { footprint } from "./footprint";
+import { machineCollider } from "./footprint";
 import { MachineView } from "./MachineView";
 import { MACHINE_ANCHORS } from "./machineLibrary";
+import { lookOf, networkPower, screenFace } from "./machineStatus";
 
 interface Placed {
   state: MachineState;
@@ -31,19 +32,19 @@ const PORTS: Record<MachineType, THREE.Vector3 | null> = {
   smelter: MACHINE_ANCHORS.smelterPort,
   storage: null,
 };
-const units = (inv: Inventory) => Object.values(inv).reduce((n, v) => n + (v ?? 0), 0);
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
 
 /**
  * Machines standing in the world (server state): their models with animated
- * parts, trunk-like colliders, and the sagging power cables players ran
+ * parts and live displays, box colliders, and the sagging power cables players ran
  * between them (whatever cables join is one power network).
  */
 export class Machines {
   readonly group = new THREE.Group();
   readonly placed = new Map<number, Placed>();
   readonly cables = new Map<number, Hung>();
+  private screensIn = 0;
 
   constructor(
     private readonly ground: Ground,
@@ -111,12 +112,14 @@ export class Machines {
     return { members, stats: networkStats(members) };
   }
 
+  /** Animate the models; four times a second, refresh the displays (each redraws only if its text changed). */
   update(dt: number) {
+    this.screensIn -= dt;
+    const power = this.screensIn <= 0 ? networkPower(this.footprints(), this.cableStates()) : null;
+    if (power) this.screensIn = 0.25;
     for (const { state: m, view } of this.placed.values()) {
-      const def = MACHINES[m.type];
-      const held = m.type === "extractor" ? m.stored : units(m.type === "storage" ? m.items : m.fuel);
-      const fill = def.capacity <= 0 ? 0 : held / def.capacity;
-      view.apply({ working: m.working, powered: m.powered, fill, load: m.load }, dt);
+      view.apply(lookOf(m), dt);
+      if (power) view.screen?.show(screenFace(m, power.get(m.id) ?? 0));
     }
   }
 
@@ -158,22 +161,7 @@ export class Machines {
     view.group.position.set(m.x, this.ground.height(m.x, m.z), m.z);
     view.group.rotation.y = m.rot;
     this.group.add(view.group);
-    const y = view.group.position.y;
-    // A box around the model's body, turned with it (three.js rotation.y: local x → (cos, -sin)).
-    const f = footprint(m.type);
-    const cos = Math.cos(m.rot);
-    const sin = Math.sin(m.rot);
-    this.colliders.add(
-      {
-        x: m.x + f.cx * cos + f.cz * sin,
-        z: m.z - f.cx * sin + f.cz * cos,
-        radius: Math.hypot(f.hx, f.hz),
-        bottom: y - 1,
-        top: y + MACHINES[m.type].height,
-        box: { hx: f.hx, hz: f.hz, cos, sin },
-      },
-      `machine:${m.id}`,
-    );
+    this.colliders.add(machineCollider(m, view.group.position.y), `machine:${m.id}`);
     if (m.node !== null) this.nodes.setOccupied(m.node, true);
     const p: Placed = { state: m, view, body };
     this.placed.set(m.id, p);

@@ -5,17 +5,27 @@ import type { MachineType } from "../../shared/data/machines";
 
 /**
  * Machine models authored in Blender (`tools/blender/machines/build.py`). Each
- * machine is a static body plus a few animated parts; the offsets below match
- * the constants in the Blender scripts.
+ * machine is a static body plus a few animated parts and (not poles) a status
+ * display, `*_screen`, with UVs for MachineScreen's canvas; the offsets below
+ * match the constants in the Blender scripts.
  */
 export const MACHINE_PARTS = {
-  extractor: ["extractor_base", "extractor_drill", "extractor_head", "extractor_beacon", "extractor_fill"],
-  generator: ["generator_body", "generator_flywheel", "generator_fire", "generator_coils"],
+  extractor: [
+    "extractor_base",
+    "extractor_drill",
+    "extractor_head",
+    "extractor_beacon",
+    "extractor_fill",
+    "extractor_screen",
+  ],
+  generator: ["generator_body", "generator_flywheel", "generator_fire", "generator_coils", "generator_screen"],
   pole: ["pole_body", "pole_lamp"],
-  smelter: ["smelter_body", "smelter_core", "smelter_fan", "smelter_lamp"],
-  storage: ["storage_body", "storage_fill"],
+  smelter: ["smelter_body", "smelter_core", "smelter_fan", "smelter_lamp", "smelter_screen"],
+  storage: ["storage_body", "storage_fill", "storage_screen"],
 } as const satisfies Record<MachineType, readonly string[]>;
 export type MachinePart = (typeof MACHINE_PARTS)[MachineType][number];
+/** The built-in display meshes (textured by MachineScreen). */
+export const isScreen = (part: MachinePart) => part.endsWith("_screen");
 
 /**
  * Each machine is authored at design size in Blender and exported this much

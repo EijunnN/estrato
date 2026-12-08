@@ -14,7 +14,7 @@ constants are in game space (as in src/shared/data/machines.ts); the rest is des
 import math
 
 from extractor import hazard_band
-from kit import M, Part, at, box, cyl, lathe
+from kit import M, Part, at, box, cyl, flat_screen, lathe
 
 SCALE = (1.65, 1.65, 1.65)
 IN_PORT = (-2.56, 0.9, 0.0)  # ore mouth, faces -X (game space, ports in src/shared/data/machines.ts)
@@ -24,6 +24,8 @@ PORT = (0.35, 2.52, 0.32)  # cable attachment (top of the insulator)
 FAN = (-0.2, 2.2, 0.1)
 LAMP = (-0.42, 2.195, -0.36)
 TOP = 2.17
+SCREEN_W, SCREEN_H = 1.4, 0.7  # every machine's status display (game meters; a 256 x 128 canvas in the game)
+SCREEN = (-0.97, 1.091, 0.0)  # front of the display frame, above the ore mouth, facing -X (design space)
 
 
 def mouth(p, port, yaw, depth, scale, kind, w=0.62, h=0.46):
@@ -42,6 +44,23 @@ def mouth(p, port, yaw, depth, scale, kind, w=0.62, h=0.46):
         x = -0.12 - k * min(0.12, depth / 5)
         mat = M["hazard"] if k % 2 == 0 else M["dark"]
         p.add(box(0.05, 0.012, w * 0.9, f @ at(x, h / 2 + 0.003, 0), bevel=0.0, segs=1), mat)
+
+
+def bezel(p, front, yaw, scale, depth=0.07):
+    """Frame, sun visor and trim for a status display whose glass sits at `front` (design space),
+    facing `yaw` (0 = +Z, 90° = +X). Machines scale X and Z alike, so the glass is SCREEN_W x SCREEN_H in game."""
+    w, h = SCREEN_W / scale[0], SCREEN_H / scale[1]
+    f = at(*front, ry=yaw)  # local +Z points out of the glass
+    p.add(box(w + 0.06, h + 0.06, depth, f @ at(0, 0, -depth / 2), bevel=0.012), M["gunmetal"])
+    p.add(box(w + 0.1, 0.018, 0.09, f @ at(0, h / 2 + 0.04, 0.035, rx=0.2), bevel=0.004), M["gunmetal"])
+    p.add(box(w * 0.5, 0.012, 0.008, f @ at(-w * 0.2, -h / 2 - 0.018, 0.002), bevel=0.0, segs=1), M["accent"])
+
+
+def display(name, front, yaw, scale):
+    """The glass itself: a separate textured mesh just in front of the frame (game space)."""
+    out = (math.sin(yaw), 0.0, math.cos(yaw))
+    center = tuple(c * k + o * 0.006 for c, k, o in zip(front, scale, out))
+    return flat_screen(name, SCREEN_W, SCREEN_H, center, yaw)
 
 
 def skirt(p, shape, scale):
@@ -81,11 +100,10 @@ def body():
         for k in range(6):
             p.add(box(1.1, 0.03, 0.03, at(0, 0.8 + k * 0.08, s * 0.845), bevel=0.004, segs=1), M["dark"])
         p.add(box(1.4, 0.035, 0.02, at(0, 1.42, s * 0.81), bevel=0.006, segs=1), M["accent"])
-    # control panel above the ore mouth
-    p.add(box(0.05, 0.34, 0.46, at(-0.925, 1.2, 0.35), bevel=0.012), M["gunmetal"])
-    p.add(box(0.01, 0.2, 0.32, at(-0.953, 1.23, 0.35), bevel=0.003, segs=1), M["cyan"])
+    # status display above the ore mouth, buttons beside the mouth
+    bezel(p, SCREEN, -math.pi / 2, SCALE)
     for k in range(3):
-        p.add(cyl(0.022, 0.022, 0.03, at(-0.955, 1.08, 0.24 + k * 0.11, rz=math.pi / 2), segs=10), (M["amber"], M["cyan"], M["rubber"])[k])
+        p.add(cyl(0.024, 0.024, 0.03, at(-0.915, 0.62 + k * 0.1, 0.52, rz=math.pi / 2), segs=10), (M["amber"], M["cyan"], M["rubber"])[k])
     mouth(p, IN_PORT, -math.pi / 2, 0.68, SCALE, "in", w=0.66, h=0.48)
     mouth(p, OUT_PORT, math.pi / 2, 0.68, SCALE, "out", w=0.5, h=0.36)
     p.add(box(0.36, 0.03, 0.5, at(OUT_PORT[0] / SCALE[0] - 0.12, 0.79, 0, rz=-0.35), bevel=0.006), M["steel"])  # flap
@@ -129,4 +147,4 @@ def lamp():
 
 
 def build_all():
-    return [body(), core(), fan(), lamp()]
+    return [body(), core(), fan(), lamp(), display("smelter_screen", SCREEN, -math.pi / 2, SCALE)]

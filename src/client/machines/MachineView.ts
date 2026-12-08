@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import type { MachineType } from "../../shared/data/machines";
 import { damp } from "../../shared/util/math";
-import { MACHINE_ANCHORS, MACHINE_PARTS, type MachinePart, machineGeometry } from "./machineLibrary";
+import { MachineScreen } from "./MachineScreen";
+import { isScreen, MACHINE_ANCHORS, MACHINE_PARTS, type MachinePart, machineGeometry } from "./machineLibrary";
 
 /** What a machine is doing, as far as its looks are concerned. */
 export interface MachineLook {
@@ -36,10 +37,13 @@ const GAUGES: Partial<Record<MachinePart, number>> = {
  * burn and its coils with the load; the smelter's melt glows through its vents
  * and its exhaust fan spins while it smelts; level gauges show the extractor's
  * ore and the storage's contents; status lamps show working / idle / off.
- * `override` swaps every surface for one material (build ghosts and wrist-menu holograms).
+ * Real machines get a live status display (`screen`, fed by Machines).
+ * `override` swaps every surface for one material (build ghosts and wrist-menu
+ * holograms), and then there is no display canvas at all.
  */
 export class MachineView {
   readonly group = new THREE.Group();
+  readonly screen: MachineScreen | null;
   private readonly meshes = new Map<MachinePart, THREE.Mesh>();
   private readonly lamp = new THREE.MeshStandardMaterial({ color: "#111", emissive: "#ffffff", roughness: 0.3 });
   private readonly glow = new THREE.MeshStandardMaterial({ color: "#111", emissive: "#ff7a26", roughness: 0.5 });
@@ -55,11 +59,14 @@ export class MachineView {
     override?: THREE.Material,
   ) {
     const parts: readonly MachinePart[] = MACHINE_PARTS[type];
+    this.screen = !override && parts.some(isScreen) ? new MachineScreen() : null;
     for (const name of parts) {
       const lit = LAMPS.has(name) || GLOWS.has(name) || name in GAUGES;
-      const material = override ?? (LAMPS.has(name) ? this.lamp : GLOWS.has(name) ? this.glow : body);
+      const screen = isScreen(name) ? this.screen : null;
+      const material =
+        override ?? screen?.material ?? (LAMPS.has(name) ? this.lamp : GLOWS.has(name) ? this.glow : body);
       const mesh = new THREE.Mesh(machineGeometry(name), material);
-      if (!override) mesh.castShadow = mesh.receiveShadow = !lit;
+      if (!override) mesh.castShadow = mesh.receiveShadow = !lit && !isScreen(name);
       const gauge = GAUGES[name];
       if (gauge !== undefined) {
         mesh.position.y = gauge;
@@ -111,9 +118,10 @@ export class MachineView {
     } else this.part("storage_fill").scale.y = fill;
   }
 
-  /** Free per-view materials (geometry and the body/override materials are shared). */
+  /** Free per-view materials and the display (geometry and the body/override materials are shared). */
   dispose() {
     for (const m of this.own) m.dispose();
+    this.screen?.dispose();
   }
 
   /** Status lamp: green working, amber powered but idle, red off (blinking unless working, if asked). */

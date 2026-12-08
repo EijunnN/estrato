@@ -1,0 +1,106 @@
+import * as THREE from "three";
+import { faceKey, type ScreenFace, type Tone } from "./machineStatus";
+
+/** Canvas size: the display mesh is 1.4 m × 0.7 m (SCREEN_W / SCREEN_H in tools/blender/machines/smelter.py). */
+const W = 256;
+const H = 128;
+const PAD = 10;
+const FONT = "ui-monospace, Consolas, monospace";
+const TONE: Record<Tone, string> = { ok: "#3fe486", warn: "#ffb02e", off: "#ff4a3a" };
+const TEXT = "#eafcff";
+const DIM = "#9fd2e0";
+
+/**
+ * A machine's built-in status display (the `*_screen` mesh): a small canvas on
+ * an unlit, un-tone-mapped material so it reads by day and by night. Drawn
+ * only when what it says changes (ScreenFace key), never every frame. Build
+ * holograms and wrist previews do not make one (MachineView `override`).
+ */
+export class MachineScreen {
+  readonly material: THREE.MeshBasicMaterial;
+  private readonly ctx: CanvasRenderingContext2D;
+  private readonly texture: THREE.CanvasTexture;
+  private key = "";
+
+  constructor() {
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("2D canvas unavailable");
+    this.ctx = ctx;
+    this.texture = new THREE.CanvasTexture(canvas);
+    this.texture.flipY = false; // glTF UVs
+    this.texture.colorSpace = THREE.SRGBColorSpace;
+    this.texture.anisotropy = 8;
+    this.material = new THREE.MeshBasicMaterial({ map: this.texture, color: "#dddddd", toneMapped: false });
+  }
+
+  /** Show `face`; redraws (and re-uploads the texture) only if it differs from what is on screen. */
+  show(face: ScreenFace | null) {
+    const key = face ? faceKey(face) : "";
+    if (!face || key === this.key) return false;
+    this.key = key;
+    this.draw(face);
+    this.texture.needsUpdate = true;
+    return true;
+  }
+
+  dispose() {
+    this.texture.dispose();
+    this.material.dispose();
+  }
+
+  private draw(f: ScreenFace) {
+    const c = this.ctx;
+    const tone = TONE[f.tone];
+    c.fillStyle = "#03121a";
+    c.fillRect(0, 0, W, H);
+    c.fillStyle = "rgba(120,220,255,0.05)";
+    for (let y = 32; y < H; y += 4) c.fillRect(0, y, W, 1);
+    // Status band.
+    c.fillStyle = tone;
+    c.fillRect(0, 0, W, 32);
+    c.textBaseline = "middle";
+    this.text(f.status, PAD, 17, 25, "#071016", W - 2 * PAD);
+    // Figures and bar.
+    const side = f.side ? this.text(f.side, W - PAD, 59, 22, tone, 90, "right") : 0;
+    this.text(f.big, PAD, 58, 38, TEXT, W - 2 * PAD - (side ? side + 8 : 0));
+    c.fillStyle = "rgba(255,255,255,0.13)";
+    c.fillRect(PAD, 80, W - 2 * PAD, 12);
+    c.fillStyle = tone;
+    c.fillRect(PAD, 80, (W - 2 * PAD) * Math.max(0, Math.min(1, f.bar)), 12);
+    // Bottom: a note, or storage's top items in two columns.
+    if (!f.rows.length) {
+      this.text(f.note, PAD, 111, 20, DIM, W - 2 * PAD);
+      return;
+    }
+    f.rows.forEach(([name, n], i) => {
+      const x = i % 2 === 0 ? PAD : W / 2 + 4;
+      const y = 104 + Math.floor(i / 2) * 18;
+      const w = W / 2 - PAD - 4;
+      const num = this.text(n, x + w, y, 17, TEXT, 48, "right");
+      this.text(name, x, y, 17, DIM, w - num - 6);
+    });
+  }
+
+  /** Bold text at most `max` px wide (shrinks to fit); returns the width drawn. */
+  private text(
+    s: string,
+    x: number,
+    y: number,
+    size: number,
+    color: string,
+    max: number,
+    align: CanvasTextAlign = "left",
+  ) {
+    const c = this.ctx;
+    let px = size;
+    do c.font = `bold ${px}px ${FONT}`;
+    while (c.measureText(s).width > max && --px > 9);
+    c.fillStyle = color;
+    c.textAlign = align;
+    c.fillText(s, x, y);
+    return Math.min(max, c.measureText(s).width);
+  }
+}

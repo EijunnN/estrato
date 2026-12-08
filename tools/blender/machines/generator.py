@@ -18,6 +18,7 @@ PORT = (0.95, 1.62, -0.28)
 CHIMNEY = (0.3, 2.95, -0.28)  # smoke comes out here
 SCALE = (1.65, 1.65, 1.65)
 IN_PORT = (-0.83, 0.9, 1.57)  # fuel intake feeding the hopper, faces +Z (game space, ports in machines.ts)
+SCREEN = (0.15, 1.091, 0.71)  # front of the status display, on a post by the intake, facing +Z (design space)
 
 
 def body():
@@ -82,7 +83,13 @@ def body():
         p.add(box(0.008, 0.06, 0.006, at(x + 0.02, 1.12, z - 0.045, rz=-0.7), bevel=0.0, segs=1), M["dark"])
     beam(p, (-1.25, 0.24, -0.66), (-1.25, 0.24, 0.66), 0.08, 0.06, M["hazard"])
     # fuel intake: a low mouth on +Z and a duct up into the hopper
-    from smelter import mouth, skirt  # noqa: PLC0415 (smelter imports extractor)
+    from smelter import bezel, mouth, skirt  # noqa: PLC0415 (smelter imports extractor)
+
+    # status display on a post standing on the skid, braced to the boiler
+    bezel(p, SCREEN, 0.0, SCALE, depth=0.06)
+    p.add(box(0.07, 0.76, 0.05, at(SCREEN[0], 0.58, SCREEN[2] - 0.03), bevel=0.01), M["gunmetal"])
+    for x in (SCREEN[0] - 0.22, SCREEN[0] + 0.22):
+        p.add(box(0.04, 0.04, 0.12, at(x, SCREEN[1], SCREEN[2] - 0.11), bevel=0.006), M["steel"])
 
     mouth(p, IN_PORT, 0.0, 0.3, SCALE, "in", w=0.42, h=0.3)
     skirt(p, lambda h, y: box(2.6, h, 1.56, at(0, y, 0), bevel=0.01), SCALE)
@@ -119,5 +126,7 @@ def coils():
 
 
 def build_all():
-    return [body(), flywheel(), fire(), coils()]
+    from smelter import display  # noqa: PLC0415
+
+    return [body(), flywheel(), fire(), coils(), display("generator_screen", SCREEN, 0.0, SCALE)]
 

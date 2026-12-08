@@ -18,6 +18,8 @@ FILL_BASE = (1.86, 0.55, 0.0)  # where the game places extractor_fill
 PORT = (-0.5, 3.62, 0.35)  # cable attachment (top of the insulator)
 SCALE = (1.5, 1.8, 1.5)  # design size -> game: wider and much taller
 OUT_PORT = (3.23, 0.9, -0.48)  # ore chute from the hopper, faces +X (game space, ports in machines.ts)
+CONSOLE = (0.0, 0.22, -1.25)  # control console on the base, its display facing -Z
+SCREEN = (CONSOLE[0], 1.0, CONSOLE[2] - 0.04)  # front of the display frame (design space: 1.8 m in game)
 
 
 def beam(p, a, b, w, h, material, bevel=0.012):
@@ -108,18 +110,18 @@ def base():
         a = rad(60 + k * 120)
         rod(p, (tank[0] + math.sin(a) * 0.4, 0.3, math.cos(a) * 0.4), (tank[0] + math.sin(a) * 0.5, 0.0, math.cos(a) * 0.5), 0.05, M["gunmetal"])
     beam(p, (0.62, 2.3, 0), (1.2, 1.95, 0), 0.24, 0.2, M["gunmetal"])
-    from smelter import mouth, skirt  # noqa: PLC0415 (smelter imports this module)
+    from smelter import bezel, mouth, skirt  # noqa: PLC0415 (smelter imports this module)
 
     mouth(p, OUT_PORT, math.pi / 2, 0.5, SCALE, "out", w=0.3, h=0.24)
     skirt(p, lambda h, y: cyl(1.85, 1.85, h, at(0, y, 0), segs=8), SCALE)
     p.add(box(0.38, 0.04, 0.04, at(tank[0], 1.42, 0.57), bevel=0.008, segs=1), M["accent"])
-    # control console
-    con = at(-0.95, 0.3, -1.0, ry=rad(35))
-    p.add(box(0.14, 0.75, 0.14, con @ at(0, 0.4, 0), bevel=0.02), M["gunmetal"])
-    p.add(box(0.55, 0.38, 0.12, con @ at(0, 0.88, -0.02, rx=-0.6), bevel=0.03), M["paint"])
-    p.add(box(0.4, 0.22, 0.01, con @ at(0, 0.9, -0.085, rx=-0.6), bevel=0.004, segs=1), M["cyan"])
+    # control console: a post carrying the status display (faces -Z) and a button strip
+    cx, cy, cz = CONSOLE
+    p.add(box(0.16, 0.64, 0.12, at(cx, cy + 0.32, cz + 0.03), bevel=0.02), M["gunmetal"])
+    p.add(box(0.4, 0.12, 0.1, at(cx, cy + 0.36, cz - 0.02, rx=0.5), bevel=0.02), M["paint"])
     for k in range(3):
-        p.add(cyl(0.025, 0.025, 0.03, con @ at(-0.15 + k * 0.15, 0.73, -0.07, rx=-0.6 - math.pi / 2), segs=12), (M["amber"], M["cyan"], M["rubber"])[k])
+        p.add(cyl(0.022, 0.022, 0.03, at(cx - 0.12 + k * 0.12, cy + 0.39, cz - 0.07, rx=0.5 - math.pi / 2), segs=12), (M["amber"], M["cyan"], M["rubber"])[k])
+    bezel(p, SCREEN, math.pi, SCALE)
     for s in (-1, 1):  # hoses from motor to hopper
         pts = [Vector(v) for v in ((0.62, 2.75, s * 0.42), (0.95, 2.6, s * 0.48), (1.2, 2.2, s * 0.4), (1.25, 1.9, s * 0.3))]
         p.add(skin(pts, [0.045] * 4, subsurf=1), M["rubber"])
@@ -166,5 +168,7 @@ def fill():
 
 
 def build_all():
-    return [base(), drill(), head(), beacon(), fill()]
+    from smelter import display  # noqa: PLC0415
+
+    return [base(), drill(), head(), beacon(), fill(), display("extractor_screen", SCREEN, math.pi, SCALE)]
 

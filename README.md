@@ -47,6 +47,7 @@ Construyendo: Clic colocar · R / rueda girar · Clic derecho o Q cancelar.
 7. **Fundir**: la **fundidora** (25 mena + 10 ramas, consume 60 kW) convierte mena en **lingotes de ferrita** a 30/min, el mismo ritmo que un extractor. Se carga con mena desde su página y se recogen los lingotes; solo consume energía cuando tiene mena y hueco en la salida (60 + 60 u.). Las recetas de fundición son una tabla en `shared/data/smelting.ts`: otro mineral es otra fila.
 8. **Almacenar**: el **almacén** (Logística: 20 lingotes + 4 troncos) guarda hasta 600 u. entre todos los objetos y es compartido: lo que guarda uno lo retira otro. No usa energía.
 9. **Preparado para cintas**: cada máquina declara sus bocas de entrada/salida (`ports` en `shared/data/machines.ts`, todas a 0,9 m, por encima del césped), alineadas con las bocas de los modelos (un test compara ambas). Extractor: salida; generador: entrada; fundidora y almacén: entrada y salida.
+10. **Pantallas**: extractor, fundidora, generador y almacén llevan una pantalla integrada (1,4 × 0,7 m a la altura de la vista) con su estado en vivo, legible a varios metros: banda verde trabajando, ámbar en espera / baja potencia / lleno, roja sin red o sin combustible; cifras grandes y una barra (`client/machines/MachineScreen.ts`, textos en `machineStatus.ts`). Cada pantalla solo se redibuja cuando cambia lo que muestra.
 
 ## Mundo
 

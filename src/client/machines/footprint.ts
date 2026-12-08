@@ -1,4 +1,6 @@
-import type { MachineType } from "../../shared/data/machines";
+import { MACHINES, type MachineType } from "../../shared/data/machines";
+import type { MachineState } from "../../shared/net/protocol";
+import type { CylinderCollider } from "../world/physics/Colliders";
 import { MACHINE_PARTS, machineGeometry } from "./machineLibrary";
 
 /** Height band (m above the machine's ground point) a walking player can bump into. */
@@ -40,4 +42,19 @@ export function footprint(type: MachineType): Footprint {
   const f = { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2 };
   cache.set(type, f);
   return f;
+}
+
+/** A placed machine's collider: its footprint box, turned with it (three.js rotation.y: local x → (cos, -sin)), from `y` (its ground). */
+export function machineCollider(m: Pick<MachineState, "type" | "x" | "z" | "rot">, y: number): CylinderCollider {
+  const f = footprint(m.type);
+  const cos = Math.cos(m.rot);
+  const sin = Math.sin(m.rot);
+  return {
+    x: m.x + f.cx * cos + f.cz * sin,
+    z: m.z - f.cx * sin + f.cz * cos,
+    radius: Math.hypot(f.hx, f.hz),
+    bottom: y - 1,
+    top: y + MACHINES[m.type].height,
+    box: { hx: f.hx, hz: f.hz, cos, sin },
+  };
 }

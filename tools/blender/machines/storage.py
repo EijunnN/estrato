@@ -9,13 +9,14 @@ constants are in game space.
 
 from extractor import rod
 from kit import M, Part, at, box, cyl
-from smelter import mouth, skirt
+from smelter import bezel, display, mouth, skirt
 
 SCALE = (1.65, 1.65, 1.65)
 IN_PORT = (-2.39, 0.9, 0.0)  # faces -X (game space, ports in src/shared/data/machines.ts)
 OUT_PORT = (2.39, 0.9, 0.0)  # faces +X
 GAUGE_X = 0.62
 FILL_Y = 0.66
+SCREEN = (-0.05, 1.091, 0.95)  # front of the status display, on +Z beside the level gauge (design space)
 
 
 def body():
@@ -62,6 +63,7 @@ def body():
     p.add(box(0.17, 1.1, 0.02, at(GAUGE_X, 1.16, 0.925), bevel=0.004, segs=1), M["glossy"])
     for k in range(6):
         p.add(box(0.012, 0.012, 0.2, at(GAUGE_X + 0.11, FILL_Y + k * 0.2, 0.93, ry=1.5708), bevel=0.0, segs=1), M["steel"])
+    bezel(p, SCREEN, 0.0, SCALE, depth=0.06)
     mouth(p, IN_PORT, -1.5708, 0.42, SCALE, "in", w=0.66, h=0.48)
     mouth(p, OUT_PORT, 1.5708, 0.42, SCALE, "out", w=0.66, h=0.48)
     return p.build("storage_body", 0.4, rays=16, scale=SCALE)
@@ -74,4 +76,4 @@ def fill():
 
 
 def build_all():
-    return [body(), fill()]
+    return [body(), fill(), display("storage_screen", SCREEN, 0.0, SCALE)]

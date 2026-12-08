@@ -53,6 +53,8 @@ def render(directory, parts):
     tx, tz = STORAGE
     place(parts["storage_body"], at(tx, 0, tz), mat)
     place(parts["storage_fill"], at(tx, storage.FILL_Y * storage.SCALE[1], tz, s=(1, 0.55, 1)), mat)
+    for name, (x, z) in (("extractor_screen", EXTRACTOR), ("generator_screen", GENERATOR), ("smelter_screen", SMELTER), ("storage_screen", STORAGE)):
+        place(parts[name], at(x, 0, z), mat)
     for x, z in ((4.2, 13.5), (4.0, -3.5)):
         place(player_marker(), at(x, 0, z), mat)
     shots = {
@@ -60,6 +62,8 @@ def render(directory, parts):
         "smelter": ((-5.6, 3.6, 17.5), (sx, 2.0, sz), 45, (1200, 1000)),
         "storage": ((3.0, 2.6, 18.0), (tx, 1.6, tz), 45, (1200, 1000)),
         "extractor": ((8.0, 4.6, -8.5), (ex, 2.8, ez), 45, (1200, 1200)),
+        "extractor_console": ((-2.5, 2.2, -7.5), (ex, 1.6, ez - 1.9), 45, (1000, 900)),
+        "smelter_screen": ((sx - 6.0, 2.2, sz + 1.5), (sx - 1.6, 1.6, sz), 45, (1000, 900)),
         "extractor_chute": ((7.4, 1.6, -4.0), (3.0, 0.9, -0.4), 45, (1000, 900)),
         "generator": ((2.4, 3.0, -5.0), (gx, 1.6, gz), 45, (1200, 900)),
         "generator_intake": ((5.0, 1.6, 7.6), (gx - 0.8, 1.0, gz + 1.6), 45, (1000, 900)),
