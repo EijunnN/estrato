@@ -1,5 +1,6 @@
 import { ITEMS, type ItemId } from "../../../shared/data/items";
 import { MACHINE_FOR_ITEM, MACHINES } from "../../../shared/data/machines";
+import { CABLE } from "../../../shared/rules/wiring";
 import { C } from "../HoloUI";
 import { drawPreviewFrame, label } from "./chrome";
 import type { HoloContext, Page } from "./context";
@@ -16,6 +17,7 @@ export const inventoryPage: Page = {
   click(id, c) {
     if (id.startsWith("item:")) c.sel.item = id.slice(5) as ItemId;
     if (id === "place" && (c.inventory[c.sel.item] ?? 0) > 0) return { t: "place", item: c.sel.item };
+    if (id === "wire" && (c.inventory.cable ?? 0) > 0) return { t: "wire", from: null };
     return null;
   },
 };
@@ -33,8 +35,8 @@ function grid({ ui, sel, inventory }: HoloContext) {
     ui.fill(x, y, 138, 138, active ? "rgba(79,224,255,0.2)" : hot ? "rgba(79,224,255,0.1)" : "rgba(79,224,255,0.04)");
     ui.stroke(x, y, 138, 138, active ? C.cyan : C.faint, active ? 2 : 1);
     if (active) ui.brackets(x - 4, y - 4, 146, 146, C.cyan, 12, 2);
-    ui.swatch(x + 14, y + 16, 40, n > 0 ? def.color : "rgba(120,140,150,0.3)");
-    ui.text(def.kind === "machine" ? "KIT" : "MAT", x + 124, y + 22, {
+    ui.itemIcon(id, x + 12, y + 14, 56, n <= 0);
+    ui.text(def.kind === "machine" ? "KIT" : def.kind === "part" ? "PIEZA" : "MAT", x + 124, y + 22, {
       size: 12,
       bold: true,
       align: "right",
@@ -52,7 +54,11 @@ function card({ ui, sel, inventory }: HoloContext) {
   drawPreviewFrame(ui, `${n} / ${def.stackSize}`);
   const x = 922;
   ui.text(def.name.toUpperCase(), x, 122, { size: 26, bold: true });
-  ui.text(def.kind === "machine" ? "KIT DE MÁQUINA" : "MATERIAL", x, 150, { size: 13, bold: true, color: C.cyan });
+  ui.text(def.kind === "machine" ? "KIT DE MÁQUINA" : def.kind === "part" ? "PIEZA" : "MATERIAL", x, 150, {
+    size: 13,
+    bold: true,
+    color: C.cyan,
+  });
   let y = ui.wrap(def.description, x, 182, 320, 23, { size: 16 });
   const rows: Array<[string, string]> = [
     ["En el inventario", String(n)],
@@ -84,8 +90,10 @@ function card({ ui, sel, inventory }: HoloContext) {
     label(ui, "DESPLIEGUE", 656, 404);
     ui.wrap(
       type === "extractor"
-        ? "Se ancla sobre un yacimiento libre. Necesita un generador cerca para funcionar."
-        : "Colócalo cerca de tus extractores y cárgalo con ramas o troncos.",
+        ? "Se ancla sobre un yacimiento libre. Conéctalo con cable a un poste o a un generador."
+        : type === "pole"
+          ? "Colócalo desde aquí o, más cómodo, con clic en el suelo mientras tiendes cable."
+          : "Cárgalo con ramas o troncos y tiende cable hasta tus máquinas o postes.",
       658,
       440,
       580,
@@ -93,5 +101,16 @@ function card({ ui, sel, inventory }: HoloContext) {
       { size: 17 },
     );
     ui.button("place", n > 0 ? "COLOCAR" : "SIN KITS", 656, 530, 300, 52, n > 0);
+  } else if (sel.item === "cable") {
+    label(ui, "TENDIDO", 656, 404);
+    ui.wrap(
+      `Clic en un generador y luego en la máquina a alimentar. Cada rollo cubre ${CABLE.METERS_PER_ITEM} m; un tramo llega hasta ${CABLE.MAX_SPAN} m. Quitar el cable te devuelve los rollos.`,
+      658,
+      440,
+      580,
+      26,
+      { size: 17 },
+    );
+    ui.button("wire", n > 0 ? "TENDER CABLE" : "SIN CABLE", 656, 530, 300, 52, n > 0);
   }
 }

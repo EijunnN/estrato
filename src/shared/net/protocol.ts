@@ -4,7 +4,7 @@
  *  - Events (join, mining, inventory…): JSON text frames, low frequency.
  */
 import type { ItemId } from "../data/items";
-import type { BuildClientMsg, BuildServerMsg, MachineState } from "./buildMsgs";
+import type { BuildClientMsg, BuildServerMsg, CableState, MachineState } from "./buildMsgs";
 
 // ---------- Binary ----------
 
@@ -115,7 +115,7 @@ function toView(buf: ArrayBuffer | Uint8Array): DataView {
 
 // ---------- JSON events ----------
 
-export type { GhostState, MachineOp, MachineState } from "./buildMsgs";
+export type { CableState, GhostState, MachineOp, MachineState } from "./buildMsgs";
 
 export interface PlayerInfo {
   id: number;
@@ -154,6 +154,7 @@ export type ServerMsg =
       taken: number[];
       inventory: Inventory;
       machines: MachineState[];
+      cables: CableState[];
       /** Trees cut down so far (they never regrow). */
       felled: number[];
     }

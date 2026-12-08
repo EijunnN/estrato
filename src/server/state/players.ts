@@ -1,7 +1,7 @@
 import { NET } from "../../shared/data/constants";
 import type { Inventory, PlayerInfo, PlayerNetState } from "../../shared/net/protocol";
 import type { GameSocket } from "../types";
-import type { CraftQueue } from "./CraftQueue";
+import { CraftQueue } from "./CraftQueue";
 
 export interface ServerPlayer {
   ws: GameSocket;
@@ -11,6 +11,16 @@ export interface ServerPlayer {
   lastMineAt: number;
   inventory: Inventory;
   queue: CraftQueue;
+}
+
+/** A freshly connected player standing near the world origin (named once they say hello). */
+export function newPlayer(ws: GameSocket, id: number, height: (x: number, z: number) => number): ServerPlayer {
+  const a = Math.random() * Math.PI * 2;
+  const x = Math.cos(a) * 3;
+  const z = Math.sin(a) * 3;
+  const state = { x, y: height(x, z), z, yaw: 0, pitch: 0, flags: 0 };
+  const info = { id, name: `Pionero ${id}`, hue: 30 };
+  return { ws, info, state, joined: false, lastMineAt: 0, inventory: {}, queue: new CraftQueue() };
 }
 
 /** Display name: letters/digits/space/_-. only, trimmed to the max length. */

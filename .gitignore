@@ -3,3 +3,7 @@ dist
 .DS_Store
 *.log
 *.zip
+__pycache__/
+*.pyc
+# Saved rooms (bun:sqlite)
+data/

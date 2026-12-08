@@ -27,6 +27,18 @@ export class DepositLedger {
     return [...this.mined.values()].map((n) => [n.spawn.id, Math.floor(n.amount)]);
   }
 
+  /** [id, exact amount] for saving. */
+  save(): Array<[number, number]> {
+    return [...this.mined.values()].map((n) => [n.spawn.id, n.amount]);
+  }
+
+  load(list: Array<[number, number]>) {
+    for (const [id, amount] of list) {
+      const spawn = this.world.deposit(id);
+      if (spawn) this.mined.set(id, { spawn, amount, sent: Math.floor(amount) });
+    }
+  }
+
   /** Validate and apply one strike. `now` in ms. */
   strike(p: ServerPlayer, nodeId: number, now: number): MineResult | null {
     const node = this.get(nodeId);
@@ -34,6 +46,7 @@ export class DepositLedger {
     const cooldownOk = now - p.lastMineAt >= MINING.SWING_INTERVAL * 1000 * 0.8;
     if (cooldownOk) p.lastMineAt = now;
     if (!cooldownOk || !this.inReach(p, node.spawn) || node.amount < 1) return { ok: false, counted: cooldownOk };
+    this.mined.set(nodeId, node); // only deposits actually mined are remembered
     node.amount -= MINING.YIELD_PER_HIT;
     node.sent = Math.floor(node.amount);
     return { ok: true, amount: node.sent, item: RESOURCE_NODES[node.spawn.type].item };
@@ -59,9 +72,7 @@ export class DepositLedger {
     const spawn = this.world.deposit(id);
     if (!spawn) return null;
     const cap = RESOURCE_NODES[spawn.type].capacity;
-    const fresh = { spawn, amount: cap, sent: cap };
-    this.mined.set(id, fresh);
-    return fresh;
+    return { spawn, amount: cap, sent: cap };
   }
 
   /** Eye to the closest point of the deposit crust, with slack for latency. */

@@ -37,6 +37,8 @@ export interface SessionDeps {
   audio: Audio;
   net: NetClient;
   input: Input;
+  /** For offscreen renders (wrist-menu icons). */
+  gl: THREE.WebGLRenderer;
   /** The three.js scene (world-placed things go here). */
   stage: THREE.Scene;
   /** Player info by id (self or remote). */
@@ -96,14 +98,15 @@ export function createSession(d: SessionDeps): Session {
     scene.vegetation,
   );
   const interaction = new Interaction(camera, player, scene.vegetation, anim, audio, net);
-  const menu = new HoloMenu(camera, viewModel.projector, audio, d.input);
+  const menu = new HoloMenu(camera, viewModel.projector, audio, d.input, d.gl);
   camera.add(menu.root);
   const self = { id: w.id, name: d.name, hue: d.hue };
   const session = { inventory: w.inventory };
   const tools = createTools({ ...d, player, inventory: () => session.inventory });
   tools.machines.set(w.machines);
+  tools.machines.setCables(w.cables);
   for (const id of w.felled) scene.vegetation.fell(id);
-  menu.onAction = holoActionHandler(menu, net, tools.build);
+  menu.onAction = holoActionHandler(menu, net, tools);
   const queue = { jobs: [], elapsed: 0 };
   return Object.assign(session, {
     ...tools,

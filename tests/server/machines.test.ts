@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
 import { MachineSim } from "../../src/server/machines/MachineSim";
 import type { ServerPlayer } from "../../src/server/state/players";
-import { hitsToFell, logsFrom, TreeLedger } from "../../src/server/state/TreeLedger";
+import { branchesFrom, hitsToFell, logsFrom, TreeLedger } from "../../src/server/state/TreeLedger";
 import { MACHINES } from "../../src/shared/data/machines";
 import { checkPlacement } from "../../src/shared/rules/placement";
+import { CABLE, checkWire } from "../../src/shared/rules/wiring";
 import { TRUNK_RADIUS } from "../../src/shared/world/vegetation";
 import { WorldGen } from "../../src/shared/world/worldgen";
 
@@ -11,21 +12,21 @@ const run = (sim: MachineSim, seconds: number) => {
   for (let t = 0; t < seconds; t += 0.05) sim.tick(0.05);
 };
 
-test("a fueled generator powers extractors in range; they fill and burn fuel by load", () => {
+test("a fueled generator powers the extractors wired to it; they fill and burn fuel by load", () => {
   const sim = new MachineSim();
   const ex = sim.add("extractor", 0, 0, 0, 30, 1);
-  const lonely = sim.add("extractor", 100, 0, 0, 30, 2);
+  const lonely = sim.add("extractor", 3, 3, 0, 30, 2); // close, but no cable
   const gen = sim.add("generator", 6, 0, 0, 30, null);
+  sim.addCable(gen.id, ex.id, 2);
   run(sim, 2);
   expect(ex.powered).toBe(false); // no fuel yet
   gen.fuel.branches = 1;
   run(sim, 10);
-  expect(ex.link).toBe(gen.id);
   expect(ex.working).toBe(true);
   expect(ex.stored).toBeCloseTo(10 * MACHINES.extractor.rate, 0);
   expect(gen.fuel.branches).toBe(0);
   expect(gen.burn).toBeCloseTo(15 - (MACHINES.extractor.drawKW / 1000) * 10, 0);
-  expect(lonely.link).toBeNull();
+  expect(lonely.powered).toBe(false);
   expect(lonely.stored).toBe(0);
 });
 
@@ -33,6 +34,7 @@ test("an overloaded generator slows every extractor; a full hopper stops drawing
   const sim = new MachineSim();
   const exs = [0, 1, 2].map((i) => sim.add("extractor", i * 4, 0, 0, 30, i));
   const gen = sim.add("generator", 4, 6, 0, 30, null);
+  for (const e of exs) sim.addCable(gen.id, e.id, 2);
   gen.fuel.logs = 3;
   run(sim, 10);
   const factor = MACHINES.generator.outputKW / (3 * MACHINES.extractor.drawKW);
@@ -79,7 +81,60 @@ test("trees fall after enough strikes and give logs, once", () => {
     return ledger.chop(p, tree.id, now);
   };
   for (let i = 1; i < hitsToFell(tree); i++) expect(strike()).toEqual({ felled: false, hits: i });
-  expect(strike()).toEqual({ felled: true, hits: hitsToFell(tree), logs: logsFrom(tree) });
+  expect(strike()).toEqual({
+    felled: true,
+    hits: hitsToFell(tree),
+    logs: logsFrom(tree),
+    branches: branchesFrom(tree),
+  });
+  expect(branchesFrom(tree)).toBeGreaterThanOrEqual(2);
   expect(strike()).toBeNull();
   expect(ledger.felled.has(tree.id)).toBe(true);
+});
+
+test("wiring: one cable item per started 4 m, a span limit, a cap on cables per machine", () => {
+  const gen = { id: 1, type: "generator" as const, x: 0, z: 0 };
+  const ex = { id: 2, type: "extractor" as const, x: 9, z: 0 };
+  expect(checkWire(ex, gen, [], { cable: 3 })).toEqual({ ok: true, meters: 9, cost: 3 });
+  expect(checkWire(gen, ex, [], { cable: 2 })).toMatchObject({ ok: false, cost: 3 });
+  expect(checkWire(ex, { ...ex, id: 3 }, [], { cable: 9 })).toMatchObject({ ok: false });
+  expect(checkWire(gen, { ...ex, x: CABLE.MAX_SPAN + 1 }, [], { cable: 99 })).toMatchObject({ ok: false });
+  const wired = [{ id: 1, a: 1, b: 2, cost: 3 }];
+  expect(checkWire(gen, ex, wired, { cable: 9 })).toMatchObject({ ok: false, reason: "Ya están conectados" });
+  const pole = { id: 4, type: "pole" as const, x: 0, z: 9 };
+  expect(checkWire(ex, pole, wired, { cable: 9 })).toMatchObject({ ok: false }); // an extractor takes one cable
+  const full = [5, 6, 7, 8].map((b, i) => ({ id: 10 + i, a: 4, b, cost: 1 }));
+  expect(checkWire(gen, pole, full, { cable: 9 })).toMatchObject({ ok: false }); // poles take four
+  expect(checkWire(gen, pole, [], { cable: 9 })).toMatchObject({ ok: true });
+});
+
+test("networks: generators joined through poles pool their output for every machine on the line", () => {
+  const sim = new MachineSim();
+  const g1 = sim.add("generator", 0, 0, 0, 30, null);
+  const g2 = sim.add("generator", 40, 0, 0, 30, null);
+  const p1 = sim.add("pole", 20, 0, 0, 30, null);
+  const p2 = sim.add("pole", 40, 20, 0, 30, null);
+  const exs = [0, 1, 2, 3, 4].map((i) => sim.add("extractor", 30 + i * 4, 30, 0, 30, i));
+  const island = sim.add("extractor", 90, 90, 0, 30, 9);
+  sim.addCable(g1.id, p1.id, 5);
+  sim.addCable(p1.id, g2.id, 5);
+  sim.addCable(g2.id, p2.id, 5);
+  for (const e of exs.slice(0, 3)) sim.addCable(p2.id, e.id, 3);
+  sim.addCable(exs[3]!.id, g2.id, 3);
+  sim.addCable(exs[4]!.id, g1.id, 9);
+  g1.fuel.logs = 5;
+  g2.fuel.logs = 5;
+  run(sim, 4);
+  // 5 extractors × 90 kW = 450 kW against 2 × 240 kW: everyone runs at full speed.
+  for (const e of exs) expect(e.stored).toBeCloseTo(4 * MACHINES.extractor.rate, 0);
+  expect(g1.load).toBeCloseTo(450 / 480, 1);
+  expect(g2.load).toBeCloseTo(450 / 480, 1);
+  expect(p1.working && p2.working).toBe(true);
+  expect(island.powered).toBe(false);
+  // Cutting the middle span splits the line: g2 alone now carries 4 extractors (360 kW > 240 kW).
+  sim.removeCable([...sim.cables.values()].find((c) => c.a === p1.id && c.b === g2.id)!.id);
+  const before = exs[0]!.stored;
+  run(sim, 4);
+  expect(exs[0]!.stored - before).toBeCloseTo(4 * MACHINES.extractor.rate * (240 / 360), 0);
+  expect(sim.cablesOf(p2.id)).toHaveLength(4);
 });

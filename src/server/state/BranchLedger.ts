@@ -13,6 +13,15 @@ export class BranchLedger {
     return [...this.taken.keys()];
   }
 
+  /** [id, ms until it grows back] for saving. */
+  save(now: number): Array<[number, number]> {
+    return [...this.taken].map(([id, at]) => [id, Math.max(0, at - now)]);
+  }
+
+  load(list: Array<[number, number]>, now: number) {
+    for (const [id, left] of list) this.taken.set(id, now + left);
+  }
+
   /** True if the player may take this pile now (and marks it taken). */
   take(p: ServerPlayer, id: number, now: number): boolean {
     const b = this.world.branch(id);

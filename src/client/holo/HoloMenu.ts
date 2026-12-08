@@ -6,6 +6,7 @@ import { HoloBeam } from "./HoloBeam";
 import { HoloPreview } from "./HoloPreview";
 import { H, HoloUI, W } from "./HoloUI";
 import { createCursorMaterial, createPanelMaterial } from "./holoMaterial";
+import { ItemIcons } from "./ItemIcons";
 import { drawChrome, PREVIEW, tabClick } from "./pages/chrome";
 import {
   type HoloAction,
@@ -56,7 +57,10 @@ export class HoloMenu {
     private readonly projector: THREE.Object3D,
     private readonly audio: Audio,
     private readonly input: Input,
+    gl: THREE.WebGLRenderer,
   ) {
+    const icons = new ItemIcons(gl);
+    this.ui.icons = (id) => icons.get(id);
     this.texture.colorSpace = THREE.SRGBColorSpace;
     this.texture.minFilter = THREE.LinearFilter;
     this.panel.position.copy(CENTER);

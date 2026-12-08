@@ -38,16 +38,19 @@ Construyendo: Clic colocar · R / rueda girar · Clic derecho o Q cancelar.
 
 ## Ciclo de juego
 
-1. **Recolectar**: mena de ferrita con el pico, ramas del suelo (E) y troncos talando árboles (5 golpes aprox.; los árboles **no vuelven a crecer**).
+1. **Recolectar**: mena de ferrita con el pico; talando árboles (5 golpes aprox.) consigues troncos y ramas, y los árboles **no vuelven a crecer**. También quedan algunas ramas sueltas por el suelo (E).
 2. **Fabricar** desde la computadora de muñeca (Q): un holograma proyectado desde el brazo con páginas Fabricar (categorías, planos, costes, cola de 8 trabajos cancelables), Inventario, Equipo y Máquina. Recetas en `shared/data/recipes.ts`.
 3. **Colocar** máquinas (Inventario → Colocar): un holograma verde/rojo muestra dónde se puede construir; los compañeros ven tu vista previa con tu color y nombre, y cualquiera puede marcar un punto con T. Las reglas (`shared/rules/placement.ts`) son las mismas en cliente y servidor.
-4. **Automatizar**: el extractor se ancla sobre un yacimiento y llena su almacén interno (60 u.) mientras tenga energía; el generador quema ramas (15 MJ) o troncos (70 MJ) y alimenta a los extractores a menos de 16 m (se dibuja un cable). Con E se abre su página: estado, recoger, cargar combustible, desmontar.
+4. **Conectar**: el cable es un objeto (2 rollos por 3 de ferrita). Desde el inventario o la página de una máquina eliges "Tender cable": clic en una máquina y clic en otra; cada rollo cubre 4 m y un tramo llega hasta 24 m (`shared/rules/wiring.ts`). Para llegar más lejos, los **postes eléctricos** (6 ferrita + 1 cable): con el modo cable activo, clic en el suelo coloca un poste y lo conecta, y la línea sigue desde él. Conexiones máximas: extractor 1, generador 4, poste 4. Quitar un cable o desmontar devuelve los rollos.
+5. **Redes**: todo lo unido por cables es una red (`shared/rules/network.ts`). Sus generadores con combustible suman potencia; si no alcanza, todas las máquinas de la red van más lentas por igual. Cortar un tramo divide la red.
+6. **Automatizar**: el extractor se ancla sobre un yacimiento y llena su almacén interno (60 u.) mientras su red tenga energía; el generador quema ramas (15 MJ) o troncos (70 MJ). Con E se abre su página: estado, recoger, cargar combustible, cable, desmontar.
 
 ## Mundo
 
 - Infinito y determinista: cada sala tiene una semilla (`roomSeed(nombre)`); servidor y clientes generan lo mismo en cualquier coordenada sin transferir el mapa.
 - Yacimientos por **regiones de 192 m**, vegetación/rocas/ramas por **chunks de 64 m**. Los ids codifican su origen, así el servidor valida cualquier acción regenerando solo ese trozo.
-- El servidor guarda únicamente **cambios** (yacimientos minados, ramas recogidas, árboles talados, máquinas, inventarios), en memoria mientras la sala tenga jugadores.
+- El servidor guarda únicamente **cambios** (yacimientos minados, ramas recogidas, árboles talados, máquinas, cables, inventarios) y los **persiste en SQLite** (`bun:sqlite`, `data/estrato.sqlite`, o la ruta de `ESTRATO_DB`): al abrir la sala, cada 15 s, al cerrarla, al apagar el servidor y antes de cada recarga en caliente. Cada sala es una fila con su JSON.
+- No hay cuentas: el inventario se guarda **por nombre de jugador** dentro de cada sala; al volver con el mismo nombre lo recuperas (la cola de fabricación pendiente se devuelve al inventario al salir).
 - Cliente: streaming por presupuesto de ms/frame, LOD de terreno en 3 anillos con faldones, vegetación instanciada con 2 LODs.
 - Modelos hechos en Blender (`assets/world/`), todos instanciados:
   - **Árboles**: 3 frondosos, 2 coníferas, 2 arbustos — troncos ramificados con raíces, copas de tarjetas de hojas con recorte alfa y núcleo opaco. El LOD lejano conserva la silueta con una fracción de los triángulos.
@@ -64,13 +67,14 @@ src/
   shared/                 Código común cliente/servidor (determinista)
     net/                  protocol: binario (movimiento) + JSON (eventos)
     data/                 constants, items, recipes, machines (registros data-driven)
-    rules/                placement (dónde puede ir cada máquina)
+    rules/                placement (dónde puede ir cada máquina), wiring (cables), network (redes eléctricas)
     util/                 math, noise (simplex), lruCache
     world/                terrain, worldgen, deposits, vegetation, ids
   server/                 Bun.serve + WebSocket pub/sub
     Room, RoomManager     sala co-op autoritativa (solo guarda cambios)
-    state/                DepositLedger, BranchLedger, TreeLedger, CraftQueue, players
-    machines/             BuildSystem (construir, vistas previas, marcas, tala), MachineSim (energía y extracción)
+    state/                DepositLedger, BranchLedger, TreeLedger, CraftQueue, Inventories, GatherSystem, players
+    persist/              RoomStore (SQLite) y roomSave (qué se guarda y cómo se restaura)
+    machines/             BuildSystem (construir, vistas previas, marcas, tala), WireSystem (cables y postes), MachineSim (redes y extracción)
   client/
     main.ts, Game.ts      arranque y raíz de composición (index.html, styles.css)
     app/                  ajustes persistidos, tipos globales
@@ -81,7 +85,7 @@ src/
     player/               PlayerController, CameraRig, colisión
       viewmodel/          brazos + pico: animation/ (poses, acciones, balanceo), rig/ (modelos, IK)
     remote/               otros jugadores: interpolación + avatar/ (rig, animación, nombre)
-    systems/              minería y tala, interacción (E), construcción, marcas (T), árboles cayendo, partículas
+    systems/              minería y tala, interacción (E), construcción, tendido de cable, marcas (T), árboles cayendo, partículas
     holo/                 computadora de muñeca: panel holográfico, UI en canvas, vista 3D, pages/
     machines/             modelos de máquinas, animación, cables, vistas previas de compañeros
     character/            traje: piezas de Blender, material del traje, pantalla de muñeca
@@ -90,7 +94,7 @@ src/
 tests/                    codebase (tamaño/estructura), shared/, server/, assets/ (glb), support/
 tools/blender/            generador de modelos y atlas (Python dentro de Blender)
   character/              traje en primera y tercera persona → assets/character/character.glb
-  machines/               extractor y generador → assets/machines/machines.glb
+  machines/               extractor, generador y poste → assets/machines/machines.glb
 ```
 
 ### Regenerar los modelos

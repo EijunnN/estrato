@@ -52,6 +52,18 @@ export class CraftQueue {
     return done;
   }
 
+  /** Cancel every job, refunding all inputs (the player left). */
+  refundAll(inv: Inventory) {
+    while (this.jobs.length) this.cancel(inv, this.jobs.length - 1);
+  }
+
+  /** Inputs held by queued jobs. */
+  pending(): Inventory {
+    const out: Inventory = {};
+    for (const r of this.jobs) for (const [item, n] of entries(r.inputs)) out[item] = (out[item] ?? 0) + n;
+    return out;
+  }
+
   get busy() {
     return this.jobs.length > 0;
   }

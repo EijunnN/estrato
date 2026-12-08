@@ -11,6 +11,7 @@ import type { MachineType } from "../../shared/data/machines";
 export const MACHINE_PARTS = {
   extractor: ["extractor_base", "extractor_drill", "extractor_head", "extractor_beacon", "extractor_fill"],
   generator: ["generator_body", "generator_flywheel", "generator_fire", "generator_coils"],
+  pole: ["pole_body", "pole_lamp"],
 } as const satisfies Record<MachineType, readonly string[]>;
 export type MachinePart = (typeof MACHINE_PARTS)[MachineType][number];
 
@@ -21,6 +22,7 @@ export const MACHINE_ANCHORS = {
   generatorFlywheel: new THREE.Vector3(0.95, 0.78, 0.6),
   generatorPort: new THREE.Vector3(0.95, 1.62, -0.28),
   generatorChimney: new THREE.Vector3(0.3, 3.0, -0.28),
+  polePort: new THREE.Vector3(0, 4.92, 0),
 };
 
 let loading: Promise<void> | null = null;

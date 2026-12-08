@@ -1,3 +1,4 @@
+import type { RoomStore } from "../../src/server/persist/RoomStore";
 import { Room } from "../../src/server/Room";
 import type { GameSocket, Publisher, SocketData } from "../../src/server/types";
 import { encodeClientState, type Inventory, PlayerFlags, type ServerMsg } from "../../src/shared/net/protocol";
@@ -49,9 +50,9 @@ export class FakeBus implements Publisher {
 }
 
 /** A room plus helpers to connect players and move them around. */
-export function createRoom(name: string) {
+export function createRoom(name: string, store: RoomStore | null = null) {
   const bus = new FakeBus();
-  const room = new Room(name, bus);
+  const room = new Room(name, bus, store);
   const join = (playerName: string, hue = 10) => {
     const s = new FakeSocket(bus);
     room.add(s);
@@ -63,5 +64,6 @@ export function createRoom(name: string) {
     room.onBinary(s, new Uint8Array(encodeClientState(state)));
   };
   const send = (s: FakeSocket, msg: object) => room.onText(s, JSON.stringify(msg));
-  return { room, join, moveTo, send };
+  const leave = (s: FakeSocket) => room.remove(s);
+  return { room, join, moveTo, send, leave };
 }

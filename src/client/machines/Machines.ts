@@ -1,10 +1,12 @@
 import * as THREE from "three";
 import { MACHINES } from "../../shared/data/machines";
-import type { MachineState } from "../../shared/net/protocol";
+import type { CableState, MachineState } from "../../shared/net/protocol";
+import { type NetworkStats, networkStats, networks } from "../../shared/rules/network";
 import { createSuitMaterial } from "../character/suitMaterial";
 import type { ResourceNodes } from "../world/deposits/ResourceNodes";
 import type { Colliders } from "../world/physics/Colliders";
 import type { Ground } from "../world/streaming/Ground";
+import { hangCable } from "./cableGeometry";
 import { MachineView } from "./MachineView";
 import { MACHINE_ANCHORS } from "./machineLibrary";
 
@@ -12,22 +14,31 @@ interface Placed {
   state: MachineState;
   view: MachineView;
   body: THREE.Material;
-  cable: THREE.Mesh | null;
-  cableTo: number | null;
+}
+
+interface Hung {
+  state: CableState;
+  mesh: THREE.Mesh | null;
 }
 
 const cableMaterial = new THREE.MeshStandardMaterial({ color: "#1b1d22", roughness: 0.7 });
+const PORTS = {
+  extractor: MACHINE_ANCHORS.extractorPort,
+  generator: MACHINE_ANCHORS.generatorPort,
+  pole: MACHINE_ANCHORS.polePort,
+};
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
 
 /**
  * Machines standing in the world (server state): their models with animated
- * parts, trunk-like colliders, and a sagging power cable from each extractor to
- * the generator feeding it.
+ * parts, trunk-like colliders, and the sagging power cables players ran
+ * between them (whatever cables join is one power network).
  */
 export class Machines {
   readonly group = new THREE.Group();
   readonly placed = new Map<number, Placed>();
+  readonly cables = new Map<number, Hung>();
 
   constructor(
     private readonly ground: Ground,
@@ -40,45 +51,86 @@ export class Machines {
     for (const p of this.placed.values()) yield p.state;
   }
 
+  *cableStates() {
+    for (const c of this.cables.values()) yield c.state;
+  }
+
   set(list: MachineState[]) {
     for (const m of list) {
-      let p = this.placed.get(m.id);
-      if (!p) p = this.create(m);
+      const p = this.placed.get(m.id) ?? this.create(m);
       p.state = m;
     }
-    for (const p of this.placed.values()) this.cable(p);
+    for (const c of this.cables.values()) if (!c.mesh) this.hang(c);
   }
 
   remove(id: number) {
     const p = this.placed.get(id);
     if (!p) return;
     this.group.remove(p.view.group);
-    if (p.cable) this.group.remove(p.cable);
-    p.cable?.geometry.dispose();
     p.view.dispose();
     p.body.dispose();
     this.colliders.removeOwner(`machine:${id}`);
     if (p.state.node !== null) this.nodes.setOccupied(p.state.node, false);
     this.placed.delete(id);
-    for (const o of this.placed.values()) this.cable(o);
+    this.removeCables(this.cablesOf(id).map((c) => c.id));
+  }
+
+  setCables(list: CableState[]) {
+    for (const state of list) {
+      const old = this.cables.get(state.id);
+      if (old) this.unhang(old);
+      const c: Hung = { state, mesh: null };
+      this.cables.set(state.id, c);
+      this.hang(c);
+    }
+  }
+
+  removeCables(ids: number[]) {
+    for (const id of ids) {
+      const c = this.cables.get(id);
+      if (!c) continue;
+      this.unhang(c);
+      this.cables.delete(id);
+    }
+  }
+
+  /** Cables ending on a machine. */
+  cablesOf(id: number): CableState[] {
+    return [...this.cableStates()].filter((c) => c.a === id || c.b === id);
+  }
+
+  /** The power network a machine belongs to: its members and what they produce and draw. */
+  networkOf(id: number): { members: MachineState[]; stats: NetworkStats } {
+    const group = networks(this.placed.keys(), this.cableStates()).find((g) => g.includes(id)) ?? [id];
+    const members = group.map((m) => this.placed.get(m)?.state).filter((m): m is MachineState => !!m);
+    return { members, stats: networkStats(members) };
   }
 
   update(dt: number) {
     for (const { state: m, view } of this.placed.values()) {
       const def = MACHINES[m.type];
       const fuel = Object.values(m.fuel).reduce((n, v) => n + (v ?? 0), 0);
-      const fill = m.type === "extractor" ? m.stored / def.capacity : fuel / def.capacity;
+      const fill = def.capacity <= 0 ? 0 : (m.type === "extractor" ? m.stored : fuel) / def.capacity;
       view.apply({ working: m.working, powered: m.powered, fill, load: m.load }, dt);
     }
   }
 
-  /** Machine whose body the ray hits within `reach` (vertical cylinder test). */
+  /** World position of a machine's cable port (false if it is not placed). */
+  port(id: number, out: THREE.Vector3): boolean {
+    const p = this.placed.get(id);
+    if (!p) return false;
+    p.view.group.updateMatrixWorld();
+    p.view.group.localToWorld(out.copy(PORTS[p.state.type]));
+    return true;
+  }
+
+  /** Machine whose body the ray hits within `reach` (vertical cylinder test; thin poles count wider). */
   aim(o: THREE.Vector3, d: THREE.Vector3, reach: number): MachineState | null {
     let best: MachineState | null = null;
     let bestT = reach;
     for (const { state: m } of this.placed.values()) {
       const def = MACHINES[m.type];
-      const r = def.radius * 0.8;
+      const r = Math.max(def.radius * 0.8, 0.7);
       const y0 = this.ground.height(m.x, m.z);
       for (let t = 0; t <= bestT; t += 0.15) {
         const x = o.x + d.x * t - m.x;
@@ -107,35 +159,23 @@ export class Machines {
       `machine:${m.id}`,
     );
     if (m.node !== null) this.nodes.setOccupied(m.node, true);
-    const p: Placed = { state: m, view, body, cable: null, cableTo: null };
+    const p: Placed = { state: m, view, body };
     this.placed.set(m.id, p);
     return p;
   }
 
-  /** (Re)hang the cable from this extractor to its generator. */
-  private cable(p: Placed) {
-    const to = p.state.type === "extractor" ? p.state.link : null;
-    const gen = to === null ? undefined : this.placed.get(to);
-    if (to === p.cableTo && (p.cable !== null) === !!gen) return;
-    if (p.cable) {
-      this.group.remove(p.cable);
-      p.cable.geometry.dispose();
-      p.cable = null;
-    }
-    p.cableTo = to;
-    if (!gen) return;
-    p.view.group.updateMatrixWorld();
-    gen.view.group.updateMatrixWorld();
-    p.view.group.localToWorld(_a.copy(MACHINE_ANCHORS.extractorPort));
-    gen.view.group.localToWorld(_b.copy(MACHINE_ANCHORS.generatorPort));
-    const sag = 0.25 + _a.distanceTo(_b) * 0.06;
-    const pts: THREE.Vector3[] = [];
-    for (let i = 0; i <= 16; i++) {
-      const k = i / 16;
-      pts.push(new THREE.Vector3().lerpVectors(_a, _b, k).add(new THREE.Vector3(0, -sag * 4 * k * (1 - k), 0)));
-    }
-    p.cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, 0.03, 6), cableMaterial);
-    p.cable.castShadow = true;
-    this.group.add(p.cable);
+  /** Hang a cable between its two ports (waits until both machines are placed). */
+  private hang(c: Hung) {
+    if (!this.port(c.state.a, _a) || !this.port(c.state.b, _b)) return;
+    c.mesh = new THREE.Mesh(hangCable(_a, _b), cableMaterial);
+    c.mesh.castShadow = true;
+    this.group.add(c.mesh);
+  }
+
+  private unhang(c: Hung) {
+    if (!c.mesh) return;
+    this.group.remove(c.mesh);
+    c.mesh.geometry.dispose();
+    c.mesh = null;
   }
 }

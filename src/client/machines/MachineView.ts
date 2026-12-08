@@ -25,7 +25,7 @@ const STATUS = {
  * One machine's meshes with its animated parts: the extractor's auger spins and
  * its clamp bobs, the beacon shows status, the hopper window shows the ore
  * level; the generator's flywheel turns, its firebox glows with the burn and its
- * coils with the load. `override` swaps every surface for one material (build
+ * coils with the load; the pole's lamp shows whether its line is live. `override` swaps every surface for one material (build
  * ghosts and wrist-menu holograms).
  */
 export class MachineView {
@@ -45,7 +45,8 @@ export class MachineView {
     override?: THREE.Material,
   ) {
     for (const name of MACHINE_PARTS[type]) {
-      const status = name === "extractor_beacon" || name === "extractor_fill" || name === "generator_coils";
+      const status =
+        name === "extractor_beacon" || name === "extractor_fill" || name === "generator_coils" || name === "pole_lamp";
       const fire = name === "generator_fire";
       const material = override ?? (status ? this.lamp : fire ? this.glow : body);
       const mesh = new THREE.Mesh(machineGeometry(name), material);
@@ -58,7 +59,7 @@ export class MachineView {
       fill.position.y = MACHINE_ANCHORS.extractorFillY;
       fill.material =
         override ?? this.mine(new THREE.MeshStandardMaterial({ color: "#111", emissive: "#ff9a3a", roughness: 0.4 }));
-    } else {
+    } else if (type === "generator") {
       this.part("generator_flywheel").position.copy(MACHINE_ANCHORS.generatorFlywheel);
       if (!override)
         this.part("generator_coils").material = this.mine(
@@ -82,6 +83,10 @@ export class MachineView {
       const blink = look.working || Math.sin(this.time * 5) > 0;
       this.lamp.emissive.copy(c);
       this.lamp.emissiveIntensity = blink ? 3 : 0.4;
+    } else if (this.type === "pole") {
+      // Green while the line carries power, dim amber with fuel but no load, dark when dead.
+      this.lamp.emissive.copy(look.working ? STATUS.working : look.powered ? STATUS.idle : STATUS.off);
+      this.lamp.emissiveIntensity = look.working ? 3.2 : look.powered ? 1.6 : 0.25;
     } else {
       this.part("generator_flywheel").rotation.z = -this.spin * 9;
       const flicker = 0.85 + 0.15 * Math.sin(this.time * 17) * Math.sin(this.time * 7.3);

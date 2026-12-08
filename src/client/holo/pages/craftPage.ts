@@ -83,7 +83,7 @@ function blueprints(c: HoloContext) {
     const hot = ui.region(`recipe:${r.id}`, 272, y, 360, 92);
     ui.fill(272, y, 360, 92, active ? "rgba(79,224,255,0.18)" : hot ? "rgba(79,224,255,0.1)" : "rgba(79,224,255,0.04)");
     if (active) ui.brackets(272, y, 360, 92, C.cyan, 12, 2);
-    ui.swatch(290, y + 18, 56, def.color);
+    ui.itemIcon(r.output, 290, y + 18, 56);
     ui.text(def.name, 364, y + 30, { size: 21, bold: true });
     ui.text(`×${r.count} · ${r.seconds} s`, 364, y + 60, { size: 15, color: C.dim });
     const ok = affordable(r.inputs, c.inventory, c.queue) > 0;
@@ -115,7 +115,7 @@ function detail(c: HoloContext) {
   (Object.entries(r.inputs) as [ItemId, number][]).forEach(([id, need], i) => {
     const ry = 432 + i * 40;
     const have = c.inventory[id] ?? 0;
-    ui.swatch(658, ry, 24, ITEMS[id].color);
+    ui.itemIcon(id, 656, ry - 2, 28);
     ui.text(ITEMS[id].name, 696, ry + 12, { size: 17 });
     ui.bar(900, ry + 6, 220, 12, have / need, have >= need ? C.ok : C.bad);
     ui.text(`${have} / ${need}`, 1244, ry + 12, {
@@ -164,7 +164,7 @@ function queue(c: HoloContext) {
     }
     const hot = ui.region(`q:${i}`, x, 626, 66, 40);
     ui.fill(x, 626, 66, 40, hot ? "rgba(255,106,80,0.35)" : "rgba(79,224,255,0.12)");
-    ui.swatch(x + 8, 634, 18, ITEMS[r.output].color);
+    ui.itemIcon(r.output, x + 6, 632, 24);
     ui.text(hot ? "✕" : i === 0 ? `${Math.ceil(r.seconds - c.queue.elapsed)}s` : `#${i + 1}`, x + 46, 645, {
       size: 14,
       bold: true,

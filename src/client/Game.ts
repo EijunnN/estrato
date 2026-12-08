@@ -88,7 +88,8 @@ export class Game {
     const who = (id: number) => (id === welcome.id ? { id, name, hue } : this.remotes.get(id)?.info);
     const stage = this.scene;
     const fov = this.settings.fov;
-    const session = createSession({ camera, scene, audio, net, input, stage, who, welcome, name, hue, fov });
+    const gl = this.renderer.gl;
+    const session = createSession({ camera, scene, audio, net, input, stage, gl, who, welcome, name, hue, fov });
     this.session = session;
     for (const p of welcome.players) this.remotes.add(p);
     bindSessionNetwork({ session, scene, remotes: this.remotes, hud: this.hud, audio });
@@ -154,6 +155,8 @@ export class Game {
       player: { ...s.self, room: s.room, players: this.remotes.list().length + 1, x: p.pos.x, z: p.pos.z, yaw: p.yaw },
       machines: () => s.machines.footprints(),
       machineById: (id) => s.machines.placed.get(id)?.state,
+      cablesOf: (id) => s.machines.cablesOf(id),
+      networkOf: (id) => s.machines.networkOf(id),
     });
     s.viewModel.screen.update(dt, { x: p.pos.x, z: p.pos.z, yaw: p.yaw, inventory: s.inventory });
     s.net.sendState(dt, { x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw, pitch: p.pitch, flags: this.flags(s) });

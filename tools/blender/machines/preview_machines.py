@@ -19,6 +19,10 @@ def render(directory, parts):
     for name in ("generator_body", "generator_fire", "generator_coils"):
         place(parts[name], at(4.5, 0, 0.5), mat)
     place(parts["generator_flywheel"], at(4.5 + FLYWHEEL[0], FLYWHEEL[1], 0.5 + FLYWHEEL[2]), mat)
+    for name in ("pole_body", "pole_lamp"):
+        place(parts[name], at(-4.0, 0, 0), mat)
+    shoot(scene, cam, os.path.join(directory, "pole.png"), (-1.2, 3.2, -4.2), (-4.0, 2.8, 0), 45, (900, 1200))
+    shoot(scene, cam, os.path.join(directory, "pole_top.png"), (-2.6, 5.4, -1.6), (-4.0, 4.6, 0), 40, (1000, 1000))
     shoot(scene, cam, os.path.join(directory, "extractor.png"), (5.0, 3.4, -5.6), (0, 1.5, 0), 40, (1200, 1200))
     shoot(scene, cam, os.path.join(directory, "extractor_back.png"), (-4.6, 3.0, 5.4), (0, 1.5, 0), 40, (1200, 1200))
     shoot(scene, cam, os.path.join(directory, "generator.png"), (1.2, 2.6, -3.6), (4.5, 1.0, 0.5), 38, (1200, 900))

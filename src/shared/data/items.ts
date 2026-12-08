@@ -1,9 +1,9 @@
 /** Item & resource registry. Data-driven so future ores/parts are just entries. */
 
-export type ItemId = "ferrite_ore" | "branches" | "logs" | "extractor" | "generator";
+export type ItemId = "ferrite_ore" | "branches" | "logs" | "cable" | "extractor" | "generator" | "pole";
 
-/** resource: gathered; machine: a placeable kit (see machines.ts). */
-export type ItemKind = "resource" | "machine";
+/** resource: gathered; part: made and used up building; machine: a placeable kit (see machines.ts). */
+export type ItemKind = "resource" | "part" | "machine";
 
 export interface ItemDef {
   id: ItemId;
@@ -33,7 +33,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     id: "branches",
     name: "Ramas",
     short: "Ramas",
-    description: "Madera seca recogida del suelo. Combustible básico para generadores cuando no hay carbón.",
+    description: "Madera seca del suelo o de los árboles que talas. Combustible básico para generadores.",
     kind: "resource",
     stackSize: 200,
     color: "#b58a55",
@@ -49,6 +49,16 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     color: "#8a5a32",
     fuelMJ: 70,
   },
+  cable: {
+    id: "cable",
+    name: "Cable",
+    short: "Cable",
+    description:
+      "Rollo de 4 m de cable conductor. Une un generador con una máquina: cuanto más lejos, más rollos (máx. 24 m por tramo).",
+    kind: "part",
+    stackSize: 100,
+    color: "#e8b04a",
+  },
   extractor: {
     id: "extractor",
     name: "Extractor",
@@ -62,12 +72,24 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     id: "generator",
     name: "Generador de combustión",
     short: "Generador",
-    description: "Quema ramas o troncos y alimenta a las máquinas cercanas.",
+    description: "Quema ramas o troncos y alimenta a las máquinas que conectes con cable.",
     kind: "machine",
     stackSize: 10,
     color: "#ff6a3a",
   },
+  pole: {
+    id: "pole",
+    name: "Poste eléctrico",
+    short: "Poste",
+    description: "Mástil de ferrita con aisladores. Lleva la energía lejos tramo a tramo: hasta 4 cables por poste.",
+    kind: "machine",
+    stackSize: 50,
+    color: "#7fd6ff",
+  },
 };
+
+/** True for a real item id (never a prototype key like "toString"): use on anything from the network. */
+export const isItemId = (x: unknown): x is ItemId => typeof x === "string" && Object.hasOwn(ITEMS, x);
 
 export type ResourceNodeType = "ferrite";
 

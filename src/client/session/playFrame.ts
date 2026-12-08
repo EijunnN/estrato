@@ -10,13 +10,14 @@ const _d = new THREE.Vector3();
 
 /**
  * One frame of the local player's input → systems: the wrist menu (Q) takes the
- * mouse while open; build mode takes clicks while placing; otherwise looking at
+ * mouse while open; build and wire modes take clicks while active; otherwise looking at
  * a machine offers E to open it, and the pick mines deposits and fells trees.
  */
 export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: number, alpha: number) {
   const menu = s.menu;
   if (input.pressed("menu")) {
     if (s.build.active) s.build.stop();
+    else if (s.wire.active) s.wire.stop();
     else menu.toggle();
   }
   if (!menu.isOpen) {
@@ -31,6 +32,9 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
     if (s.build.active) {
       s.build.update(input, dt);
       s.interaction.prompt = s.build.prompt;
+    } else if (s.wire.active) {
+      s.wire.update(input, dt);
+      s.interaction.prompt = s.wire.prompt;
     } else {
       camera.getWorldPosition(_o);
       camera.getWorldDirection(_d);

@@ -1,9 +1,21 @@
 import index from "../client/index.html";
+import { RoomStore } from "./persist/RoomStore";
 import { RoomManager } from "./RoomManager";
 import type { SocketData } from "./types";
 
 const isDev = process.env.NODE_ENV !== "production";
-const rooms = new RoomManager();
+
+// `bun --hot` re-runs this module in the same process: save and stop the rooms of
+// the previous run first, so they don't keep ticking and overwrite newer saves.
+const hot = globalThis as { __estrato?: { rooms: RoomManager; store: RoomStore } };
+if (hot.__estrato) {
+  hot.__estrato.rooms.shutdown();
+  hot.__estrato.store.close();
+}
+const store = new RoomStore();
+const rooms = new RoomManager(store);
+const firstRun = !hot.__estrato;
+hot.__estrato = { rooms, store };
 
 const server = Bun.serve({
   port: Number(process.env.PORT ?? 3000),
@@ -33,4 +45,15 @@ const server = Bun.serve({
 });
 
 rooms.attach(server);
+
+if (firstRun) {
+  // Save everything before the process exits (Ctrl+C, container stop).
+  const stop = () => {
+    hot.__estrato?.rooms.shutdown();
+    hot.__estrato?.store.close();
+    process.exit(0);
+  };
+  process.on("SIGINT", stop);
+  process.on("SIGTERM", stop);
+}
 console.log(`Estrato server → ${server.url}  (ws: /ws?room=<nombre>)`);

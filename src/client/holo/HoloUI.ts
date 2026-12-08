@@ -4,6 +4,8 @@
  * hover and clicks against those regions at the cursor.
  */
 
+import { ITEMS, type ItemId } from "../../shared/data/items";
+
 export const W = 1280;
 export const H = 720;
 export const C = {
@@ -37,6 +39,8 @@ export class HoloUI {
   readonly ctx: CanvasRenderingContext2D;
   /** Region id under the cursor (from the previous draw). */
   hover: string | null = null;
+  /** Rendered item icons (null while loading → a color swatch stands in). */
+  icons: (id: ItemId) => HTMLCanvasElement | null = () => null;
   private regions: Region[] = [];
 
   constructor() {
@@ -151,7 +155,18 @@ export class HoloUI {
     this.fill(x, y, w * Math.max(0, Math.min(1, frac)), h, color);
   }
 
-  /** Small square swatch with the item color (stand-in for an icon). */
+  /** An item's icon in a `size` square; `dim` for items you don't have. */
+  itemIcon(id: ItemId, x: number, y: number, size: number, dim = false) {
+    const icon = this.icons(id);
+    if (!icon) return this.swatch(x, y, size, dim ? "rgba(120,140,150,0.3)" : ITEMS[id].color);
+    const c = this.ctx;
+    c.globalAlpha = dim ? 0.35 : 1;
+    const pad = size * 0.18;
+    c.drawImage(icon, x - pad, y - pad, size + pad * 2, size + pad * 2);
+    c.globalAlpha = 1;
+  }
+
+  /** Small square swatch with a color. */
   swatch(x: number, y: number, size: number, color: string) {
     this.fill(x, y, size, size, color);
     this.stroke(x - 2, y - 2, size + 3, size + 3, "rgba(220,248,255,0.4)", 1);

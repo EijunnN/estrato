@@ -116,24 +116,34 @@ export class BuildMode {
     }
   }
 
-  /** Ground point under the crosshair, clamped to build reach. */
   private aim(): { x: number; z: number } {
-    this.camera.getWorldPosition(this.o);
-    this.camera.getWorldDirection(this.d);
-    let x = this.o.x + this.d.x * BUILD_REACH;
-    let z = this.o.z + this.d.z * BUILD_REACH;
-    for (let t = 1.5; t <= BUILD_REACH; t += 0.2) {
-      const px = this.o.x + this.d.x * t;
-      const pz = this.o.z + this.d.z * t;
-      if (this.o.y + this.d.y * t > this.ground.height(px, pz)) continue;
-      x = px;
-      z = pz;
-      break;
-    }
-    const dx = x - this.player.pos.x;
-    const dz = z - this.player.pos.z;
-    const len = Math.hypot(dx, dz);
-    const max = BUILD_REACH - 0.5;
-    return len > max ? { x: this.player.pos.x + (dx / len) * max, z: this.player.pos.z + (dz / len) * max } : { x, z };
+    return groundAim(this.camera, this.ground, this.player.pos, this.o, this.d);
   }
+}
+
+/** Ground point under the crosshair, clamped to build reach around `from`. */
+export function groundAim(
+  camera: THREE.Camera,
+  ground: Ground,
+  from: { x: number; z: number },
+  o = new THREE.Vector3(),
+  d = new THREE.Vector3(),
+): { x: number; z: number } {
+  camera.getWorldPosition(o);
+  camera.getWorldDirection(d);
+  let x = o.x + d.x * BUILD_REACH;
+  let z = o.z + d.z * BUILD_REACH;
+  for (let t = 1.5; t <= BUILD_REACH; t += 0.2) {
+    const px = o.x + d.x * t;
+    const pz = o.z + d.z * t;
+    if (o.y + d.y * t > ground.height(px, pz)) continue;
+    x = px;
+    z = pz;
+    break;
+  }
+  const dx = x - from.x;
+  const dz = z - from.z;
+  const len = Math.hypot(dx, dz);
+  const max = BUILD_REACH - 0.5;
+  return len > max ? { x: from.x + (dx / len) * max, z: from.z + (dz / len) * max } : { x, z };
 }

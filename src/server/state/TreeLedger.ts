@@ -4,12 +4,16 @@ import { TRUNK_RADIUS, type TreeSpawn } from "../../shared/world/vegetation";
 import type { WorldGen } from "../../shared/world/worldgen";
 import type { ServerPlayer } from "./players";
 
-export type ChopResult = { felled: false; hits: number } | { felled: true; hits: number; logs: number };
+export type ChopResult =
+  | { felled: false; hits: number }
+  | { felled: true; hits: number; logs: number; branches: number };
 
 /** Hits needed to fell a tree (bigger trees take longer). */
 export const hitsToFell = (t: Pick<TreeSpawn, "scale">) => Math.max(3, Math.round(CHOP.HITS * t.scale));
 export const logsFrom = (t: Pick<TreeSpawn, "species" | "scale">) =>
   Math.max(1, Math.round(CHOP.LOGS[t.species] * t.scale));
+export const branchesFrom = (t: Pick<TreeSpawn, "species" | "scale">) =>
+  Math.max(2, Math.round(CHOP.BRANCHES[t.species] * t.scale));
 
 /** Authoritative record of chopped and felled trees. Felled trees never come back. */
 export class TreeLedger {
@@ -37,6 +41,6 @@ export class TreeLedger {
     }
     this.hits.delete(id);
     this.felled.add(id);
-    return { felled: true, hits, logs: logsFrom(t) };
+    return { felled: true, hits, logs: logsFrom(t), branches: branchesFrom(t) };
   }
 }

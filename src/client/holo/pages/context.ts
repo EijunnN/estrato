@@ -1,7 +1,8 @@
 import { ITEMS, type ItemId } from "../../../shared/data/items";
 import { MACHINES } from "../../../shared/data/machines";
 import { type Cost, QUEUE_MAX, RECIPES, type Recipe, type RecipeCategory } from "../../../shared/data/recipes";
-import type { Inventory, MachineOp, MachineState, QueueState } from "../../../shared/net/protocol";
+import type { CableState, Inventory, MachineOp, MachineState, QueueState } from "../../../shared/net/protocol";
+import type { NetworkStats } from "../../../shared/rules/network";
 import type { HoloUI } from "../HoloUI";
 
 export type PageId = "craft" | "inventory" | "gear" | "machine";
@@ -28,6 +29,8 @@ export interface HoloContext {
   player: { name: string; hue: number; room: string; players: number; x: number; z: number; yaw: number };
   machines: () => Iterable<MachineState>;
   machineById: (id: number) => MachineState | undefined;
+  cablesOf: (id: number) => CableState[];
+  networkOf: (id: number) => { members: MachineState[]; stats: NetworkStats };
 }
 
 /** What a click asks the menu to do beyond changing the selection. */
@@ -36,6 +39,9 @@ export type HoloAction =
   | { t: "cancel"; slot: number }
   | { t: "machine"; id: number; op: MachineOp; item?: ItemId }
   | { t: "place"; item: ItemId }
+  /** Start running cable (from a machine, or pick both ends in the world). */
+  | { t: "wire"; from: number | null }
+  | { t: "unwire"; cable: number }
   | null;
 
 export interface Page {

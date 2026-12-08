@@ -1,10 +1,14 @@
 import { sanitizeRoom } from "../shared/util/math";
+import type { RoomStore } from "./persist/RoomStore";
 import { Room } from "./Room";
 import type { GameSocket, Publisher } from "./types";
 
+/** Open rooms by name; each loads its saved state when created and saves it when it closes. */
 export class RoomManager {
   private rooms = new Map<string, Room>();
   private publisher: Publisher | null = null;
+
+  constructor(private readonly store: RoomStore | null = null) {}
 
   attach(pub: Publisher) {
     this.publisher = pub;
@@ -18,7 +22,7 @@ export class RoomManager {
     if (!this.publisher) throw new Error("RoomManager not attached to a server");
     let room = this.rooms.get(ws.data.room);
     if (!room) {
-      room = new Room(ws.data.room, this.publisher);
+      room = new Room(ws.data.room, this.publisher, this.store);
       this.rooms.set(ws.data.room, room);
       console.log(`[room] created "${room.name}" seed=${room.seed}`);
     }
@@ -40,10 +44,20 @@ export class RoomManager {
     if (!room) return;
     room.remove(ws);
     if (room.size === 0) {
+      room.save();
       room.dispose();
       this.rooms.delete(room.name);
       console.log(`[room] closed "${room.name}"`);
     }
+  }
+
+  /** Save every open room and stop them (server shutting down or reloading). */
+  shutdown() {
+    for (const room of this.rooms.values()) {
+      room.save();
+      room.dispose();
+    }
+    this.rooms.clear();
   }
 
   stats() {

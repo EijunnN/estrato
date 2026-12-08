@@ -15,7 +15,7 @@ export const PREVIEW = { x: 652, y: 104, w: 250, h: 280 };
 /** The frame around every page: header with tabs and clock, footer with hints and the last message. */
 export function drawChrome(c: HoloContext, message: { text: string; color: string } | null) {
   const { ui } = c;
-  ui.fill(0, 0, W, H, "rgba(6,40,60,0.38)");
+  ui.fill(0, 0, W, H, "rgba(3,22,34,0.3)");
   ui.brackets(10, 10, W - 20, H - 20, C.cyan, 28, 3);
   for (let y = 120; y < H - 60; y += 24) ui.fill(16, y, y % 96 === 0 ? 10 : 5, 1.5, C.dim);
   ui.text("R·I·G", 38, 50, { size: 34, bold: true, color: C.cyan });

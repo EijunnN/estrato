@@ -38,7 +38,7 @@ export function createPanelMaterial(map: THREE.Texture): THREE.ShaderMaterial {
         col += vec3(0.25, 0.85, 1.0) * exp(-abs(uv.y - front) * 70.0) * (1.0 - uOpen * 0.8);
         float shown = 1.0 - smoothstep(front - 0.02, front, uv.y);
         // light on top of a smoked-glass backing: out = col + dst * (1 - alpha)
-        gl_FragColor = vec4(col * shown * 1.15, 0.62 * shown);
+        gl_FragColor = vec4(col * shown * 1.15, 0.8 * shown);
       }`,
     blending: THREE.CustomBlending,
     blendSrc: THREE.OneFactor,

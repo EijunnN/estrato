@@ -47,6 +47,8 @@ export const CHOP = {
   REACH: 3.6,
   /** Logs per tree at scale 1, per species (bushes can't be felled). */
   LOGS: [4, 3, 0] as const,
+  /** Branches from the crown of a felled tree at scale 1, per species. */
+  BRANCHES: [7, 5, 0] as const,
 };
 
 export const PICKUP = {

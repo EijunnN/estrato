@@ -12,13 +12,15 @@ import type { PlayerController } from "../player/PlayerController";
 import { BuildMode } from "../systems/BuildMode";
 import { Marks } from "../systems/Marks";
 import { TreeFelling } from "../systems/TreeFelling";
+import { WireMode } from "../systems/WireMode";
 import type { WorldScene } from "../world/WorldScene";
 
-/** What players build and leave in the world: machines, build previews, pings, felled trees. */
+/** What players build and leave in the world: machines, build previews, cables, pings, felled trees. */
 export interface Tools {
   machines: Machines;
   ghosts: RemoteGhosts;
   build: BuildMode;
+  wire: WireMode;
   marks: Marks;
   felling: TreeFelling;
 }
@@ -49,18 +51,22 @@ export function createTools(d: ToolDeps): Tools {
     audio,
     d.inventory,
   );
+  const wire = new WireMode(d.camera, scene.world, scene.ground, machines, d.player, net, audio, d.inventory);
   const marks = new Marks(d.camera, scene.ground, net, audio);
   const felling = new TreeFelling(scene.vegetation, scene.particles, audio);
-  d.stage.add(machines.group, ghosts.group, build.group, marks.group, felling.group);
-  return { machines, ghosts, build, marks, felling };
+  d.stage.add(machines.group, ghosts.group, build.group, wire.group, marks.group, felling.group);
+  return { machines, ghosts, build, wire, marks, felling };
 }
 
-/** Carry out a wrist-menu action (most go to the server; "place" starts build mode here). */
-export function holoActionHandler(menu: HoloMenu, net: NetClient, build: BuildMode) {
+/** Carry out a wrist-menu action (most go to the server; "place" and "wire" start a mode here). */
+export function holoActionHandler(menu: HoloMenu, net: NetClient, tools: Pick<Tools, "build" | "wire">) {
   return (a: NonNullable<HoloAction>) => {
-    if (a.t === "place") {
+    if (a.t === "place" || a.t === "wire") {
       menu.close();
-      build.start(a.item);
+      tools.build.stop();
+      tools.wire.stop();
+      if (a.t === "place") tools.build.start(a.item);
+      else tools.wire.start(a.from);
       return;
     }
     net.send(a);
