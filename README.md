@@ -32,22 +32,22 @@ Parámetros de URL para desarrollo: `quality=low|medium|high`, `pr=1` (pixel rat
 
 ## Controles
 
-WASD moverse · Shift correr · Espacio saltar · Ctrl/C agacharse · Clic minar / talar · E recoger ramas / abrir máquina · Q computadora de muñeca · T marcar un punto · F inspeccionar herramienta · H/1 guardar herramienta · Tab jugadores · F3 rendimiento
+WASD moverse · Shift correr · Espacio saltar · Ctrl/C agacharse · Clic minar / talar · E recoger ramas / abrir máquina · Q computadora de muñeca · T marcar un punto · V escanear yacimientos (mantener V: cambiar entre Ferrita y Carbón) · F inspeccionar herramienta · H/1 guardar herramienta · Tab jugadores · F3 rendimiento
 
 Construyendo: Clic colocar · R / rueda girar · Clic derecho o Q cancelar.
 
 ## Ciclo de juego
 
-1. **Recolectar**: mena de ferrita con el pico; talando árboles (5 golpes aprox.) consigues troncos y ramas, y los árboles **no vuelven a crecer**. También quedan algunas ramas sueltas por el suelo (E).
+1. **Recolectar**: mena de ferrita y carbón con el pico (los 3 yacimientos iniciales son de ferrita; fuera de ellos, cerca de un 35 % de los yacimientos son de carbón, y siempre hay alguno cerca del inicio). El **escáner** (V) lanza un pulso que marca durante 10 s los 3 yacimientos más cercanos del recurso elegido a menos de 320 m, con una columna de luz y su distancia; manteniendo V se alterna entre Ferrita y Carbón; talando árboles (5 golpes aprox.) consigues troncos y ramas, y los árboles **no vuelven a crecer**. También quedan algunas ramas sueltas por el suelo (E).
 2. **Fabricar** desde la computadora de muñeca (Q): un holograma proyectado desde el brazo con páginas Fabricar (categorías, planos, costes, cola de 8 trabajos cancelables), Inventario, Equipo y Máquina. Recetas en `shared/data/recipes.ts`.
 3. **Colocar** máquinas (Inventario → Colocar, hasta 20 m): un holograma verde/rojo muestra dónde se puede construir, con flechas en sus bocas (ámbar ENTRADA hacia dentro, cian SALIDA hacia fuera; también hay franjas de esos colores en las bocas construidas). Las máquinas tienen escala industrial y un faldón enterrado de 0,8 m: no se pueden poner donde una esquina quedaría por encima de él; los compañeros ven tu vista previa con tu color y nombre, y cualquiera puede marcar un punto con T. Las reglas (`shared/rules/placement.ts`) son las mismas en cliente y servidor.
 4. **Conectar**: el cable es un objeto (2 rollos por 3 de ferrita). Desde el inventario o la página de una máquina eliges "Tender cable": clic en una máquina y clic en otra; cada rollo cubre 4 m y un tramo llega hasta 30 m (`shared/rules/wiring.ts`). Para llegar más lejos, los **postes eléctricos** (6 ferrita + 1 cable): con el modo cable activo, clic en el suelo coloca un poste y lo conecta, y la línea sigue desde él. Conexiones máximas: extractor 1, fundidora 1, generador 4, poste 4 (el almacén no lleva cable). Quitar un cable o desmontar devuelve los rollos.
 5. **Redes**: todo lo unido por cables es una red (`shared/rules/network.ts`). Sus generadores con combustible suman potencia; si no alcanza, todas las máquinas de la red van más lentas por igual. Cortar un tramo divide la red.
-6. **Automatizar**: el extractor se ancla sobre un yacimiento y llena su almacén interno (60 u.) mientras su red tenga energía; el generador quema ramas (15 MJ) o troncos (70 MJ). Con E se abre su página: estado, recoger, cargar combustible, cable, desmontar.
+6. **Automatizar**: el extractor se ancla sobre un yacimiento y llena su almacén interno (60 u.) mientras su red tenga energía, con lo que dé ese yacimiento (mena de ferrita o carbón). El generador quema ramas (15 MJ), troncos (70 MJ) o carbón (120 MJ). Con E se abre su página: estado, recoger, cargar combustible, cable, desmontar.
 7. **Fundir**: la **fundidora** (25 mena + 10 ramas, consume 60 kW) convierte mena en **lingotes de ferrita** a 30/min, el mismo ritmo que un extractor. Se carga con mena desde su página y se recogen los lingotes; solo consume energía cuando tiene mena y hueco en la salida (60 + 60 u.). Las recetas de fundición son una tabla en `shared/data/smelting.ts`: otro mineral es otra fila.
 8. **Almacenar**: el **almacén** (Logística: 20 lingotes + 4 troncos) guarda hasta 600 u. entre todos los objetos y es compartido: lo que guarda uno lo retira otro. No usa energía.
 9. **Bocas**: cada máquina declara sus bocas de entrada/salida (`ports` en `shared/data/machines.ts`, todas a 0,9 m, por encima del césped), alineadas con las bocas de los modelos (un test compara ambas). Extractor: salida; generador: entrada; fundidora, almacén y soporte: entrada y salida.
-10. **Cintas transportadoras** (Logística: 2 lingotes → 2 cintas; cada cinta cubre 2 m, un tramo mide de 1,5 a 28 m). "Tender cinta" desde el inventario o desde la página de una máquina (por boca): clic en una boca y luego en una del otro tipo, en cualquier orden (balizas cian = salida, ámbar = entrada). El holograma sigue la misma curva que medirá el servidor (`shared/rules/beltCurve.ts`, Bézier que sale y entra por la dirección de cada boca, 0,35 m sobre el terreno), verde con su longitud y coste o rojo con el motivo (`shared/rules/belts.ts`: una cinta por boca, distancia, pendiente máx. 0,6, cintas suficientes). Desde una salida, clic en el suelo coloca un **soporte** (+1 cinta) y la línea sigue desde él. Los objetos avanzan a 1,5 m/s separados 0,75 m: el extractor da mena, la fundidora sus lingotes, el almacén cualquier cosa (solo lo que acepta el destino), y entregan en la fundidora (mena de su receta), el almacén (todo) o el generador (combustible). Si el destino está lleno la cinta se detiene en cola y sigue cuando hay hueco. E sobre una cinta (en modo cinta) o "Quitar" en la página la retira y devuelve sus cintas y lo que lleve encima; desmontar una máquina retira sus cintas y los soportes que queden sueltos. Si no cabe en el inventario, no se quita nada.
+10. **Cintas transportadoras** (Logística: 2 lingotes → 2 cintas; cada cinta cubre 2 m, un tramo mide de 1,5 a 28 m). "Tender cinta" desde el inventario o desde la página de una máquina (por boca): clic en una boca y luego en una del otro tipo, en cualquier orden (balizas cian = salida, ámbar = entrada). El holograma sigue la misma curva que medirá el servidor (`shared/rules/beltCurve.ts`, Bézier que sale y entra por la dirección de cada boca, 0,35 m sobre el terreno), verde con su longitud y coste o rojo con el motivo (`shared/rules/belts.ts`: una cinta por boca, distancia, pendiente máx. 0,6, cintas suficientes). Desde una salida, clic en el suelo coloca un **soporte** (+1 cinta) y la línea sigue desde él. Los objetos avanzan a 1,5 m/s separados 0,75 m: el extractor da lo que saca (mena o carbón) y la fundidora sus lingotes, y los soportes pasan lo que les llega, aunque el final de la línea no lo acepte; el almacén, que guarda de todo, solo envía lo que acepta el final de la línea. Entregan en la fundidora (mena de su receta), el almacén (todo) o el generador (combustible). Si el destino está lleno, o no acepta lo que llega (carbón en una fundidora), la cinta se detiene en cola delante de él y sigue cuando hay hueco o cuando cambias el final de la línea. E sobre una cinta (en modo cinta) o "Quitar" en la página la retira y devuelve sus cintas y lo que lleve encima; desmontar una máquina retira sus cintas y los soportes que queden sueltos. Si no cabe en el inventario, no se quita nada.
 11. **Pantallas**: extractor, fundidora, generador y almacén llevan una pantalla integrada (1,4 × 0,7 m a la altura de la vista) con su estado en vivo, legible a varios metros: banda verde trabajando, ámbar en espera / baja potencia / lleno, roja sin red o sin combustible; cifras grandes y una barra (`client/machines/MachineScreen.ts`, textos en `machineStatus.ts`). Cada pantalla solo se redibuja cuando cambia lo que muestra.
 
 ## Mundo
@@ -92,6 +92,8 @@ src/
       viewmodel/          brazos + pico: animation/ (poses, acciones, balanceo), rig/ (modelos, IK)
     remote/               otros jugadores: interpolación + avatar/ (rig, animación, nombre)
     systems/              minería y tala, interacción (E), construcción, tendido de cable, marcas (T), árboles cayendo, partículas
+    scanner/              escáner de yacimientos (V, mantener V)
+    items/                modelos de ítems (items.glb) para cintas, iconos y la vista 3D
     holo/                 computadora de muñeca: panel holográfico, UI en canvas, vista 3D, pages/
     machines/             modelos de máquinas, animación, cables, vistas previas de compañeros
     belts/                cintas (malla, banda animada, objetos instanciados) y modo de tendido (BeltMode)
@@ -102,6 +104,7 @@ tests/                    codebase (tamaño/estructura), shared/, server/, asset
 tools/blender/            generador de modelos y atlas (Python dentro de Blender)
   character/              traje en primera y tercera persona → assets/character/character.glb
   machines/               extractor, generador, poste, fundidora, almacén y soporte de cinta → assets/machines/machines.glb
+  items/                  mena, carbón, lingote, troncos, ramas, cable y cinta → assets/items/items.glb
 ```
 
 ### Regenerar los modelos
@@ -127,6 +130,7 @@ El personaje y las máquinas usan un kit de piezas de superficie dura (`tools/bl
 ```bash
 blender -b -P tools/blender/character/build.py -- [--preview <dir>]
 blender -b -P tools/blender/machines/build.py -- [--preview <dir>]
+blender -b -P tools/blender/items/build.py -- [--preview <dir>]
 ```
 
 El juego busca las mallas por nombre (`<tipo>_<variante>_lod<n>[_<parte>]`); `tests/assets/worldModels.test.ts` falla si falta alguna. Si cambias el número de variantes, actualiza `VARIANTS` en `src/client/world/models/modelLibrary.ts`.

@@ -14,6 +14,8 @@ export interface MachineState {
   hue: number;
   /** Deposit an extractor drills (null for generators). */
   node: number | null;
+  /** Extractor: what it drills, from its deposit (ferrite ore, coal…); null for other machines. */
+  ore: ItemId | null;
   /** Extractor: ore waiting in the hopper. */
   stored: number;
   /** Generator: fuel items loaded. */
@@ -45,8 +47,13 @@ export interface CableState {
   cost: number;
 }
 
-/** An item riding a belt, `d` meters from the belt's start (a belt lists its items head first). */
+/**
+ * An item riding a belt, `d` meters from the belt's start (a belt lists its
+ * items head first). `id` is unique in the room for as long as the item rides,
+ * so clients follow each item exactly between updates.
+ */
 export interface BeltItem {
+  id: number;
   item: ItemId;
   d: number;
 }

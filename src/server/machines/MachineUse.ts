@@ -47,7 +47,8 @@ export class MachineUse {
   /** Extractor ore or smelter ingots into the player's inventory (as much as fits). */
   private take(p: ServerPlayer, m: MachineState): boolean {
     if (m.type === "extractor") {
-      const n = this.d.give(p, "ferrite_ore", Math.floor(m.stored));
+      if (!m.ore) return false;
+      const n = this.d.give(p, m.ore, Math.floor(m.stored));
       m.stored -= n;
       return n > 0;
     }

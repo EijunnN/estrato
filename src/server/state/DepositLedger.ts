@@ -10,6 +10,12 @@ interface MinedDeposit {
   sent: number;
 }
 
+/** What a deposit yields (ferrite ore, coal…), from the world; null if there is no such deposit. */
+export function depositOre(world: WorldGen, id: number): ItemId | null {
+  const d = world.deposit(id);
+  return d ? RESOURCE_NODES[d.type].item : null;
+}
+
 export type MineResult = { ok: false; counted: boolean } | { ok: true; amount: number; item: ItemId };
 
 /**
@@ -21,6 +27,11 @@ export class DepositLedger {
   private readonly mined = new Map<number, MinedDeposit>();
 
   constructor(private readonly world: WorldGen) {}
+
+  /** What deposit `id` yields. */
+  ore(id: number): ItemId | null {
+    return depositOre(this.world, id);
+  }
 
   /** [id, amount] for every non-full deposit (sent to joining players). */
   snapshot(): Array<[number, number]> {

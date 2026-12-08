@@ -36,13 +36,15 @@ export class ResourceNodeView {
     this.amount = def.capacity;
     this.radius = depositRadius(spawn);
 
-    const crust = new THREE.Mesh(
-      crustGeo,
-      createRockMaterial({ base: new THREE.Color("#4d3c33"), veins: 1.4 }, this.uniforms),
-    );
+    // Ferrite: rusty crust with glowing veins. Coal: dark slate, no glow (its sheen is on the blocks).
+    const coal = spawn.type === "coal";
+    const look = coal
+      ? { base: new THREE.Color("#565b63"), veins: 0 }
+      : { base: new THREE.Color("#4d3c33"), veins: 1.4 };
+    const crust = new THREE.Mesh(crustGeo, createRockMaterial(look, this.uniforms));
     crust.receiveShadow = true;
     crust.castShadow = false;
-    this.crystals = new THREE.Mesh(crystalGeo, createCrystalMaterial(this.uniforms));
+    this.crystals = new THREE.Mesh(crystalGeo, createCrystalMaterial(this.uniforms, spawn.type));
     this.crystals.customDepthMaterial = createCrystalDepthMaterial(this.uniforms);
     this.crystals.castShadow = true;
     this.crystals.receiveShadow = true;

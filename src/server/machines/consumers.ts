@@ -7,9 +7,10 @@ import type { Inventory, MachineState } from "../../shared/net/protocol";
 export type SavedMachine = Pick<MachineState, "id" | "type" | "x" | "z" | "rot" | "hue" | "node"> &
   Partial<MachineState>;
 
-/** A machine just placed: empty and off. */
+/** A machine just placed: empty and off. Extractors saved before coal (no `ore`) drilled ferrite. */
 export function blankMachine(m: SavedMachine): MachineState {
   return {
+    ore: m.type === "extractor" ? "ferrite_ore" : null,
     stored: 0,
     fuel: {},
     burn: 0,
@@ -33,7 +34,8 @@ export const newMachine = (
   rot: number,
   hue: number,
   node: number | null,
-) => blankMachine({ id, type, x, z, rot, hue, node });
+  ore?: ItemId,
+) => blankMachine({ id, type, x, z, rot, hue, node, ...(ore ? { ore } : {}) });
 
 /** Units in an inventory, all items together. */
 export const total = (inv: Inventory) => Object.values(inv).reduce((n, v) => n + (v ?? 0), 0);
@@ -77,7 +79,7 @@ export function runConsumer(m: MachineState, factor: number, dt: number): boolea
 /** Everything inside a machine, as it goes back to whoever dismantles it. */
 export function contents(m: MachineState): Array<[ItemId, number]> {
   const out: Array<[ItemId, number]> = [];
-  if (m.stored >= 1) out.push(["ferrite_ore", Math.floor(m.stored)]);
+  if (m.stored >= 1 && m.ore) out.push([m.ore, Math.floor(m.stored)]);
   for (const inv of [m.fuel, m.input, m.output, m.items])
     for (const [item, n] of Object.entries(inv) as [ItemId, number][]) if (n > 0) out.push([item, n]);
   return out;

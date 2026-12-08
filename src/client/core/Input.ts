@@ -15,6 +15,7 @@ export type Action =
   | "menu"
   | "rotate"
   | "mark"
+  | "scan"
   | "inspect"
   | "holster"
   | "interact"
@@ -40,6 +41,7 @@ const KEYMAP: Record<string, Action> = {
   KeyQ: "menu",
   KeyR: "rotate",
   KeyT: "mark",
+  KeyV: "scan",
   KeyH: "holster",
   Digit1: "holster",
   F3: "debug",

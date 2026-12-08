@@ -1,17 +1,21 @@
 import * as THREE from "three";
+import type { ResourceNodeType } from "../../../shared/data/items";
 import { GLSL_NOISE } from "../../render/glsl";
 import type { RockUniforms } from "../rock/rockMaterial";
 
 /**
- * Ferrite crystal material: dark iridescent metal with molten-orange inner veins
- * that glow toward the tips (HDR → bloom). Per-crystal depletion in the vertex shader.
+ * Deposit crystal material. Ferrite: dark iridescent metal with molten-orange
+ * inner veins that glow toward the tips (HDR → bloom). Coal: black glossy
+ * anthracite, no glow, only a cool sheen on its edges. Per-crystal depletion in
+ * the vertex shader.
  */
-export function createCrystalMaterial(u: RockUniforms): THREE.MeshStandardMaterial {
+export function createCrystalMaterial(u: RockUniforms, kind: ResourceNodeType = "ferrite"): THREE.MeshStandardMaterial {
+  const coal = kind === "coal";
   const mat = new THREE.MeshStandardMaterial({
     color: "#2a2022",
-    roughness: 0.3,
-    metalness: 0.85,
-    envMapIntensity: 0.3,
+    roughness: coal ? 0.14 : 0.3,
+    metalness: coal ? 0.55 : 0.85,
+    envMapIntensity: coal ? 0.6 : 0.3,
   });
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, u);
@@ -46,7 +50,7 @@ export function createCrystalMaterial(u: RockUniforms): THREE.MeshStandardMateri
         "#include <color_fragment>",
         /* glsl */ `#include <color_fragment>
         float cn = fbm3(vObjPos * 6.0);
-        diffuseColor.rgb = mix(vec3(0.08, 0.065, 0.07), vec3(0.26, 0.18, 0.16), cn);`,
+        diffuseColor.rgb = ${coal ? "mix(vec3(0.025, 0.027, 0.032), vec3(0.075, 0.08, 0.09), cn)" : "mix(vec3(0.08, 0.065, 0.07), vec3(0.26, 0.18, 0.16), cn)"};`,
       )
       .replace(
         "#include <emissivemap_fragment>",
@@ -57,20 +61,27 @@ export function createCrystalMaterial(u: RockUniforms): THREE.MeshStandardMateri
           float fres = pow(clamp(1.0 - ndv, 0.0, 1.0), 2.5); // a negative base would be NaN
           // Thin-film-ish iridescence on the rim.
           vec3 irid = 0.5 + 0.5 * cos(6.2831 * (vec3(0.0, 0.33, 0.67) + fres * 1.4 + cn));
-          totalEmissiveRadiance += irid * fres * 0.12;
-          // Inner molten veins, brighter toward the tip.
+          totalEmissiveRadiance += irid * fres * ${coal ? "0.05" : "0.12"};
+          ${coal ? COAL_SHEEN : FERRITE_VEINS}
+          totalEmissiveRadiance += ${coal ? "vec3(0.55, 0.7, 1.0)" : "vec3(1.0, 0.8, 0.5)"} * fres * uHighlight * 0.8;
+        }`,
+      );
+  };
+  mat.customProgramCacheKey = () => `crystal-v2-${kind}`;
+  return mat;
+}
+
+/** Inner molten veins, brighter toward the tip. */
+const FERRITE_VEINS = /* glsl */ `
           float vein = 1.0 - abs(vnoise3(vObjPos * 24.0 + vec3(0.0, uTime * 0.3, 0.0)) * 2.0 - 1.0);
           vein = smoothstep(0.86, 0.98, vein);
           float pulse = 0.8 + 0.2 * sin(uTime * 2.6 + vObjPos.y * 6.0);
           vec3 molten = vec3(2.6, 0.95, 0.28);
-          totalEmissiveRadiance += molten * (vein * 1.1 + pow(vTip, 4.0) * 0.6) * pulse * (0.4 + 0.6 * uFill) * (1.0 + 3.0 * uFlash);
-          totalEmissiveRadiance += vec3(1.0, 0.8, 0.5) * fres * uHighlight * 0.8;
-        }`,
-      );
-  };
-  mat.customProgramCacheKey = () => "crystal-v1";
-  return mat;
-}
+          totalEmissiveRadiance += molten * (vein * 1.1 + pow(vTip, 4.0) * 0.6) * pulse * (0.4 + 0.6 * uFill) * (1.0 + 3.0 * uFlash);`;
+
+/** Anthracite: a faint cold glint on the facets' edges, a little brighter when mined. */
+const COAL_SHEEN = /* glsl */ `
+          totalEmissiveRadiance += vec3(0.55, 0.62, 0.75) * fres * 0.06 * (1.0 + 4.0 * uFlash);`;
 
 /** Shadow-map material for crystals: same per-crystal depletion as the visible mesh. */
 export function createCrystalDepthMaterial(u: RockUniforms): THREE.MeshDepthMaterial {

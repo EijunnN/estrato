@@ -4,6 +4,7 @@ import { INVENTORY_CAP } from "../../src/server/state/Inventories";
 import type { ServerPlayer } from "../../src/server/state/players";
 import { MACHINES } from "../../src/shared/data/machines";
 import { BELT } from "../../src/shared/rules/belts";
+import { WorldGen } from "../../src/shared/world/worldgen";
 import { buildRig } from "../support/buildRig";
 
 /** Run the room's build simulation for `seconds`. */
@@ -111,4 +112,53 @@ test("taking up a belt returns its belt items and what rides it, unless they do 
   expect(build.machines.all.has(support?.id ?? -1)).toBe(false);
   expect(p.inventory.belt).toBe(before + (second?.cost ?? 0) + 1);
   expect(sent).toContainEqual({ t: "unmachine", id: support?.id ?? -1 });
+});
+
+test("an extractor built on a coal deposit drills coal: E, belt and dismantle all hand out coal", () => {
+  const { build, p } = buildRig({ extractor: 1 });
+  const d = new WorldGen(5).depositsNear(0, 0, 320).find((n) => n.type === "coal");
+  if (!d) throw new Error("WorldGen(5) has coal near spawn");
+  p.state.x = d.x + 4;
+  p.state.z = d.z;
+  build.handle(p, { t: "build", item: "extractor", x: d.x, z: d.z, rot: 0 });
+  const ex = [...build.machines.all.values()].find((m) => m.type === "extractor");
+  expect([ex?.node, ex?.ore]).toEqual([d.id, "coal"]);
+  if (!ex) return;
+  ex.stored = 12.6;
+  build.handle(p, { t: "machine", id: ex.id, op: "take" });
+  expect(p.inventory.coal).toBe(12);
+  ex.stored = 5;
+  build.handle(p, { t: "machine", id: ex.id, op: "dismantle" });
+  expect(p.inventory).toMatchObject({ coal: 17, extractor: 1 });
+});
+
+test("extractor (coal) → belt → generator keeps the generator fed on its own", () => {
+  const { build, p } = buildRig({ belt: 20 });
+  const ex = build.machines.add("extractor", 0, 20, 0, 30, null, "coal");
+  ex.stored = 20;
+  const gen = build.machines.add("generator", 12, 20, -Math.PI / 2, 30, null); // intake facing the extractor
+  lay(build, p, ex.id, 0, gen.id, 0);
+  expect(build.belts.all.size).toBe(1);
+  run(build, 30);
+  expect(gen.fuel.coal ?? 0).toBeGreaterThanOrEqual(15);
+  expect(gen.fuel.ferrite_ore).toBeUndefined();
+  expect(ex.stored).toBeLessThan(5);
+});
+
+test("coal carried to a smelter rides the line through supports and queues at its mouth, never going in", () => {
+  const { build, p } = buildRig({ belt: 40 });
+  const m = build.machines;
+  const ex = m.add("extractor", 0, 0, 0, 30, null, "coal");
+  ex.stored = 30;
+  const sm = m.add("smelter", 16, 0, 0, 30, null);
+  build.handle(p, { t: "beltSupport", from: ex.id, fromPort: 0, x: 8, z: 0 });
+  const sup = [...m.all.values()].find((x) => x.type === "support");
+  lay(build, p, sup?.id ?? -1, 1, sm.id, 0);
+  expect(build.belts.all.size).toBe(2);
+  run(build, 40);
+  const riding = [...build.belts.all.values()].flatMap((b) => b.items.map((i) => i.item));
+  expect(riding.length).toBeGreaterThan(10);
+  expect(new Set(riding)).toEqual(new Set(["coal"]));
+  expect(sm.input).toEqual({});
+  expect(ex.stored).toBeLessThan(30 - riding.length + 1);
 });

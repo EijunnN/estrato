@@ -32,9 +32,9 @@ export function accept(m: MachineState, item: ItemId): boolean {
 /** Take one item out of `m` through its output, the first `wanted` agrees to; null if there is none. */
 export function takeOne(m: MachineState, wanted: (item: ItemId) => boolean): ItemId | null {
   if (m.type === "extractor") {
-    if (m.stored < 1 || !wanted("ferrite_ore")) return null;
+    if (m.stored < 1 || !m.ore || !wanted(m.ore)) return null;
     m.stored -= 1;
-    return "ferrite_ore";
+    return m.ore;
   }
   const from = m.type === "smelter" ? m.output : m.type === "storage" || m.type === "support" ? m.items : null;
   return from ? pull(from, wanted) : null;

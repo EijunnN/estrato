@@ -52,6 +52,7 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
     s.interaction.prompt = null;
     s.marks.update(input, dt);
   }
+  s.scanner.update(input, dt, !menu.isOpen);
   s.machines.update(dt);
   s.belts.update(dt);
   s.ghosts.update(dt);

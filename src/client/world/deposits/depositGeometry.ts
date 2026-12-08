@@ -62,8 +62,8 @@ export function createDepositGeometry(seed: number): THREE.BufferGeometry {
   return geo;
 }
 
-/** Crystal clusters arranged on the outer ring of the crust (center stays clear). */
-export function createDepositCrystals(seed: number, crust: THREE.BufferGeometry): THREE.BufferGeometry {
+/** Crystal clusters arranged on the outer ring of the crust (center stays clear); `blocky` for coal. */
+export function createDepositCrystals(seed: number, crust: THREE.BufferGeometry, blocky = false): THREE.BufferGeometry {
   const rand = mulberry32(seed);
   const count = 5 + Math.floor(rand() * 3);
   const parts: THREE.BufferGeometry[] = [];
@@ -71,7 +71,7 @@ export function createDepositCrystals(seed: number, crust: THREE.BufferGeometry)
   const m = new THREE.Matrix4();
   const tmp = new THREE.Vector3();
   for (let i = 0; i < count; i++) {
-    const g = createCrystalCluster(seed * 31 + i * 977).clone();
+    const g = createCrystalCluster(seed * 31 + i * 977, blocky).clone();
     const a = (i / count) * Math.PI * 2 + rand() * 0.6;
     const r = R * (0.55 + rand() * 0.28);
     const x = Math.cos(a) * r,

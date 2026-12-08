@@ -82,7 +82,7 @@ export function screenFace(m: MachineState, power: number): ScreenFace | null {
             ? running("ACTIVO")
             : ["warn", "ESPERA"];
     const rate = m.working ? Math.round(def.rate * 60 * power) : 0;
-    const note = low ? `Energía al ${pct(power)}` : "Mena en la tolva";
+    const note = low ? `Energía al ${pct(power)}` : `${ITEMS[m.ore ?? "ferrite_ore"].short} en la tolva`;
     return face(state, {
       big: `${stored} / ${def.capacity}`,
       side: `${rate}/min`,

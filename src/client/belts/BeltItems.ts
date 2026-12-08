@@ -3,27 +3,15 @@ import { ITEMS, type ItemId } from "../../shared/data/items";
 import type { BeltItem } from "../../shared/net/protocol";
 import { type BeltPath, pointAt } from "../../shared/rules/beltCurve";
 import { BELT } from "../../shared/rules/belts";
+import { itemGeometry, itemMaterial } from "../items/itemLibrary";
 import { BAND_DROP } from "./beltGeometry";
 
-type Shape = "ore" | "ingot" | "log" | "crate";
-/** Each shape: its geometry (lying along +Z, the way of travel) and how high its center sits over the band. */
-const SHAPES: Record<Shape, { geo: THREE.BufferGeometry; lift: number }> = {
-  ore: { geo: new THREE.IcosahedronGeometry(0.15, 0), lift: 0.12 },
-  ingot: { geo: new THREE.BoxGeometry(0.16, 0.1, 0.3), lift: 0.05 },
-  log: { geo: new THREE.CylinderGeometry(0.08, 0.08, 0.42, 8).rotateZ(Math.PI / 2), lift: 0.08 },
-  crate: { geo: new THREE.BoxGeometry(0.26, 0.2, 0.26), lift: 0.1 },
-};
-const shapeOf = (id: ItemId): Shape =>
-  id === "ferrite_ore"
-    ? "ore"
-    : id === "ferrite_ingot"
-      ? "ingot"
-      : id === "logs" || id === "branches"
-        ? "log"
-        : "crate";
+/** Anything without a model of its own (machine kits) rides as a crate tinted with its color. */
+const CRATE = new THREE.BoxGeometry(0.26, 0.2, 0.26).translate(0, 0.1, 0);
 
 /** An item as drawn: where it is shown (`d`) and where it should be (`target`, from the server, moved on locally). */
 interface Shown {
+  id: number;
   item: ItemId;
   d: number;
   target: number;
@@ -38,35 +26,38 @@ const _m = new THREE.Matrix4();
 const _c = new THREE.Color();
 /** How much faster than the belt a lagging item may catch up. */
 const CATCH_UP = 1.3;
+/** An item shown this far (m) ahead of the server jumps back; nearer, it waits for the server to catch up. */
+const SNAP = 1;
 
 /**
- * Items riding belts, a few instanced meshes for all of them (one per shape,
- * tinted per item). Between server updates every item keeps moving at belt
- * speed and eases toward where the server says it is, never closer than the
- * item spacing to the one ahead, so a jam looks like a jam, not a pile-up.
+ * Items riding belts: one instanced mesh per kind of item, with its model from
+ * items.glb (in the shared item material) or a tinted crate. Each item is
+ * followed by its id. Between server updates it keeps moving at belt speed and
+ * catches up where it lags the server; where it is ahead it waits (it never
+ * slides backwards unless more than SNAP off), and it stops short of the one
+ * ahead, so a jam looks like a jam, not a pile-up.
  */
 export class BeltItems {
   readonly group = new THREE.Group();
   private readonly shown = new Map<number, Shown[]>();
-  private readonly meshes = new Map<Shape, THREE.InstancedMesh>();
-  private readonly material = new THREE.MeshStandardMaterial({ roughness: 0.65, metalness: 0.25 });
+  private readonly meshes = new Map<ItemId, THREE.InstancedMesh>();
+  private readonly crate = new THREE.MeshStandardMaterial({ roughness: 0.65, metalness: 0.25 });
 
-  /** A belt's items from the server (head first): keep each one already shown where it is, add the new ones. */
+  /** A belt's items from the server (head first): keep each one already shown (same id) where it is, add the new ones. */
   sync(belt: number, items: BeltItem[]) {
-    const prev = this.shown.get(belt) ?? [];
-    const next: Shown[] = [];
-    let j = 0;
-    for (const it of items) {
-      let k = j;
-      while (k < prev.length && !(prev[k]?.item === it.item && Math.abs((prev[k]?.target ?? 0) - it.d) < 1.2)) k++;
-      const same = prev[k];
-      if (same) {
-        same.target = it.d;
-        next.push(same);
-        j = k + 1;
-      } else next.push({ item: it.item, d: it.d, target: it.d });
-    }
+    const prev = new Map((this.shown.get(belt) ?? []).map((s) => [s.id, s]));
+    const next = items.map((it): Shown => {
+      const same = prev.get(it.id);
+      if (!same) return { id: it.id, item: it.item, d: it.d, target: it.d };
+      same.target = it.d;
+      return same;
+    });
     this.shown.set(belt, next);
+  }
+
+  /** Where each item of a belt is shown (id → meters along it). */
+  positions(belt: number): Map<number, number> {
+    return new Map((this.shown.get(belt) ?? []).map((s) => [s.id, s.d]));
   }
 
   drop(belt: number) {
@@ -75,7 +66,7 @@ export class BeltItems {
 
   /** Move items along and draw them; `belts` maps a belt id to its path and its length on the server. */
   update(dt: number, belts: (id: number) => { path: BeltPath; length: number } | undefined) {
-    const counts = new Map<Shape, number>();
+    const counts = new Map<ItemId, number>();
     for (const [id, list] of this.shown) {
       const b = belts(id);
       if (!b) continue;
@@ -83,26 +74,28 @@ export class BeltItems {
       let ahead = Number.POSITIVE_INFINITY;
       for (const s of list) {
         s.target = Math.min(s.target + BELT.SPEED * dt, limit);
-        // Ride at belt speed (a little faster to catch up) up to the target; ease back if past it.
+        // Ride at belt speed (a little faster to catch up) up to the target. Ahead of it: wait, never
+        // slide back (unless far off, then jump). Short of the one ahead: stop there, again never back.
+        const was = s.d;
         if (s.d < s.target) s.d = Math.min(s.d + BELT.SPEED * CATCH_UP * dt, s.target);
-        else s.d += (s.target - s.d) * Math.min(1, dt * 4);
-        s.d = Math.min(s.d, ahead - BELT.ITEM_SPACING * 0.95, b.length);
+        else if (s.d - s.target > SNAP) s.d = s.target;
+        const room = Math.min(ahead - BELT.ITEM_SPACING * 0.95, b.length);
+        if (s.d > room) s.d = s.d < was ? room : Math.max(room, was); // (after a jump back, keep the gap)
         limit = s.target - BELT.ITEM_SPACING;
         ahead = s.d;
         this.draw(s, b.path, (s.d / Math.max(1e-6, b.length)) * b.path.length, counts);
       }
     }
-    for (const [shape, mesh] of this.meshes) {
-      mesh.count = counts.get(shape) ?? 0;
+    for (const [item, mesh] of this.meshes) {
+      mesh.count = counts.get(item) ?? 0;
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
   }
 
-  private draw(s: Shown, path: BeltPath, along: number, counts: Map<Shape, number>) {
-    const shape = shapeOf(s.item);
-    const n = counts.get(shape) ?? 0;
-    const mesh = this.mesh(shape, n + 1);
+  private draw(s: Shown, path: BeltPath, along: number, counts: Map<ItemId, number>) {
+    const n = counts.get(s.item) ?? 0;
+    const mesh = this.mesh(s.item, n + 1);
     pointAt(path, along, _p, _t);
     // The belt's own frame (as beltGeometry builds it): forward along it, side level, up off the band,
     // so items keep upright and square to the belt whichever way it runs and slopes.
@@ -110,37 +103,32 @@ export class BeltItems {
     _side.set(_dir.z, 0, -_dir.x).normalize();
     if (_side.lengthSq() < 1e-6) _side.set(1, 0, 0);
     _up.crossVectors(_dir, _side);
-    const lift = SHAPES[shape].lift;
-    _m.makeBasis(_side, _up, _dir).setPosition(
-      _p.x + _up.x * lift,
-      _p.y - BAND_DROP + _up.y * lift,
-      _p.z + _up.z * lift,
-    );
+    // Every model stands on its bottom center: it sits right on the band.
+    _m.makeBasis(_side, _up, _dir).setPosition(_p.x, _p.y - BAND_DROP, _p.z);
     mesh.setMatrixAt(n, _m);
-    mesh.setColorAt(n, _c.set(ITEMS[s.item].color));
-    counts.set(shape, n + 1);
+    counts.set(s.item, n + 1);
   }
 
-  /** The instanced mesh for a shape, grown (doubled) when it needs more room. */
-  private mesh(shape: Shape, need: number): THREE.InstancedMesh {
-    const old = this.meshes.get(shape);
+  /** The instanced mesh for an item, grown (doubled) when it needs more room. */
+  private mesh(item: ItemId, need: number): THREE.InstancedMesh {
+    const old = this.meshes.get(item);
     if (old && old.instanceMatrix.count >= need) return old;
-    const size = Math.max(64, (old?.instanceMatrix.count ?? 32) * 2, need);
-    const mesh = new THREE.InstancedMesh(SHAPES[shape].geo, this.material, size);
+    const size = Math.max(32, (old?.instanceMatrix.count ?? 16) * 2, need);
+    const model = itemGeometry(item);
+    const mesh = new THREE.InstancedMesh(model ?? CRATE, model ? itemMaterial() : this.crate, size);
     mesh.frustumCulled = false;
     mesh.castShadow = true;
+    if (!model) for (let i = 0; i < size; i++) mesh.setColorAt(i, _c.set(ITEMS[item].color));
     if (old) {
       for (let i = 0; i < need - 1; i++) {
         // the instances already written this frame
         old.getMatrixAt(i, _m);
         mesh.setMatrixAt(i, _m);
-        if (old.instanceColor) old.getColorAt(i, _c);
-        mesh.setColorAt(i, _c);
       }
       this.group.remove(old);
       old.dispose();
     }
-    this.meshes.set(shape, mesh);
+    this.meshes.set(item, mesh);
     this.group.add(mesh);
     return mesh;
   }

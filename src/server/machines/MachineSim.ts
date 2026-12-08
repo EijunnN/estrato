@@ -5,7 +5,8 @@ import { isConsumer, networks } from "../../shared/rules/network";
 import { blankMachine, newMachine, runConsumer, type SavedMachine, wantsPower } from "./consumers";
 
 /** Burn order: cheap fuel first, logs last. */
-const FUELS: ItemId[] = ["branches", "logs"];
+/** What generators burn, first to last (the cheapest goes first). */
+const FUELS: ItemId[] = ["branches", "logs", "coal"];
 
 /**
  * Placed machines, the cables between them and their simulation. Everything
@@ -25,8 +26,16 @@ export class MachineSim {
   private nextCable = 1;
   private flushIn = 0;
 
-  add(type: MachineType, x: number, z: number, rot: number, hue: number, node: number | null): MachineState {
-    const m = newMachine(this.nextId++, type, x, z, rot, hue, node);
+  add(
+    type: MachineType,
+    x: number,
+    z: number,
+    rot: number,
+    hue: number,
+    node: number | null,
+    ore?: ItemId,
+  ): MachineState {
+    const m = newMachine(this.nextId++, type, x, z, rot, hue, node, ore);
     this.all.set(m.id, m);
     this.dirty.add(m.id);
     this.groups = null;

@@ -109,6 +109,19 @@ def cyl(r0, r1, h, m, segs=16, bevel=0.002, bsegs=1):
     return _finish(bm, m, bevel, bsegs)
 
 
+def hull(points, m, bevel=0.0, smooth=False):
+    """Convex hull of `points` (rocks, chunks): flat facets unless `smooth`."""
+    bm = bmesh.new()
+    for p in points:
+        bm.verts.new(p)
+    res = bmesh.ops.convex_hull(bm, input=list(bm.verts))
+    inner = list({g for g in res["geom_interior"] + res["geom_unused"] if isinstance(g, bmesh.types.BMVert)})
+    if inner:
+        bmesh.ops.delete(bm, geom=inner, context="VERTS")
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return _finish(bm, m, bevel, 1, smooth=smooth)
+
+
 def sphere(r, m, u=20, v=12):
     bm = bmesh.new()
     bmesh.ops.create_uvsphere(bm, u_segments=u, v_segments=v, radius=r)

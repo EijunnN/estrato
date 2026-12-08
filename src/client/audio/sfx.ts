@@ -4,7 +4,7 @@ import type { Audio } from "./Audio";
 
 export type Pos = { x: number; y: number; z: number };
 export type WoodSound = "chop" | "crack" | "fall";
-export type UiSound = "open" | "close" | "hover" | "click" | "error" | "done" | "build" | "mark";
+export type UiSound = "open" | "close" | "hover" | "click" | "error" | "done" | "build" | "mark" | "scan";
 
 export function woodSound(a: Audio, kind: WoodSound, pos?: Pos) {
   if (kind === "chop") {
@@ -41,6 +41,10 @@ export function uiSound(a: Audio, kind: UiSound) {
     a.burst({ type: "lowpass", freq: 300, dur: 0.35, gain: 0.3 });
     a.burst({ type: "bandpass", freq: 1200, dur: 0.2, gain: 0.12, q: 1.5 });
     T(140, 0.3, 0.06, 0, "triangle");
+  } else if (kind === "scan") {
+    // Sonar: a falling sweep and two fading echoes.
+    a.burst({ type: "bandpass", freq: 2400, q: 6, dur: 0.9, gain: 0.05, sweepTo: 500 });
+    for (let i = 0; i < 3; i++) T(1180, 0.35, 0.045 / (1 + i * 1.6), i * 0.32);
   } else {
     T(1760, 0.09, 0.04);
     T(2640, 0.14, 0.03, 0.07);

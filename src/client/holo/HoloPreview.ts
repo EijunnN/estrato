@@ -1,13 +1,12 @@
 import * as THREE from "three";
 import type { ItemId } from "../../shared/data/items";
 import type { MachineView } from "../machines/MachineView";
-import { loadModels, type ModelLibrary } from "../world/models/modelLibrary";
 import { createHoloMaterial } from "./holoMaterial";
 import { buildItemModel, fitModel } from "./itemModel";
 
 /**
  * The wrist menu's rotating 3D hologram of the selected item: machines from
- * machines.glb (running), resources from world.glb, all drawn as solid light on
+ * machines.glb (running), everything else from items.glb, drawn as solid light on
  * a projector disc. Sized to fit a `size`-tall box standing on the disc.
  */
 export class HoloPreview {
@@ -17,19 +16,9 @@ export class HoloPreview {
   private readonly ring: THREE.Mesh;
   private current: ItemId | null = null;
   private machine: MachineView | null = null;
-  private library: ModelLibrary | null = null;
   private time = 0;
 
   constructor(private readonly size: number) {
-    loadModels().then(
-      (lib) => {
-        this.library = lib;
-        const id = this.current;
-        this.current = null;
-        if (id) this.show(id);
-      },
-      () => undefined,
-    );
     const ringMat = createHoloMaterial("#5fe6ff", { nearDepth: true, opacity: 0.8 });
     this.ring = new THREE.Mesh(new THREE.RingGeometry(size * 0.5, size * 0.56, 48), ringMat);
     this.ring.rotation.x = -Math.PI / 2;
@@ -53,7 +42,7 @@ export class HoloPreview {
     this.machine = null;
     this.turntable.clear();
     if (!id) return;
-    const model = buildItemModel(id, this.material, this.library);
+    const model = buildItemModel(id, this.material);
     if (!model) return;
     this.machine = model.machine;
     fitModel(model.object, this.size);

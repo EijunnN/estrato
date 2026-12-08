@@ -11,13 +11,14 @@ import { Machines } from "../machines/Machines";
 import { RemoteGhosts } from "../machines/RemoteGhosts";
 import type { NetClient } from "../net/NetClient";
 import type { PlayerController } from "../player/PlayerController";
+import { Scanner } from "../scanner/Scanner";
 import { BuildMode } from "../systems/BuildMode";
 import { Marks } from "../systems/Marks";
 import { TreeFelling } from "../systems/TreeFelling";
 import { WireMode } from "../systems/WireMode";
 import type { WorldScene } from "../world/WorldScene";
 
-/** What players build and leave in the world: machines, build previews, cables, belts, pings, felled trees. */
+/** What players build and leave in the world: machines, build previews, cables, belts, pings, scanner pulses, felled trees. */
 export interface Tools {
   machines: Machines;
   ghosts: RemoteGhosts;
@@ -26,6 +27,7 @@ export interface Tools {
   belts: Belts;
   laying: BeltMode;
   marks: Marks;
+  scanner: Scanner;
   felling: TreeFelling;
 }
 
@@ -38,6 +40,8 @@ export interface ToolDeps {
   audio: Audio;
   inventory: () => Inventory;
   who: (id: number) => PlayerInfo | undefined;
+  /** A short HUD message. */
+  toast: (text: string, color: string) => void;
 }
 
 export function createTools(d: ToolDeps): Tools {
@@ -71,6 +75,7 @@ export function createTools(d: ToolDeps): Tools {
     felled,
   );
   const marks = new Marks(d.camera, scene.ground, net, audio);
+  const scanner = new Scanner(scene.world, d.player.pos, audio, d.toast);
   const felling = new TreeFelling(scene.vegetation, scene.particles, audio);
   d.stage.add(
     machines.group,
@@ -80,9 +85,10 @@ export function createTools(d: ToolDeps): Tools {
     belts.group,
     laying.group,
     marks.group,
+    scanner.group,
     felling.group,
   );
-  return { machines, ghosts, build, wire, belts, laying, marks, felling };
+  return { machines, ghosts, build, wire, belts, laying, marks, scanner, felling };
 }
 
 /** Carry out a wrist-menu action (most go to the server; "place", "wire" and "lay" start a mode here). */

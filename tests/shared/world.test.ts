@@ -31,6 +31,24 @@ describe("infinite world generation", () => {
     }
   });
 
+  test("the starter field is ferrite; coal waits in the regions around spawn", () => {
+    for (const seed of [1, 7, 99, 12345, 0xdeadbeef]) {
+      const w = new WorldGen(seed);
+      expect(w.depositsNear(0, 0, 45).every((d) => d.type === "ferrite")).toBe(true);
+      // The scanner reaches 320 m: there is always coal within it.
+      expect(w.depositsNear(0, 0, 320).some((d) => d.type === "coal")).toBe(true);
+    }
+  });
+
+  test("far away, deposits are a deterministic mix of about 2/3 ferrite and 1/3 coal", () => {
+    const far = new WorldGen(31).depositsNear(-20_000, 9_000, 3_000);
+    const coal = far.filter((d) => d.type === "coal").length / far.length;
+    expect(far.length).toBeGreaterThan(200);
+    expect(coal).toBeGreaterThan(0.25);
+    expect(coal).toBeLessThan(0.45);
+    expect(new WorldGen(31).depositsNear(-20_000, 9_000, 3_000)).toEqual(far);
+  });
+
   test("ids are stable and resolvable from anywhere", () => {
     const w = new WorldGen(5);
     const far = w.depositsNear(-12_000, 8_000, 800);

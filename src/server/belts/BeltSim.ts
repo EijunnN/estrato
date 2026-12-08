@@ -10,7 +10,7 @@ export type BeltEnds = Pick<BeltState, "from" | "fromPort" | "to" | "toPort">;
 /** A belt as sent and saved: positions to the centimeter. */
 const view = (b: BeltState): BeltState => ({
   ...b,
-  items: b.items.map((it) => ({ item: it.item, d: Math.round(it.d * 100) / 100 })),
+  items: b.items.map((it) => ({ id: it.id, item: it.item, d: Math.round(it.d * 100) / 100 })),
 });
 
 /**
@@ -26,6 +26,8 @@ export class BeltSim {
   readonly all = new Map<number, BeltState>();
   private readonly dirty = new Set<number>();
   private nextId = 1;
+  /** Ids for items put on belts (unique in the room; never saved, rebuilt from the loaded items). */
+  private nextItem = 1;
   private flushIn = 0;
 
   constructor(private readonly machines: MachineSim) {}
@@ -55,7 +57,19 @@ export class BeltSim {
   }
 
   load(belts: BeltState[], next: number) {
-    for (const b of belts) this.all.set(b.id, { ...b, items: b.items.map((it) => ({ ...it })) });
+    // Items saved before they had ids (or with clashing ones) get fresh ones.
+    const ok = (id: unknown): id is number => Number.isInteger(id);
+    const ids = belts.flatMap((b) => b.items.map((it) => it.id)).filter(ok);
+    this.nextItem = Math.max(0, ...ids) + 1;
+    const seen = new Set<number>();
+    for (const b of belts) {
+      const items = b.items.map((it) => {
+        const id = ok(it.id) && !seen.has(it.id) ? it.id : this.nextItem++;
+        seen.add(id);
+        return { ...it, id };
+      });
+      this.all.set(b.id, { ...b, items });
+    }
     this.nextId = Math.max(next, Math.max(0, ...this.all.keys()) + 1);
   }
 
@@ -93,9 +107,11 @@ export class BeltSim {
     }
     const tail = b.items.at(-1);
     if (!tail || tail.d >= BELT.ITEM_SPACING) {
-      const item = takeOne(from, (i) => this.wants(to, i, 0));
+      // Machines send what they make and supports pass on what they get, whatever waits at the end
+      // (a line into a machine that refuses it jams there). Storage picks what the end of the line takes.
+      const item = takeOne(from, from.type === "storage" ? (i) => this.wants(to, i, 0) : () => true);
       if (item) {
-        b.items.push({ item, d: 0 });
+        b.items.push({ id: this.nextItem++, item, d: 0 });
         this.machines.touch(from.id);
         moved = true;
       }

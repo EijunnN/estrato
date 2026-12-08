@@ -89,7 +89,10 @@ export class Game {
     const stage = this.scene;
     const fov = this.settings.fov;
     const gl = this.renderer.gl;
-    const session = createSession({ camera, scene, audio, net, input, stage, gl, who, welcome, name, hue, fov });
+    const session = createSession({
+      ...{ camera, scene, audio, net, input, stage, gl, who, welcome, name, hue, fov },
+      toast: (text, color) => this.hud.toast(text, color),
+    });
     this.session = session;
     for (const p of welcome.players) this.remotes.add(p);
     bindSessionNetwork({ session, scene, remotes: this.remotes, hud: this.hud, audio });

@@ -1,0 +1,46 @@
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import itemsUrl from "../../../assets/items/items.glb" with { type: "file" };
+import type { ItemId } from "../../shared/data/items";
+import { createSuitMaterial } from "../character/suitMaterial";
+
+/**
+ * Items with their own model in items.glb (tools/blender/items): at game size,
+ * origin at the bottom center, long side along +Z. Machine kits show the
+ * machine's own model instead.
+ */
+export const ITEM_MESHES = {
+  ferrite_ore: "item_ferrite_ore",
+  coal: "item_coal",
+  ferrite_ingot: "item_ferrite_ingot",
+  logs: "item_logs",
+  branches: "item_branches",
+  cable: "item_cable",
+  belt: "item_belt",
+} as const satisfies Partial<Record<ItemId, string>>;
+
+const NAMES: Partial<Record<ItemId, string>> = ITEM_MESHES;
+let loading: Promise<void> | null = null;
+const geometries = new Map<string, THREE.BufferGeometry>();
+let material: THREE.MeshStandardMaterial | null = null;
+
+export function loadItems(): Promise<void> {
+  loading ??= new GLTFLoader().loadAsync(itemsUrl).then((gltf) => {
+    gltf.scene.traverse((o) => {
+      if (o instanceof THREE.Mesh) geometries.set(o.name, o.geometry);
+    });
+  });
+  return loading;
+}
+
+/** An item's model, or null if it has none (machine kits) or items.glb is not loaded yet. */
+export function itemGeometry(id: ItemId): THREE.BufferGeometry | null {
+  const name = NAMES[id];
+  return name ? (geometries.get(name) ?? null) : null;
+}
+
+/** The one material for every item model: baked vertex colors, roughness, metalness and glow (as machines). */
+export function itemMaterial(): THREE.MeshStandardMaterial {
+  material ??= createSuitMaterial(0, false);
+  return material;
+}

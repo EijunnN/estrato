@@ -5,6 +5,7 @@ import { checkPlacement } from "../../shared/rules/placement";
 import type { WorldGen } from "../../shared/world/worldgen";
 import { BeltSim } from "../belts/BeltSim";
 import { BeltSystem } from "../belts/BeltSystem";
+import { depositOre } from "../state/DepositLedger";
 import type { ServerPlayer } from "../state/players";
 import { TreeLedger } from "../state/TreeLedger";
 import { MachineSim } from "./MachineSim";
@@ -133,7 +134,8 @@ export class BuildSystem {
     });
     if (!at.ok) return at.reason;
     p.inventory[item] = (p.inventory[item] ?? 0) - 1;
-    const m = this.machines.add(type, at.x, at.z, rot, p.info.hue, at.node);
+    const ore = at.node === null ? undefined : (depositOre(this.d.world, at.node) ?? undefined);
+    const m = this.machines.add(type, at.x, at.z, rot, p.info.hue, at.node, ore);
     this.d.syncInventory(p);
     this.d.broadcast({ t: "machines", list: [m] });
     return m;

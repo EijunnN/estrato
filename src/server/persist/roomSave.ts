@@ -75,6 +75,12 @@ export function restoreRoom(r: RoomParts, s: RoomSave, now: number) {
   r.branches.load(s.branches, now);
   for (const id of s.felled) r.trees.felled.add(id);
   r.machines.load(s);
+  // Extractors saved before coal carry no ore: they drill whatever their deposit holds now.
+  for (const saved of s.machines) {
+    const m = r.machines.all.get(saved.id);
+    if (m?.type === "extractor" && !saved.ore && saved.node !== null)
+      m.ore = r.deposits.ore(saved.node) ?? "ferrite_ore";
+  }
   r.belts.load(s.belts ?? [], s.next.belt ?? 1);
   for (const [name, inv] of Object.entries(s.players)) r.inventories.parked.set(name, { ...inv });
 }

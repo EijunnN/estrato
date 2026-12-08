@@ -43,6 +43,8 @@ export interface SessionDeps {
   stage: THREE.Scene;
   /** Player info by id (self or remote). */
   who: (id: number) => PlayerInfo | undefined;
+  /** A short HUD message. */
+  toast: (text: string, color: string) => void;
   welcome: Welcome;
   name: string;
   hue: number;

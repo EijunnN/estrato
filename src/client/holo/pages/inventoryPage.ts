@@ -91,14 +91,14 @@ function card({ ui, inventory }: HoloContext, item: ItemId) {
   if (def.fuelMJ) {
     label(ui, "VALOR COMO COMBUSTIBLE", 656, 420);
     IDS.filter((id) => ITEMS[id].fuelMJ).forEach((id, i) => {
-      const fy = 450 + i * 38;
+      const fy = 448 + i * 32;
       const mj = ITEMS[id].fuelMJ ?? 0;
       ui.text(ITEMS[id].short, 658, fy + 8, { size: 17, color: id === item ? C.text : C.dim });
       ui.bar(780, fy + 2, 330, 12, mj / MAX_FUEL, id === item ? C.amber : "rgba(255,192,74,0.35)");
       ui.text(`${mj} MJ`, 1244, fy + 8, { size: 17, bold: true, align: "right" });
     });
     const secs = Math.round((def.fuelMJ * 1000) / MACHINES.extractor.drawKW);
-    ui.text(`1 unidad mantiene un extractor ${secs} s · ${n} unidades ≈ ${Math.round((secs * n) / 60)} min`, 658, 540, {
+    ui.text(`1 unidad mantiene un extractor ${secs} s · ${n} unidades ≈ ${Math.round((secs * n) / 60)} min`, 658, 556, {
       size: 15,
       color: C.dim,
     });

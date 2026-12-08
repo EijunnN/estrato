@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { ITEMS, type ItemId } from "../../shared/data/items";
-import { loadModels, type ModelLibrary } from "../world/models/modelLibrary";
 import { createHoloMaterial } from "./holoMaterial";
 import { buildItemModel, fitModel } from "./itemModel";
 
@@ -13,16 +12,7 @@ const SIZE = 128;
  */
 export class ItemIcons {
   private readonly cache = new Map<ItemId, HTMLCanvasElement>();
-  private library: ModelLibrary | null = null;
-
-  constructor(private readonly gl: THREE.WebGLRenderer) {
-    loadModels().then(
-      (lib) => {
-        this.library = lib;
-      },
-      () => undefined,
-    );
-  }
+  constructor(private readonly gl: THREE.WebGLRenderer) {}
 
   /** The icon, or null while its model is still loading. */
   get(id: ItemId): HTMLCanvasElement | null {
@@ -30,7 +20,7 @@ export class ItemIcons {
     if (hit) return hit;
     const material = createHoloMaterial(new THREE.Color("#ffffff"));
     material.uniforms.uTime!.value = 0.35;
-    const model = buildItemModel(id, material, this.library);
+    const model = buildItemModel(id, material);
     if (!model) {
       material.dispose();
       return null;

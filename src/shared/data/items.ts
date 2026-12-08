@@ -2,6 +2,7 @@
 
 export type ItemId =
   | "ferrite_ore"
+  | "coal"
   | "branches"
   | "logs"
   | "ferrite_ingot"
@@ -39,6 +40,16 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     kind: "resource",
     stackSize: 100,
     color: "#e0773a",
+  },
+  coal: {
+    id: "coal",
+    name: "Carbón",
+    short: "Carbón",
+    description: "Antracita negra y brillante. El combustible más denso: un bloque mueve un generador mucho tiempo.",
+    kind: "resource",
+    stackSize: 100,
+    color: "#383c44",
+    fuelMJ: 120,
   },
   branches: {
     id: "branches",
@@ -83,7 +94,8 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     id: "extractor",
     name: "Extractor",
     short: "Extractor",
-    description: "Perforadora automática. Se ancla sobre un yacimiento y extrae mena mientras tenga energía.",
+    description:
+      "Perforadora automática. Se ancla sobre un yacimiento (ferrita o carbón) y extrae su mineral mientras tenga energía.",
     kind: "machine",
     stackSize: 10,
     color: "#ffb43a",
@@ -92,7 +104,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     id: "generator",
     name: "Generador de combustión",
     short: "Generador",
-    description: "Quema ramas o troncos y alimenta a las máquinas que conectes con cable.",
+    description: "Quema ramas, troncos o carbón y alimenta a las máquinas que conectes con cable.",
     kind: "machine",
     stackSize: 10,
     color: "#ff6a3a",
@@ -139,7 +151,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
 /** True for a real item id (never a prototype key like "toString"): use on anything from the network. */
 export const isItemId = (x: unknown): x is ItemId => typeof x === "string" && Object.hasOwn(ITEMS, x);
 
-export type ResourceNodeType = "ferrite";
+export type ResourceNodeType = "ferrite" | "coal";
 
 export interface ResourceNodeDef {
   type: ResourceNodeType;
@@ -154,4 +166,5 @@ export interface ResourceNodeDef {
 
 export const RESOURCE_NODES: Record<ResourceNodeType, ResourceNodeDef> = {
   ferrite: { type: "ferrite", item: "ferrite_ore", capacity: 60, regenPerSec: 0.25, radius: 3 },
+  coal: { type: "coal", item: "coal", capacity: 60, regenPerSec: 0.25, radius: 3 },
 };

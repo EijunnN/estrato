@@ -3,6 +3,7 @@ import { loadSettings, saveSettings } from "./app/settings";
 import { Audio } from "./audio/Audio";
 import { loadCharacter } from "./character/characterLibrary";
 import { Game } from "./Game";
+import { loadItems } from "./items/itemLibrary";
 import { loadMachines } from "./machines/machineLibrary";
 import { NetClient } from "./net/NetClient";
 import { detectQuality, QUALITY, type QualityLevel, type QualitySettings } from "./render/Quality";
@@ -60,7 +61,7 @@ async function play() {
   setLoading("Cargando el mundo…");
   try {
     // Trees & props would pop in otherwise (their failures are logged elsewhere); the suit is required.
-    await Promise.all([loadModels().catch(() => undefined), loadCharacter(), loadMachines()]);
+    await Promise.all([loadModels().catch(() => undefined), loadCharacter(), loadMachines(), loadItems()]);
     setLoading("Conectando…");
     audio.init();
     game.applySettings(settings);

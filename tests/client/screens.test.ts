@@ -11,14 +11,15 @@ const look = (type: MachineType, fields: Partial<MachineState>, power = 1) => {
   return f && [f.tone, f.status, f.big, f.side, f.note];
 };
 
-test("the extractor's display: working, low power, full, without power", () => {
+test("the extractor's display: working (and what it drills), low power, full, without power", () => {
   expect(look("extractor", { stored: 12.7, working: true, powered: true })).toEqual([
     "ok",
     "ACTIVO",
     "12 / 60",
     "30/min",
-    "Mena en la tolva",
+    "Ferrita en la tolva",
   ]);
+  expect(look("extractor", { stored: 3, working: true, powered: true, ore: "coal" })?.[4]).toBe("Carbón en la tolva");
   expect(look("extractor", { stored: 12, working: true, powered: true }, 0.5)?.slice(0, 4)).toEqual([
     "warn",
     "ACTIVO",

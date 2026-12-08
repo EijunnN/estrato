@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { ResourceNodeType } from "../../../shared/data/items";
 import type { ResourceNodeSpawn } from "../../../shared/world/worldgen";
 import type { Colliders } from "../physics/Colliders";
 import { ResourceNodeView } from "./DepositView";
@@ -21,7 +22,7 @@ export class ResourceNodes {
   private readonly tmp = new THREE.Vector3();
   private readonly hits: THREE.Intersection[] = [];
   private readonly crusts: THREE.BufferGeometry[];
-  private readonly crystals: THREE.BufferGeometry[];
+  private readonly crystals: Record<ResourceNodeType, THREE.BufferGeometry[]>;
   /** Server-reported amounts for deposits that aren't full (sparse). */
   readonly amounts = new Map<number, number>();
   /** Deposits with an extractor on them. */
@@ -31,7 +32,10 @@ export class ResourceNodes {
     // A handful of shape variants shared across deposits (keeps memory & build time low).
     const variants = 4;
     this.crusts = Array.from({ length: variants }, (_, i) => createDepositGeometry(9001 + i * 31));
-    this.crystals = this.crusts.map((c, i) => createDepositCrystals(4242 + i * 17, c));
+    this.crystals = {
+      ferrite: this.crusts.map((c, i) => createDepositCrystals(4242 + i * 17, c)),
+      coal: this.crusts.map((c, i) => createDepositCrystals(5151 + i * 13, c, true)),
+    };
   }
 
   /** Make the set of live views match `spawns` (deposits near the player). */
@@ -41,7 +45,7 @@ export class ResourceNodes {
       keep.add(s.id);
       if (this.views.has(s.id)) continue;
       const v = s.variant % this.crusts.length;
-      const view = new ResourceNodeView(s, this.crusts[v]!, this.crystals[v]!);
+      const view = new ResourceNodeView(s, this.crusts[v]!, this.crystals[s.type][v]!);
       view.amount = this.amounts.get(s.id) ?? view.capacity;
       view.uniforms.uFill.value = view.fill;
       view.setOccupied(this.occupied.has(s.id));
