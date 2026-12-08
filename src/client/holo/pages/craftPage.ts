@@ -1,6 +1,7 @@
 import { ITEMS, type ItemId } from "../../../shared/data/items";
 import { MACHINE_FOR_ITEM, MACHINES } from "../../../shared/data/machines";
 import { CATEGORIES, QUEUE_MAX, RECIPE_BY_ID, type RecipeCategory } from "../../../shared/data/recipes";
+import { SMELTING } from "../../../shared/data/smelting";
 import { C } from "../HoloUI";
 import { drawPreviewFrame, glyph, label } from "./chrome";
 import { affordable, craftAction, type HoloContext, type Page, recipeById, visibleRecipes } from "./context";
@@ -137,16 +138,35 @@ function stats(id: ItemId): Array<[string, string]> {
   if (fuel) return [["Energía al quemar", `${fuel} MJ`]];
   if (!type) return [];
   const m = MACHINES[type];
-  if (m.outputKW)
+  if (type === "generator")
     return [
       ["Potencia", `${m.outputKW} kW`],
       ["Combustible", "Ramas, troncos"],
       ["Depósito", `${m.capacity} u.`],
     ];
+  if (type === "extractor")
+    return [
+      ["Consumo", `${m.drawKW} kW`],
+      ["Extracción", `${m.rate * 60} u/min`],
+      ["Almacén interno", `${m.capacity} u.`],
+    ];
+  if (type === "smelter") {
+    const r = SMELTING[0];
+    const rate = r ? `${Math.round((60 / r.seconds) * r.outCount)} lingotes/min` : "—";
+    return [
+      ["Consumo", `${m.drawKW} kW`],
+      ["Fundición", rate],
+      ["Entrada / salida", `${m.capacity} + ${m.capacity} u.`],
+    ];
+  }
+  if (type === "storage")
+    return [
+      ["Capacidad", `${m.capacity} u. en total`],
+      ["Energía", "No necesita"],
+    ];
   return [
-    ["Consumo", `${m.drawKW} kW`],
-    ["Extracción", `${m.rate * 60} u/min`],
-    ["Almacén interno", `${m.capacity} u.`],
+    ["Cables", `hasta ${m.maxLinks}`],
+    ["Altura", `${m.height} m`],
   ];
 }
 

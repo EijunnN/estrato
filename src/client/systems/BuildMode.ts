@@ -14,6 +14,7 @@ import type { PlayerController } from "../player/PlayerController";
 import type { Ground } from "../world/streaming/Ground";
 import type { Vegetation } from "../world/vegetation/Vegetation";
 import type { InteractPrompt } from "./Interaction";
+import { PortMarkers } from "./PortMarkers";
 
 const OK = new THREE.Color("#5dffa8");
 const BAD = new THREE.Color("#ff5040");
@@ -22,14 +23,15 @@ const STEP = Math.PI / 4;
 /**
  * Placing a machine kit: a hologram of the machine follows the crosshair on the
  * ground (extractors snap onto deposits), green where the server will accept it
- * and red with the reason where not. R / wheel rotate, click places, right
- * click cancels. Teammates see the same preview (sent ~10 times a second).
+ * and red with the reason where not, with arrows on its item mouths (input /
+ * output, see PortMarkers). R / wheel rotate, click places, right click cancels. Teammates see the same preview (sent ~10 times a second).
  */
 export class BuildMode {
   item: ItemId | null = null;
   prompt: InteractPrompt | null = null;
   readonly group = new THREE.Group();
   private view: MachineView | null = null;
+  private ports: PortMarkers | null = null;
   private readonly material = createHoloMaterial(OK, { opacity: 0.85 });
   private rot = 0;
   private sendIn = 0;
@@ -59,6 +61,8 @@ export class BuildMode {
     this.stop();
     this.item = item;
     this.view = new MachineView(type, this.material, this.material);
+    this.ports = new PortMarkers(type);
+    this.view.group.add(this.ports.group);
     this.group.add(this.view.group);
     this.sendIn = 0;
   }
@@ -72,6 +76,8 @@ export class BuildMode {
       this.view.dispose();
       this.view = null;
     }
+    this.ports?.dispose();
+    this.ports = null;
     this.net.send({ t: "ghost", item: null, x: 0, z: 0, rot: 0, ok: false });
   }
 
@@ -101,6 +107,7 @@ export class BuildMode {
     this.material.uniforms.uColor!.value.copy(p.ok ? OK : BAD);
     this.material.uniforms.uTime!.value = this.time;
     this.view.apply({ working: p.ok, powered: true, fill: 0, load: 0 }, dt);
+    this.ports?.update(dt);
     const name = ITEMS[item].name;
     this.prompt = p.ok
       ? { key: "CLIC", label: `Colocar ${name} · R girar · Clic der. cancelar` }

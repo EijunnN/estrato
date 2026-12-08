@@ -123,3 +123,12 @@
     linear-gradient(90deg, #2a2d33 0 3px, transparent 3px calc(100% - 3px), #2a2d33 0),
     repeating-linear-gradient(0deg, var(--c) 0 3px, #8a5a22 3px 4px);
 }
+
+/* Ingot: a trapezoid bar of cast metal with a bright top edge */
+.ingot {
+  width: 26px;
+  height: 14px;
+  margin-top: 4px;
+  clip-path: polygon(16% 0, 84% 0, 100% 100%, 0 100%);
+  background: linear-gradient(180deg, #fff8 0 2px, var(--c) 2px 55%, #6b4a2c);
+}

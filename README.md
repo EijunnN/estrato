@@ -40,10 +40,13 @@ Construyendo: Clic colocar · R / rueda girar · Clic derecho o Q cancelar.
 
 1. **Recolectar**: mena de ferrita con el pico; talando árboles (5 golpes aprox.) consigues troncos y ramas, y los árboles **no vuelven a crecer**. También quedan algunas ramas sueltas por el suelo (E).
 2. **Fabricar** desde la computadora de muñeca (Q): un holograma proyectado desde el brazo con páginas Fabricar (categorías, planos, costes, cola de 8 trabajos cancelables), Inventario, Equipo y Máquina. Recetas en `shared/data/recipes.ts`.
-3. **Colocar** máquinas (Inventario → Colocar): un holograma verde/rojo muestra dónde se puede construir; los compañeros ven tu vista previa con tu color y nombre, y cualquiera puede marcar un punto con T. Las reglas (`shared/rules/placement.ts`) son las mismas en cliente y servidor.
-4. **Conectar**: el cable es un objeto (2 rollos por 3 de ferrita). Desde el inventario o la página de una máquina eliges "Tender cable": clic en una máquina y clic en otra; cada rollo cubre 4 m y un tramo llega hasta 24 m (`shared/rules/wiring.ts`). Para llegar más lejos, los **postes eléctricos** (6 ferrita + 1 cable): con el modo cable activo, clic en el suelo coloca un poste y lo conecta, y la línea sigue desde él. Conexiones máximas: extractor 1, generador 4, poste 4. Quitar un cable o desmontar devuelve los rollos.
+3. **Colocar** máquinas (Inventario → Colocar, hasta 20 m): un holograma verde/rojo muestra dónde se puede construir, con flechas en sus bocas (ámbar ENTRADA hacia dentro, cian SALIDA hacia fuera; también hay franjas de esos colores en las bocas construidas). Las máquinas tienen escala industrial y un faldón enterrado de 0,8 m: no se pueden poner donde una esquina quedaría por encima de él; los compañeros ven tu vista previa con tu color y nombre, y cualquiera puede marcar un punto con T. Las reglas (`shared/rules/placement.ts`) son las mismas en cliente y servidor.
+4. **Conectar**: el cable es un objeto (2 rollos por 3 de ferrita). Desde el inventario o la página de una máquina eliges "Tender cable": clic en una máquina y clic en otra; cada rollo cubre 4 m y un tramo llega hasta 30 m (`shared/rules/wiring.ts`). Para llegar más lejos, los **postes eléctricos** (6 ferrita + 1 cable): con el modo cable activo, clic en el suelo coloca un poste y lo conecta, y la línea sigue desde él. Conexiones máximas: extractor 1, fundidora 1, generador 4, poste 4 (el almacén no lleva cable). Quitar un cable o desmontar devuelve los rollos.
 5. **Redes**: todo lo unido por cables es una red (`shared/rules/network.ts`). Sus generadores con combustible suman potencia; si no alcanza, todas las máquinas de la red van más lentas por igual. Cortar un tramo divide la red.
 6. **Automatizar**: el extractor se ancla sobre un yacimiento y llena su almacén interno (60 u.) mientras su red tenga energía; el generador quema ramas (15 MJ) o troncos (70 MJ). Con E se abre su página: estado, recoger, cargar combustible, cable, desmontar.
+7. **Fundir**: la **fundidora** (25 mena + 10 ramas, consume 60 kW) convierte mena en **lingotes de ferrita** a 30/min, el mismo ritmo que un extractor. Se carga con mena desde su página y se recogen los lingotes; solo consume energía cuando tiene mena y hueco en la salida (60 + 60 u.). Las recetas de fundición son una tabla en `shared/data/smelting.ts`: otro mineral es otra fila.
+8. **Almacenar**: el **almacén** (Logística: 20 lingotes + 4 troncos) guarda hasta 600 u. entre todos los objetos y es compartido: lo que guarda uno lo retira otro. No usa energía.
+9. **Preparado para cintas**: cada máquina declara sus bocas de entrada/salida (`ports` en `shared/data/machines.ts`, todas a 0,9 m, por encima del césped), alineadas con las bocas de los modelos (un test compara ambas). Extractor: salida; generador: entrada; fundidora y almacén: entrada y salida.
 
 ## Mundo
 
@@ -74,7 +77,7 @@ src/
     Room, RoomManager     sala co-op autoritativa (solo guarda cambios)
     state/                DepositLedger, BranchLedger, TreeLedger, CraftQueue, Inventories, GatherSystem, players
     persist/              RoomStore (SQLite) y roomSave (qué se guarda y cómo se restaura)
-    machines/             BuildSystem (construir, vistas previas, marcas, tala), WireSystem (cables y postes), MachineSim (redes y extracción)
+    machines/             BuildSystem (construir, vistas previas, marcas, tala), WireSystem (cables y postes), MachineUse (usar y desmontar), MachineSim + consumers (redes, extracción, fundición)
   client/
     main.ts, Game.ts      arranque y raíz de composición (index.html, styles.css)
     app/                  ajustes persistidos, tipos globales
@@ -94,7 +97,7 @@ src/
 tests/                    codebase (tamaño/estructura), shared/, server/, assets/ (glb), support/
 tools/blender/            generador de modelos y atlas (Python dentro de Blender)
   character/              traje en primera y tercera persona → assets/character/character.glb
-  machines/               extractor, generador y poste → assets/machines/machines.glb
+  machines/               extractor, generador, poste, fundidora y almacén → assets/machines/machines.glb
 ```
 
 ### Regenerar los modelos

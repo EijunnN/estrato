@@ -12,17 +12,37 @@ export const MACHINE_PARTS = {
   extractor: ["extractor_base", "extractor_drill", "extractor_head", "extractor_beacon", "extractor_fill"],
   generator: ["generator_body", "generator_flywheel", "generator_fire", "generator_coils"],
   pole: ["pole_body", "pole_lamp"],
+  smelter: ["smelter_body", "smelter_core", "smelter_fan", "smelter_lamp"],
+  storage: ["storage_body", "storage_fill"],
 } as const satisfies Record<MachineType, readonly string[]>;
 export type MachinePart = (typeof MACHINE_PARTS)[MachineType][number];
 
-/** Where animated parts sit / pivot (machine space). */
+/**
+ * Each machine is authored at design size in Blender and exported this much
+ * larger (SCALE in its script): the anchors below are design positions times it.
+ */
+const SCALE: Record<MachineType, readonly [number, number, number]> = {
+  extractor: [1.5, 1.8, 1.5],
+  generator: [1.65, 1.65, 1.65],
+  pole: [1.45, 1.45, 1.45],
+  smelter: [1.65, 1.65, 1.65],
+  storage: [1.65, 1.65, 1.65],
+};
+const at = (type: MachineType, x: number, y: number, z: number) => {
+  const [sx, sy, sz] = SCALE[type];
+  return new THREE.Vector3(x * sx, y * sy, z * sz);
+};
+
+/** Where animated parts sit / pivot and cables land (machine space, game size). */
 export const MACHINE_ANCHORS = {
-  extractorFillY: 0.55,
-  extractorPort: new THREE.Vector3(-0.5, 3.62, 0.35),
-  generatorFlywheel: new THREE.Vector3(0.95, 0.78, 0.6),
-  generatorPort: new THREE.Vector3(0.95, 1.62, -0.28),
-  generatorChimney: new THREE.Vector3(0.3, 3.0, -0.28),
-  polePort: new THREE.Vector3(0, 4.92, 0),
+  extractorFillY: 0.55 * SCALE.extractor[1],
+  extractorPort: at("extractor", -0.5, 3.62, 0.35),
+  generatorFlywheel: at("generator", 0.95, 0.78, 0.6),
+  generatorPort: at("generator", 0.95, 1.62, -0.28),
+  polePort: at("pole", 0, 4.92, 0),
+  smelterPort: at("smelter", 0.35, 2.52, 0.32),
+  smelterFan: at("smelter", -0.2, 2.2, 0.1),
+  storageFillY: 0.66 * SCALE.storage[1],
 };
 
 let loading: Promise<void> | null = null;

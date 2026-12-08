@@ -28,6 +28,9 @@ export function networks(ids: Iterable<number>, cables: Iterable<CableState>): n
   return [...groups.values()];
 }
 
+/** Machines that draw power (each its own `drawKW`): extractors, smelters… */
+export const isConsumer = (m: Pick<MachineState, "type">) => MACHINES[m.type].drawKW > 0;
+
 /** What a network holds and does, for the wrist-menu pages. */
 export interface NetworkStats {
   generators: number;
@@ -37,10 +40,16 @@ export interface NetworkStats {
   capacityKW: number;
   /** Power drawn right now (kW). */
   usedKW: number;
+  /** Power the running machines ask for (kW): above `capacityKW` they all slow down. */
+  demandKW: number;
 }
 
+/** Share of the demand the generators cover (1 = everyone at full speed). */
+export const coverage = (s: Pick<NetworkStats, "capacityKW" | "demandKW">) =>
+  s.demandKW > 0 ? Math.min(1, s.capacityKW / s.demandKW) : 1;
+
 export function networkStats(members: MachineState[]): NetworkStats {
-  const s: NetworkStats = { generators: 0, consumers: 0, poles: 0, capacityKW: 0, usedKW: 0 };
+  const s: NetworkStats = { generators: 0, consumers: 0, poles: 0, capacityKW: 0, usedKW: 0, demandKW: 0 };
   for (const m of members) {
     const def = MACHINES[m.type];
     if (m.type === "generator") {
@@ -48,7 +57,10 @@ export function networkStats(members: MachineState[]): NetworkStats {
       if (m.powered) s.capacityKW += def.outputKW;
       s.usedKW += m.load * def.outputKW;
     } else if (m.type === "pole") s.poles++;
-    else s.consumers++;
+    else if (isConsumer(m)) {
+      s.consumers++;
+      if (m.working) s.demandKW += def.drawKW;
+    }
   }
   return s;
 }

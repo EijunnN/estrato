@@ -1,10 +1,31 @@
-"""EEVEE previews of the machines (status parts lit as if running)."""
+"""EEVEE previews of the machines at game size (status parts lit as if running), with a 1.68 m eye-height marker."""
 
 import os
 
-from generator import FLYWHEEL
-from kit import at
+import extractor
+import generator
+import smelter
+import storage
+from kit import M, Part, at, cyl
 from preview import place, setup_scene, shoot, suit_material
+
+EXTRACTOR = (0.0, 0.0)
+GENERATOR = (8.0, 1.0)
+POLE = (-7.0, 0.0)
+SMELTER = (0.0, 10.0)
+STORAGE = (8.5, 11.0)
+
+
+def scaled(module, x, y, z):
+    sx, sy, sz = module.SCALE
+    return x * sx, y * sy, z * sz
+
+
+def player_marker():
+    """A 1.68 m post (eye height of the player) to judge the scale."""
+    p = Part()
+    p.add(cyl(0.18, 0.18, 1.68, at(0, 0.84, 0), segs=12), M["hazard"])
+    return p.build("eye_marker", 0)
 
 
 def render(directory, parts):
@@ -13,17 +34,36 @@ def render(directory, parts):
     mat = suit_material()
     for o in parts.values():
         o.hide_render = True
+    ex, ez = EXTRACTOR
     for name in ("extractor_base", "extractor_drill", "extractor_head", "extractor_beacon"):
-        place(parts[name], at(0, 0, 0), mat)
-    place(parts["extractor_fill"], at(0, 0.55, 0, s=(1, 0.6, 1)), mat)
+        place(parts[name], at(ex, 0, ez), mat)
+    place(parts["extractor_fill"], at(ex, 0.55 * extractor.SCALE[1], ez, s=(1, 0.6, 1)), mat)
+    gx, gz = GENERATOR
     for name in ("generator_body", "generator_fire", "generator_coils"):
-        place(parts[name], at(4.5, 0, 0.5), mat)
-    place(parts["generator_flywheel"], at(4.5 + FLYWHEEL[0], FLYWHEEL[1], 0.5 + FLYWHEEL[2]), mat)
+        place(parts[name], at(gx, 0, gz), mat)
+    fx, fy, fz = scaled(generator, *generator.FLYWHEEL)
+    place(parts["generator_flywheel"], at(gx + fx, fy, gz + fz), mat)
     for name in ("pole_body", "pole_lamp"):
-        place(parts[name], at(-4.0, 0, 0), mat)
-    shoot(scene, cam, os.path.join(directory, "pole.png"), (-1.2, 3.2, -4.2), (-4.0, 2.8, 0), 45, (900, 1200))
-    shoot(scene, cam, os.path.join(directory, "pole_top.png"), (-2.6, 5.4, -1.6), (-4.0, 4.6, 0), 40, (1000, 1000))
-    shoot(scene, cam, os.path.join(directory, "extractor.png"), (5.0, 3.4, -5.6), (0, 1.5, 0), 40, (1200, 1200))
-    shoot(scene, cam, os.path.join(directory, "extractor_back.png"), (-4.6, 3.0, 5.4), (0, 1.5, 0), 40, (1200, 1200))
-    shoot(scene, cam, os.path.join(directory, "generator.png"), (1.2, 2.6, -3.6), (4.5, 1.0, 0.5), 38, (1200, 900))
-    shoot(scene, cam, os.path.join(directory, "generator_back.png"), (8.3, 2.6, 3.8), (4.5, 1.0, 0.5), 38, (1200, 900))
+        place(parts[name], at(POLE[0], 0, POLE[1]), mat)
+    sx, sz = SMELTER
+    for name in ("smelter_body", "smelter_core", "smelter_lamp"):
+        place(parts[name], at(sx, 0, sz), mat)
+    fx, fy, fz = scaled(smelter, *smelter.FAN)
+    place(parts["smelter_fan"], at(sx + fx, fy, sz + fz), mat)
+    tx, tz = STORAGE
+    place(parts["storage_body"], at(tx, 0, tz), mat)
+    place(parts["storage_fill"], at(tx, storage.FILL_Y * storage.SCALE[1], tz, s=(1, 0.55, 1)), mat)
+    for x, z in ((4.2, 13.5), (4.0, -3.5)):
+        place(player_marker(), at(x, 0, z), mat)
+    shots = {
+        "overview": ((-8.0, 7.0, 24.0), (3.0, 2.0, 6.0), 50, (1600, 1000)),
+        "smelter": ((-5.6, 3.6, 17.5), (sx, 2.0, sz), 45, (1200, 1000)),
+        "storage": ((3.0, 2.6, 18.0), (tx, 1.6, tz), 45, (1200, 1000)),
+        "extractor": ((8.0, 4.6, -8.5), (ex, 2.8, ez), 45, (1200, 1200)),
+        "extractor_chute": ((7.4, 1.6, -4.0), (3.0, 0.9, -0.4), 45, (1000, 900)),
+        "generator": ((2.4, 3.0, -5.0), (gx, 1.6, gz), 45, (1200, 900)),
+        "generator_intake": ((5.0, 1.6, 7.6), (gx - 0.8, 1.0, gz + 1.6), 45, (1000, 900)),
+        "pole": ((-4.5, 4.0, -6.0), (POLE[0], 4.0, POLE[1]), 50, (900, 1200)),
+    }
+    for name, (eye, target, lens, size) in shots.items():
+        shoot(scene, cam, os.path.join(directory, f"{name}.png"), eye, target, lens, size)

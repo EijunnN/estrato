@@ -1,21 +1,30 @@
-import { ITEMS, type ItemId } from "../../../shared/data/items";
-import { MACHINE_FOR_ITEM, MACHINES } from "../../../shared/data/machines";
+import { ITEMS, type ItemId, isItemId } from "../../../shared/data/items";
+import { MACHINE_FOR_ITEM, MACHINES, type MachineType } from "../../../shared/data/machines";
 import { CABLE } from "../../../shared/rules/wiring";
 import { C } from "../HoloUI";
 import { drawPreviewFrame, label } from "./chrome";
-import type { HoloContext, Page } from "./context";
+import { type HoloContext, heldItems, inventoryItem, type Page } from "./context";
 
 const IDS = Object.keys(ITEMS) as ItemId[];
+const DEPLOY: Record<MachineType, string> = {
+  extractor: "Se ancla sobre un yacimiento libre. Conéctalo con cable a un poste o a un generador.",
+  generator: "Cárgalo con ramas o troncos y tiende cable hasta tus máquinas o postes.",
+  pole: "Colócalo desde aquí o, más cómodo, con clic en el suelo mientras tiendes cable.",
+  smelter: "Colócala en cualquier sitio libre, conéctala con cable a la red y cárgala con mena.",
+  storage: "No necesita energía. Todo el equipo puede guardar y retirar materiales.",
+};
 const MAX_FUEL = Math.max(...IDS.map((id) => ITEMS[id].fuelMJ ?? 0));
 
-/** Inventario: every item as a slot (empty ones dimmed) and the selected item's card. */
+/** Inventario: a slot per item carried and the selected item's card (or an empty state). */
 export const inventoryPage: Page = {
   draw(c) {
+    const item = inventoryItem(c.sel, c.inventory);
     grid(c);
-    card(c);
+    if (item) card(c, item);
   },
   click(id, c) {
-    if (id.startsWith("item:")) c.sel.item = id.slice(5) as ItemId;
+    const item = id.startsWith("item:") ? id.slice(5) : null;
+    if (isItemId(item)) c.sel.item = item;
     if (id === "place" && (c.inventory[c.sel.item] ?? 0) > 0) return { t: "place", item: c.sel.item };
     if (id === "wire" && (c.inventory.cable ?? 0) > 0) return { t: "wire", from: null };
     return null;
@@ -23,9 +32,13 @@ export const inventoryPage: Page = {
 };
 
 function grid({ ui, sel, inventory }: HoloContext) {
-  const total = IDS.reduce((n, id) => n + (inventory[id] ?? 0), 0);
+  const held = heldItems(inventory);
+  const total = held.reduce((n, id) => n + (inventory[id] ?? 0), 0);
   label(ui, `CARGA · ${total} OBJETOS`, 36, 110);
-  IDS.forEach((id, i) => {
+  if (held.length === 0) {
+    ui.text("Inventario vacío · pica mena o recoge ramas", 40, 170, { size: 20, color: C.dim });
+  }
+  held.forEach((id, i) => {
     const x = 32 + (i % 4) * 150;
     const y = 136 + Math.floor(i / 4) * 150;
     const def = ITEMS[id];
@@ -35,22 +48,22 @@ function grid({ ui, sel, inventory }: HoloContext) {
     ui.fill(x, y, 138, 138, active ? "rgba(79,224,255,0.2)" : hot ? "rgba(79,224,255,0.1)" : "rgba(79,224,255,0.04)");
     ui.stroke(x, y, 138, 138, active ? C.cyan : C.faint, active ? 2 : 1);
     if (active) ui.brackets(x - 4, y - 4, 146, 146, C.cyan, 12, 2);
-    ui.itemIcon(id, x + 12, y + 14, 56, n <= 0);
+    ui.itemIcon(id, x + 12, y + 14, 56);
     ui.text(def.kind === "machine" ? "KIT" : def.kind === "part" ? "PIEZA" : "MAT", x + 124, y + 22, {
       size: 12,
       bold: true,
       align: "right",
       color: C.dim,
     });
-    ui.text(String(n), x + 124, y + 86, { size: 34, bold: true, align: "right", color: n > 0 ? C.text : C.dim });
-    ui.text(def.short, x + 14, y + 118, { size: 16, color: n > 0 ? C.text : C.dim });
+    ui.text(String(n), x + 124, y + 86, { size: 34, bold: true, align: "right" });
+    ui.text(def.short, x + 14, y + 118, { size: 16 });
     ui.bar(x + 14, y + 130, 110, 3, n / def.stackSize, def.color);
   });
 }
 
-function card({ ui, sel, inventory }: HoloContext) {
-  const def = ITEMS[sel.item];
-  const n = inventory[sel.item] ?? 0;
+function card({ ui, inventory }: HoloContext, item: ItemId) {
+  const def = ITEMS[item];
+  const n = inventory[item] ?? 0;
   drawPreviewFrame(ui, `${n} / ${def.stackSize}`);
   const x = 922;
   ui.text(def.name.toUpperCase(), x, 122, { size: 26, bold: true });
@@ -64,7 +77,7 @@ function card({ ui, sel, inventory }: HoloContext) {
     ["En el inventario", String(n)],
     ["Pila máxima", String(def.stackSize)],
   ];
-  const type = MACHINE_FOR_ITEM[sel.item];
+  const type = MACHINE_FOR_ITEM[item];
   if (type) rows.push(["Huella", `${(MACHINES[type].radius * 2).toFixed(1)} m`]);
   for (const [k, v] of rows) {
     ui.text(k, x, y + 6, { size: 14, color: C.dim });
@@ -73,12 +86,12 @@ function card({ ui, sel, inventory }: HoloContext) {
     y += 28;
   }
   if (def.fuelMJ) {
-    label(ui, "VALOR COMO COMBUSTIBLE", 656, 404);
+    label(ui, "VALOR COMO COMBUSTIBLE", 656, 420);
     IDS.filter((id) => ITEMS[id].fuelMJ).forEach((id, i) => {
-      const fy = 436 + i * 40;
+      const fy = 450 + i * 38;
       const mj = ITEMS[id].fuelMJ ?? 0;
-      ui.text(ITEMS[id].short, 658, fy + 8, { size: 17, color: id === sel.item ? C.text : C.dim });
-      ui.bar(780, fy + 2, 330, 12, mj / MAX_FUEL, id === sel.item ? C.amber : "rgba(255,192,74,0.35)");
+      ui.text(ITEMS[id].short, 658, fy + 8, { size: 17, color: id === item ? C.text : C.dim });
+      ui.bar(780, fy + 2, 330, 12, mj / MAX_FUEL, id === item ? C.amber : "rgba(255,192,74,0.35)");
       ui.text(`${mj} MJ`, 1244, fy + 8, { size: 17, bold: true, align: "right" });
     });
     const secs = Math.round((def.fuelMJ * 1000) / MACHINES.extractor.drawKW);
@@ -87,26 +100,15 @@ function card({ ui, sel, inventory }: HoloContext) {
       color: C.dim,
     });
   } else if (type) {
-    label(ui, "DESPLIEGUE", 656, 404);
-    ui.wrap(
-      type === "extractor"
-        ? "Se ancla sobre un yacimiento libre. Conéctalo con cable a un poste o a un generador."
-        : type === "pole"
-          ? "Colócalo desde aquí o, más cómodo, con clic en el suelo mientras tiendes cable."
-          : "Cárgalo con ramas o troncos y tiende cable hasta tus máquinas o postes.",
-      658,
-      440,
-      580,
-      26,
-      { size: 17 },
-    );
+    label(ui, "DESPLIEGUE", 656, 420);
+    ui.wrap(DEPLOY[type], 658, 454, 580, 26, { size: 17 });
     ui.button("place", n > 0 ? "COLOCAR" : "SIN KITS", 656, 530, 300, 52, n > 0);
-  } else if (sel.item === "cable") {
-    label(ui, "TENDIDO", 656, 404);
+  } else if (item === "cable") {
+    label(ui, "TENDIDO", 656, 420);
     ui.wrap(
       `Clic en un generador y luego en la máquina a alimentar. Cada rollo cubre ${CABLE.METERS_PER_ITEM} m; un tramo llega hasta ${CABLE.MAX_SPAN} m. Quitar el cable te devuelve los rollos.`,
       658,
-      440,
+      454,
       580,
       26,
       { size: 17 },

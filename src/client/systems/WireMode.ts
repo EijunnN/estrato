@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { MACHINES } from "../../shared/data/machines";
-import type { Inventory } from "../../shared/net/protocol";
+import type { Inventory, MachineState } from "../../shared/net/protocol";
 import { checkPlacement } from "../../shared/rules/placement";
 import { CABLE, checkWire, type WireCheck } from "../../shared/rules/wiring";
 import type { WorldGen } from "../../shared/world/worldgen";
@@ -97,10 +97,13 @@ export class WireMode {
       this.from = null;
       this.preview.visible = false;
       this.showGhost(false);
-      this.prompt = aimed
-        ? { key: "CLIC", label: `Empezar en ${MACHINES[aimed.type].name} · ${inv.cable ?? 0} rollos de cable` }
-        : { key: "⚡", label: "Apunta a un generador, poste o máquina · Clic der. cancelar" };
-      if (aimed && input.pressed("primary")) {
+      const wireable = aimed && MACHINES[aimed.type].maxLinks > 0;
+      this.prompt = !aimed
+        ? { key: "⚡", label: "Apunta a un generador, poste o máquina · Clic der. cancelar" }
+        : wireable
+          ? { key: "CLIC", label: `Empezar en ${MACHINES[aimed.type].name} · ${inv.cable ?? 0} rollos de cable` }
+          : { key: "✕", label: `${MACHINES[aimed.type].name}: no usa energía` };
+      if (aimed && wireable && input.pressed("primary")) {
         this.from = aimed.id;
         this.audio.ui("click");
       }
@@ -127,7 +130,7 @@ export class WireMode {
 
   /** A new pole where the crosshair meets the ground, checked like a build and like a cable. */
   private poleTarget(
-    from: { id: number; type: "extractor" | "generator" | "pole"; x: number; z: number },
+    from: Pick<MachineState, "id" | "type" | "x" | "z">,
     cables: Parameters<typeof checkWire>[2],
     inv: Inventory,
   ): Target {

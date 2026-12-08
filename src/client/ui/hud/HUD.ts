@@ -106,7 +106,9 @@ export class HUD {
                 ? "sticks"
                 : def.id === "logs"
                   ? "logs"
-                  : "ore";
+                  : def.id === "ferrite_ingot"
+                    ? "ingot"
+                    : "ore";
         const icon = `<span class="${shape}" style="--c:${def.color}"><i></i></span>`;
         slots.push(`<div class="slot full" title="${def.name}">${icon}<b>${entry[1]}</b></div>`);
       } else slots.push(`<div class="slot"></div>`);

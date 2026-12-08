@@ -10,7 +10,8 @@ import math
 from extractor import beam, hazard_band, rod
 from kit import M, Part, at, box, cyl, lathe, sphere
 
-PORT = (0.0, 4.92, 0.0)  # top of the central insulator
+SCALE = (1.45, 1.45, 1.45)  # design size -> game (~7.5 m tall)
+PORT = (0.0, 4.92, 0.0)  # top of the central insulator (design space)
 MAST_TOP = 4.55
 
 
@@ -30,6 +31,9 @@ def body():
     p = Part()
     # footing: octagonal concrete block with an anchor plate and bolts
     p.add(cyl(0.42, 0.48, 0.34, at(0, 0.1, 0), segs=8, bevel=0.03), M["concrete"])
+    from smelter import skirt  # noqa: PLC0415
+
+    skirt(p, lambda h, y: cyl(0.48, 0.48, h, at(0, y, 0), segs=8), SCALE)
     p.add(box(0.5, 0.05, 0.5, at(0, 0.29, 0), bevel=0.012), M["gunmetal"])
     for sx in (-1, 1):
         for sz in (-1, 1):
@@ -69,13 +73,13 @@ def body():
     p.add(cyl(0.07, 0.07, 0.05, at(0.2, MAST_TOP + 0.02, 0.0), segs=14, bevel=0.006), M["gunmetal"])
     p.add(cyl(0.012, 0.012, 0.5, at(0.0, MAST_TOP - 0.38, 0.14), segs=6), M["steel"])
     p.add(sphere(0.02, at(0.0, MAST_TOP - 0.12, 0.14), 8, 6), M["steel"])
-    return p.build("pole_body", 0.3, rays=12)
+    return p.build("pole_body", 0.3, rays=12, scale=SCALE)
 
 
 def lamp():
     p = Part()
     p.add(lathe([(0.055, 0.0), (0.055, 0.03), (0.04, 0.07), (0.0, 0.085)], at(0.2, MAST_TOP + 0.045, 0.0), 14, cap=True), M["white"])
-    return p.build("pole_lamp", 0)
+    return p.build("pole_lamp", 0, scale=SCALE)
 
 
 def build_all():

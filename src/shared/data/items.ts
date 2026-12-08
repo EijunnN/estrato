@@ -1,6 +1,16 @@
 /** Item & resource registry. Data-driven so future ores/parts are just entries. */
 
-export type ItemId = "ferrite_ore" | "branches" | "logs" | "cable" | "extractor" | "generator" | "pole";
+export type ItemId =
+  | "ferrite_ore"
+  | "branches"
+  | "logs"
+  | "ferrite_ingot"
+  | "cable"
+  | "extractor"
+  | "generator"
+  | "pole"
+  | "smelter"
+  | "storage";
 
 /** resource: gathered; part: made and used up building; machine: a placeable kit (see machines.ts). */
 export type ItemKind = "resource" | "part" | "machine";
@@ -49,12 +59,21 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     color: "#8a5a32",
     fuelMJ: 70,
   },
+  ferrite_ingot: {
+    id: "ferrite_ingot",
+    name: "Lingote de Ferrita",
+    short: "Lingote",
+    description: "Ferrita fundida y colada en barras. Material de las máquinas más avanzadas.",
+    kind: "part",
+    stackSize: 100,
+    color: "#d9a066",
+  },
   cable: {
     id: "cable",
     name: "Cable",
     short: "Cable",
     description:
-      "Rollo de 4 m de cable conductor. Une un generador con una máquina: cuanto más lejos, más rollos (máx. 24 m por tramo).",
+      "Rollo de 4 m de cable conductor. Une un generador con una máquina: cuanto más lejos, más rollos (máx. 30 m por tramo).",
     kind: "part",
     stackSize: 100,
     color: "#e8b04a",
@@ -85,6 +104,24 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     kind: "machine",
     stackSize: 50,
     color: "#7fd6ff",
+  },
+  smelter: {
+    id: "smelter",
+    name: "Fundidora",
+    short: "Fundidora",
+    description: "Horno eléctrico. Funde mena de ferrita en lingotes mientras su red tenga energía.",
+    kind: "machine",
+    stackSize: 10,
+    color: "#ff8f4a",
+  },
+  storage: {
+    id: "storage",
+    name: "Almacén",
+    short: "Almacén",
+    description: "Contenedor blindado compartido: lo que guarda cualquiera lo puede retirar el resto del equipo.",
+    kind: "machine",
+    stackSize: 10,
+    color: "#9fb8cc",
   },
 };
 

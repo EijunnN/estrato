@@ -1,0 +1,124 @@
+import { ITEMS, type ItemId, isItemId } from "../../shared/data/items";
+import { MACHINES } from "../../shared/data/machines";
+import { smeltingFor } from "../../shared/data/smelting";
+import type { Inventory, MachineState } from "../../shared/net/protocol";
+import type { ServerPlayer } from "../state/players";
+import type { BuildDeps } from "./BuildSystem";
+import { contents, total } from "./consumers";
+import type { MachineSim } from "./MachineSim";
+import type { WireSystem } from "./WireSystem";
+
+/** Players use machines from this far beyond the footprint. */
+const USE_REACH = 4.5;
+
+/** `count` from the network: a positive whole number, else "all of it"; never more than `max`. */
+const amount = (count: unknown, max: number) =>
+  typeof count === "number" && Number.isInteger(count) && count > 0 ? Math.min(count, max) : max;
+
+/**
+ * What players do with a placed machine from its wrist-menu page: take its
+ * output, fuel a generator, load ore into a smelter, store and withdraw items in
+ * a shared storage, or dismantle it. Every item id and amount comes from the
+ * network, so each is checked; nothing is ever lost when an inventory is full.
+ */
+export class MachineUse {
+  constructor(
+    private readonly machines: MachineSim,
+    private readonly wires: WireSystem,
+    private readonly d: BuildDeps,
+  ) {}
+
+  use(p: ServerPlayer, id: number, op: string, item: unknown, count: unknown) {
+    const m = this.machines.all.get(id);
+    if (!m || Math.hypot(p.state.x - m.x, p.state.z - m.z) > MACHINES[m.type].radius + USE_REACH) return;
+    if (op === "dismantle") return this.dismantle(p, m);
+    const it = isItemId(item) ? item : null;
+    let changed = false;
+    if (op === "take") changed = this.take(p, m);
+    else if (op === "fuel" && it) changed = this.fuel(p, m, it);
+    else if (op === "load" && it) changed = this.load(p, m, it);
+    else if (op === "store" && it) changed = this.store(p, m, it, count);
+    else if (op === "withdraw" && it) changed = this.withdraw(p, m, it, count);
+    if (changed) this.machines.touch(m.id);
+  }
+
+  /** Extractor ore or smelter ingots into the player's inventory (as much as fits). */
+  private take(p: ServerPlayer, m: MachineState): boolean {
+    if (m.type === "extractor") {
+      const n = this.d.give(p, "ferrite_ore", Math.floor(m.stored));
+      m.stored -= n;
+      return n > 0;
+    }
+    return m.type === "smelter" && this.drain(p, m.output);
+  }
+
+  private fuel(p: ServerPlayer, m: MachineState, item: ItemId): boolean {
+    if (m.type !== "generator" || !ITEMS[item].fuelMJ) return false;
+    return this.move(p, m.fuel, item, MACHINES.generator.capacity - this.machines.fuelCount(m)) > 0;
+  }
+
+  /** Ore into a smelter; what is loaded picks the recipe (one ore at a time). */
+  private load(p: ServerPlayer, m: MachineState, item: ItemId): boolean {
+    const r = smeltingFor(item);
+    if (m.type !== "smelter" || !r) return false;
+    if (m.recipe !== r.id && total(m.input) > 0) return this.fail(p, "La fundidora aún tiene otro mineral dentro");
+    const n = this.move(p, m.input, item, MACHINES.smelter.capacity - total(m.input));
+    if (n > 0) m.recipe = r.id;
+    return n > 0;
+  }
+
+  private store(p: ServerPlayer, m: MachineState, item: ItemId, count: unknown): boolean {
+    if (m.type !== "storage") return false;
+    const free = MACHINES.storage.capacity - total(m.items);
+    if (free <= 0) return this.fail(p, `Almacén lleno (${MACHINES.storage.capacity})`);
+    return this.move(p, m.items, item, amount(count, free)) > 0;
+  }
+
+  private withdraw(p: ServerPlayer, m: MachineState, item: ItemId, count: unknown): boolean {
+    if (m.type !== "storage") return false;
+    const n = this.d.give(p, item, amount(count, m.items[item] ?? 0));
+    if (n <= 0) return (m.items[item] ?? 0) > 0 && this.fail(p, "Inventario lleno");
+    m.items[item] = (m.items[item] ?? 0) - n;
+    if (!m.items[item]) delete m.items[item];
+    return true;
+  }
+
+  /** Up to `max` of `item` from the player into `into`; returns how many moved. */
+  private move(p: ServerPlayer, into: Inventory, item: ItemId, max: number): number {
+    const n = Math.min(p.inventory[item] ?? 0, max);
+    if (n <= 0) return 0;
+    p.inventory[item] = (p.inventory[item] ?? 0) - n;
+    into[item] = (into[item] ?? 0) + n;
+    this.d.syncInventory(p);
+    return n;
+  }
+
+  /** Everything in `from` into the player's inventory, as far as it fits. */
+  private drain(p: ServerPlayer, from: Inventory): boolean {
+    let moved = false;
+    for (const [item, n] of Object.entries(from) as [ItemId, number][]) {
+      const got = this.d.give(p, item, n);
+      from[item] = n - got;
+      if (!from[item]) delete from[item];
+      moved ||= got > 0;
+    }
+    return moved;
+  }
+
+  /** Back into the kit: the machine, whatever it held and its cables go to the player (all of it, or nothing). */
+  private dismantle(p: ServerPlayer, m: MachineState) {
+    const back: Array<[ItemId, number]> = [[MACHINES[m.type].item, 1], ...contents(m)];
+    const cable = this.machines.cablesOf(m.id).reduce((n, c) => n + c.cost, 0);
+    if (cable > 0) back.push(["cable", cable]);
+    if (!this.d.fits(p, back)) return this.fail(p, "Inventario lleno: no cabe lo que devuelve");
+    this.wires.cutAll(m.id);
+    this.machines.remove(m.id);
+    this.d.broadcast({ t: "unmachine", id: m.id });
+    for (const [item, n] of back) this.d.give(p, item, n);
+  }
+
+  private fail(p: ServerPlayer, reason: string): false {
+    this.d.send(p, { t: "built", ok: false, reason });
+    return false;
+  }
+}

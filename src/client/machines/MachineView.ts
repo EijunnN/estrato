@@ -5,11 +5,11 @@ import { MACHINE_ANCHORS, MACHINE_PARTS, type MachinePart, machineGeometry } fro
 
 /** What a machine is doing, as far as its looks are concerned. */
 export interface MachineLook {
-  /** Running (drilling / burning). */
+  /** Running (drilling / burning / smelting). */
   working: boolean;
-  /** Has power (extractors) or fuel (generators). */
+  /** Has power (consumers) or fuel (generators). */
   powered: boolean;
-  /** Storage fill 0..1 (ore for extractors, fuel for generators). */
+  /** Storage fill 0..1 (ore for extractors, fuel for generators, items for storage). */
   fill: number;
   /** Share of the output being drawn 0..1 (generators). */
   load: number;
@@ -20,13 +20,23 @@ const STATUS = {
   idle: new THREE.Color("#ffb43a"),
   off: new THREE.Color("#ff4a3a"),
 };
+/** Parts lit by the shared status-lamp material. */
+const LAMPS = new Set<MachinePart>(["extractor_beacon", "generator_coils", "pole_lamp", "smelter_lamp"]);
+/** Parts lit by the fire / melt glow. */
+const GLOWS = new Set<MachinePart>(["generator_fire", "smelter_core"]);
+/** Level gauges: [part, height it sits at]. */
+const GAUGES: Partial<Record<MachinePart, number>> = {
+  extractor_fill: MACHINE_ANCHORS.extractorFillY,
+  storage_fill: MACHINE_ANCHORS.storageFillY,
+};
 
 /**
  * One machine's meshes with its animated parts: the extractor's auger spins and
- * its clamp bobs, the beacon shows status, the hopper window shows the ore
- * level; the generator's flywheel turns, its firebox glows with the burn and its
- * coils with the load; the pole's lamp shows whether its line is live. `override` swaps every surface for one material (build
- * ghosts and wrist-menu holograms).
+ * its clamp bobs; the generator's flywheel turns, its firebox glows with the
+ * burn and its coils with the load; the smelter's melt glows through its vents
+ * and its exhaust fan spins while it smelts; level gauges show the extractor's
+ * ore and the storage's contents; status lamps show working / idle / off.
+ * `override` swaps every surface for one material (build ghosts and wrist-menu holograms).
  */
 export class MachineView {
   readonly group = new THREE.Group();
@@ -44,28 +54,28 @@ export class MachineView {
     body: THREE.Material,
     override?: THREE.Material,
   ) {
-    for (const name of MACHINE_PARTS[type]) {
-      const status =
-        name === "extractor_beacon" || name === "extractor_fill" || name === "generator_coils" || name === "pole_lamp";
-      const fire = name === "generator_fire";
-      const material = override ?? (status ? this.lamp : fire ? this.glow : body);
+    const parts: readonly MachinePart[] = MACHINE_PARTS[type];
+    for (const name of parts) {
+      const lit = LAMPS.has(name) || GLOWS.has(name) || name in GAUGES;
+      const material = override ?? (LAMPS.has(name) ? this.lamp : GLOWS.has(name) ? this.glow : body);
       const mesh = new THREE.Mesh(machineGeometry(name), material);
-      if (!override) mesh.castShadow = mesh.receiveShadow = !status && !fire;
+      if (!override) mesh.castShadow = mesh.receiveShadow = !lit;
+      const gauge = GAUGES[name];
+      if (gauge !== undefined) {
+        mesh.position.y = gauge;
+        const color = type === "storage" ? "#7fd6ff" : "#ff9a3a";
+        mesh.material = override ?? this.mine(new THREE.MeshStandardMaterial({ color: "#111", emissive: color }));
+      }
       this.meshes.set(name, mesh);
       this.group.add(mesh);
     }
-    if (type === "extractor") {
-      const fill = this.part("extractor_fill");
-      fill.position.y = MACHINE_ANCHORS.extractorFillY;
-      fill.material =
-        override ?? this.mine(new THREE.MeshStandardMaterial({ color: "#111", emissive: "#ff9a3a", roughness: 0.4 }));
-    } else if (type === "generator") {
+    if (type === "generator") {
       this.part("generator_flywheel").position.copy(MACHINE_ANCHORS.generatorFlywheel);
       if (!override)
         this.part("generator_coils").material = this.mine(
           new THREE.MeshStandardMaterial({ color: "#111", emissive: "#4fd8ff" }),
         );
-    }
+    } else if (type === "smelter") this.part("smelter_fan").position.copy(MACHINE_ANCHORS.smelterFan);
     this.apply({ working: false, powered: false, fill: 0, load: 0 }, 1);
   }
 
@@ -75,31 +85,43 @@ export class MachineView {
     this.speed = damp(this.speed, look.working ? 1 : 0, 1.6, dt);
     this.heat = damp(this.heat, look.working ? 0.75 + 0.25 * look.load : look.powered ? 0.15 : 0, 2, dt);
     this.spin += this.speed * dt;
+    const fill = Math.max(0.001, Math.min(1, look.fill));
+    const flicker = 0.85 + 0.15 * Math.sin(this.time * 17) * Math.sin(this.time * 7.3);
     if (this.type === "extractor") {
       this.part("extractor_drill").rotation.y = this.spin * 7;
-      this.part("extractor_head").position.y = Math.sin(this.spin * 9) * 0.06 * this.speed;
-      this.part("extractor_fill").scale.y = Math.max(0.001, Math.min(1, look.fill));
-      const c = look.working ? STATUS.working : look.powered ? STATUS.idle : STATUS.off;
-      const blink = look.working || Math.sin(this.time * 5) > 0;
-      this.lamp.emissive.copy(c);
-      this.lamp.emissiveIntensity = blink ? 3 : 0.4;
+      this.part("extractor_head").position.y = Math.sin(this.spin * 9) * 0.1 * this.speed;
+      this.part("extractor_fill").scale.y = fill;
+      this.status(look, true);
     } else if (this.type === "pole") {
       // Green while the line carries power, dim amber with fuel but no load, dark when dead.
       this.lamp.emissive.copy(look.working ? STATUS.working : look.powered ? STATUS.idle : STATUS.off);
       this.lamp.emissiveIntensity = look.working ? 3.2 : look.powered ? 1.6 : 0.25;
-    } else {
+    } else if (this.type === "generator") {
       this.part("generator_flywheel").rotation.z = -this.spin * 9;
-      const flicker = 0.85 + 0.15 * Math.sin(this.time * 17) * Math.sin(this.time * 7.3);
       this.glow.emissiveIntensity = this.heat * 4 * flicker;
       const coils = this.part("generator_coils").material;
       if (coils instanceof THREE.MeshStandardMaterial && coils !== this.lamp)
         coils.emissiveIntensity = 0.3 + 2.5 * look.load * this.speed;
-    }
+    } else if (this.type === "smelter") {
+      this.part("smelter_fan").rotation.y = this.spin * 14;
+      // The melt: white-hot while smelting, a dull ember while it cools.
+      this.glow.emissive.setRGB(1, 0.32 + 0.3 * this.speed, 0.08 + 0.12 * this.speed);
+      this.glow.emissiveIntensity = (look.working ? 0.6 + 3.4 * this.speed : 4 * this.speed) * flicker;
+      this.status(look, false);
+    } else this.part("storage_fill").scale.y = fill;
   }
 
   /** Free per-view materials (geometry and the body/override materials are shared). */
   dispose() {
     for (const m of this.own) m.dispose();
+  }
+
+  /** Status lamp: green working, amber powered but idle, red off (blinking unless working, if asked). */
+  private status(look: MachineLook, blinkIdle: boolean) {
+    const c = look.working ? STATUS.working : look.powered ? STATUS.idle : STATUS.off;
+    const on = look.working || !blinkIdle || Math.sin(this.time * 5) > 0;
+    this.lamp.emissive.copy(c);
+    this.lamp.emissiveIntensity = on ? 3 : 0.4;
   }
 
   private mine<T extends THREE.Material>(m: T): T {

@@ -1,5 +1,6 @@
 import { MACHINES } from "../../shared/data/machines";
 import type { MachineState } from "../../shared/net/protocol";
+import { isConsumer } from "../../shared/rules/network";
 import { CABLE, checkWire } from "../../shared/rules/wiring";
 import type { ServerPlayer } from "../state/players";
 import type { BuildDeps } from "./BuildSystem";
@@ -29,7 +30,8 @@ export class WireSystem {
     if (!ma || !mb) return this.fail(p, "Esa máquina ya no existe");
     if (!this.near(p, ma) || !this.near(p, mb)) return this.fail(p, "Acércate más a las máquinas");
     if (!this.connect(p, ma, mb)) return;
-    this.d.send(p, { t: "wired", ok: true, end: mb.type === "extractor" ? ma.id : mb.id });
+    // A line ends at a machine that draws power: the next cable starts again from the source.
+    this.d.send(p, { t: "wired", ok: true, end: isConsumer(mb) ? ma.id : mb.id });
   }
 
   /** Place a pole kit and run a cable to it from `from`: both or neither (every check runs before building). */

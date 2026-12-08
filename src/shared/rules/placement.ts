@@ -1,5 +1,5 @@
 import { WORLD } from "../data/constants";
-import { BUILD_REACH, DEPOSIT_SNAP, MACHINES, type MachineType } from "../data/machines";
+import { BUILD_REACH, DEPOSIT_SNAP, MACHINES, type MachineType, SKIRT_DEPTH } from "../data/machines";
 import { VEG_CHUNK } from "../world/ids";
 import { TRUNK_RADIUS } from "../world/vegetation";
 import { depositRadius, type WorldGen } from "../world/worldgen";
@@ -29,7 +29,7 @@ export interface PlacementQuery {
 
 /**
  * Where a machine may stand: extractors snap onto the center of a free deposit;
- * everything must be on dry, not-too-steep land, within reach, clear of other
+ * everything must be on dry land not so steep that the buried skirt shows, within reach, clear of other
  * machines, deposit crusts (generators) and tree trunks. Shared so the build
  * ghost shows exactly what the server will accept.
  */
@@ -61,16 +61,17 @@ export function checkPlacement(world: WorldGen, q: PlacementQuery): Placement {
     for (const d of near)
       if (Math.hypot(d.x - x, d.z - z) < depositRadius(d) + def.radius) return fail("Encima de un yacimiento");
   }
-  let lo = Number.POSITIVE_INFINITY;
-  let hi = Number.NEGATIVE_INFINITY;
-  for (let k = 0; k < 9; k++) {
-    const r = k === 8 ? 0 : def.radius * 0.85;
-    const h = world.height(x + Math.cos(k * 0.785) * r, z + Math.sin(k * 0.785) * r);
+  // The machine stands at its center's height; its buried skirt must reach the ground all around.
+  const center = world.height(x, z);
+  let lo = center;
+  let hi = center;
+  for (let k = 0; k < 8; k++) {
+    const h = world.height(x + Math.cos(k * 0.785) * def.radius, z + Math.sin(k * 0.785) * def.radius);
     lo = Math.min(lo, h);
     hi = Math.max(hi, h);
   }
   if (lo < WORLD.SEA_LEVEL + 0.2) return fail("No se puede construir en el agua");
-  if (hi - lo > def.radius * 0.9) return fail("Terreno demasiado inclinado");
+  if (hi - lo > def.radius * 0.9 || center - lo > SKIRT_DEPTH) return fail("Terreno demasiado inclinado");
   if (treeInTheWay(world, x, z, def.radius, q.felled)) return fail("Hay un árbol en medio");
   return { ok: true, x, z, node };
 }

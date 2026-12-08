@@ -1,7 +1,8 @@
 import { ITEMS, type ItemId } from "../../shared/data/items";
 import { MACHINES, type MachineType } from "../../shared/data/machines";
 import type { CableState, MachineState } from "../../shared/net/protocol";
-import { networks } from "../../shared/rules/network";
+import { isConsumer, networks } from "../../shared/rules/network";
+import { blankMachine, newMachine, runConsumer, type SavedMachine, wantsPower } from "./consumers";
 
 /** Burn order: cheap fuel first, logs last. */
 const FUELS: ItemId[] = ["branches", "logs"];
@@ -9,7 +10,8 @@ const FUELS: ItemId[] = ["branches", "logs"];
 /**
  * Placed machines, the cables between them and their simulation. Everything
  * joined by cables is one network: its generators with fuel pool their output,
- * its extractors share it (all slow down evenly when there is not enough), each
+ * its consumers (extractors, smelters: each its own draw) share it, all slowing
+ * down evenly when there is not enough, each
  * generator burns fuel in proportion to its part of the load, and poles show
  * whether their line carries power. Changes are batched and flushed a few
  * times per second.
@@ -24,21 +26,7 @@ export class MachineSim {
   private flushIn = 0;
 
   add(type: MachineType, x: number, z: number, rot: number, hue: number, node: number | null): MachineState {
-    const m: MachineState = {
-      id: this.nextId++,
-      type,
-      x,
-      z,
-      rot,
-      hue,
-      node,
-      stored: 0,
-      fuel: {},
-      burn: 0,
-      working: false,
-      powered: false,
-      load: 0,
-    };
+    const m = newMachine(this.nextId++, type, x, z, rot, hue, node);
     this.all.set(m.id, m);
     this.dirty.add(m.id);
     this.groups = null;
@@ -79,8 +67,9 @@ export class MachineSim {
     };
   }
 
-  load(s: ReturnType<MachineSim["save"]>) {
-    for (const m of s.machines) this.all.set(m.id, m);
+  /** Restore a save (older saves get the fields they lack). */
+  load(s: { machines: SavedMachine[]; cables: CableState[]; next: { machine: number; cable: number } }) {
+    for (const m of s.machines) this.all.set(m.id, blankMachine(m));
     for (const c of s.cables) this.cables.set(c.id, c);
     const top = (ids: Iterable<number>) => Math.max(0, ...ids) + 1;
     this.nextId = Math.max(s.next.machine, top(this.all.keys()));
@@ -114,9 +103,9 @@ export class MachineSim {
 
   private network(members: MachineState[], dt: number) {
     const gens = members.filter((m) => m.type === "generator");
-    const extractors = members.filter((m) => m.type === "extractor");
-    const wanting = extractors.filter((m) => m.stored < MACHINES.extractor.capacity);
-    const demand = wanting.length * MACHINES.extractor.drawKW;
+    const consumers = members.filter(isConsumer);
+    const wanting = consumers.filter(wantsPower);
+    const demand = wanting.reduce((kw, m) => kw + MACHINES[m.type].drawKW, 0);
     // Light the next fuel item where needed, then pool what the fueled generators can give.
     const fueled = gens.filter((g) => this.refuel(g, demand > 0));
     const capacity = fueled.length * MACHINES.generator.outputKW;
@@ -132,14 +121,11 @@ export class MachineSim {
       this.set(g, "working", part > 0);
     }
     const factor = capacity > 0 ? (demand > 0 ? supply / demand : 0) : -1;
-    for (const m of extractors) {
-      const working = factor > 0 && m.stored < MACHINES.extractor.capacity;
+    for (const m of consumers) {
+      const working = factor > 0 && wanting.includes(m);
       this.set(m, "powered", factor >= 0);
       this.set(m, "working", working);
-      if (!working) continue;
-      const before = Math.floor(m.stored);
-      m.stored = Math.min(MACHINES.extractor.capacity, m.stored + MACHINES.extractor.rate * factor * dt);
-      if (Math.floor(m.stored) !== before) this.dirty.add(m.id);
+      if (working && runConsumer(m, factor, dt)) this.dirty.add(m.id);
     }
     for (const m of members) {
       if (m.type !== "pole") continue;

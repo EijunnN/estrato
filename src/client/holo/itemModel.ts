@@ -15,7 +15,7 @@ export interface ItemModel {
 /**
  * The 3D model that stands for an item, all in one material: machines from
  * machines.glb, ferrite as a boulder and branches as a pile from world.glb, logs
- * as a small stack and cable as a reel. Null if the world models are not loaded yet.
+ * as a small stack, ingots as a cast stack and cable as a reel. Null if the world models are not loaded yet.
  */
 export function buildItemModel(id: ItemId, material: THREE.Material, library: ModelLibrary | null): ItemModel | null {
   const type = MACHINE_FOR_ITEM[id];
@@ -28,6 +28,7 @@ export function buildItemModel(id: ItemId, material: THREE.Material, library: Mo
   }
   if (id === "logs") return { object: logStack(material), machine: null };
   if (id === "cable") return { object: cableReel(material), machine: null };
+  if (id === "ferrite_ingot") return { object: ingotStack(material), machine: null };
   const name = WORLD_MODEL[id];
   if (!name || !library) return null;
   const mesh = new THREE.Mesh(library(name), material);
@@ -61,6 +62,28 @@ function cableReel(material: THREE.Material): THREE.Object3D {
   const turn = new THREE.TorusGeometry(0.34, 0.045, 8, 28);
   turn.rotateX(Math.PI / 2);
   for (let i = 0; i < 5; i++) add(turn, 0.1 + i * 0.095);
+  return g;
+}
+
+/** Cast ingots stacked crosswise: two at the bottom, one on top. */
+function ingotStack(material: THREE.Material): THREE.Object3D {
+  const g = new THREE.Group();
+  // A trapezoid bar: a 4-sided frustum turned so its flat faces are top and bottom.
+  const geo = new THREE.CylinderGeometry(0.18, 0.25, 0.16, 4, 1);
+  geo.rotateY(Math.PI / 4);
+  geo.scale(2.6, 1, 1);
+  const spots: Array<[number, number, number, number]> = [
+    [0, 0.08, -0.2, 0],
+    [0, 0.08, 0.2, 0],
+    [0, 0.24, 0, Math.PI / 2],
+  ];
+  for (const [x, y, z, yaw] of spots) {
+    const m = new THREE.Mesh(geo, material);
+    m.position.set(x, y, z);
+    m.rotation.y = yaw;
+    m.frustumCulled = false;
+    g.add(m);
+  }
   return g;
 }
 

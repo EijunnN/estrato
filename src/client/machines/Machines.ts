@@ -1,12 +1,13 @@
 import * as THREE from "three";
-import { MACHINES } from "../../shared/data/machines";
-import type { CableState, MachineState } from "../../shared/net/protocol";
+import { MACHINES, type MachineType } from "../../shared/data/machines";
+import type { CableState, Inventory, MachineState } from "../../shared/net/protocol";
 import { type NetworkStats, networkStats, networks } from "../../shared/rules/network";
 import { createSuitMaterial } from "../character/suitMaterial";
 import type { ResourceNodes } from "../world/deposits/ResourceNodes";
 import type { Colliders } from "../world/physics/Colliders";
 import type { Ground } from "../world/streaming/Ground";
 import { hangCable } from "./cableGeometry";
+import { footprint } from "./footprint";
 import { MachineView } from "./MachineView";
 import { MACHINE_ANCHORS } from "./machineLibrary";
 
@@ -22,11 +23,15 @@ interface Hung {
 }
 
 const cableMaterial = new THREE.MeshStandardMaterial({ color: "#1b1d22", roughness: 0.7 });
-const PORTS = {
+/** Where cables land on each machine (storage takes none). */
+const PORTS: Record<MachineType, THREE.Vector3 | null> = {
   extractor: MACHINE_ANCHORS.extractorPort,
   generator: MACHINE_ANCHORS.generatorPort,
   pole: MACHINE_ANCHORS.polePort,
+  smelter: MACHINE_ANCHORS.smelterPort,
+  storage: null,
 };
+const units = (inv: Inventory) => Object.values(inv).reduce((n, v) => n + (v ?? 0), 0);
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
 
@@ -109,8 +114,8 @@ export class Machines {
   update(dt: number) {
     for (const { state: m, view } of this.placed.values()) {
       const def = MACHINES[m.type];
-      const fuel = Object.values(m.fuel).reduce((n, v) => n + (v ?? 0), 0);
-      const fill = def.capacity <= 0 ? 0 : (m.type === "extractor" ? m.stored : fuel) / def.capacity;
+      const held = m.type === "extractor" ? m.stored : units(m.type === "storage" ? m.items : m.fuel);
+      const fill = def.capacity <= 0 ? 0 : held / def.capacity;
       view.apply({ working: m.working, powered: m.powered, fill, load: m.load }, dt);
     }
   }
@@ -118,9 +123,10 @@ export class Machines {
   /** World position of a machine's cable port (false if it is not placed). */
   port(id: number, out: THREE.Vector3): boolean {
     const p = this.placed.get(id);
-    if (!p) return false;
+    const local = p ? PORTS[p.state.type] : null;
+    if (!p || !local) return false;
     p.view.group.updateMatrixWorld();
-    p.view.group.localToWorld(out.copy(PORTS[p.state.type]));
+    p.view.group.localToWorld(out.copy(local));
     return true;
   }
 
@@ -152,10 +158,20 @@ export class Machines {
     view.group.position.set(m.x, this.ground.height(m.x, m.z), m.z);
     view.group.rotation.y = m.rot;
     this.group.add(view.group);
-    const def = MACHINES[m.type];
     const y = view.group.position.y;
+    // A box around the model's body, turned with it (three.js rotation.y: local x → (cos, -sin)).
+    const f = footprint(m.type);
+    const cos = Math.cos(m.rot);
+    const sin = Math.sin(m.rot);
     this.colliders.add(
-      { x: m.x, z: m.z, radius: def.radius * 0.62, bottom: y - 1, top: y + def.height },
+      {
+        x: m.x + f.cx * cos + f.cz * sin,
+        z: m.z - f.cx * sin + f.cz * cos,
+        radius: Math.hypot(f.hx, f.hz),
+        bottom: y - 1,
+        top: y + MACHINES[m.type].height,
+        box: { hx: f.hx, hz: f.hz, cos, sin },
+      },
       `machine:${m.id}`,
     );
     if (m.node !== null) this.nodes.setOccupied(m.node, true);

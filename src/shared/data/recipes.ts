@@ -14,7 +14,7 @@ export interface CategoryDef {
 export const CATEGORIES: CategoryDef[] = [
   { id: "extraction", name: "Extracción" },
   { id: "power", name: "Energía" },
-  { id: "logistics", name: "Logística", locked: "Cintas y almacenes: próximamente" },
+  { id: "logistics", name: "Logística" },
   { id: "building", name: "Construcción", locked: "Cimientos y muros: próximamente" },
 ];
 
@@ -40,6 +40,15 @@ export const RECIPES: Recipe[] = [
     seconds: 6,
   },
   {
+    // Raw ore, like the first extractor, so smelting never blocks the start.
+    id: "smelter",
+    category: "extraction",
+    output: "smelter",
+    count: 1,
+    inputs: { ferrite_ore: 25, branches: 10 },
+    seconds: 5,
+  },
+  {
     id: "generator",
     category: "power",
     output: "generator",
@@ -62,6 +71,14 @@ export const RECIPES: Recipe[] = [
     count: 1,
     inputs: { ferrite_ore: 6, cable: 1 },
     seconds: 3,
+  },
+  {
+    id: "storage",
+    category: "logistics",
+    output: "storage",
+    count: 1,
+    inputs: { ferrite_ingot: 20, logs: 4 },
+    seconds: 5,
   },
 ];
 

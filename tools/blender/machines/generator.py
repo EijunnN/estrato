@@ -1,6 +1,7 @@
 """Combustion generator: a riveted firebox on a skid, chimney, alternator and flywheel.
 
-Origin at the skid center on the ground (Y up), firebox door facing -X. Animated
+Origin at the skid center on the ground (Y up), firebox door facing -X, fuel
+intake on +Z (IN_PORT; game space, the rest is design size, exported SCALE larger). Animated
 pieces: `generator_flywheel` (authored around the origin, spins around Z; the game
 places it at FLYWHEEL), `generator_fire` (the door window, glows with the burn) and
 `generator_coils` (glow with the power drawn).
@@ -15,6 +16,8 @@ from mathutils import Vector
 FLYWHEEL = (0.95, 0.78, 0.6)
 PORT = (0.95, 1.62, -0.28)
 CHIMNEY = (0.3, 2.95, -0.28)  # smoke comes out here
+SCALE = (1.65, 1.65, 1.65)
+IN_PORT = (-0.83, 0.9, 1.57)  # fuel intake feeding the hopper, faces +Z (game space, ports in machines.ts)
 
 
 def body():
@@ -78,7 +81,15 @@ def body():
         p.add(cyl(0.075, 0.075, 0.045, g, segs=20, bevel=0.0), M["ceramic"])
         p.add(box(0.008, 0.06, 0.006, at(x + 0.02, 1.12, z - 0.045, rz=-0.7), bevel=0.0, segs=1), M["dark"])
     beam(p, (-1.25, 0.24, -0.66), (-1.25, 0.24, 0.66), 0.08, 0.06, M["hazard"])
-    return p.build("generator_body", 0.4, rays=16)
+    # fuel intake: a low mouth on +Z and a duct up into the hopper
+    from smelter import mouth, skirt  # noqa: PLC0415 (smelter imports extractor)
+
+    mouth(p, IN_PORT, 0.0, 0.3, SCALE, "in", w=0.42, h=0.3)
+    skirt(p, lambda h, y: box(2.6, h, 1.56, at(0, y, 0), bevel=0.01), SCALE)
+    pts = [Vector(v) for v in ((-0.5, 0.56, 0.7), (-0.5, 0.95, 0.72), (-0.5, 1.3, 0.55), (-0.5, 1.45, 0.3))]
+    p.add(skin(pts, [0.1] * 4, subsurf=1), M["gunmetal"])
+    p.add(box(0.08, 0.38, 0.08, at(-0.5, 0.2, 0.86), bevel=0.01), M["gunmetal"])
+    return p.build("generator_body", 0.4, rays=16, scale=SCALE)
 
 
 def flywheel():
@@ -90,13 +101,13 @@ def flywheel():
         a = k / 6 * math.tau
         p.add(box(0.05, 0.3, 0.03, at(math.cos(a) * 0.22, math.sin(a) * 0.22, 0, rz=a - math.pi / 2), bevel=0.006), M["gunmetal"])
     p.add(box(0.06, 0.04, 0.125, at(0.39, 0, 0), bevel=0.005, segs=1), M["hazard"])
-    return p.build("generator_flywheel", 0.1, rays=12)
+    return p.build("generator_flywheel", 0.1, rays=12, scale=SCALE)
 
 
 def fire():
     p = Part()
     p.add(cyl(0.33, 0.33, 0.02, at(-1.005, 0.86, 0, rz=math.pi / 2), segs=28, bevel=0.0), M["white"])
-    return p.build("generator_fire", 0)
+    return p.build("generator_fire", 0, scale=SCALE)
 
 
 def coils():
@@ -104,7 +115,7 @@ def coils():
     for k in range(3):
         z = -0.25 + k * 0.25
         p.add(lathe([(0.08, -0.03), (0.12, -0.03), (0.12, 0.03), (0.08, 0.03), (0.08, -0.03)], at(0.95, 1.24, z, rx=math.pi / 2), 20), M["white"])
-    return p.build("generator_coils", 0)
+    return p.build("generator_coils", 0, scale=SCALE)
 
 
 def build_all():

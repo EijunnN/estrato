@@ -230,7 +230,13 @@ class Part:
         bpy.data.meshes.remove(me)
         return self
 
-    def build(self, name, ao_reach=0.05, rays=20):
+    def build(self, name, ao_reach=0.05, rays=20, scale=(1.0, 1.0, 1.0)):
+        """`scale` stretches the finished part: machines are authored at design size and exported larger."""
+        sx, sy, sz = scale
+        if scale != (1.0, 1.0, 1.0):
+            self.co = [Vector((p.x * sx, p.y * sy, p.z * sz)) for p in self.co]
+            self.no = [Vector((n.x / sx, n.y / sy, n.z / sz)).normalized() for n in self.no]
+            ao_reach *= max(scale)
         ao = bake_ao(self.co, self.no, self.faces, rays=rays, reach=ao_reach) if ao_reach else [1.0] * len(self.co)
         cols = []
         for m, a in zip(self.mats, ao):

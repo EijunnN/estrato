@@ -1,12 +1,12 @@
 import { expect, test } from "bun:test";
-import { BuildSystem } from "../../src/server/machines/BuildSystem";
 import { MachineSim } from "../../src/server/machines/MachineSim";
 import { RoomStore } from "../../src/server/persist/RoomStore";
+import { SAVE_VERSION } from "../../src/server/persist/roomSave";
 import { DepositLedger } from "../../src/server/state/DepositLedger";
-import { INVENTORY_CAP, Inventories } from "../../src/server/state/Inventories";
+import { INVENTORY_CAP } from "../../src/server/state/Inventories";
 import type { ServerPlayer } from "../../src/server/state/players";
-import type { ServerMsg } from "../../src/shared/net/protocol";
 import { depositRadius, WorldGen } from "../../src/shared/world/worldgen";
+import { buildRig } from "../support/buildRig";
 import { createRoom } from "../support/roomHarness";
 
 test("a room saved and opened again keeps its changes and each player's inventory", async () => {
@@ -51,23 +51,6 @@ test("machines and cables survive a save; new ids continue after the saved ones"
   expect(copy.addCable(1, 3, 1).id).toBe(2);
 });
 
-/** A BuildSystem with recording deps and one player standing at the origin. */
-function buildRig(inventory: ServerPlayer["inventory"]) {
-  const sent: ServerMsg[] = [];
-  const inv = new Inventories();
-  const p = { info: { id: 1, name: "A", hue: 0 }, state: { x: 0, y: 0, z: 0 }, inventory } as ServerPlayer;
-  const build = new BuildSystem({
-    world: new WorldGen(5),
-    now: () => 0,
-    send: (_, m) => sent.push(m),
-    broadcast: (m) => sent.push(m),
-    give: (q, item, n) => inv.give(q, item, n),
-    fits: (q, items) => inv.fits(q, items),
-    syncInventory: () => {},
-  });
-  return { build, p, sent };
-}
-
 test("dismantling with a full inventory is refused instead of losing what the machine held", () => {
   const { build, p, sent } = buildRig({ ferrite_ore: INVENTORY_CAP - 5 });
   const ex = build.machines.add("extractor", 1, 0, 0, 30, null);
@@ -100,4 +83,47 @@ test("a deposit is only remembered once it is really mined", () => {
   const far = { state: { x: node.x + 50, y: node.y, z: node.z }, lastMineAt: -1e9 } as ServerPlayer;
   expect(ledger.strike(far, node.id, 0)).toMatchObject({ ok: false });
   expect(ledger.save()).toEqual([]);
+});
+
+test("smelters and storage keep what they hold through a save, and v1 saves still load", () => {
+  const store = new RoomStore(":memory:");
+  const sim = new MachineSim();
+  const sm = sim.add("smelter", 0, 0, 0, 30, null);
+  Object.assign(sm, {
+    recipe: "ferrite_ingot",
+    input: { ferrite_ore: 12 },
+    output: { ferrite_ingot: 7 },
+    progress: 0.5,
+  });
+  const st = sim.add("storage", 6, 0, 0, 30, null);
+  st.items = { logs: 40, ferrite_ingot: 9 };
+  const saved = sim.save();
+  store.save("forja", { v: SAVE_VERSION, deposits: [], branches: [], felled: [], ...saved, players: {} });
+  const back = createRoom("forja", store);
+  const machines = back.join("A").last("welcome")!.machines;
+  expect(machines).toEqual(JSON.parse(JSON.stringify(saved.machines)));
+  back.room.dispose();
+
+  // A save from before smelters (v1): machines lack the new fields and start empty.
+  const old = { id: 1, type: "extractor" as const, x: 0, z: 0, rot: 0, hue: 30, node: 4, stored: 9, fuel: {} };
+  store.save("vieja", {
+    v: 1,
+    deposits: [],
+    branches: [],
+    felled: [],
+    machines: [old],
+    cables: [],
+    next: { machine: 2, cable: 1 },
+    players: {},
+  });
+  const v1 = createRoom("vieja", store);
+  expect(v1.join("A").last("welcome")!.machines[0]).toMatchObject({
+    stored: 9,
+    input: {},
+    output: {},
+    items: {},
+    recipe: null,
+  });
+  v1.room.dispose();
+  store.close();
 });

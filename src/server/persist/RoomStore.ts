@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
-import { type RoomSave, SAVE_VERSION } from "./roomSave";
+import { LOADABLE_VERSIONS, type RoomSave } from "./roomSave";
 
 /** Where rooms are saved (override with ESTRATO_DB; ":memory:" for tests). */
 const DEFAULT_PATH = process.env.ESTRATO_DB ?? "data/estrato.sqlite";
@@ -27,7 +27,7 @@ export class RoomStore {
     if (!row) return null;
     try {
       const save = JSON.parse(row.state) as RoomSave;
-      return save?.v === SAVE_VERSION ? save : null;
+      return LOADABLE_VERSIONS.includes(save?.v) ? save : null;
     } catch {
       return null;
     }

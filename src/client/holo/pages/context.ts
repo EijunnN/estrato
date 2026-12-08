@@ -49,10 +49,20 @@ export interface Page {
   click(id: string, c: HoloContext): HoloAction;
 }
 
-/** Item previewed as a hologram on the current page. */
-export function previewItem(sel: Selection, c?: Pick<HoloContext, "machineById">): ItemId {
-  if (sel.page === "inventory") return sel.item;
-  const m = sel.page === "machine" && sel.machine !== null ? c?.machineById(sel.machine) : undefined;
+/** Items the player carries (count > 0), in registry order. */
+export const heldItems = (inv: Inventory): ItemId[] =>
+  (Object.keys(ITEMS) as ItemId[]).filter((id) => (inv[id] ?? 0) > 0);
+
+/** The inventory page's item: the selection while the player has some, else the first item held (null: nothing). */
+export function inventoryItem(sel: Selection, inv: Inventory): ItemId | null {
+  if ((inv[sel.item] ?? 0) <= 0) sel.item = heldItems(inv)[0] ?? sel.item;
+  return (inv[sel.item] ?? 0) > 0 ? sel.item : null;
+}
+
+/** Item previewed as a hologram on the current page (null: none, e.g. an empty inventory). */
+export function previewItem(sel: Selection, c: Pick<HoloContext, "machineById" | "inventory">): ItemId | null {
+  if (sel.page === "inventory") return inventoryItem(sel, c.inventory);
+  const m = sel.page === "machine" && sel.machine !== null ? c.machineById(sel.machine) : undefined;
   if (m) return MACHINES[m.type].item;
   return recipeById(sel.recipe)?.output ?? sel.item;
 }

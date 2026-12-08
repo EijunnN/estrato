@@ -1,0 +1,43 @@
+import type { MachineType } from "../../shared/data/machines";
+import { MACHINE_PARTS, machineGeometry } from "./machineLibrary";
+
+/** Height band (m above the machine's ground point) a walking player can bump into. */
+const LOW = 0.05;
+const HIGH = 2.2;
+
+/** A machine-space rectangle: center (cx, cz) and half sizes (hx, hz). */
+export interface Footprint {
+  cx: number;
+  cz: number;
+  hx: number;
+  hz: number;
+}
+
+const cache = new Map<MachineType, Footprint>();
+
+/**
+ * The rectangle around a machine's body at body height, measured from its model
+ * (machines.glb must be loaded), so its collider matches what you see: the
+ * walls, corners and mouths stop the player, the buried skirt and anything
+ * overhead (pole arms, roofs) do not widen it.
+ */
+export function footprint(type: MachineType): Footprint {
+  const known = cache.get(type);
+  if (known) return known;
+  const pos = machineGeometry(MACHINE_PARTS[type][0]).getAttribute("position");
+  let x0 = Number.POSITIVE_INFINITY;
+  let x1 = Number.NEGATIVE_INFINITY;
+  let z0 = Number.POSITIVE_INFINITY;
+  let z1 = Number.NEGATIVE_INFINITY;
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    if (y < LOW || y > HIGH) continue;
+    x0 = Math.min(x0, pos.getX(i));
+    x1 = Math.max(x1, pos.getX(i));
+    z0 = Math.min(z0, pos.getZ(i));
+    z1 = Math.max(z1, pos.getZ(i));
+  }
+  const f = { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2 };
+  cache.set(type, f);
+  return f;
+}

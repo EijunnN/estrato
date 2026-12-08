@@ -1,4 +1,5 @@
-import type { CableState, Inventory, MachineState } from "../../shared/net/protocol";
+import type { CableState, Inventory } from "../../shared/net/protocol";
+import type { SavedMachine } from "../machines/consumers";
 import type { MachineSim } from "../machines/MachineSim";
 import type { BranchLedger } from "../state/BranchLedger";
 import type { DepositLedger } from "../state/DepositLedger";
@@ -6,17 +7,19 @@ import type { Inventories } from "../state/Inventories";
 import type { ServerPlayer } from "../state/players";
 import type { TreeLedger } from "../state/TreeLedger";
 
-export const SAVE_VERSION = 1;
+/** v2 adds smelter and storage fields to machines; v1 saves still load (missing fields start empty). */
+export const SAVE_VERSION = 2;
+export const LOADABLE_VERSIONS: readonly number[] = [1, SAVE_VERSION];
 
 /** Everything a room has changed in its world, as saved. Times are relative (ms left). */
 export interface RoomSave {
-  v: typeof SAVE_VERSION;
+  v: number;
   /** [deposit id, amount] for deposits not full. */
   deposits: Array<[number, number]>;
   /** [branch pile id, ms until it grows back]. */
   branches: Array<[number, number]>;
   felled: number[];
-  machines: MachineState[];
+  machines: SavedMachine[];
   cables: CableState[];
   next: { machine: number; cable: number };
   /** Inventories by player name. */

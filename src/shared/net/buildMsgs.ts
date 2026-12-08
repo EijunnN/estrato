@@ -1,5 +1,6 @@
 import type { ItemId } from "../data/items";
 import type { MachineType } from "../data/machines";
+import type { Inventory } from "./protocol";
 
 /** A placed machine as the server sees it (sent whole whenever it changes). */
 export interface MachineState {
@@ -23,6 +24,16 @@ export interface MachineState {
   powered: boolean;
   /** Generator: share of its output in use 0..1. */
   load: number;
+  /** Smelter: recipe it runs (id in SMELTING, set by the ore loaded), null when idle and empty. */
+  recipe: string | null;
+  /** Smelter: ore waiting to melt. */
+  input: Inventory;
+  /** Smelter: ingots made, waiting to be collected. */
+  output: Inventory;
+  /** Smelter: how far the current cycle is 0..1. */
+  progress: number;
+  /** Storage: what it holds, shared by the whole team. */
+  items: Inventory;
 }
 
 /** A power cable a player ran between two machines (any of them; together they form networks). */
@@ -34,8 +45,12 @@ export interface CableState {
   cost: number;
 }
 
-/** What a player does with a machine from its wrist-menu page. */
-export type MachineOp = "take" | "fuel" | "dismantle";
+/**
+ * What a player does with a machine from its wrist-menu page: take its output
+ * (extractor ore, smelter ingots), fuel a generator, load ore into a smelter,
+ * store or withdraw items in a storage, or dismantle it.
+ */
+export type MachineOp = "take" | "fuel" | "load" | "store" | "withdraw" | "dismantle";
 
 /** A teammate's build preview (null item = they left build mode). */
 export interface GhostState {
@@ -50,7 +65,8 @@ export type BuildClientMsg =
   | { t: "build"; item: ItemId; x: number; z: number; rot: number }
   | ({ t: "ghost" } & GhostState)
   | { t: "mark"; x: number; y: number; z: number }
-  | { t: "machine"; id: number; op: MachineOp; item?: ItemId }
+  /** `count`: how many to store or withdraw (all that fits when left out). */
+  | { t: "machine"; id: number; op: MachineOp; item?: ItemId; count?: number }
   | { t: "chop"; tree: number }
   /** Run a cable from machine `a` to machine `b`. */
   | { t: "wire"; a: number; b: number }

@@ -1,0 +1,94 @@
+import { ITEMS } from "../../../../shared/data/items";
+import { MACHINES } from "../../../../shared/data/machines";
+import { smeltRecipe } from "../../../../shared/data/smelting";
+import type { Inventory, MachineState } from "../../../../shared/net/protocol";
+import { coverage, type NetworkStats } from "../../../../shared/rules/network";
+import { C } from "../../HoloUI";
+import { label } from "../chrome";
+import type { HoloContext } from "../context";
+
+/** Units in an inventory, all items together. */
+export const units = (inv: Inventory) => Object.values(inv).reduce((n, v) => n + (v ?? 0), 0);
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+export const netLine = (net: NetworkStats) =>
+  `${plural(net.generators, "generador", "generadores")} · ${plural(net.consumers, "máquina", "máquinas")} · ${plural(net.poles, "poste", "postes")}`;
+
+/** Headline status of a consumer (extractor, smelter): what it does or what stops it. */
+function consumerStatus(m: MachineState, net: NetworkStats, wired: boolean): [string, string] {
+  const verb = m.type === "smelter" ? "FUNDIENDO" : "EXTRAYENDO";
+  if (m.working) return coverage(net) < 1 ? [`${verb} · POTENCIA BAJA`, C.amber] : [verb, C.ok];
+  if (!m.powered) return [wired ? "RED SIN ENERGÍA" : "SIN CABLE", C.bad];
+  if (m.type === "extractor") return ["ALMACÉN LLENO", C.amber];
+  const r = smeltRecipe(m.recipe);
+  if (!r || (m.input[r.input] ?? 0) < r.inCount) return ["SIN MENA · CÁRGALA", C.amber];
+  return ["SALIDA LLENA · RECOGE LOS LINGOTES", C.amber];
+}
+
+function status(m: MachineState, net: NetworkStats, wired: boolean): [string, string] {
+  if (m.type === "generator") {
+    if (m.working) return ["GENERANDO", C.ok];
+    return m.powered ? ["EN ESPERA · SIN CONSUMO", C.amber] : ["SIN COMBUSTIBLE", C.bad];
+  }
+  if (m.type === "pole") {
+    if (m.working) return ["LÍNEA CON ENERGÍA", C.ok];
+    return m.powered ? ["LÍNEA EN ESPERA", C.amber] : ["LÍNEA SIN ENERGÍA", C.bad];
+  }
+  if (m.type === "storage")
+    return units(m.items) >= MACHINES.storage.capacity ? ["ALMACÉN LLENO", C.amber] : ["ALMACÉN COMPARTIDO", C.ok];
+  return consumerStatus(m, net, wired);
+}
+
+export function header(c: HoloContext, m: MachineState, net: NetworkStats) {
+  const { ui } = c;
+  const [text, color] = status(m, net, c.cablesOf(m.id).length > 0);
+  ui.text(MACHINES[m.type].name.toUpperCase(), 36, 124, { size: 30, bold: true });
+  ui.fill(36, 146, 8, 8, `hsl(${m.hue} 90% 60%)`);
+  ui.text(`UNIDAD #${m.id}`, 52, 151, { size: 13, color: C.dim });
+  ui.fill(32, 168, 600, 52, "rgba(79,224,255,0.06)");
+  ui.fill(32, 168, 6, 52, color);
+  ui.text(text, 56, 195, { size: 24, bold: true, color });
+}
+
+export function rows(c: HoloContext, list: Array<[string, string]>, y0: number) {
+  list.forEach(([k, v], i) => {
+    const y = y0 + i * 30;
+    c.ui.text(k, 36, y, { size: 15, color: C.dim });
+    c.ui.text(v, 632, y, { size: 16, bold: true, align: "right" });
+    c.ui.fill(36, y + 14, 596, 1, C.faint);
+  });
+}
+
+/** "RED ELÉCTRICA" block of a consumer: its network, or a hint to wire it. */
+export function powerBlock(c: HoloContext, m: MachineState, net: NetworkStats, y: number) {
+  const { ui } = c;
+  label(ui, "RED ELÉCTRICA", 36, y);
+  if (c.cablesOf(m.id).length === 0) {
+    ui.text("Sin cable. Tiéndelo hasta un poste o un generador.", 36, y + 34, { size: 18, color: C.amber });
+    return;
+  }
+  ui.text(netLine(net), 36, y + 30, { size: 17 });
+  const kw = `${Math.round(net.usedKW)} / ${net.capacityKW} kW en uso · consume ${MACHINES[m.type].drawKW} kW`;
+  ui.text(kw, 36, y + 58, { size: 16, color: C.dim });
+}
+
+/** Right column: this machine's cables (each can be removed) and the button to run a new one. */
+export function cables(c: HoloContext, m: MachineState) {
+  const { ui } = c;
+  const list = c.cablesOf(m.id);
+  const max = MACHINES[m.type].maxLinks;
+  if (max === 0) return;
+  label(ui, `CABLES · ${list.length} / ${max}`, 922, 432);
+  list.forEach((cb, i) => {
+    const y = 448 + i * 34;
+    const other = c.machineById(cb.a === m.id ? cb.b : cb.a);
+    const name = other ? `${MACHINES[other.type].name.split(" ")[0]} #${other.id}` : "—";
+    const meters = other ? Math.hypot(other.x - m.x, other.z - m.z).toFixed(0) : "?";
+    ui.text(`→ ${name} · ${meters} m`, 922, y + 20, { size: 15 });
+    ui.button(`unwire:${cb.id}`, `QUITAR +${cb.cost}`, 1140, y + 2, 104, 28, true, C.amber);
+  });
+  const have = c.inventory.cable ?? 0;
+  const free = list.length < max;
+  const text = free ? `TENDER CABLE · ${have} rollos` : "SIN CONEXIONES LIBRES";
+  ui.button("wire", text, 922, 596, 322, 44, free && have > 0, ITEMS.cable.color);
+}

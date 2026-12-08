@@ -1,0 +1,83 @@
+import * as THREE from "three";
+import { type ItemPort, MACHINES, type MachineType } from "../../shared/data/machines";
+import { disposeSprite, textSprite } from "../render/textSprite";
+
+const LOOK = {
+  in: { color: "#ff9f2e", label: "ENTRADA" },
+  out: { color: "#4fe0ff", label: "SALIDA" },
+} as const;
+/** How far an arrow drifts along the flow each pulse (m) and pulses per second. */
+const DRIFT = 0.8;
+const RATE = 0.9;
+
+// One arrow shape for every marker: a shaft and a head, pointing +Z, 1.5 m long.
+const SHAFT = new THREE.CylinderGeometry(0.09, 0.09, 0.9, 10).rotateX(Math.PI / 2).translate(0, 0, -0.2);
+const HEAD = new THREE.ConeGeometry(0.32, 0.6, 14).rotateX(Math.PI / 2).translate(0, 0, 0.55);
+const Z = new THREE.Vector3(0, 0, 1);
+
+interface Marker {
+  arrow: THREE.Group;
+  material: THREE.MeshBasicMaterial;
+  /** Where the arrow starts each pulse, and the way it drifts (machine space). */
+  from: THREE.Vector3;
+  flow: THREE.Vector3;
+}
+
+/**
+ * Arrows and labels on a build hologram's item mouths (MACHINES[type].ports):
+ * amber arrows point into inputs ("ENTRADA"), cyan arrows out of outputs
+ * ("SALIDA"), drifting along the flow. Children of the hologram, so they turn
+ * with it; their own colors, drawn on top, so they read on green or red.
+ */
+export class PortMarkers {
+  readonly group = new THREE.Group();
+  private readonly markers: Marker[] = [];
+  private readonly labels: THREE.Sprite[] = [];
+  private time = 0;
+
+  constructor(type: MachineType) {
+    for (const port of MACHINES[type].ports) this.add(port);
+  }
+
+  update(dt: number) {
+    this.time += dt;
+    const t = (this.time * RATE) % 1;
+    for (const m of this.markers) {
+      m.arrow.position.copy(m.from).addScaledVector(m.flow, t * DRIFT);
+      m.material.opacity = 0.35 + 0.65 * Math.sin(t * Math.PI);
+    }
+  }
+
+  dispose() {
+    for (const m of this.markers) m.material.dispose();
+    for (const s of this.labels) disposeSprite(s);
+  }
+
+  private add(port: ItemPort) {
+    const look = LOOK[port.kind];
+    const mouth = new THREE.Vector3(port.x, port.y, port.z);
+    const out = new THREE.Vector3(Math.sin(port.yaw), 0, Math.cos(port.yaw));
+    const flow = port.kind === "in" ? out.clone().negate() : out;
+    const material = new THREE.MeshBasicMaterial({
+      color: look.color,
+      transparent: true,
+      depthTest: false,
+      toneMapped: false,
+    });
+    const arrow = new THREE.Group();
+    for (const geo of [SHAFT, HEAD]) {
+      const mesh = new THREE.Mesh(geo, material);
+      mesh.renderOrder = 19;
+      arrow.add(mesh);
+    }
+    arrow.quaternion.setFromUnitVectors(Z, flow);
+    // Inputs: the arrow comes from outside toward the lip; outputs: it leaves from the lip.
+    const from = mouth.clone().addScaledVector(out, port.kind === "in" ? 1.0 + DRIFT : 0.9);
+    this.markers.push({ arrow, material, from, flow });
+    const label = textSprite(look.label, look.color, 0.5);
+    label.position.copy(mouth).addScaledVector(out, 1.4);
+    label.position.y += 1.3;
+    this.labels.push(label);
+    this.group.add(arrow, label);
+  }
+}

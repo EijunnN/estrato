@@ -41,12 +41,18 @@ export class HoloPreview {
     this.group.add(this.turntable, this.ring, disc);
   }
 
-  show(id: ItemId) {
+  /** Something to show (false while the page has no item: hide the whole projector). */
+  get showing() {
+    return this.current !== null;
+  }
+
+  show(id: ItemId | null) {
     if (id === this.current) return;
     this.current = id;
     this.machine?.dispose();
     this.machine = null;
     this.turntable.clear();
+    if (!id) return;
     const model = buildItemModel(id, this.material, this.library);
     if (!model) return;
     this.machine = model.machine;

@@ -1,11 +1,12 @@
 import { ITEMS, type ItemId, isItemId } from "../../shared/data/items";
-import { MACHINES, machineFor } from "../../shared/data/machines";
+import { machineFor } from "../../shared/data/machines";
 import type { ClientMsg, MachineState, ServerMsg } from "../../shared/net/protocol";
 import { checkPlacement } from "../../shared/rules/placement";
 import type { WorldGen } from "../../shared/world/worldgen";
 import type { ServerPlayer } from "../state/players";
 import { TreeLedger } from "../state/TreeLedger";
 import { MachineSim } from "./MachineSim";
+import { MachineUse } from "./MachineUse";
 import { WireSystem } from "./WireSystem";
 
 export interface BuildDeps {
@@ -23,24 +24,25 @@ export interface BuildDeps {
 const KINDS = ["build", "ghost", "mark", "machine", "chop", "wire", "wirePole", "unwire"] as const;
 type BuildMsg = Extract<ClientMsg, { t: (typeof KINDS)[number] }>;
 const finite = (...v: unknown[]) => v.every((n) => typeof n === "number" && Number.isFinite(n));
-/** Players use machines from this far beyond the footprint. */
-const USE_REACH = 4.5;
 
 /**
  * Everything a player builds or changes in the world beyond mining: placing
  * machines (validated with the same rules as the client's ghost), sharing build
- * previews and pings with teammates, wiring and using machines, and felling trees.
+ * previews and pings with teammates, wiring (WireSystem) and using machines
+ * (MachineUse), and felling trees.
  */
 export class BuildSystem {
   readonly machines = new MachineSim();
   readonly trees: TreeLedger;
   private readonly wires: WireSystem;
+  private readonly using: MachineUse;
   private readonly lastGhost = new Map<number, number>();
   private readonly lastMark = new Map<number, number>();
 
   constructor(private readonly d: BuildDeps) {
     this.trees = new TreeLedger(d.world);
     this.wires = new WireSystem(this.machines, d, (p, item, x, z, rot) => this.place(p, item, x, z, rot));
+    this.using = new MachineUse(this.machines, this.wires, d);
   }
 
   handles(msg: ClientMsg): msg is BuildMsg {
@@ -60,7 +62,8 @@ export class BuildSystem {
     } else if (msg.t === "mark" && finite(msg.x, msg.y, msg.z) && now - (this.lastMark.get(id) ?? 0) > 800) {
       this.lastMark.set(id, now);
       this.d.broadcast({ t: "mark", player: id, x: msg.x, y: msg.y, z: msg.z });
-    } else if (msg.t === "machine" && typeof msg.id === "number") this.use(p, msg.id, msg.op, msg.item);
+    } else if (msg.t === "machine" && typeof msg.id === "number")
+      this.using.use(p, msg.id, msg.op, msg.item, msg.count);
     else if (msg.t === "chop" && typeof msg.tree === "number") this.chop(p, msg.tree);
     else if (msg.t === "wire" && finite(msg.a, msg.b)) this.wires.wire(p, msg.a, msg.b);
     else if (msg.t === "wirePole" && finite(msg.from, msg.x, msg.z, msg.rot))
@@ -102,39 +105,6 @@ export class BuildSystem {
     this.d.syncInventory(p);
     this.d.broadcast({ t: "machines", list: [m] });
     return m;
-  }
-
-  private use(p: ServerPlayer, id: number, op: string, item?: ItemId) {
-    const m = this.machines.all.get(id);
-    if (!m || Math.hypot(p.state.x - m.x, p.state.z - m.z) > MACHINES[m.type].radius + USE_REACH) return;
-    if (op === "take" && m.type === "extractor") {
-      m.stored -= this.d.give(p, "ferrite_ore", Math.floor(m.stored));
-    } else if (op === "fuel" && m.type === "generator" && isItemId(item) && ITEMS[item].fuelMJ) {
-      const n = Math.min(p.inventory[item] ?? 0, MACHINES.generator.capacity - this.machines.fuelCount(m));
-      if (n <= 0) return;
-      p.inventory[item] = (p.inventory[item] ?? 0) - n;
-      m.fuel[item] = (m.fuel[item] ?? 0) + n;
-      this.d.syncInventory(p);
-    } else if (op === "dismantle") {
-      this.dismantle(p, m);
-      return;
-    } else return;
-    this.machines.touch(m.id);
-  }
-
-  /** Back into the kit: the machine, whatever it held and its cables go to the player (all of it, or nothing). */
-  private dismantle(p: ServerPlayer, m: MachineState) {
-    const back: Array<[ItemId, number]> = [[MACHINES[m.type].item, 1]];
-    const cable = this.machines.cablesOf(m.id).reduce((n, c) => n + c.cost, 0);
-    if (cable > 0) back.push(["cable", cable]);
-    if (m.stored >= 1) back.push(["ferrite_ore", Math.floor(m.stored)]);
-    for (const [f, n] of Object.entries(m.fuel) as [ItemId, number][]) if (n > 0) back.push([f, n]);
-    if (!this.d.fits(p, back))
-      return this.d.send(p, { t: "built", ok: false, reason: "Inventario lleno: no cabe lo que devuelve" });
-    this.wires.cutAll(m.id);
-    this.machines.remove(m.id);
-    this.d.broadcast({ t: "unmachine", id: m.id });
-    for (const [item, n] of back) this.d.give(p, item, n);
   }
 
   private chop(p: ServerPlayer, tree: number) {

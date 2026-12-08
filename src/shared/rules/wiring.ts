@@ -1,12 +1,13 @@
 import { MACHINES } from "../data/machines";
 import type { CableState, Inventory, MachineState } from "../net/protocol";
+import { isConsumer } from "./network";
 
 /** Power cables: players run them by hand between machines and poles; whatever they join is one network. */
 export const CABLE = {
   /** Meters covered by one cable item. */
   METERS_PER_ITEM: 4,
   /** Longest single span (m). */
-  MAX_SPAN: 24,
+  MAX_SPAN: 30,
 };
 
 type End = Pick<MachineState, "id" | "type" | "x" | "z">;
@@ -32,7 +33,9 @@ export function checkWire(a: End, b: End, cables: Iterable<CableState>, inv: Inv
   const fail = (reason: string): WireCheck => ({ ok: false, meters, cost, reason });
   const list = [...cables];
   if (a.id === b.id) return fail("Elige otra máquina");
-  if (a.type === "extractor" && b.type === "extractor") return fail("Une la máquina a un poste o a un generador");
+  const unpowered = [a, b].find((m) => MACHINES[m.type].maxLinks === 0);
+  if (unpowered) return fail(`${MACHINES[unpowered.type].name}: no usa energía`);
+  if (isConsumer(a) && isConsumer(b)) return fail("Une la máquina a un poste o a un generador");
   if (list.some((c) => (c.a === a.id && c.b === b.id) || (c.a === b.id && c.b === a.id)))
     return fail("Ya están conectados");
   for (const m of [a, b]) {

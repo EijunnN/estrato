@@ -3,6 +3,7 @@ import { MachineSim } from "../../src/server/machines/MachineSim";
 import type { ServerPlayer } from "../../src/server/state/players";
 import { branchesFrom, hitsToFell, logsFrom, TreeLedger } from "../../src/server/state/TreeLedger";
 import { MACHINES } from "../../src/shared/data/machines";
+import { networkStats } from "../../src/shared/rules/network";
 import { checkPlacement } from "../../src/shared/rules/placement";
 import { CABLE, checkWire } from "../../src/shared/rules/wiring";
 import { TRUNK_RADIUS } from "../../src/shared/world/vegetation";
@@ -137,4 +138,42 @@ test("networks: generators joined through poles pool their output for every mach
   run(sim, 4);
   expect(exs[0]!.stored - before).toBeCloseTo(4 * MACHINES.extractor.rate * (240 / 360), 0);
   expect(sim.cablesOf(p2.id)).toHaveLength(4);
+});
+
+test("a smelter melts ore into ingots while powered, and draws nothing without ore or room", () => {
+  const sim = new MachineSim();
+  const gen = sim.add("generator", 0, 0, 0, 30, null);
+  const sm = sim.add("smelter", 8, 0, 0, 30, null);
+  sim.addCable(gen.id, sm.id, 2);
+  gen.fuel.logs = 5;
+  run(sim, 2);
+  expect(sm.working || gen.working).toBe(false); // no ore: no demand
+  Object.assign(sm, { recipe: "ferrite_ingot", input: { ferrite_ore: 10 } });
+  run(sim, 11); // 2 s per ingot
+  expect(sm).toMatchObject({ working: true, input: { ferrite_ore: 5 }, output: { ferrite_ingot: 5 } });
+  expect(gen.load).toBeCloseTo(MACHINES.smelter.drawKW / MACHINES.generator.outputKW, 2);
+  run(sim, 20);
+  expect(sm).toMatchObject({ working: false, powered: true, input: { ferrite_ore: 0 }, output: { ferrite_ingot: 10 } });
+  expect(gen.working).toBe(false);
+  Object.assign(sm, { input: { ferrite_ore: 5 }, output: { ferrite_ingot: MACHINES.smelter.capacity } });
+  run(sim, 2);
+  expect(sm.working).toBe(false); // output full
+  expect(sm.input.ferrite_ore).toBe(5);
+});
+
+test("mixed demand: extractor (90 kW) and smelters (60 kW) slow down together on one generator", () => {
+  const sim = new MachineSim();
+  const gen = sim.add("generator", 0, 0, 0, 30, null);
+  const ex = sim.add("extractor", 6, 0, 0, 30, 1);
+  const sms = [0, 1, 2].map((i) => sim.add("smelter", -6, i * 4, 0, 30, null));
+  for (const m of [ex, ...sms]) sim.addCable(gen.id, m.id, 2);
+  for (const m of sms) Object.assign(m, { recipe: "ferrite_ingot", input: { ferrite_ore: 30 } });
+  gen.fuel.logs = 5;
+  run(sim, 10);
+  const factor = 240 / (90 + 3 * 60);
+  expect(ex.stored).toBeCloseTo(10 * MACHINES.extractor.rate * factor, 0);
+  for (const m of sms) expect(m.output.ferrite_ingot).toBe(Math.floor((10 * factor) / 2));
+  const stats = networkStats([gen, ex, ...sms]);
+  expect(stats).toMatchObject({ consumers: 4, capacityKW: 240, demandKW: 270 });
+  expect(gen.load).toBeCloseTo(1, 2);
 });

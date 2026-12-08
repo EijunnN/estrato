@@ -2,8 +2,8 @@
 
     blender -b -P tools/blender/machines/build.py -- [--preview <dir>]
 
-Writes assets/machines/machines.glb (extractor_*, generator_* and pole_* meshes, see
-extractor.py / generator.py / pole.py for origins and animated parts).
+Writes assets/machines/machines.glb (extractor_*, generator_*, pole_*, smelter_* and
+storage_* meshes; each module documents its origin, animated parts and item ports).
 """
 
 import os
@@ -18,6 +18,8 @@ sys.path[:0] = [HERE, os.path.dirname(HERE)]
 import extractor  # noqa: E402
 import generator  # noqa: E402
 import pole  # noqa: E402
+import smelter  # noqa: E402
+import storage  # noqa: E402
 from common import tris  # noqa: E402
 from kit import export_glb  # noqa: E402
 
@@ -29,7 +31,8 @@ def main():
     t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     os.makedirs(OUT, exist_ok=True)
-    parts = {o.name: o for o in extractor.build_all() + generator.build_all() + pole.build_all()}
+    modules = (extractor, generator, pole, smelter, storage)
+    parts = {o.name: o for m in modules for o in m.build_all()}
     for name, obj in parts.items():
         print(f"  {name:<20} {tris(obj):>6} tris")
     export_glb(os.path.join(OUT, "machines.glb"))

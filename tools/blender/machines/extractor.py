@@ -4,6 +4,8 @@ Origin at the deposit center on the ground (Y up). Separate meshes so the game
 can animate them: the auger (`extractor_drill`, spins around Y), the clamp
 (`extractor_head`, bobs), the status lamp (`extractor_beacon`) and the ore level
 behind the hopper window (`extractor_fill`, 1 m tall from y = 0, scaled in Y).
+Ore leaves through the chute at the foot of the hopper (OUT_PORT). Authored at
+design size and exported SCALE larger; OUT_PORT is in game space.
 """
 
 import math
@@ -14,6 +16,8 @@ from mathutils import Vector
 UP = Vector((0, 1, 0))
 FILL_BASE = (1.86, 0.55, 0.0)  # where the game places extractor_fill
 PORT = (-0.5, 3.62, 0.35)  # cable attachment (top of the insulator)
+SCALE = (1.5, 1.8, 1.5)  # design size -> game: wider and much taller
+OUT_PORT = (3.23, 0.9, -0.48)  # ore chute from the hopper, faces +X (game space, ports in machines.ts)
 
 
 def beam(p, a, b, w, h, material, bevel=0.012):
@@ -104,6 +108,10 @@ def base():
         a = rad(60 + k * 120)
         rod(p, (tank[0] + math.sin(a) * 0.4, 0.3, math.cos(a) * 0.4), (tank[0] + math.sin(a) * 0.5, 0.0, math.cos(a) * 0.5), 0.05, M["gunmetal"])
     beam(p, (0.62, 2.3, 0), (1.2, 1.95, 0), 0.24, 0.2, M["gunmetal"])
+    from smelter import mouth, skirt  # noqa: PLC0415 (smelter imports this module)
+
+    mouth(p, OUT_PORT, math.pi / 2, 0.5, SCALE, "out", w=0.3, h=0.24)
+    skirt(p, lambda h, y: cyl(1.85, 1.85, h, at(0, y, 0), segs=8), SCALE)
     p.add(box(0.38, 0.04, 0.04, at(tank[0], 1.42, 0.57), bevel=0.008, segs=1), M["accent"])
     # control console
     con = at(-0.95, 0.3, -1.0, ry=rad(35))
@@ -115,7 +123,7 @@ def base():
     for s in (-1, 1):  # hoses from motor to hopper
         pts = [Vector(v) for v in ((0.62, 2.75, s * 0.42), (0.95, 2.6, s * 0.48), (1.2, 2.2, s * 0.4), (1.25, 1.9, s * 0.3))]
         p.add(skin(pts, [0.045] * 4, subsurf=1), M["rubber"])
-    return p.build("extractor_base", 0.5, rays=16)
+    return p.build("extractor_base", 0.5, rays=16, scale=SCALE)
 
 
 def drill():
@@ -131,7 +139,7 @@ def drill():
         p.add(box(0.05, 0.12, 0.05, at(math.sin(a) * 0.17, -0.42, math.cos(a) * 0.17, ry=a, rx=0.4), bevel=0.008), M["dark"])
     p.add(cyl(0.2, 0.2, 0.16, at(0, 2.45, 0), segs=20, bevel=0.015), M["gunmetal"])
     p.add(box(0.06, 0.5, 0.025, at(0.105, 1.4, 0), bevel=0.004, segs=1), M["hazard"])
-    return p.build("extractor_drill", 0.15, rays=12)
+    return p.build("extractor_drill", 0.15, rays=12, scale=SCALE)
 
 
 def head():
@@ -142,19 +150,19 @@ def head():
         d = Vector((math.sin(a), 0, math.cos(a)))
         p.add(box(0.36, 0.09, 0.09, frame(d * 0.58 + UP * 1.7, d, UP), bevel=0.012), M["gunmetal"])
         p.add(box(0.12, 0.05, 0.02, frame(d * 0.425 + UP * 1.7, d.cross(UP), UP), bevel=0.004, segs=1), M["accent"])
-    return p.build("extractor_head", 0.2, rays=12)
+    return p.build("extractor_head", 0.2, rays=12, scale=SCALE)
 
 
 def beacon():
     p = Part()
     p.add(lathe([(0.075, 3.53), (0.075, 3.6), (0.06, 3.66), (0.03, 3.69), (0.0, 3.7)], at(0.5, 0, -0.4), 18), M["white"])
-    return p.build("extractor_beacon", 0)
+    return p.build("extractor_beacon", 0, scale=SCALE)
 
 
 def fill():
     p = Part()
     p.add(box(0.012, 1.0, 0.14, at(FILL_BASE[0] + 0.004, 0.5, 0), bevel=0.0, segs=1), M["white"])
-    return p.build("extractor_fill", 0)
+    return p.build("extractor_fill", 0, scale=SCALE)
 
 
 def build_all():

@@ -1,14 +1,26 @@
 /**
- * Static vertical-cylinder colliders (trunks, rocks, deposits, later: buildings).
+ * Static vertical colliders: cylinders (trunks, rocks, deposits) or, with `box`,
+ * upright boxes turned about Y (machines).
  * Bucketed in a uniform grid for O(1) neighborhood queries; grouped by owner
  * (e.g. a streamed chunk) so they can be removed when that owner unloads.
  */
 export interface CylinderCollider {
+  /** Center: of the circle, or of the box. */
   x: number;
   z: number;
+  /** The circle's radius; for a box, the radius of the circle around it. */
   radius: number;
   bottom: number;
   top: number;
+  box?: ColliderBox;
+}
+
+/** A box's half sizes along its own axes and its turn (cos / sin of the yaw, as three.js rotation.y). */
+export interface ColliderBox {
+  hx: number;
+  hz: number;
+  cos: number;
+  sin: number;
 }
 
 const CELL = 8;

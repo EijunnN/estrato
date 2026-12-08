@@ -139,7 +139,7 @@ export class HoloMenu {
     this.panelMat.uniforms.uOpen!.value = open;
     this.panelMat.uniforms.uTime!.value = this.time;
     this.panel.scale.set(0.75 + 0.25 * open, 1, 1);
-    this.preview.group.visible = this.sel.page !== "gear" && open > 0.6;
+    this.preview.group.visible = this.sel.page !== "gear" && open > 0.6 && this.preview.showing;
     this.preview.update(dt);
     this.cursor.visible = this.isOpen;
     this.cursor.position.set((this.cur.x / W - 0.5) * PW, (0.5 - this.cur.y / H) * PH, 0.004);
