@@ -136,6 +136,11 @@ export class Machines {
 
   /** Machine whose body the ray hits within `reach` (vertical cylinder test; thin poles count wider). */
   aim(o: THREE.Vector3, d: THREE.Vector3, reach: number): MachineState | null {
+    return this.aimHit(o, d, reach)?.machine ?? null;
+  }
+
+  /** As `aim`, with how far along the ray it is hit. */
+  aimHit(o: THREE.Vector3, d: THREE.Vector3, reach: number): { machine: MachineState; t: number } | null {
     let best: MachineState | null = null;
     let bestT = reach;
     for (const { state: m } of this.placed.values()) {
@@ -153,7 +158,7 @@ export class Machines {
         }
       }
     }
-    return best;
+    return best && { machine: best, t: bestT };
   }
 
   private create(m: MachineState): Placed {

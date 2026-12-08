@@ -55,9 +55,21 @@ export function createTools(d: ToolDeps): Tools {
     audio,
     d.inventory,
   );
-  const wire = new WireMode(d.camera, scene.world, scene.ground, machines, d.player, net, audio, d.inventory);
+  const felled = (tree: number) => scene.vegetation.felled.has(tree);
+  const wire = new WireMode(d.camera, scene.world, scene.ground, machines, d.player, net, audio, d.inventory, felled);
   const belts = new Belts(scene.world, (id) => machines.placed.get(id)?.state);
-  const laying = new BeltMode(d.camera, scene.world, scene.ground, machines, belts, d.player, net, audio, d.inventory);
+  const laying = new BeltMode(
+    d.camera,
+    scene.world,
+    scene.ground,
+    machines,
+    belts,
+    d.player,
+    net,
+    audio,
+    d.inventory,
+    felled,
+  );
   const marks = new Marks(d.camera, scene.ground, net, audio);
   const felling = new TreeFelling(scene.vegetation, scene.particles, audio);
   d.stage.add(

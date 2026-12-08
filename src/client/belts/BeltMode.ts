@@ -5,16 +5,14 @@ import { BELT, portEnd, portTaken } from "../../shared/rules/belts";
 import type { WorldGen } from "../../shared/world/worldgen";
 import type { Audio } from "../audio/Audio";
 import type { Input } from "../core/Input";
-import { createHoloMaterial } from "../holo/holoMaterial";
 import type { Machines } from "../machines/Machines";
-import { MachineView } from "../machines/MachineView";
 import type { NetClient } from "../net/NetClient";
 import type { PlayerController } from "../player/PlayerController";
 import { groundAim } from "../systems/BuildMode";
 import type { InteractPrompt } from "../systems/Interaction";
 import type { Ground } from "../world/streaming/Ground";
+import { BeltPreview } from "./BeltPreview";
 import type { Belts } from "./Belts";
-import { beltGeometry } from "./beltGeometry";
 import { layPrompt, startPrompt, takeUpPrompt } from "./beltPrompts";
 import {
   aimPort,
@@ -29,8 +27,6 @@ import {
 } from "./beltTargets";
 import { PortHighlights } from "./PortHighlights";
 
-const OK = new THREE.Color("#5dffa8");
-const BAD = new THREE.Color("#ff5040");
 /** Machines and belts can be picked from this far; ports are highlighted this far from the player. */
 const PICK_REACH = BELT.MAX_SPAN + 6;
 const SHOW_PORTS = 40;
@@ -50,12 +46,8 @@ export class BeltMode {
   prompt: InteractPrompt | null = null;
   readonly group = new THREE.Group();
   private from: { id: number; port: number } | null = null;
-  private readonly material = createHoloMaterial(OK, { opacity: 0.85 });
-  private readonly preview = new THREE.Mesh(new THREE.BufferGeometry(), this.material);
+  private readonly preview: BeltPreview;
   private readonly beacons = new PortHighlights();
-  private ghost: MachineView | null = null;
-  private time = 0;
-  private rebuildIn = 0;
   private readonly o = new THREE.Vector3();
   private readonly d = new THREE.Vector3();
 
@@ -69,10 +61,10 @@ export class BeltMode {
     private readonly net: NetClient,
     private readonly audio: Audio,
     private readonly inventory: () => Inventory,
+    private readonly felled: (tree: number) => boolean,
   ) {
-    this.preview.frustumCulled = false;
-    this.preview.visible = false;
-    this.group.add(this.preview, this.beacons.group);
+    this.preview = new BeltPreview(ground);
+    this.group.add(this.preview.group, this.beacons.group);
   }
 
   /** Start laying belt, optionally from a machine's output port (its wrist-menu page). */
@@ -85,9 +77,8 @@ export class BeltMode {
     this.active = false;
     this.from = null;
     this.prompt = null;
-    this.preview.visible = false;
+    this.preview.hide();
     this.beacons.hide();
-    this.showGhost(null);
   }
 
   /** The server laid a belt: carry on from the support it ended on, or pick a new start. */
@@ -98,7 +89,6 @@ export class BeltMode {
   update(input: Input, dt: number) {
     if (!this.active) return;
     if (input.pressed("secondary")) return this.stop();
-    this.time += dt;
     this.camera.getWorldPosition(this.o);
     this.camera.getWorldDirection(this.d);
     const belts = [...this.belts.states()];
@@ -106,10 +96,12 @@ export class BeltMode {
     // From an output the belt goes to an input, and the other way round (the server puts it the right way).
     const want = source ? (portKind(source) === "out" ? "in" : "out") : undefined;
     const mouth = aimPort(this.machines.footprints(), this.world, this.o, this.d, want, PICK_REACH);
-    const aimed = mouth?.machine ?? this.machines.aim(this.o, this.d, PICK_REACH);
+    const hit = this.machines.aimHit(this.o, this.d, PICK_REACH);
+    const aimed = mouth?.machine ?? hit?.machine ?? null;
     const p = this.player.pos;
     this.beacons.show(freePorts(this.machines.footprints(), belts, this.world, p.x, p.z, SHOW_PORTS, want), dt);
-    if (!aimed && this.takeUp(input)) return;
+    // A belt in front of the machine under the crosshair can be taken up (not one behind it, or a mouth).
+    if (!mouth && this.takeUp(input, hit?.t ?? PICK_REACH)) return;
     if (!source || !want) return this.pickStart(input, aimed, belts);
     const inv = this.inventory();
     let target: BeltTarget | null = null;
@@ -117,9 +109,11 @@ export class BeltMode {
     if (aimed && port !== null) target = portTarget(this.world, source, { machine: aimed, port }, belts, inv);
     else if (!aimed && want === "in" && (inv.belt ?? 0) > 0) {
       const at = groundAim(this.camera, this.ground, p, this.o, this.d);
-      target = supportTarget(this.world, source, at.x, at.z, belts, inv, p, this.machines.footprints());
+      const machines = this.machines.footprints();
+      target = supportTarget(this.world, source, at.x, at.z, { belts, inv, player: p, machines, felled: this.felled });
     }
-    this.draw(source, target);
+    const path = target?.check.path ?? this.loosePath(source);
+    this.preview.show(path, target?.check.ok ?? false, target?.kind === "support" ? target : null, dt);
     this.prompt = layPrompt(source, want, target, aimed, inv);
     if (!input.pressed("primary") || !target) return;
     this.audio.ui(target.check.ok ? "click" : "error");
@@ -136,8 +130,7 @@ export class BeltMode {
 
   /** No start yet: point at a free port (either kind) of a machine to begin there. */
   private pickStart(input: Input, aimed: MachineState | null, belts: Parameters<typeof portTaken>[0]) {
-    this.preview.visible = false;
-    this.showGhost(null);
+    this.preview.hide();
     const port = aimed ? nearestPort(aimed, this.o, this.d, this.world) : null;
     const taken = !!aimed && port !== null && portTaken(belts, aimed.id, port);
     this.prompt = startPrompt(aimed, port, taken, this.inventory().belt ?? 0);
@@ -147,30 +140,14 @@ export class BeltMode {
     }
   }
 
-  /** E on a belt under the crosshair takes it up; true while one is aimed at. */
-  private takeUp(input: Input): boolean {
-    const b = this.belts.aim(this.o, this.d, PICK_REACH);
+  /** E on a belt under the crosshair (nearer than `reach`) takes it up; true while one is aimed at. */
+  private takeUp(input: Input, reach: number): boolean {
+    const b = this.belts.aim(this.o, this.d, reach);
     if (!b) return false;
-    this.preview.visible = false;
-    this.showGhost(null);
+    this.preview.hide();
     this.prompt = takeUpPrompt(b.cost, b.items.length);
     if (input.pressed("interact")) this.net.send({ t: "unbelt", belt: b.id });
     return true;
-  }
-
-  private draw(source: PortRef, target: BeltTarget | null) {
-    const good = target?.check.ok ?? false;
-    this.material.uniforms.uColor!.value.copy(good ? OK : BAD);
-    this.material.uniforms.uTime!.value = this.time;
-    this.rebuildIn -= 1 / 60;
-    const path = target?.check.path ?? this.loosePath(source);
-    this.preview.visible = !!path;
-    if (path && this.rebuildIn <= 0) {
-      this.rebuildIn = 1 / 20;
-      this.preview.geometry.dispose();
-      this.preview.geometry = beltGeometry(path, this.ground);
-    }
-    this.showGhost(target?.kind === "support" ? target : null);
   }
 
   /** Nothing to connect to: the belt hangs toward a point a few meters ahead. */
@@ -180,20 +157,5 @@ export class BeltMode {
     const x = this.o.x + this.d.x * 6;
     const z = this.o.z + this.d.z * 6;
     return Math.hypot(x - a.x, z - a.z) < 1 ? null : this.belts.pathTo(a, x, a.y, z);
-  }
-
-  private showGhost(at: { x: number; z: number; rot: number } | null) {
-    if (at && !this.ghost) {
-      this.ghost = new MachineView("support", this.material, this.material);
-      this.group.add(this.ghost.group);
-    } else if (!at && this.ghost) {
-      this.group.remove(this.ghost.group);
-      this.ghost.dispose();
-      this.ghost = null;
-    }
-    if (this.ghost && at) {
-      this.ghost.group.position.set(at.x, this.ground.height(at.x, at.z) + 0.02, at.z);
-      this.ghost.group.rotation.y = at.rot;
-    }
   }
 }

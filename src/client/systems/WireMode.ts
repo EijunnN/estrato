@@ -59,6 +59,7 @@ export class WireMode {
     private readonly net: NetClient,
     private readonly audio: Audio,
     private readonly inventory: () => Inventory,
+    private readonly felled: (tree: number) => boolean,
   ) {
     this.preview.frustumCulled = false;
     this.preview.visible = false;
@@ -141,6 +142,7 @@ export class WireMode {
       z: at.z,
       from: this.player.pos,
       machines: this.machines.footprints(),
+      felled: this.felled,
     });
     const check = checkWire(from, { id: -1, type: "pole", x: place.x, z: place.z }, cables, inv);
     this.camera.getWorldPosition(this.o);

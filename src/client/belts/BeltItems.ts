@@ -29,15 +29,15 @@ interface Shown {
   target: number;
 }
 
-const Z = new THREE.Vector3(0, 0, 1);
 const _p = { x: 0, y: 0, z: 0 };
 const _t = { x: 0, y: 0, z: 1 };
 const _dir = new THREE.Vector3();
+const _side = new THREE.Vector3();
+const _up = new THREE.Vector3();
 const _m = new THREE.Matrix4();
-const _q = new THREE.Quaternion();
-const _pos = new THREE.Vector3();
-const ONE = new THREE.Vector3(1, 1, 1);
 const _c = new THREE.Color();
+/** How much faster than the belt a lagging item may catch up. */
+const CATCH_UP = 1.3;
 
 /**
  * Items riding belts, a few instanced meshes for all of them (one per shape,
@@ -83,7 +83,9 @@ export class BeltItems {
       let ahead = Number.POSITIVE_INFINITY;
       for (const s of list) {
         s.target = Math.min(s.target + BELT.SPEED * dt, limit);
-        s.d += (s.target - s.d) * Math.min(1, dt * 6);
+        // Ride at belt speed (a little faster to catch up) up to the target; ease back if past it.
+        if (s.d < s.target) s.d = Math.min(s.d + BELT.SPEED * CATCH_UP * dt, s.target);
+        else s.d += (s.target - s.d) * Math.min(1, dt * 4);
         s.d = Math.min(s.d, ahead - BELT.ITEM_SPACING * 0.95, b.length);
         limit = s.target - BELT.ITEM_SPACING;
         ahead = s.d;
@@ -102,10 +104,19 @@ export class BeltItems {
     const n = counts.get(shape) ?? 0;
     const mesh = this.mesh(shape, n + 1);
     pointAt(path, along, _p, _t);
+    // The belt's own frame (as beltGeometry builds it): forward along it, side level, up off the band,
+    // so items keep upright and square to the belt whichever way it runs and slopes.
     _dir.set(_t.x, _t.y, _t.z).normalize();
-    _q.setFromUnitVectors(Z, _dir);
-    _pos.set(_p.x, _p.y - BAND_DROP + SHAPES[shape].lift, _p.z);
-    mesh.setMatrixAt(n, _m.compose(_pos, _q, ONE));
+    _side.set(_dir.z, 0, -_dir.x).normalize();
+    if (_side.lengthSq() < 1e-6) _side.set(1, 0, 0);
+    _up.crossVectors(_dir, _side);
+    const lift = SHAPES[shape].lift;
+    _m.makeBasis(_side, _up, _dir).setPosition(
+      _p.x + _up.x * lift,
+      _p.y - BAND_DROP + _up.y * lift,
+      _p.z + _up.z * lift,
+    );
+    mesh.setMatrixAt(n, _m);
     mesh.setColorAt(n, _c.set(ITEMS[s.item].color));
     counts.set(shape, n + 1);
   }

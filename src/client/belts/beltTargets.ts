@@ -70,16 +70,21 @@ export function supportTarget(
   from: PortRef,
   x: number,
   z: number,
-  belts: BeltState[],
-  inv: Inventory,
-  player: { x: number; z: number },
-  machines: Iterable<MachineState>,
+  at: {
+    belts: BeltState[];
+    inv: Inventory;
+    player: { x: number; z: number };
+    machines: Iterable<MachineState>;
+    /** Trees already felled (their spot is free), as the server sees them. */
+    felled: (tree: number) => boolean;
+  },
 ): BeltTarget {
+  const { belts, inv, player, machines, felled } = at;
   const start = portEnd(from.machine, from.port, world);
   const rot = start ? Math.atan2(x - start.x, z - start.z) : 0;
   const probe = { id: -1, type: "support" as const, x, z, rot };
   const check = checkBelt(world, from.machine, from.port, probe, 0, belts, inv, 1);
-  const place = checkPlacement(world, { type: "support", x, z, from: player, machines });
+  const place = checkPlacement(world, { type: "support", x, z, from: player, machines, felled });
   if (place.ok || !check.ok) return { kind: "support", x, z, rot, check };
   return { kind: "support", x, z, rot, check: { ok: false, reason: place.reason, path: check.path, cost: check.cost } };
 }
