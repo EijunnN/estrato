@@ -51,7 +51,9 @@ vec3 giantAlbedo(vec3 n) {
   vec3 t2 = cross(uRingN, t1);
   vec3 sc = normalize(-normalize(uGiantPos) * 0.9 + t1 * 0.35 - uRingN * 0.32);
   vec3 dv = n - sc;
-  float e = pow(dot(dv, t1) / 0.2, 2.0) + pow(dot(dv, uRingN) / 0.09, 2.0) + pow(dot(dv, t2) / 0.2, 2.0);
+  // Squares by hand: pow() of a negative base is NaN on D3D, and NaN shows as black blocks through the bloom.
+  vec3 sq = vec3(dot(dv, t1) / 0.2, dot(dv, uRingN) / 0.09, dot(dv, t2) / 0.2);
+  float e = dot(sq, sq);
   float storm = 1.0 - smoothstep(0.55, 1.0, e);
   float swirl = sin(e * 14.0 + turb * 6.0) * 0.5 + 0.5;
   col = mix(col, mix(vec3(0.78, 0.33, 0.18), vec3(0.95, 0.7, 0.5), swirl * 0.5), storm);

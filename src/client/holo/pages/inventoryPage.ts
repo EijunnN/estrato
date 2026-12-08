@@ -1,5 +1,6 @@
 import { ITEMS, type ItemId, isItemId } from "../../../shared/data/items";
 import { MACHINE_FOR_ITEM, MACHINES, type MachineType } from "../../../shared/data/machines";
+import { BELT } from "../../../shared/rules/belts";
 import { CABLE } from "../../../shared/rules/wiring";
 import { C } from "../HoloUI";
 import { drawPreviewFrame, label } from "./chrome";
@@ -12,6 +13,7 @@ const DEPLOY: Record<MachineType, string> = {
   pole: "Colócalo desde aquí o, más cómodo, con clic en el suelo mientras tiendes cable.",
   smelter: "Colócala en cualquier sitio libre, conéctala con cable a la red y cárgala con mena.",
   storage: "No necesita energía. Todo el equipo puede guardar y retirar materiales.",
+  support: "Se coloca solo al tender cinta: clic en el suelo para apoyar el tramo y seguir.",
 };
 const MAX_FUEL = Math.max(...IDS.map((id) => ITEMS[id].fuelMJ ?? 0));
 
@@ -27,6 +29,7 @@ export const inventoryPage: Page = {
     if (isItemId(item)) c.sel.item = item;
     if (id === "place" && (c.inventory[c.sel.item] ?? 0) > 0) return { t: "place", item: c.sel.item };
     if (id === "wire" && (c.inventory.cable ?? 0) > 0) return { t: "wire", from: null };
+    if (id === "lay" && (c.inventory.belt ?? 0) > 0) return { t: "lay", from: null, port: null };
     return null;
   },
 };
@@ -114,5 +117,10 @@ function card({ ui, inventory }: HoloContext, item: ItemId) {
       { size: 17 },
     );
     ui.button("wire", n > 0 ? "TENDER CABLE" : "SIN CABLE", 656, 530, 300, 52, n > 0);
+  } else if (item === "belt") {
+    label(ui, "TENDIDO", 656, 420);
+    const text = `Clic en una boca (cian salida, ámbar entrada) y luego en una del otro color; desde una salida, clic en el suelo pone un soporte y sigue. Cada cinta cubre ${BELT.METERS_PER_ITEM} m; un tramo llega hasta ${BELT.MAX_SPAN} m.`;
+    ui.wrap(text, 658, 454, 580, 26, { size: 17 });
+    ui.button("lay", n > 0 ? "TENDER CINTA" : "SIN CINTA", 656, 530, 300, 52, n > 0);
   }
 }

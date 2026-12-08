@@ -115,7 +115,7 @@ export class MachineView {
       this.glow.emissive.setRGB(1, 0.32 + 0.3 * this.speed, 0.08 + 0.12 * this.speed);
       this.glow.emissiveIntensity = (look.working ? 0.6 + 3.4 * this.speed : 4 * this.speed) * flicker;
       this.status(look, false);
-    } else this.part("storage_fill").scale.y = fill;
+    } else if (this.type === "storage") this.part("storage_fill").scale.y = fill;
   }
 
   /** Free per-view materials and the display (geometry and the body/override materials are shared). */

@@ -117,7 +117,9 @@ test("smelters and storage keep what they hold through a save, and v1 saves stil
     players: {},
   });
   const v1 = createRoom("vieja", store);
-  expect(v1.join("A").last("welcome")!.machines[0]).toMatchObject({
+  const welcome = v1.join("A").last("welcome")!;
+  expect(welcome.belts).toEqual([]);
+  expect(welcome.machines[0]).toMatchObject({
     stored: 9,
     input: {},
     output: {},
@@ -125,5 +127,27 @@ test("smelters and storage keep what they hold through a save, and v1 saves stil
     recipe: null,
   });
   v1.room.dispose();
+  store.close();
+});
+
+test("belts and the items riding them survive a save in SQLite; new belt ids continue", () => {
+  const store = new RoomStore(":memory:");
+  const sim = new MachineSim();
+  const ex = sim.add("extractor", 0, 0, 0, 30, null);
+  const st = sim.add("storage", 12, 0, 0, 30, null);
+  const riding = [
+    { item: "ferrite_ore" as const, d: 4.2 },
+    { item: "ferrite_ore" as const, d: 2.9 },
+  ];
+  const belt = { id: 3, from: ex.id, fromPort: 0, to: st.id, toPort: 0, length: 6.2, cost: 4, items: riding };
+  const m = sim.save();
+  const save = { v: SAVE_VERSION, deposits: [], branches: [], felled: [], players: {}, ...m, belts: [belt] };
+  store.save("cintas", { ...save, next: { ...m.next, belt: 4 } });
+  const back = createRoom("cintas", store);
+  expect(back.join("A").last("welcome")!.belts).toEqual([belt]);
+  back.room.save();
+  expect(store.load("cintas")?.belts?.[0]?.items.map((it) => it.item)).toEqual(["ferrite_ore", "ferrite_ore"]);
+  expect(store.load("cintas")?.next.belt).toBe(4);
+  back.room.dispose();
   store.close();
 });

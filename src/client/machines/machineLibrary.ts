@@ -22,6 +22,7 @@ export const MACHINE_PARTS = {
   pole: ["pole_body", "pole_lamp"],
   smelter: ["smelter_body", "smelter_core", "smelter_fan", "smelter_lamp", "smelter_screen"],
   storage: ["storage_body", "storage_fill", "storage_screen"],
+  support: ["support_body"],
 } as const satisfies Record<MachineType, readonly string[]>;
 export type MachinePart = (typeof MACHINE_PARTS)[MachineType][number];
 /** The built-in display meshes (textured by MachineScreen). */
@@ -37,6 +38,7 @@ const SCALE: Record<MachineType, readonly [number, number, number]> = {
   pole: [1.45, 1.45, 1.45],
   smelter: [1.65, 1.65, 1.65],
   storage: [1.65, 1.65, 1.65],
+  support: [1, 1, 1],
 };
 const at = (type: MachineType, x: number, y: number, z: number) => {
   const [sx, sy, sz] = SCALE[type];

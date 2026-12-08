@@ -72,7 +72,7 @@ export function createRockMaterial(opts: RockMaterialOptions, uniforms?: RockUni
         {
           float pulse = 0.75 + 0.25 * sin(uTime * 2.0 + vObjPos.x * 3.0);
           totalEmissiveRadiance += uVeinColor * rVein * (0.6 + 2.5 * uFlash) * pulse * (0.25 + 0.75 * uFill);
-          float rim = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 3.0);
+          float rim = pow(clamp(1.0 - abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0), 3.0);
           totalEmissiveRadiance += vec3(1.0, 0.75, 0.45) * rim * uHighlight * 0.35;
           totalEmissiveRadiance += vec3(1.0, 0.55, 0.25) * uFlash * 0.12;
         }`,

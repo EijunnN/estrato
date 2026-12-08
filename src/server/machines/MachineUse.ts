@@ -2,6 +2,7 @@ import { ITEMS, type ItemId, isItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
 import { smeltingFor } from "../../shared/data/smelting";
 import type { Inventory, MachineState } from "../../shared/net/protocol";
+import type { BeltSystem } from "../belts/BeltSystem";
 import type { ServerPlayer } from "../state/players";
 import type { BuildDeps } from "./BuildSystem";
 import { contents, total } from "./consumers";
@@ -25,6 +26,7 @@ export class MachineUse {
   constructor(
     private readonly machines: MachineSim,
     private readonly wires: WireSystem,
+    private readonly belts: BeltSystem,
     private readonly d: BuildDeps,
   ) {}
 
@@ -105,13 +107,18 @@ export class MachineUse {
     return moved;
   }
 
-  /** Back into the kit: the machine, whatever it held and its cables go to the player (all of it, or nothing). */
+  /**
+   * Back into the kit: the machine, whatever it held, its cables, its belts with
+   * what rides them (and supports they leave bare) go to the player (all of it, or nothing).
+   */
   private dismantle(p: ServerPlayer, m: MachineState) {
-    const back: Array<[ItemId, number]> = [[MACHINES[m.type].item, 1], ...contents(m)];
+    const belts = this.belts.removal(this.belts.sim.of(m.id), m.id);
+    const back: Array<[ItemId, number]> = [[MACHINES[m.type].item, 1], ...contents(m), ...belts.back];
     const cable = this.machines.cablesOf(m.id).reduce((n, c) => n + c.cost, 0);
     if (cable > 0) back.push(["cable", cable]);
     if (!this.d.fits(p, back)) return this.fail(p, "Inventario lleno: no cabe lo que devuelve");
     this.wires.cutAll(m.id);
+    belts.apply();
     this.machines.remove(m.id);
     this.d.broadcast({ t: "unmachine", id: m.id });
     for (const [item, n] of back) this.d.give(p, item, n);

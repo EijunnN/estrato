@@ -6,6 +6,7 @@ export type ItemId =
   | "logs"
   | "ferrite_ingot"
   | "cable"
+  | "belt"
   | "extractor"
   | "generator"
   | "pole"
@@ -104,6 +105,16 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     kind: "machine",
     stackSize: 50,
     color: "#7fd6ff",
+  },
+  belt: {
+    id: "belt",
+    name: "Cinta transportadora",
+    short: "Cinta",
+    description:
+      "Tramo de cinta de 2 m. Une la salida de una máquina con la entrada de otra y lleva los objetos solos; en el suelo se apoya en soportes.",
+    kind: "part",
+    stackSize: 200,
+    color: "#d9a441",
   },
   smelter: {
     id: "smelter",

@@ -156,6 +156,7 @@ export class Game {
       machines: () => s.machines.footprints(),
       machineById: (id) => s.machines.placed.get(id)?.state,
       cablesOf: (id) => s.machines.cablesOf(id),
+      beltsOf: (id) => s.belts.of(id),
       networkOf: (id) => s.machines.networkOf(id),
     });
     s.viewModel.screen.update(dt, { x: p.pos.x, z: p.pos.z, yaw: p.yaw, inventory: s.inventory });

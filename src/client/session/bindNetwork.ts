@@ -66,6 +66,13 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio }: N
     if (ok) s.wire.connected(end);
     else hud.toast(reason ?? "No se pudo conectar", "#ff6a50");
   });
+  net.on("belts", ({ list }) => s.belts.set(list));
+  net.on("unbelt", ({ ids }) => s.belts.remove(ids));
+  net.on("belted", ({ ok, reason, end }) => {
+    audio.ui(ok ? "build" : "error");
+    if (ok) s.laying.laid(end);
+    else hud.toast(reason ?? "No se pudo tender la cinta", "#ff6a50");
+  });
   net.on("chopped", ({ tree, player, hits, felled }) => {
     s.mining.treeHits.set(tree, hits);
     if (!felled) {

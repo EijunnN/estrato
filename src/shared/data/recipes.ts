@@ -80,6 +80,14 @@ export const RECIPES: Recipe[] = [
     inputs: { ferrite_ingot: 20, logs: 4 },
     seconds: 5,
   },
+  {
+    id: "belt",
+    category: "logistics",
+    output: "belt",
+    count: 2,
+    inputs: { ferrite_ingot: 2 },
+    seconds: 2,
+  },
 ];
 
 export const RECIPE_BY_ID = new Map(RECIPES.map((r) => [r.id, r]));

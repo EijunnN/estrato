@@ -1,0 +1,51 @@
+import { ITEMS, type ItemId } from "../../shared/data/items";
+import { MACHINES } from "../../shared/data/machines";
+import { smeltingFor } from "../../shared/data/smelting";
+import type { Inventory, MachineState } from "../../shared/net/protocol";
+import { total } from "../machines/consumers";
+
+/**
+ * How machines meet belts: what each takes in through an input port and what
+ * it gives out through an output port, one item at a time.
+ */
+
+/** Could `m` ever take `item` through an input (however full it is now)? */
+export function takesKind(m: MachineState, item: ItemId): boolean {
+  if (m.type === "generator") return !!ITEMS[item].fuelMJ;
+  if (m.type === "smelter") {
+    const r = smeltingFor(item);
+    return !!r && (m.recipe === null || m.recipe === r.id || total(m.input) === 0);
+  }
+  return m.type === "storage" || m.type === "support";
+}
+
+/** Put one `item` into `m` through an input if there is room; true if it went in. */
+export function accept(m: MachineState, item: ItemId): boolean {
+  if (!takesKind(m, item)) return false;
+  const into = m.type === "generator" ? m.fuel : m.type === "smelter" ? m.input : m.items;
+  if (total(into) >= MACHINES[m.type].capacity) return false;
+  into[item] = (into[item] ?? 0) + 1;
+  if (m.type === "smelter") m.recipe = smeltingFor(item)?.id ?? m.recipe;
+  return true;
+}
+
+/** Take one item out of `m` through its output, the first `wanted` agrees to; null if there is none. */
+export function takeOne(m: MachineState, wanted: (item: ItemId) => boolean): ItemId | null {
+  if (m.type === "extractor") {
+    if (m.stored < 1 || !wanted("ferrite_ore")) return null;
+    m.stored -= 1;
+    return "ferrite_ore";
+  }
+  const from = m.type === "smelter" ? m.output : m.type === "storage" || m.type === "support" ? m.items : null;
+  return from ? pull(from, wanted) : null;
+}
+
+function pull(from: Inventory, wanted: (item: ItemId) => boolean): ItemId | null {
+  for (const [item, n] of Object.entries(from) as [ItemId, number][]) {
+    if (n < 1 || !wanted(item)) continue;
+    from[item] = n - 1;
+    if (!from[item]) delete from[item];
+    return item;
+  }
+  return null;
+}

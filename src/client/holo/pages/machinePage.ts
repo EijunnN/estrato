@@ -3,6 +3,7 @@ import { MACHINES } from "../../../shared/data/machines";
 import { C } from "../HoloUI";
 import { drawPreviewFrame } from "./chrome";
 import type { Page } from "./context";
+import { beltPorts, supportPanel } from "./machine/belts";
 import { cables, header } from "./machine/common";
 import { extractorPanel, generatorPanel, polePanel } from "./machine/power";
 import { smelterPanel } from "./machine/smelter";
@@ -14,7 +15,7 @@ const isItemOp = (op: string): op is keyof typeof ITEM_OPS => Object.hasOwn(ITEM
 
 /**
  * Máquina: live status of the machine the player opened with E (one panel per
- * type, in ./machine), its power network and its cables.
+ * type, in ./machine), its power network, its cables and its belts.
  */
 export const machinePage: Page = {
   draw(c) {
@@ -29,19 +30,26 @@ export const machinePage: Page = {
     else if (m.type === "generator") generatorPanel(c, m, net);
     else if (m.type === "smelter") smelterPanel(c, m, net);
     else if (m.type === "storage") storagePanel(c, m);
+    else if (m.type === "support") supportPanel(c, m);
     else polePanel(c, net);
     drawPreviewFrame(c.ui, `#${m.id}`);
     c.ui.wrap(ITEMS[MACHINES[m.type].item].description, 922, 130, 320, 24, { size: 16 });
     c.ui.button("op:dismantle", "DESMONTAR", 922, 330, 322, 46, true, C.bad);
     const back = MACHINES[m.type].maxLinks > 0 ? "lo que tenga dentro y sus cables" : "y todo lo que guarde";
-    c.ui.text(`Devuelve el kit, ${back}.`, 922, 392, { size: 13, color: C.dim });
+    const belts = c.beltsOf(m.id).length > 0 ? ", con sus cintas" : "";
+    const note = m.type === "support" ? `Devuelve 1 cinta${belts}.` : `Devuelve el kit, ${back}${belts}.`;
+    c.ui.wrap(note, 922, 392, 322, 17, { size: 13, color: C.dim });
     cables(c, m);
+    beltPorts(c, m);
   },
   click(id, c) {
     const m = c.sel.machine;
     if (m === null) return null;
     if (id === "wire") return (c.inventory.cable ?? 0) > 0 ? { t: "wire", from: m } : null;
     if (id.startsWith("unwire:")) return { t: "unwire", cable: Number(id.slice(7)) };
+    if (id.startsWith("lay:"))
+      return (c.inventory.belt ?? 0) > 0 ? { t: "lay", from: m, port: Number(id.slice(4)) } : null;
+    if (id.startsWith("unbelt:")) return { t: "unbelt", belt: Number(id.slice(7)) };
     if (!id.startsWith("op:")) return null;
     const [, op = "", item] = id.split(":");
     if (op === "take" || op === "dismantle") return { t: "machine", id: m, op };

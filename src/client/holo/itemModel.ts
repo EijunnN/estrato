@@ -15,7 +15,7 @@ export interface ItemModel {
 /**
  * The 3D model that stands for an item, all in one material: machines from
  * machines.glb, ferrite as a boulder and branches as a pile from world.glb, logs
- * as a small stack, ingots as a cast stack and cable as a reel. Null if the world models are not loaded yet.
+ * as a small stack, ingots as a cast stack, cable as a reel and belt as a roll. Null if the world models are not loaded yet.
  */
 export function buildItemModel(id: ItemId, material: THREE.Material, library: ModelLibrary | null): ItemModel | null {
   const type = MACHINE_FOR_ITEM[id];
@@ -28,6 +28,7 @@ export function buildItemModel(id: ItemId, material: THREE.Material, library: Mo
   }
   if (id === "logs") return { object: logStack(material), machine: null };
   if (id === "cable") return { object: cableReel(material), machine: null };
+  if (id === "belt") return { object: beltRoll(material), machine: null };
   if (id === "ferrite_ingot") return { object: ingotStack(material), machine: null };
   const name = WORLD_MODEL[id];
   if (!name || !library) return null;
@@ -62,6 +63,22 @@ function cableReel(material: THREE.Material): THREE.Object3D {
   const turn = new THREE.TorusGeometry(0.34, 0.045, 8, 28);
   turn.rotateX(Math.PI / 2);
   for (let i = 0; i < 5; i++) add(turn, 0.1 + i * 0.095);
+  return g;
+}
+
+/** A roll of conveyor belt lying on its side, its loose end run out flat with ribs across it. */
+function beltRoll(material: THREE.Material): THREE.Object3D {
+  const g = new THREE.Group();
+  const add = (geo: THREE.BufferGeometry, x: number, y: number, z: number) => {
+    const m = new THREE.Mesh(geo, material);
+    m.position.set(x, y, z);
+    m.frustumCulled = false;
+    g.add(m);
+  };
+  add(new THREE.CylinderGeometry(0.34, 0.34, 0.5, 24).rotateX(Math.PI / 2), -0.2, 0.34, 0);
+  add(new THREE.CylinderGeometry(0.12, 0.12, 0.54, 12).rotateX(Math.PI / 2), -0.2, 0.34, 0);
+  add(new THREE.BoxGeometry(0.75, 0.04, 0.5), 0.5, 0.02, 0);
+  for (let i = 0; i < 4; i++) add(new THREE.BoxGeometry(0.05, 0.035, 0.5), 0.24 + i * 0.18, 0.055, 0);
   return g;
 }
 

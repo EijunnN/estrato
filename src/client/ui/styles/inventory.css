@@ -132,3 +132,12 @@
   clip-path: polygon(16% 0, 84% 0, 100% 100%, 0 100%);
   background: linear-gradient(180deg, #fff8 0 2px, var(--c) 2px 55%, #6b4a2c);
 }
+
+/* Conveyor belt: a dark band with chevrons between two metal rails */
+.belt {
+  width: 26px;
+  height: 18px;
+  margin-top: 2px;
+  border-block: 3px solid #8a929c;
+  background: repeating-linear-gradient(90deg, #1c1e23 0 3px, var(--c) 3px 5px, #1c1e23 5px 8px);
+}

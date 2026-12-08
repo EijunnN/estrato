@@ -1,7 +1,14 @@
 import { ITEMS, type ItemId } from "../../../shared/data/items";
 import { MACHINES } from "../../../shared/data/machines";
 import { type Cost, QUEUE_MAX, RECIPES, type Recipe, type RecipeCategory } from "../../../shared/data/recipes";
-import type { CableState, Inventory, MachineOp, MachineState, QueueState } from "../../../shared/net/protocol";
+import type {
+  BeltState,
+  CableState,
+  Inventory,
+  MachineOp,
+  MachineState,
+  QueueState,
+} from "../../../shared/net/protocol";
 import type { NetworkStats } from "../../../shared/rules/network";
 import type { HoloUI } from "../HoloUI";
 
@@ -30,6 +37,7 @@ export interface HoloContext {
   machines: () => Iterable<MachineState>;
   machineById: (id: number) => MachineState | undefined;
   cablesOf: (id: number) => CableState[];
+  beltsOf: (id: number) => BeltState[];
   networkOf: (id: number) => { members: MachineState[]; stats: NetworkStats };
 }
 
@@ -42,6 +50,9 @@ export type HoloAction =
   /** Start running cable (from a machine, or pick both ends in the world). */
   | { t: "wire"; from: number | null }
   | { t: "unwire"; cable: number }
+  /** Start laying belt (from a machine's output port, or pick the start in the world). */
+  | { t: "lay"; from: number | null; port: number | null }
+  | { t: "unbelt"; belt: number }
   | null;
 
 export interface Page {

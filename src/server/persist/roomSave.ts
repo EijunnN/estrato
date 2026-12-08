@@ -1,4 +1,5 @@
-import type { CableState, Inventory } from "../../shared/net/protocol";
+import type { BeltState, CableState, Inventory } from "../../shared/net/protocol";
+import type { BeltSim } from "../belts/BeltSim";
 import type { SavedMachine } from "../machines/consumers";
 import type { MachineSim } from "../machines/MachineSim";
 import type { BranchLedger } from "../state/BranchLedger";
@@ -7,9 +8,12 @@ import type { Inventories } from "../state/Inventories";
 import type { ServerPlayer } from "../state/players";
 import type { TreeLedger } from "../state/TreeLedger";
 
-/** v2 adds smelter and storage fields to machines; v1 saves still load (missing fields start empty). */
-export const SAVE_VERSION = 2;
-export const LOADABLE_VERSIONS: readonly number[] = [1, SAVE_VERSION];
+/**
+ * v2 adds smelter and storage fields to machines, v3 conveyor belts (with what
+ * rides them); older saves still load (missing fields start empty, no belts).
+ */
+export const SAVE_VERSION = 3;
+export const LOADABLE_VERSIONS: readonly number[] = [1, 2, SAVE_VERSION];
 
 /** Everything a room has changed in its world, as saved. Times are relative (ms left). */
 export interface RoomSave {
@@ -21,7 +25,9 @@ export interface RoomSave {
   felled: number[];
   machines: SavedMachine[];
   cables: CableState[];
-  next: { machine: number; cable: number };
+  /** Missing before v3. */
+  belts?: BeltState[];
+  next: { machine: number; cable: number; belt?: number };
   /** Inventories by player name. */
   players: Record<string, Inventory>;
 }
@@ -32,16 +38,22 @@ export interface RoomParts {
   branches: BranchLedger;
   trees: TreeLedger;
   machines: MachineSim;
+  belts: BeltSim;
   inventories: Inventories;
 }
 
 export function collectRoom(r: RoomParts, online: Iterable<ServerPlayer>, now: number): RoomSave {
+  const m = r.machines.save();
+  const b = r.belts.save();
   return {
     v: SAVE_VERSION,
     deposits: r.deposits.save(),
     branches: r.branches.save(now),
     felled: [...r.trees.felled],
-    ...r.machines.save(),
+    machines: m.machines,
+    cables: m.cables,
+    belts: b.belts,
+    next: { ...m.next, belt: b.next },
     players: r.inventories.snapshot(online),
   };
 }
@@ -53,6 +65,7 @@ export function roomView(r: RoomParts) {
     taken: r.branches.ids(),
     machines: [...r.machines.all.values()],
     cables: [...r.machines.cables.values()],
+    belts: r.belts.list(),
     felled: [...r.trees.felled],
   };
 }
@@ -62,5 +75,6 @@ export function restoreRoom(r: RoomParts, s: RoomSave, now: number) {
   r.branches.load(s.branches, now);
   for (const id of s.felled) r.trees.felled.add(id);
   r.machines.load(s);
+  r.belts.load(s.belts ?? [], s.next.belt ?? 1);
   for (const [name, inv] of Object.entries(s.players)) r.inventories.parked.set(name, { ...inv });
 }

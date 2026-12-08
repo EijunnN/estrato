@@ -31,6 +31,7 @@ const PORTS: Record<MachineType, THREE.Vector3 | null> = {
   pole: MACHINE_ANCHORS.polePort,
   smelter: MACHINE_ANCHORS.smelterPort,
   storage: null,
+  support: null,
 };
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();

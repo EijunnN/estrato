@@ -34,6 +34,7 @@ function status(m: MachineState, net: NetworkStats, wired: boolean): [string, st
     if (m.working) return ["LÍNEA CON ENERGÍA", C.ok];
     return m.powered ? ["LÍNEA EN ESPERA", C.amber] : ["LÍNEA SIN ENERGÍA", C.bad];
   }
+  if (m.type === "support") return units(m.items) > 0 ? ["PASANDO OBJETOS", C.ok] : ["SOPORTE DE CINTA", C.ok];
   if (m.type === "storage")
     return units(m.items) >= MACHINES.storage.capacity ? ["ALMACÉN LLENO", C.amber] : ["ALMACÉN COMPARTIDO", C.ok];
   return consumerStatus(m, net, wired);

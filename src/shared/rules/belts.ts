@@ -1,0 +1,87 @@
+import { MACHINES } from "../data/machines";
+import type { BeltState, Inventory, MachineState } from "../net/protocol";
+import { type BeltPath, beltPath, type Heightfield, type PortEnd, portWorld } from "./beltCurve";
+
+/** Conveyor belts: players lay them by hand from an output port to an input port; items ride them on their own. */
+export const BELT = {
+  /** Meters covered by one belt item. */
+  METERS_PER_ITEM: 2,
+  /** Longest and shortest span between the two ports (m, horizontal). */
+  MAX_SPAN: 28,
+  MIN_SPAN: 1.5,
+  /** Item speed (m/s) and the closest two items ride (m). */
+  SPEED: 1.5,
+  ITEM_SPACING: 0.75,
+  /** Steepest rise allowed (m per horizontal m, about 31°). */
+  MAX_SLOPE: 0.6,
+};
+
+type End = Pick<MachineState, "id" | "type" | "x" | "z" | "rot">;
+
+export type BeltCheck =
+  | { ok: true; from: number; fromPort: number; to: number; toPort: number; path: BeltPath; cost: number }
+  | { ok: false; reason: string; path: BeltPath | null; cost: number };
+
+export const beltCost = (meters: number) => Math.max(1, Math.ceil(meters / BELT.METERS_PER_ITEM));
+
+/** True if a belt already ends on that port. */
+export function portTaken(belts: Iterable<BeltState>, machine: number, port: number): boolean {
+  for (const b of belts)
+    if ((b.from === machine && b.fromPort === port) || (b.to === machine && b.toPort === port)) return true;
+  return false;
+}
+
+/** A machine's port in the world (null if it has no such port); the machine stands on the ground at its center. */
+export function portEnd(m: End, port: number, world: Heightfield): PortEnd | null {
+  const p = MACHINES[m.type].ports[port];
+  return p ? portWorld(m, p, world.height(m.x, m.z)) : null;
+}
+
+/**
+ * Can a belt join port `aPort` of `a` and port `bPort` of `b` with what is in
+ * `inv` (keeping `extra` belt items for something else, like a support)? One
+ * must be an output and the other an input (either order: the answer says
+ * which is which), each port takes one belt, both mouths must face the span,
+ * and the belt must not be too short, long or steep. Same rules on client and server.
+ */
+export function checkBelt(
+  world: Heightfield,
+  a: End,
+  aPort: number,
+  b: End,
+  bPort: number,
+  belts: Iterable<BeltState>,
+  inv: Inventory,
+  extra = 0,
+): BeltCheck {
+  let path: BeltPath | null = null;
+  let cost = 0;
+  const fail = (reason: string): BeltCheck => ({ ok: false, reason, path, cost });
+  const pa = MACHINES[a.type].ports[aPort];
+  const pb = MACHINES[b.type].ports[bPort];
+  if (!pa || !pb) return fail("Esa máquina no tiene esa boca");
+  if (a.id === b.id) return fail("Elige otra máquina");
+  if (pa.kind === pb.kind)
+    return fail(pa.kind === "out" ? "Une una salida con una entrada" : "Une una entrada con una salida");
+  const [src, sp, dst, dp] = pa.kind === "out" ? [a, aPort, b, bPort] : [b, bPort, a, aPort];
+  const list = [...belts];
+  const A = portEnd(src, sp, world) as PortEnd;
+  const B = portEnd(dst, dp, world) as PortEnd;
+  const span = Math.hypot(B.x - A.x, B.z - A.z);
+  if (span <= BELT.MAX_SPAN * 2) {
+    path = beltPath(A, B, world);
+    cost = beltCost(path.length);
+  }
+  if (portTaken(list, src.id, sp)) return fail(`La salida de ${MACHINES[src.type].name} ya tiene cinta`);
+  if (portTaken(list, dst.id, dp)) return fail(`La entrada de ${MACHINES[dst.type].name} ya tiene cinta`);
+  if (span < BELT.MIN_SPAN) return fail("Demasiado cerca");
+  if (span > BELT.MAX_SPAN) return fail(`Demasiado lejos: ${span.toFixed(0)} m (máx. ${BELT.MAX_SPAN} m)`);
+  const ux = (B.x - A.x) / span;
+  const uz = (B.z - A.z) / span;
+  if (A.dx * ux + A.dz * uz < -0.1) return fail(`La salida de ${MACHINES[src.type].name} mira hacia otro lado`);
+  if (-(B.dx * ux + B.dz * uz) < -0.1) return fail(`La entrada de ${MACHINES[dst.type].name} mira hacia otro lado`);
+  if (!path || path.slope > BELT.MAX_SLOPE) return fail("Demasiado empinada: busca un terreno más llano");
+  const have = inv.belt ?? 0;
+  if (have < cost + extra) return fail(`Necesitas ${cost + extra} cintas (tienes ${have})`);
+  return { ok: true, from: src.id, fromPort: sp, to: dst.id, toPort: dp, path, cost };
+}

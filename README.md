@@ -46,14 +46,15 @@ Construyendo: Clic colocar · R / rueda girar · Clic derecho o Q cancelar.
 6. **Automatizar**: el extractor se ancla sobre un yacimiento y llena su almacén interno (60 u.) mientras su red tenga energía; el generador quema ramas (15 MJ) o troncos (70 MJ). Con E se abre su página: estado, recoger, cargar combustible, cable, desmontar.
 7. **Fundir**: la **fundidora** (25 mena + 10 ramas, consume 60 kW) convierte mena en **lingotes de ferrita** a 30/min, el mismo ritmo que un extractor. Se carga con mena desde su página y se recogen los lingotes; solo consume energía cuando tiene mena y hueco en la salida (60 + 60 u.). Las recetas de fundición son una tabla en `shared/data/smelting.ts`: otro mineral es otra fila.
 8. **Almacenar**: el **almacén** (Logística: 20 lingotes + 4 troncos) guarda hasta 600 u. entre todos los objetos y es compartido: lo que guarda uno lo retira otro. No usa energía.
-9. **Preparado para cintas**: cada máquina declara sus bocas de entrada/salida (`ports` en `shared/data/machines.ts`, todas a 0,9 m, por encima del césped), alineadas con las bocas de los modelos (un test compara ambas). Extractor: salida; generador: entrada; fundidora y almacén: entrada y salida.
-10. **Pantallas**: extractor, fundidora, generador y almacén llevan una pantalla integrada (1,4 × 0,7 m a la altura de la vista) con su estado en vivo, legible a varios metros: banda verde trabajando, ámbar en espera / baja potencia / lleno, roja sin red o sin combustible; cifras grandes y una barra (`client/machines/MachineScreen.ts`, textos en `machineStatus.ts`). Cada pantalla solo se redibuja cuando cambia lo que muestra.
+9. **Bocas**: cada máquina declara sus bocas de entrada/salida (`ports` en `shared/data/machines.ts`, todas a 0,9 m, por encima del césped), alineadas con las bocas de los modelos (un test compara ambas). Extractor: salida; generador: entrada; fundidora, almacén y soporte: entrada y salida.
+10. **Cintas transportadoras** (Logística: 2 lingotes → 2 cintas; cada cinta cubre 2 m, un tramo mide de 1,5 a 28 m). "Tender cinta" desde el inventario o desde la página de una máquina (por boca): clic en una boca y luego en una del otro tipo, en cualquier orden (balizas cian = salida, ámbar = entrada). El holograma sigue la misma curva que medirá el servidor (`shared/rules/beltCurve.ts`, Bézier que sale y entra por la dirección de cada boca, 0,35 m sobre el terreno), verde con su longitud y coste o rojo con el motivo (`shared/rules/belts.ts`: una cinta por boca, distancia, pendiente máx. 0,6, cintas suficientes). Desde una salida, clic en el suelo coloca un **soporte** (+1 cinta) y la línea sigue desde él. Los objetos avanzan a 1,5 m/s separados 0,75 m: el extractor da mena, la fundidora sus lingotes, el almacén cualquier cosa (solo lo que acepta el destino), y entregan en la fundidora (mena de su receta), el almacén (todo) o el generador (combustible). Si el destino está lleno la cinta se detiene en cola y sigue cuando hay hueco. E sobre una cinta (en modo cinta) o "Quitar" en la página la retira y devuelve sus cintas y lo que lleve encima; desmontar una máquina retira sus cintas y los soportes que queden sueltos. Si no cabe en el inventario, no se quita nada.
+11. **Pantallas**: extractor, fundidora, generador y almacén llevan una pantalla integrada (1,4 × 0,7 m a la altura de la vista) con su estado en vivo, legible a varios metros: banda verde trabajando, ámbar en espera / baja potencia / lleno, roja sin red o sin combustible; cifras grandes y una barra (`client/machines/MachineScreen.ts`, textos en `machineStatus.ts`). Cada pantalla solo se redibuja cuando cambia lo que muestra.
 
 ## Mundo
 
 - Infinito y determinista: cada sala tiene una semilla (`roomSeed(nombre)`); servidor y clientes generan lo mismo en cualquier coordenada sin transferir el mapa.
 - Yacimientos por **regiones de 192 m**, vegetación/rocas/ramas por **chunks de 64 m**. Los ids codifican su origen, así el servidor valida cualquier acción regenerando solo ese trozo.
-- El servidor guarda únicamente **cambios** (yacimientos minados, ramas recogidas, árboles talados, máquinas, cables, inventarios) y los **persiste en SQLite** (`bun:sqlite`, `data/estrato.sqlite`, o la ruta de `ESTRATO_DB`): al abrir la sala, cada 15 s, al cerrarla, al apagar el servidor y antes de cada recarga en caliente. Cada sala es una fila con su JSON.
+- El servidor guarda únicamente **cambios** (yacimientos minados, ramas recogidas, árboles talados, máquinas, cables, cintas con los objetos que llevan, inventarios) y los **persiste en SQLite** (`bun:sqlite`, `data/estrato.sqlite`, o la ruta de `ESTRATO_DB`): al abrir la sala, cada 15 s, al cerrarla, al apagar el servidor y antes de cada recarga en caliente. Cada sala es una fila con su JSON.
 - No hay cuentas: el inventario se guarda **por nombre de jugador** dentro de cada sala; al volver con el mismo nombre lo recuperas (la cola de fabricación pendiente se devuelve al inventario al salir).
 - Cliente: streaming por presupuesto de ms/frame, LOD de terreno en 3 anillos con faldones, vegetación instanciada con 2 LODs.
 - Modelos hechos en Blender (`assets/world/`), todos instanciados:
@@ -71,7 +72,7 @@ src/
   shared/                 Código común cliente/servidor (determinista)
     net/                  protocol: binario (movimiento) + JSON (eventos)
     data/                 constants, items, recipes, machines (registros data-driven)
-    rules/                placement (dónde puede ir cada máquina), wiring (cables), network (redes eléctricas)
+    rules/                placement (dónde puede ir cada máquina), wiring (cables), network (redes eléctricas), belts + beltCurve (cintas)
     util/                 math, noise (simplex), lruCache
     world/                terrain, worldgen, deposits, vegetation, ids
   server/                 Bun.serve + WebSocket pub/sub
@@ -79,6 +80,7 @@ src/
     state/                DepositLedger, BranchLedger, TreeLedger, CraftQueue, Inventories, GatherSystem, players
     persist/              RoomStore (SQLite) y roomSave (qué se guarda y cómo se restaura)
     machines/             BuildSystem (construir, vistas previas, marcas, tala), WireSystem (cables y postes), MachineUse (usar y desmontar), MachineSim + consumers (redes, extracción, fundición)
+    belts/                BeltSim (objetos en las cintas), BeltSystem (tender, soportes, quitar), beltIo (qué da y qué acepta cada máquina)
   client/
     main.ts, Game.ts      arranque y raíz de composición (index.html, styles.css)
     app/                  ajustes persistidos, tipos globales
@@ -92,13 +94,14 @@ src/
     systems/              minería y tala, interacción (E), construcción, tendido de cable, marcas (T), árboles cayendo, partículas
     holo/                 computadora de muñeca: panel holográfico, UI en canvas, vista 3D, pages/
     machines/             modelos de máquinas, animación, cables, vistas previas de compañeros
+    belts/                cintas (malla, banda animada, objetos instanciados) y modo de tendido (BeltMode)
     character/            traje: piezas de Blender, material del traje, pantalla de muñeca
     ui/                   hud/, menu/, styles/, dom
     world/                WorldScene + streaming/ terrain/ physics/ rock/ vegetation/ groundcover/ models/ deposits/ grass/ water/
 tests/                    codebase (tamaño/estructura), shared/, server/, assets/ (glb), support/
 tools/blender/            generador de modelos y atlas (Python dentro de Blender)
   character/              traje en primera y tercera persona → assets/character/character.glb
-  machines/               extractor, generador, poste, fundidora y almacén → assets/machines/machines.glb
+  machines/               extractor, generador, poste, fundidora, almacén y soporte de cinta → assets/machines/machines.glb
 ```
 
 ### Regenerar los modelos

@@ -1,0 +1,130 @@
+import type * as THREE from "three";
+import { MACHINES } from "../../shared/data/machines";
+import type { BeltState, ClientMsg, Inventory, MachineState } from "../../shared/net/protocol";
+import type { Heightfield, PortEnd } from "../../shared/rules/beltCurve";
+import { type BeltCheck, checkBelt, portEnd, portTaken } from "../../shared/rules/belts";
+import { checkPlacement } from "../../shared/rules/placement";
+import type { WorldGen } from "../../shared/world/worldgen";
+
+/** Whether a port takes items in or gives them out. */
+export const portKind = (r: PortRef) => MACHINES[r.machine.type].ports[r.port]?.kind ?? "out";
+
+/** One port of a placed machine. */
+export interface PortRef {
+  machine: MachineState;
+  port: number;
+}
+
+/** What the crosshair would lay a belt to: a port of another machine, or a new support on the ground. */
+export type BeltTarget =
+  | { kind: "port"; to: PortRef; check: BeltCheck }
+  | { kind: "support"; x: number; z: number; rot: number; check: BeltCheck };
+
+/** The port of `m` nearest the ray (only ports of `kind`, if given); null if it has none. */
+export function nearestPort(
+  m: MachineState,
+  o: THREE.Vector3,
+  d: THREE.Vector3,
+  world: Heightfield,
+  kind?: "in" | "out",
+): number | null {
+  let best: number | null = null;
+  let bestD = Number.POSITIVE_INFINITY;
+  MACHINES[m.type].ports.forEach((p, i) => {
+    const e = portEnd(m, i, world);
+    if (!e || (kind && p.kind !== kind)) return;
+    const t = Math.max(0, (e.x - o.x) * d.x + (e.y - o.y) * d.y + (e.z - o.z) * d.z);
+    const miss = Math.hypot(o.x + d.x * t - e.x, o.y + d.y * t - e.y, o.z + d.z * t - e.z);
+    if (miss < bestD) {
+      bestD = miss;
+      best = i;
+    }
+  });
+  return best;
+}
+
+/** Free ports (of `kind`, if given) of machines within `range` of (x, z), with where they are. */
+export function freePorts(
+  machines: Iterable<MachineState>,
+  belts: BeltState[],
+  world: Heightfield,
+  x: number,
+  z: number,
+  range: number,
+  kind?: "in" | "out",
+): Array<PortEnd & { kind: "in" | "out" }> {
+  const out: Array<PortEnd & { kind: "in" | "out" }> = [];
+  for (const m of machines) {
+    if (Math.hypot(m.x - x, m.z - z) > range) continue;
+    MACHINES[m.type].ports.forEach((p, i) => {
+      const e = portEnd(m, i, world);
+      if (e && (!kind || p.kind === kind) && !portTaken(belts, m.id, i)) out.push({ ...e, kind: p.kind });
+    });
+  }
+  return out;
+}
+
+/** A support at (x, z) turned toward the span from `from`, checked as a build and as a belt (one more belt for it). */
+export function supportTarget(
+  world: WorldGen,
+  from: PortRef,
+  x: number,
+  z: number,
+  belts: BeltState[],
+  inv: Inventory,
+  player: { x: number; z: number },
+  machines: Iterable<MachineState>,
+): BeltTarget {
+  const start = portEnd(from.machine, from.port, world);
+  const rot = start ? Math.atan2(x - start.x, z - start.z) : 0;
+  const probe = { id: -1, type: "support" as const, x, z, rot };
+  const check = checkBelt(world, from.machine, from.port, probe, 0, belts, inv, 1);
+  const place = checkPlacement(world, { type: "support", x, z, from: player, machines });
+  if (place.ok || !check.ok) return { kind: "support", x, z, rot, check };
+  return { kind: "support", x, z, rot, check: { ok: false, reason: place.reason, path: check.path, cost: check.cost } };
+}
+
+/** A belt from `from` to the input port `to`. */
+export function portTarget(
+  world: Heightfield,
+  from: PortRef,
+  to: PortRef,
+  belts: BeltState[],
+  inv: Inventory,
+): BeltTarget {
+  return { kind: "port", to, check: checkBelt(world, from.machine, from.port, to.machine, to.port, belts, inv) };
+}
+
+/** The message that lays the belt to `target` (and its support). */
+export function layMsg(from: PortRef, target: BeltTarget): ClientMsg {
+  const src = { from: from.machine.id, fromPort: from.port };
+  if (target.kind === "support") return { t: "beltSupport", ...src, x: target.x, z: target.z };
+  return { t: "belt", a: src.from, aPort: src.fromPort, b: target.to.machine.id, bPort: target.to.port };
+}
+
+/** The port (of `kind`) of a machine within `reach` whose mouth the ray passes closest to, within 0.9 m. */
+export function aimPort(
+  machines: Iterable<MachineState>,
+  world: Heightfield,
+  o: THREE.Vector3,
+  d: THREE.Vector3,
+  kind: "in" | "out" | undefined,
+  reach: number,
+): PortRef | null {
+  let best: PortRef | null = null;
+  let bestMiss = 0.9;
+  for (const m of machines) {
+    if (Math.hypot(m.x - o.x, m.z - o.z) > reach + 4) continue;
+    MACHINES[m.type].ports.forEach((p, i) => {
+      const e = portEnd(m, i, world);
+      if (!e || (kind && p.kind !== kind)) return;
+      const t = (e.x - o.x) * d.x + (e.y - o.y) * d.y + (e.z - o.z) * d.z;
+      const miss = Math.hypot(o.x + d.x * t - e.x, o.y + d.y * t - e.y, o.z + d.z * t - e.z);
+      if (t > 0 && t < reach && miss < bestMiss) {
+        bestMiss = miss;
+        best = { machine: m, port: i };
+      }
+    });
+  }
+  return best;
+}

@@ -80,7 +80,11 @@ export function createHoloMaterial(color: THREE.ColorRepresentation, o: HoloOpti
       varying vec3 vNormal, vView;
       varying float vY;
       void main() {
-        float f = 1.0 - abs(dot(normalize(vNormal), normalize(vView)));
+        // pow() of a negative base is NaN on the GPU, and one NaN pixel turns into black
+        // blocks through the bloom: keep f in 0..1 (dot can round past 1) and never normalize zero.
+        float ln = length(vNormal);
+        vec3 n = ln > 1e-6 ? vNormal / ln : vec3(0.0, 0.0, 1.0);
+        float f = clamp(1.0 - abs(dot(n, normalize(vView))), 0.0, 1.0);
         float rim = pow(f, 2.2);
         float scan = smoothstep(0.92, 1.0, fract(vY * 1.6 - uTime * 0.6));
         float lines = 0.75 + 0.25 * sin(vY * 160.0);

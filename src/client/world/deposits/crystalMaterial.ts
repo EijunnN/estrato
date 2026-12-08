@@ -54,7 +54,7 @@ export function createCrystalMaterial(u: RockUniforms): THREE.MeshStandardMateri
         {
           vec3 V = normalize(vViewPosition);
           float ndv = abs(dot(V, normal));
-          float fres = pow(1.0 - ndv, 2.5);
+          float fres = pow(clamp(1.0 - ndv, 0.0, 1.0), 2.5); // a negative base would be NaN
           // Thin-film-ish iridescence on the rim.
           vec3 irid = 0.5 + 0.5 * cos(6.2831 * (vec3(0.0, 0.33, 0.67) + fres * 1.4 + cn));
           totalEmissiveRadiance += irid * fres * 0.12;

@@ -2,7 +2,7 @@ import type { ItemId } from "./items";
 
 /** Placeable machines: footprint, power and storage. Pure data shared by client and server. */
 
-export type MachineType = "extractor" | "generator" | "pole" | "smelter" | "storage";
+export type MachineType = "extractor" | "generator" | "pole" | "smelter" | "storage" | "support";
 
 /**
  * Where items enter (`in`) or leave (`out`) a machine, for conveyor belts: the
@@ -120,9 +120,27 @@ export const MACHINES: Record<MachineType, MachineDef> = {
       { kind: "out", x: 2.39, y: 0.9, z: 0, yaw: HALF_PI },
     ],
   },
+  support: {
+    // A belt stand: placed while laying belt (it costs one belt), it passes items straight on (holds one).
+    type: "support",
+    item: "belt",
+    name: "Soporte de cinta",
+    radius: 0.45,
+    height: 1.3,
+    drawKW: 0,
+    outputKW: 0,
+    capacity: 1,
+    rate: 0,
+    onDeposit: false,
+    maxLinks: 0,
+    ports: [
+      { kind: "in", x: 0, y: 0.9, z: -0.25, yaw: Math.PI },
+      { kind: "out", x: 0, y: 0.9, z: 0.25, yaw: 0 },
+    ],
+  },
 };
 
-/** Machine placed by each machine item (if any). */
+/** Machine placed by each machine kit (if any; belt supports are placed while laying belt, not from here). */
 export const MACHINE_FOR_ITEM: Partial<Record<ItemId, MachineType>> = {
   extractor: "extractor",
   generator: "generator",

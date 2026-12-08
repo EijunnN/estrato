@@ -1,8 +1,10 @@
 import { ITEMS, type ItemId, isItemId } from "../../shared/data/items";
-import { machineFor } from "../../shared/data/machines";
+import { MACHINES, type MachineType, machineFor } from "../../shared/data/machines";
 import type { ClientMsg, MachineState, ServerMsg } from "../../shared/net/protocol";
 import { checkPlacement } from "../../shared/rules/placement";
 import type { WorldGen } from "../../shared/world/worldgen";
+import { BeltSim } from "../belts/BeltSim";
+import { BeltSystem } from "../belts/BeltSystem";
 import type { ServerPlayer } from "../state/players";
 import { TreeLedger } from "../state/TreeLedger";
 import { MachineSim } from "./MachineSim";
@@ -21,20 +23,34 @@ export interface BuildDeps {
   syncInventory(p: ServerPlayer): void;
 }
 
-const KINDS = ["build", "ghost", "mark", "machine", "chop", "wire", "wirePole", "unwire"] as const;
+const KINDS = [
+  "build",
+  "ghost",
+  "mark",
+  "machine",
+  "chop",
+  "wire",
+  "wirePole",
+  "unwire",
+  "belt",
+  "beltSupport",
+  "unbelt",
+] as const;
 type BuildMsg = Extract<ClientMsg, { t: (typeof KINDS)[number] }>;
 const finite = (...v: unknown[]) => v.every((n) => typeof n === "number" && Number.isFinite(n));
 
 /**
  * Everything a player builds or changes in the world beyond mining: placing
  * machines (validated with the same rules as the client's ghost), sharing build
- * previews and pings with teammates, wiring (WireSystem) and using machines
- * (MachineUse), and felling trees.
+ * previews and pings with teammates, wiring (WireSystem), laying belts
+ * (BeltSystem), using machines (MachineUse), and felling trees.
  */
 export class BuildSystem {
   readonly machines = new MachineSim();
   readonly trees: TreeLedger;
+  readonly belts: BeltSim;
   private readonly wires: WireSystem;
+  private readonly laying: BeltSystem;
   private readonly using: MachineUse;
   private readonly lastGhost = new Map<number, number>();
   private readonly lastMark = new Map<number, number>();
@@ -42,7 +58,11 @@ export class BuildSystem {
   constructor(private readonly d: BuildDeps) {
     this.trees = new TreeLedger(d.world);
     this.wires = new WireSystem(this.machines, d, (p, item, x, z, rot) => this.place(p, item, x, z, rot));
-    this.using = new MachineUse(this.machines, this.wires, d);
+    this.belts = new BeltSim(this.machines);
+    this.laying = new BeltSystem(this.belts, this.machines, d, (p, x, z, rot) =>
+      this.placeType(p, "support", x, z, rot),
+    );
+    this.using = new MachineUse(this.machines, this.wires, this.laying, d);
   }
 
   handles(msg: ClientMsg): msg is BuildMsg {
@@ -69,6 +89,11 @@ export class BuildSystem {
     else if (msg.t === "wirePole" && finite(msg.from, msg.x, msg.z, msg.rot))
       this.wires.wirePole(p, msg.from, msg.x, msg.z, msg.rot);
     else if (msg.t === "unwire" && finite(msg.cable)) this.wires.unwire(p, msg.cable);
+    else if (msg.t === "belt" && finite(msg.a, msg.aPort, msg.b, msg.bPort))
+      this.laying.belt(p, msg.a, msg.aPort, msg.b, msg.bPort);
+    else if (msg.t === "beltSupport" && finite(msg.from, msg.fromPort, msg.x, msg.z))
+      this.laying.support(p, msg.from, msg.fromPort, msg.x, msg.z);
+    else if (msg.t === "unbelt" && finite(msg.belt)) this.laying.unbelt(p, msg.belt);
   }
 
   leave(p: ServerPlayer) {
@@ -78,6 +103,8 @@ export class BuildSystem {
   tick(dt: number) {
     const changed = this.machines.tick(dt);
     if (changed.length) this.d.broadcast({ t: "machines", list: changed });
+    const moved = this.belts.tick(dt);
+    if (moved.length) this.d.broadcast({ t: "belts", list: moved });
   }
 
   private build(p: ServerPlayer, item: ItemId, x: number, z: number, rot: number) {
@@ -89,7 +116,12 @@ export class BuildSystem {
   /** Place a machine kit (validated like the client's ghost); returns it, or why not. */
   private place(p: ServerPlayer, item: ItemId, x: number, z: number, rot: number): MachineState | string {
     const type = machineFor(item);
-    if (!type) return "Eso no se puede construir";
+    return type ? this.placeType(p, type, x, z, rot) : "Eso no se puede construir";
+  }
+
+  /** Place a machine, paying the item it is built from (a kit; a belt for a support). */
+  private placeType(p: ServerPlayer, type: MachineType, x: number, z: number, rot: number): MachineState | string {
+    const item = MACHINES[type].item;
     if ((p.inventory[item] ?? 0) < 1) return `No tienes ${ITEMS[item].name}`;
     const at = checkPlacement(this.d.world, {
       type,

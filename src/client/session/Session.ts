@@ -105,6 +105,7 @@ export function createSession(d: SessionDeps): Session {
   const tools = createTools({ ...d, player, inventory: () => session.inventory });
   tools.machines.set(w.machines);
   tools.machines.setCables(w.cables);
+  tools.belts.set(w.belts);
   for (const id of w.felled) scene.vegetation.fell(id);
   menu.onAction = holoActionHandler(menu, net, tools);
   const queue = { jobs: [], elapsed: 0 };

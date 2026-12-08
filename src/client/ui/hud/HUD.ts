@@ -102,13 +102,15 @@ export class HUD {
             ? "kit"
             : def.id === "cable"
               ? "reel"
-              : def.id === "branches"
-                ? "sticks"
-                : def.id === "logs"
-                  ? "logs"
-                  : def.id === "ferrite_ingot"
-                    ? "ingot"
-                    : "ore";
+              : def.id === "belt"
+                ? "belt"
+                : def.id === "branches"
+                  ? "sticks"
+                  : def.id === "logs"
+                    ? "logs"
+                    : def.id === "ferrite_ingot"
+                      ? "ingot"
+                      : "ore";
         const icon = `<span class="${shape}" style="--c:${def.color}"><i></i></span>`;
         slots.push(`<div class="slot full" title="${def.name}">${icon}<b>${entry[1]}</b></div>`);
       } else slots.push(`<div class="slot"></div>`);

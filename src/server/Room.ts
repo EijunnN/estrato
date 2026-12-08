@@ -20,7 +20,8 @@ const AUTOSAVE = 15;
  * One co-op session over an infinite procedural world (gathering in GatherSystem,
  * building in BuildSystem). The world itself is
  * regenerated on demand from the seed; the room only stores *changes* (mined
- * deposits, collected branches, felled trees, machines, inventories), saved to
+ * deposits, collected branches, felled trees, machines, cables, belts,
+ * inventories), saved to
  * the store when it opens, every few seconds and when it closes. Authoritative
  * for those; relays player movement (client-authoritative for now, sanity-checked).
  */
@@ -157,7 +158,8 @@ export class Room {
 
   private parts(): RoomParts {
     const { deposits, branches, inventories } = this;
-    return { deposits, branches, inventories, trees: this.build.trees, machines: this.build.machines };
+    const { trees, machines, belts } = this.build;
+    return { deposits, branches, inventories, trees, machines, belts };
   }
 
   private tick(dt: number) {

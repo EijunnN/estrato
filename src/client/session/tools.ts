@@ -3,6 +3,8 @@ import { ITEMS } from "../../shared/data/items";
 import { RECIPE_BY_ID } from "../../shared/data/recipes";
 import type { Inventory, PlayerInfo } from "../../shared/net/protocol";
 import type { Audio } from "../audio/Audio";
+import { BeltMode } from "../belts/BeltMode";
+import { Belts } from "../belts/Belts";
 import type { HoloMenu } from "../holo/HoloMenu";
 import type { HoloAction } from "../holo/pages/context";
 import { Machines } from "../machines/Machines";
@@ -15,12 +17,14 @@ import { TreeFelling } from "../systems/TreeFelling";
 import { WireMode } from "../systems/WireMode";
 import type { WorldScene } from "../world/WorldScene";
 
-/** What players build and leave in the world: machines, build previews, cables, pings, felled trees. */
+/** What players build and leave in the world: machines, build previews, cables, belts, pings, felled trees. */
 export interface Tools {
   machines: Machines;
   ghosts: RemoteGhosts;
   build: BuildMode;
   wire: WireMode;
+  belts: Belts;
+  laying: BeltMode;
   marks: Marks;
   felling: TreeFelling;
 }
@@ -52,21 +56,32 @@ export function createTools(d: ToolDeps): Tools {
     d.inventory,
   );
   const wire = new WireMode(d.camera, scene.world, scene.ground, machines, d.player, net, audio, d.inventory);
+  const belts = new Belts(scene.world, (id) => machines.placed.get(id)?.state);
+  const laying = new BeltMode(d.camera, scene.world, scene.ground, machines, belts, d.player, net, audio, d.inventory);
   const marks = new Marks(d.camera, scene.ground, net, audio);
   const felling = new TreeFelling(scene.vegetation, scene.particles, audio);
-  d.stage.add(machines.group, ghosts.group, build.group, wire.group, marks.group, felling.group);
-  return { machines, ghosts, build, wire, marks, felling };
+  d.stage.add(
+    machines.group,
+    ghosts.group,
+    build.group,
+    wire.group,
+    belts.group,
+    laying.group,
+    marks.group,
+    felling.group,
+  );
+  return { machines, ghosts, build, wire, belts, laying, marks, felling };
 }
 
-/** Carry out a wrist-menu action (most go to the server; "place" and "wire" start a mode here). */
-export function holoActionHandler(menu: HoloMenu, net: NetClient, tools: Pick<Tools, "build" | "wire">) {
+/** Carry out a wrist-menu action (most go to the server; "place", "wire" and "lay" start a mode here). */
+export function holoActionHandler(menu: HoloMenu, net: NetClient, tools: Pick<Tools, "build" | "wire" | "laying">) {
   return (a: NonNullable<HoloAction>) => {
-    if (a.t === "place" || a.t === "wire") {
+    if (a.t === "place" || a.t === "wire" || a.t === "lay") {
       menu.close();
-      tools.build.stop();
-      tools.wire.stop();
+      stopModes(tools);
       if (a.t === "place") tools.build.start(a.item);
-      else tools.wire.start(a.from);
+      else if (a.t === "wire") tools.wire.start(a.from);
+      else tools.laying.start(a.from, a.port);
       return;
     }
     net.send(a);
@@ -77,4 +92,13 @@ export function holoActionHandler(menu: HoloMenu, net: NetClient, tools: Pick<To
       if (r) menu.say(`En cola: ${ITEMS[r.output].name} ×${a.count}`);
     }
   };
+}
+
+/** End whichever build, wire or belt mode is running; true if one was. */
+export function stopModes(t: Pick<Tools, "build" | "wire" | "laying">): boolean {
+  const was = t.build.active || t.wire.active || t.laying.active;
+  t.build.stop();
+  t.wire.stop();
+  t.laying.stop();
+  return was;
 }

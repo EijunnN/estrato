@@ -55,6 +55,8 @@ def render(directory, parts):
     place(parts["storage_fill"], at(tx, storage.FILL_Y * storage.SCALE[1], tz, s=(1, 0.55, 1)), mat)
     for name, (x, z) in (("extractor_screen", EXTRACTOR), ("generator_screen", GENERATOR), ("smelter_screen", SMELTER), ("storage_screen", STORAGE)):
         place(parts[name], at(x, 0, z), mat)
+    for z in (16.0, 17.2):
+        place(parts["support_body"], at(4.0, 0, z), mat)
     for x, z in ((4.2, 13.5), (4.0, -3.5)):
         place(player_marker(), at(x, 0, z), mat)
     shots = {
@@ -68,6 +70,7 @@ def render(directory, parts):
         "generator": ((2.4, 3.0, -5.0), (gx, 1.6, gz), 45, (1200, 900)),
         "generator_intake": ((5.0, 1.6, 7.6), (gx - 0.8, 1.0, gz + 1.6), 45, (1000, 900)),
         "pole": ((-4.5, 4.0, -6.0), (POLE[0], 4.0, POLE[1]), 50, (900, 1200)),
+        "support": ((6.5, 1.8, 14.0), (4.0, 0.6, 16.6), 45, (1000, 900)),
     }
     for name, (eye, target, lens, size) in shots.items():
         shoot(scene, cam, os.path.join(directory, f"{name}.png"), eye, target, lens, size)

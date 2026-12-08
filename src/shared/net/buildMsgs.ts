@@ -45,6 +45,28 @@ export interface CableState {
   cost: number;
 }
 
+/** An item riding a belt, `d` meters from the belt's start (a belt lists its items head first). */
+export interface BeltItem {
+  item: ItemId;
+  d: number;
+}
+
+/**
+ * A conveyor belt from an output port of machine `from` to an input port of
+ * machine `to` (`*Port`: index in MACHINES[type].ports), `length` meters along
+ * its curve, `cost` belt items spent (returned with what rides it when removed).
+ */
+export interface BeltState {
+  id: number;
+  from: number;
+  fromPort: number;
+  to: number;
+  toPort: number;
+  length: number;
+  cost: number;
+  items: BeltItem[];
+}
+
 /**
  * What a player does with a machine from its wrist-menu page: take its output
  * (extractor ore, smelter ingots), fuel a generator, load ore into a smelter,
@@ -72,7 +94,12 @@ export type BuildClientMsg =
   | { t: "wire"; a: number; b: number }
   /** Place a pole kit at (x, z) and run a cable to it from machine `from`. */
   | { t: "wirePole"; from: number; x: number; z: number; rot: number }
-  | { t: "unwire"; cable: number };
+  | { t: "unwire"; cable: number }
+  /** Lay a belt between two ports (an output and an input, in either order). */
+  | { t: "belt"; a: number; aPort: number; b: number; bPort: number }
+  /** Place a belt support at (x, z), turned toward the span, and lay a belt to it from output port `fromPort` of `from`. */
+  | { t: "beltSupport"; from: number; fromPort: number; x: number; z: number }
+  | { t: "unbelt"; belt: number };
 
 export type BuildServerMsg =
   | { t: "machines"; list: MachineState[] }
@@ -84,4 +111,8 @@ export type BuildServerMsg =
   | { t: "built"; ok: boolean; reason?: string }
   /** `end`: where the next cable of a chain starts (the pole just placed, for instance). */
   | { t: "wired"; ok: boolean; reason?: string; end?: number }
-  | { t: "chopped"; tree: number; player: number; hits: number; felled: boolean };
+  | { t: "chopped"; tree: number; player: number; hits: number; felled: boolean }
+  | { t: "belts"; list: BeltState[] }
+  | { t: "unbelt"; ids: number[] }
+  /** `end`: a support just placed, where the next belt of a chain starts. */
+  | { t: "belted"; ok: boolean; reason?: string; end?: number };
