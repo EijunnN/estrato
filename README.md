@@ -202,3 +202,7 @@ El juego busca las mallas por nombre (`<tipo>_<variante>_lod<n>[_<parte>]`); `te
 - Post en un único pase fusionado (bloom + tonemapping + viñeta) sobre buffer half-float.
 - Resolución dinámica: baja la escala si el frame supera ~19 ms y la recupera con margen.
 - Red: movimiento binario a 20 Hz, broadcast con pub/sub nativo de Bun, interpolación con reloj de servidor estimado.
+
+## Contribuir y licencia
+
+Las contribuciones son bienvenidas: lee [CONTRIBUTING.md](CONTRIBUTING.md). Estrato se publica bajo la [licencia MIT](LICENSE).
