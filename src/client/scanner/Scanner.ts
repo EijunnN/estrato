@@ -15,12 +15,13 @@ const LIFE = 10;
 const SWEEP = 220;
 /** Holding V this long (s) switches the resource instead of pulsing. */
 const HOLD = 0.4;
-const TYPES: ResourceNodeType[] = ["ferrite", "coal", "copper", "titanium"];
+const TYPES: ResourceNodeType[] = ["ferrite", "coal", "copper", "titanium", "uranium"];
 export const COLORS: Record<ResourceNodeType, string> = {
   ferrite: "#ff8a3a",
   coal: "#9fc4ff",
   copper: "#4fe0b5",
   titanium: "#c4b0ff",
+  uranium: "#5cff6a",
 };
 
 interface Found {
@@ -54,10 +55,9 @@ const glow = (color: string, opacity = 0) =>
   });
 
 /**
- * The suit's deposit scanner (V): a pulse sweeps out from the player and marks
- * the nearest deposits of the chosen resource within 320 m with a column of
- * light and a label with the distance, for a few seconds. Holding V switches
- * the resource it looks for (not Shift+V: Shift is sprint).
+ * The suit's deposit scanner (V): a pulse sweeps out from the player and marks the nearest deposits of the chosen
+ * resource within 320 m with a column of light and a distance label for a few seconds. Holding V switches the resource
+ * it looks for (not Shift+V: Shift is sprint).
  */
 export class Scanner {
   readonly group = new THREE.Group();

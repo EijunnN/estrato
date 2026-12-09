@@ -1,5 +1,6 @@
 /** Item & resource registry. Data-driven so future ores/parts are just entries (machine kits in catalog/kits.ts). */
 
+import { REFINING_ITEMS } from "../refining/catalog";
 import { TRAIN_ITEMS } from "../trains/catalog";
 import { DRONE_ITEMS } from "./catalog/drones";
 import { KITS } from "./catalog/kits";
@@ -130,7 +131,7 @@ const DEFS = {
     name: "Tubería",
     short: "Tubería",
     description:
-      "Tramo de 2 m de tubo de acero con bridas. Lleva el agua de una bomba a las turbinas; en tierra se apoya en soportes.",
+      "Tramo de 2 m de tubo de acero con bridas. Lleva agua o gas (nunca los dos en la misma red) de bombas y colectores a turbinas, tanques, refinerías y reactores; en tierra se apoya en soportes.",
     kind: "part",
     stackSize: 200,
     color: "#4da6e8",
@@ -141,6 +142,7 @@ const DEFS = {
   ...POWER_ITEMS,
   ...DRONE_ITEMS,
   ...TRAIN_ITEMS,
+  ...REFINING_ITEMS,
   ...STRUCTURE_ITEMS,
 } satisfies Record<string, ItemBody>;
 

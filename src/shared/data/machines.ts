@@ -1,3 +1,4 @@
+import { REFINING_MACHINES } from "../refining/machines";
 import { HALF_PI, type MachineDef, type MachineType, machine, router, SIDES } from "./catalog/machineDef";
 import { POWER } from "./constants";
 import type { ItemId } from "./items";
@@ -80,10 +81,11 @@ export const MACHINES: Record<MachineType, MachineDef> = {
     ...{ drawKW: 45, capacity: 30, rate: 2, maxLinks: 1, pipeLinks: 1 },
     pipePort: { x: 0, y: 1.2, z: 2.25, yaw: 0 },
   }),
-  // Burns fuel like a generator, three times the power, but only while its boiler has water (1 L/s at full load).
+  // Burns fuel like a generator, three times the power and twice the work from each MJ (fuelEfficiency), but only
+  // while its boiler has water (1 L/s at full load).
   turbine: machine({
     ...{ type: "turbine", item: "turbine", name: "Turbina de vapor", radius: 3.3, height: 7.2 },
-    ...{ outputKW: 720, capacity: 40, tank: 30, rate: 1, maxLinks: 4, pipeLinks: 1 },
+    ...{ outputKW: 720, capacity: 40, tank: 30, rate: 1, fuelEfficiency: 2, maxLinks: 4, pipeLinks: 1 },
     ports: [{ kind: "in", x: -1.6, y: 0.9, z: 3.2, yaw: 0 }],
     pipePort: { x: -3.35, y: 1.2, z: -1.2, yaw: -HALF_PI },
   }),
@@ -147,6 +149,7 @@ export const MACHINES: Record<MachineType, MachineDef> = {
       { kind: "in", ...SIDES.px, x: 2.4 },
     ],
   }),
+  ...REFINING_MACHINES,
 };
 
 /** Powered machines a player may pause (EN ESPERA): they then ask for no power, make nothing and send no drone. */
@@ -156,6 +159,8 @@ export const STANDBY_TYPES: ReadonlySet<MachineType> = new Set([
   "assembler",
   "pump",
   "drone_port",
+  "gas_collector",
+  "refinery",
 ] as const);
 
 /** Machine placed by each machine kit: the one of the same id (belt and pipe supports are placed while laying). */

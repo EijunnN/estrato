@@ -2,7 +2,7 @@
 
     blender -b -P tools/blender/items/build.py -- [--preview <dir>]
 
-Writes assets/items/items.glb (item_* meshes, see models.py, metals.py, survival.py and trains.py): what rides the
+Writes assets/items/items.glb (item_* meshes, see models.py, metals.py, survival.py, trains.py and refining.py): what rides the
 belts and turns in the wrist computer's hologram.
 """
 
@@ -17,6 +17,7 @@ sys.path[:0] = [HERE, os.path.dirname(HERE)]
 
 import metals  # noqa: E402
 import models  # noqa: E402
+import refining  # noqa: E402
 import survival  # noqa: E402
 import trains  # noqa: E402
 from common import tris  # noqa: E402
@@ -43,7 +44,7 @@ def main():
     t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     os.makedirs(OUT, exist_ok=True)
-    parts = models.build_all() + metals.build_all() + survival.build_all() + trains.build_all()
+    parts = models.build_all() + metals.build_all() + survival.build_all() + trains.build_all() + refining.build_all()
     for obj in parts:
         print(f"  {obj.name:<20} {tris(obj):>6} tris")
     export_glb(os.path.join(OUT, "items.glb"))

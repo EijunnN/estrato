@@ -1,3 +1,4 @@
+import { REFINING_RECIPES } from "../refining/catalog";
 import { TRAIN_RECIPES } from "../trains/catalog";
 import { DRONE_RECIPES } from "./catalog/drones";
 import { POWER_RECIPES } from "./catalog/power";
@@ -160,6 +161,7 @@ export const RECIPES: Recipe[] = [
   ...POWER_RECIPES,
   ...DRONE_RECIPES,
   ...TRAIN_RECIPES,
+  ...REFINING_RECIPES,
   {
     id: "respirator",
     tech: "hazmat",

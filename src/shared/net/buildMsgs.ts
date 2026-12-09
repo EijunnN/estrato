@@ -1,6 +1,7 @@
 import type { ItemId } from "../data/items";
 import type { MachineType } from "../data/machines";
 import type { BeltTier, FilterRule } from "../data/ports";
+import type { FluidKind } from "../refining/fluids";
 import type { StationStatus, TrainMode } from "../trains/trainState";
 import type { DroneMode, DroneStatus } from "./droneMsgs";
 import type { Inventory } from "./protocol";
@@ -33,7 +34,7 @@ export interface MachineState {
   load: number;
   /**
    * Smelter: recipe it runs (id in SMELTING, set by the ore loaded), null when idle and empty.
-   * Assembler: the recipe the players picked (id in ASSEMBLING), null until they pick one.
+   * Assembler: the recipe the players picked (id in ASSEMBLING), null until they pick one. Refinery: same (REFINING).
    */
   recipe: string | null;
   /** Smelter: ore waiting to melt. Assembler: both ingredients. */
@@ -44,15 +45,20 @@ export interface MachineState {
   progress: number;
   /** Storage: what it holds, shared by the whole team. */
   items: Inventory;
-  /** Pump: water (L) pumped and ready to send. Turbine: water in its boiler. */
+  /**
+   * Litres of fluid in it: a pump's water (or a gas collector's gas) ready to send, a turbine's or reactor's water, a
+   * refinery's fluid, a tank's contents (which fluid: `fluid`).
+   */
   water: number;
+  /** Tank: the fluid it holds (null: empty, takes either). Refinery: the fluid its tank holds now. */
+  fluid?: FluidKind | null;
   /** Smart splitter: the rule of each output (ports 1, 2, 3); all "any" when left out. */
   filters?: [FilterRule, FilterRule, FilterRule];
   /** Lift: carries items down (in at the top, out at the bottom) instead of up. */
   reversed?: boolean;
   /** Battery: energy stored (MJ), 0..its capacity. */
   charge?: number;
-  /** Power through it now (kW): a solar panel's output in this sun; a battery's + charging, − discharging. */
+  /** Power through it now (kW): a solar panel's output in this sun; a battery's + charging, − discharging. Tank: L/s. */
   flow?: number;
   /** Drone port: sends or receives, its channel (1..8), whether a drone is on it, what it is doing (droneMsgs.ts). */
   droneMode?: DroneMode;
@@ -127,7 +133,9 @@ export type MachineOp =
   /** Lift: swap which mouth takes items in (only with no belt on it). */
   | "reverse"
   /** Pause or resume a powered machine (STANDBY_TYPES in machines.ts). */
-  | "toggle_standby";
+  | "toggle_standby"
+  /** Fluid tank: empty it (its fluid is lost), so it can take the other fluid. */
+  | "drain";
 
 /** A teammate's build preview (null item = they left build mode). */
 export interface GhostState {

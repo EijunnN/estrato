@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { MACHINES } from "../../shared/data/machines";
 import type { Inventory, MachineState } from "../../shared/net/protocol";
+import { fluidLookup } from "../../shared/refining/fluidNet";
 import type { BeltPath } from "../../shared/rules/beltCurve";
 import { checkPipe, PIPE, type PipeCheck, pipeTo } from "../../shared/rules/pipes";
 import { checkPlacement } from "../../shared/rules/placement";
@@ -29,7 +30,7 @@ type Target =
   | { kind: "support"; x: number; z: number; check: PipeCheck };
 
 /**
- * Laying water pipe by hand: click a pump, turbine or support to start, then a
+ * Laying pipe by hand: click a pump, turbine, tank, refinery or support to start, then a
  * hologram pipe follows to the machine under the crosshair, or to a hologram
  * support on the ground (click places it and goes on from there, so a line
  * forks by starting again at a support). Blue with length and cost when the
@@ -112,8 +113,9 @@ export class PipeMode {
     }
     const list = [...this.pipes.states()];
     let target: Target | null = null;
+    const fluid = this.fluids(list);
     if (aimed && aimed.id !== from.id)
-      target = { kind: "machine", id: aimed.id, check: checkPipe(this.world, from, aimed, list, inv) };
+      target = { kind: "machine", id: aimed.id, check: checkPipe(this.world, from, aimed, list, inv, 0, fluid) };
     else if (!aimed) target = this.supportTarget(from, list, inv);
     const loose = target?.check.path ?? pipeTo(from, this.world, this.o.x + this.d.x * 5, this.o.z + this.d.z * 5);
     this.draw(target, loose);
@@ -123,6 +125,11 @@ export class PipeMode {
     if (!target.check.ok) return;
     if (target.kind === "machine") this.net.send({ t: "pipe", a: from.id, b: target.id });
     else this.net.send({ t: "pipeSupport", from: from.id, x: target.x, z: target.z });
+  }
+
+  /** What each network carries, so a pipe joining water to gas shows red before the server refuses it. */
+  private fluids(list: Parameters<typeof checkPipe>[3]) {
+    return fluidLookup(this.machines.footprints(), list);
   }
 
   /** A new support where the crosshair meets the ground, checked like a build and like a pipe. */
@@ -135,7 +142,7 @@ export class PipeMode {
     });
     const y = place.ok ? place.y : undefined;
     const probe = { id: -1, type: "pipe_support" as const, x: place.x, z: place.z, rot: 0, y };
-    const check = checkPipe(this.world, from, probe, list, inv, 1);
+    const check = checkPipe(this.world, from, probe, list, inv, 1, this.fluids(list));
     const blocked: PipeCheck = place.ok ? check : { ...check, ok: false, reason: place.reason };
     return { kind: "support", x: place.x, z: place.z, check: blocked };
   }

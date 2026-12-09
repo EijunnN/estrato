@@ -6,7 +6,7 @@ export const KITS = {
     name: "Extractor",
     short: "Extractor",
     description:
-      "Perforadora automática. Se ancla sobre un yacimiento (ferrita, carbón o cobre) y extrae su mineral mientras tenga energía.",
+      "Perforadora automática. Se ancla sobre un yacimiento (ferrita, carbón, cobre, titanio o uranio) y extrae su mineral mientras tenga energía.",
     kind: "machine",
     stackSize: 10,
     color: "#ffb43a",
@@ -82,7 +82,7 @@ export const KITS = {
     name: "Turbina de vapor",
     short: "Turbina",
     description:
-      "Caldera y turbina de 720 kW: quema ramas, troncos o carbón y necesita agua (60 L/min a plena carga) de una bomba.",
+      "Caldera y turbina de 720 kW: quema ramas, troncos o carbón con el doble de eficiencia que un generador (la mitad de combustible por kWh) y necesita agua (60 L/min a plena carga) de una bomba.",
     kind: "machine",
     stackSize: 10,
     color: "#dce8f5",

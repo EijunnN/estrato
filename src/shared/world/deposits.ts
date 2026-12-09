@@ -4,6 +4,7 @@ import { mulberry32 } from "../util/math";
 import { REGION_SIZE, regionDepositId } from "./ids";
 import type { FlatZone, TerrainField } from "./terrain";
 import { TOXIC, type ToxicField } from "./toxicity";
+import { isUranium } from "./uranium";
 
 export interface ResourceNodeSpawn {
   id: number;
@@ -110,7 +111,8 @@ export function buildStarterDeposits(seed: number, terrain: TerrainField): Depos
  * What a region deposit holds, from its own hash (not the region's random stream,
  * so where deposits are does not depend on what they hold).
  */
-function depositType(seed: number, id: number): ResourceNodeType {
+function depositType(seed: number, id: number, x: number, z: number): ResourceNodeType {
+  if (isUranium(x, z, hash3(seed ^ 0x0a7e1d, id, 0x235) / 2 ** 32)) return "uranium";
   const roll = hash3(seed ^ 0x0c0a1d, id, 0x5eed) / 2 ** 32;
   return roll < COAL_SHARE ? "coal" : roll < COAL_SHARE + COPPER_SHARE ? "copper" : "ferrite";
 }
@@ -120,10 +122,10 @@ const nearSpawn = (rx: number, rz: number) => Math.max(Math.abs(rx + 0.5), Math.
 
 /**
  * 0–3 deposits for one region, deterministic from (seed, rx, rz): a mix of
- * ferrite, coal and copper, and titanium wherever the air is toxic. The regions
- * around the spawn hold at least a coal and a copper deposit on clean air, and
- * the region holding the toxic field's guaranteed pocket a titanium deposit at
- * its center.
+ * ferrite, coal and copper, titanium wherever the air is toxic and, far out, some uranium. The regions
+ * around the spawn hold at least a coal and a copper deposit on clean air, the region holding the toxic field's
+ * guaranteed pocket a titanium deposit at its center, and the one holding `uranium` (pickUraniumAnchor) a uranium
+ * deposit there.
  */
 export function buildRegionDeposits(
   seed: number,
@@ -131,6 +133,7 @@ export function buildRegionDeposits(
   toxic: ToxicField,
   rx: number,
   rz: number,
+  uranium: { x: number; z: number },
 ): DepositSet {
   const rand = mulberry32(hash3(seed, rx, rz));
   const nodes: ResourceNodeSpawn[] = [];
@@ -142,6 +145,10 @@ export function buildRegionDeposits(
     const n = makeDeposit(terrain, "titanium", regionDepositId(rx, rz, 0), ax, az, rand, nodes);
     if (n) nodes.push(n);
   }
+  if (Math.floor(uranium.x / REGION_SIZE) === rx && Math.floor(uranium.z / REGION_SIZE) === rz) {
+    const n = makeDeposit(terrain, "uranium", regionDepositId(rx, rz, nodes.length), uranium.x, uranium.z, rand, nodes);
+    if (n) nodes.push(n);
+  }
   const x0 = rx * REGION_SIZE + REGION_MARGIN;
   const z0 = rz * REGION_SIZE + REGION_MARGIN;
   const span = REGION_SIZE - REGION_MARGIN * 2;
@@ -151,7 +158,7 @@ export function buildRegionDeposits(
     if (Math.abs(x) < SPAWN_ZONE + 25 && Math.abs(z) < SPAWN_ZONE + 25) continue; // starter zone owns that area
     const id = regionDepositId(rx, rz, nodes.length);
     const toxicHere = toxic.at(x, z) > TOXIC.THRESHOLD;
-    const type = toxicHere ? "titanium" : (missing() ?? depositType(seed, id));
+    const type = toxicHere ? "titanium" : (missing() ?? depositType(seed, id, x, z));
     const n = makeDeposit(terrain, type, id, x, z, rand, nodes);
     if (n) nodes.push(n);
   }

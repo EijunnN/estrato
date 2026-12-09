@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { MachineState, PipeState } from "../../shared/net/protocol";
+import { FLUIDS } from "../../shared/refining/fluids";
 import type { BeltPath, Heightfield } from "../../shared/rules/beltCurve";
 import { pipePath } from "../../shared/rules/pipes";
 import { PIPE_R, pipeGeometry } from "./pipeGeometry";
@@ -13,23 +14,19 @@ interface Laid {
 const _c = new THREE.Vector3();
 
 /**
- * Water pipes in the world (server state), each drawn along the curve the
- * server measured (shared pipePath). Their blue rings glow and pulse while
- * water flows. A pipe waits to be drawn until both its machines are placed.
+ * Pipes in the world (server state), each drawn along the curve the server
+ * measured (shared pipePath). Their rings take the color of the fluid (cyan
+ * water, acid-green gas, grey while empty) and glow and pulse while it flows. A pipe waits to be drawn until both its machines are placed.
  */
 export class Pipes {
   readonly group = new THREE.Group();
   readonly laid = new Map<number, Laid>();
   private readonly waiting = new Map<number, PipeState>();
   private readonly steel = new THREE.MeshStandardMaterial({ color: "#9aa3ae", roughness: 0.32, metalness: 0.75 });
-  private readonly dry = new THREE.MeshStandardMaterial({ color: "#2b5d82", roughness: 0.4, metalness: 0.3 });
-  private readonly wet = new THREE.MeshStandardMaterial({
-    color: "#2d7fc0",
-    emissive: "#4da6e8",
-    emissiveIntensity: 1.4,
-    roughness: 0.35,
-    metalness: 0.2,
-  });
+  /** Rings and stripe by what the network carries: grey empty, cyan water, acid-green gas; lit while it flows. */
+  private readonly empty = new THREE.MeshStandardMaterial({ color: "#5d6670", roughness: 0.45, metalness: 0.4 });
+  private readonly dry = { water: ring("#2b6f8f"), gas: ring("#4f7a1c") };
+  private readonly wet = { water: ring("#2d9fd0", FLUIDS.water.color), gas: ring("#6fae1e", FLUIDS.gas.color) };
   private time = 0;
 
   constructor(
@@ -74,7 +71,8 @@ export class Pipes {
   update(dt: number) {
     this.hangWaiting();
     this.time += dt;
-    this.wet.emissiveIntensity = 1.1 + 0.5 * Math.sin(this.time * 3.2);
+    const glow = 1.1 + 0.5 * Math.sin(this.time * 3.2);
+    this.wet.water.emissiveIntensity = this.wet.gas.emissiveIntensity = glow;
   }
 
   /** The pipe passing within 0.7 m of the ray, nearest along it (up to `reach`). */
@@ -96,7 +94,8 @@ export class Pipes {
   }
 
   private materials(s: PipeState): THREE.Material[] {
-    return [this.steel, s.flow > 0 ? this.wet : this.dry];
+    if (!s.fluid) return [this.steel, this.empty];
+    return [this.steel, s.flow > 0 ? this.wet[s.fluid] : this.dry[s.fluid]];
   }
 
   private hangWaiting() {
@@ -112,4 +111,10 @@ export class Pipes {
       this.waiting.delete(id);
     }
   }
+}
+
+/** A ring material of `color`, lit with `glow` when given (a pipe with fluid flowing). */
+function ring(color: string, glow?: string) {
+  const lit = glow ? { emissive: glow, emissiveIntensity: 1.4 } : {};
+  return new THREE.MeshStandardMaterial({ color, roughness: 0.38, metalness: 0.25, ...lit });
 }

@@ -1,9 +1,10 @@
 import type { ItemId } from "../../shared/data/items";
 import type { MachineType } from "../../shared/data/machines";
 import type { CableState, MachineState } from "../../shared/net/protocol";
+import { fuelsFor } from "../../shared/refining/machines";
 import { networks } from "../../shared/rules/network";
 import { blankMachine, newMachine, type SavedMachine } from "./consumers";
-import { FUELS, type PowerOut, runNetwork } from "./power";
+import { type PowerOut, runNetwork } from "./power";
 
 export { MIN_WATER } from "./power";
 
@@ -95,7 +96,7 @@ export class MachineSim {
   }
 
   fuelCount(m: MachineState): number {
-    return FUELS.reduce((n, f) => n + (m.fuel[f] ?? 0), 0);
+    return fuelsFor(m.type).reduce((n, f) => n + (m.fuel[f] ?? 0), 0);
   }
 
   /** Advance the simulation; returns machines to broadcast (batched). */

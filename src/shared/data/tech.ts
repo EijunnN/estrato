@@ -21,7 +21,9 @@ export type TechId =
   | "solar_power"
   | "drones"
   | "high_voltage"
-  | "trains";
+  | "trains"
+  | "refining"
+  | "nuclear";
 
 export interface TechDef {
   id: TechId;

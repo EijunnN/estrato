@@ -1,0 +1,26 @@
+import * as THREE from "three";
+import type { MachineType } from "../../../shared/data/machines";
+import { MACHINE_ANCHORS, MACHINE_PARTS, type MachinePart } from "../machineLibrary";
+
+/** Status lamp colors: working, powered but idle, off. */
+export const STATUS = {
+  working: new THREE.Color("#5dff8a"),
+  idle: new THREE.Color("#ffb43a"),
+  off: new THREE.Color("#ff4a3a"),
+};
+/** Parts lit by the shared status-lamp material: every `*_lamp`, the extractor's beacon, coils and tower insulators. */
+const LIT: readonly string[] = ["extractor_beacon", "generator_coils", "power_tower_insulators"];
+export const LAMPS = new Set<string>(
+  Object.values(MACHINE_PARTS)
+    .flat()
+    .filter((p) => p.endsWith("_lamp") || LIT.includes(p)),
+);
+/** Parts lit by the fire / melt glow. */
+export const GLOWS = new Set<MachinePart>(["generator_fire", "smelter_core"]);
+/** Level gauges: [part, height it sits at]. */
+export const GAUGES: Partial<Record<MachinePart, number>> = {
+  extractor_fill: MACHINE_ANCHORS.extractorFillY,
+  storage_fill: MACHINE_ANCHORS.storageFillY,
+  battery_fill: MACHINE_ANCHORS.batteryFillY,
+};
+export const GAUGE_COLOR: Partial<Record<MachineType, string>> = { storage: "#7fd6ff", battery: "#7dffa4" };

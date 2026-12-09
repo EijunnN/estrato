@@ -41,7 +41,8 @@ export const TECHS: TechDef[] = [
   {
     id: "steam",
     name: "Energía a Vapor",
-    description: "Bombas de agua, tuberías y turbinas de vapor de 720 kW.",
+    description:
+      "Bombas de agua, tuberías y turbinas de vapor de 720 kW que sacan el doble de energía de cada combustible.",
     requires: ["assembly"],
     cost: { steel_beam: 20, circuit: 15, copper_ingot: 30 },
     col: 2,
@@ -115,5 +116,25 @@ export const TECHS: TechDef[] = [
     cost: { steel_beam: 16, circuit: 10, cable: 24 },
     col: 2,
     row: 0,
+  },
+  {
+    id: "refining",
+    name: "Refinado y Gases",
+    description:
+      "Fluidos tipados: el colector saca gas de las zonas tóxicas, el tanque guarda agua o gas y la refinería lava mena (+50 % de lingotes) y hace polímero.",
+    requires: ["steam", "hazmat"],
+    cost: { titanium_ingot: 25, steel_beam: 30, circuit: 20, pipe: 20 },
+    col: 3,
+    row: 3,
+  },
+  {
+    id: "nuclear",
+    name: "Energía Nuclear",
+    description:
+      "Barras nucleares de uranio en la refinería y el reactor de 3 MW refrigerado por agua. Ojo: el uranio y el reactor en marcha son radiactivos.",
+    requires: ["orbital_link", "refining"],
+    cost: { polymer: 40, titanium_ingot: 40, circuit: 35, power_cell: 15 },
+    col: 4,
+    row: 3,
   },
 ];

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { MachineState } from "../../../shared/net/protocol";
+import { REFINING_ANCHORS } from "../../refining/refiningModels";
 import type { Machines } from "../Machines";
 import { MACHINE_ANCHORS } from "../machineLibrary";
 import { ParticleCloud, puff } from "./ParticleCloud";
@@ -24,7 +25,7 @@ const _p = puff();
  * Smoke and sparks from working machines: the generator's dark exhaust (more and
  * bigger the harder it is drawn), the smelter's warm smoke and rising embers, the
  * extractor's mineral dust at the auger, and a spray of hot sparks each time the
- * assembler's press lands, and the turbine's tall white steam column. Two fixed pools; each machine emits at its own rate,
+ * assembler's press lands, the turbine's tall white steam column, the reactor's huge one and the refinery's stack. Two fixed pools; each machine emits at its own rate,
  * only while working and in range, and its column drifts away on its own when it stops.
  * Placed machines only: build ghosts and holograms never smoke.
  */
@@ -55,7 +56,9 @@ export class MachineSmoke {
       else if (m.type === "smelter") this.furnace(m, y0, dt * lod);
       else if (m.type === "extractor") this.dust(m, y0, dt * lod);
       else if (m.type === "assembler" && view.struck) this.strike(m, y0);
-      else if (m.type === "turbine") this.steam(m, y0, dt * lod);
+      else if (m.type === "turbine") this.steam(m, y0, dt * lod, MACHINE_ANCHORS.turbineSteam, 1);
+      else if (m.type === "reactor") this.steam(m, y0, dt * lod, REFINING_ANCHORS.reactorSteam, 2.2);
+      else if (m.type === "refinery") this.steam(m, y0, dt * lod * 0.6, REFINING_ANCHORS.refineryStack, 0.7);
     }
     this.smoke.update(dt, WIND_X, WIND_Z);
     this.sparks.update(dt, 0, 0);
@@ -118,13 +121,21 @@ export class MachineSmoke {
     }
   }
 
-  /** Steam from the turbine's stack: big, bright white billows rising fast, more with load. */
-  private steam(m: MachineState, y0: number, dt: number) {
-    const load = Math.max(0.2, m.load);
-    for (let n = this.due(m.id, 5 + 8 * load, dt); n > 0; n--) {
-      place(m, y0, MACHINE_ANCHORS.turbineSteam, 0.25);
+  /** Steam from a stack (`at`), `big` times a turbine's: bright white billows rising fast, more with load. */
+  private steam(m: MachineState, y0: number, dt: number, at: THREE.Vector3, big: number) {
+    const load = m.type === "refinery" ? 0.5 : Math.max(0.2, m.load);
+    for (let n = this.due(m.id, (5 + 8 * load) * Math.sqrt(big), dt); n > 0; n--) {
+      place(m, y0, at, 0.25 * big);
       const w = rnd(0.88, 0.96);
-      shoot(rnd(-0.25, 0.25), rnd(2.6, 3.4) + 1.4 * load, rnd(-0.25, 0.25), rnd(3.5, 5), 0.9 + 0.3 * load, rnd(4, 5.5));
+      const up = (rnd(2.6, 3.4) + 1.4 * load) * Math.sqrt(big);
+      shoot(
+        rnd(-0.25, 0.25),
+        up,
+        rnd(-0.25, 0.25),
+        rnd(3.5, 5) * Math.sqrt(big),
+        (0.9 + 0.3 * load) * big,
+        rnd(4, 5.5) * big,
+      );
       tint(w, w, w * 1.01, 0.62, 0.35, 0.45);
       this.smoke.emit(_p);
     }

@@ -15,8 +15,10 @@ export interface HealthState {
   hp: number;
   /** In toxic air (over TOXIC.THRESHOLD). */
   toxic: boolean;
-  /** Toxic air, but a respirator filters it. */
+  /** Toxic air or radiation, but a respirator filters it. */
   filtered: boolean;
+  /** Near uranium or a working reactor (left out: not). */
+  radiation?: boolean;
 }
 
 export type SurvivalClientMsg = { t: "equip"; item: ItemId } | { t: "unequip"; slot: GearSlot };

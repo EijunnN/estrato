@@ -70,7 +70,7 @@ export class Room {
     this.build = new BuildSystem(deps);
     this.gather = new GatherSystem(this.deposits, this.branches, deps, this.tech);
     this.gear = new GearSystem(this.inventories, deps.send);
-    this.hazards = new HazardSystem(this.world, deps.send);
+    this.hazards = new HazardSystem(this.world, deps.send, () => this.build.machines.all.values());
     const saved = store?.load(name);
     if (saved) restoreRoom(this.parts(), saved, this.now());
     this.timer = setInterval(() => this.tick(1 / NET.SNAPSHOT_HZ), 1000 / NET.SNAPSHOT_HZ);

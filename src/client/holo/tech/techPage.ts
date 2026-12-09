@@ -1,4 +1,5 @@
 import { ITEMS } from "../../../shared/data/items";
+import { REFINING } from "../../../shared/data/production/refining";
 import { TECH_BY_ID, techAvailable, techDone, techNeeds, techUnlocks } from "../../../shared/data/tech";
 import { C } from "../HoloUI";
 import { drawPreviewFrame, label } from "../pages/chrome";
@@ -52,10 +53,11 @@ function detail(c: HoloContext) {
   y = ui.wrap(t.description, x, y + 32, 322, 22, { size: 15, color: C.text });
   label(ui, t.milestone ? "HITO" : "DESBLOQUEA", x, y + 6);
   if (t.milestone) ui.wrap(t.milestone, x, y + 40, 322, 21, { size: 15, color: C.amber });
-  unlocks.forEach((r, i) => {
+  const refined = REFINING.filter((r) => r.tech === t.id).map((r) => ({ output: r.output, note: " · en refinería" }));
+  [...unlocks.map((r) => ({ output: r.output, note: "" })), ...refined].forEach((r, i) => {
     const ry = y + 30 + i * 34;
     ui.itemIcon(r.output, x, ry, 26);
-    ui.text(ITEMS[r.output].name, x + 36, ry + 14, { size: 15, color: mark === "done" ? C.ok : C.text });
+    ui.text(ITEMS[r.output].name + r.note, x + 36, ry + 14, { size: 15, color: mark === "done" ? C.ok : C.text });
   });
   needs(c);
 }

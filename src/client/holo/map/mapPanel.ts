@@ -47,13 +47,15 @@ function legend(ui: HoloUI) {
   const rows: Array<[string, string, "line" | "dash" | "ore" | "dot" | "gas"]> = [
     ["Cable", NET_COLORS.cable, "dash"],
     ["Cinta", NET_COLORS.belt, "line"],
-    ["Tubería", NET_COLORS.pipe, "line"],
+    ["Tubería · agua", NET_COLORS.water, "line"],
+    ["Tubería · gas", NET_COLORS.gas, "line"],
     ["Vía férrea", "#d8c28e", "line"],
     ["Gas tóxico", "#a0ff2e", "gas"],
     ["Ferrita", ORE_COLORS.ferrite, "ore"],
     ["Carbón", ORE_COLORS.coal, "ore"],
     ["Cobre", ORE_COLORS.copper, "ore"],
     ["Titanio", ORE_COLORS.titanium, "ore"],
+    ["Uranio", ORE_COLORS.uranium, "ore"],
     ["Trabajando", TONES.ok, "dot"],
     ["En espera", TONES.idle, "dot"],
     ["Sin energía", TONES.bad, "dot"],
@@ -63,7 +65,7 @@ function legend(ui: HoloUI) {
   const g = ui.ctx;
   rows.forEach(([name, color, kind], i) => {
     const x = X + (i % 2) * 150;
-    const y = 140 + Math.floor(i / 2) * 28;
+    const y = 138 + Math.floor(i / 2) * 22;
     g.fillStyle = color;
     g.strokeStyle = color;
     if (kind === "line" || kind === "dash") {

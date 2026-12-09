@@ -8,12 +8,13 @@ import { C } from "../HoloUI";
 import type { MapSource } from "./MapSource";
 import type { MapView, Point } from "./mapView";
 
-export const NET_COLORS = { cable: "#ffc04a", belt: "#ff8f4a", pipe: "#4fe0ff" };
+export const NET_COLORS = { cable: "#ffc04a", belt: "#ff8f4a", water: "#4fe0ff", gas: "#b6ff3a", dry: "#8a949e" };
 export const ORE_COLORS: Record<ResourceNodeType, string> = {
   ferrite: "#ff8a3a",
   coal: "#3c4046",
   copper: "#4fe0b5",
   titanium: "#a58cff",
+  uranium: "#5cff6a",
 };
 export const TONES = { ok: C.ok, idle: C.amber, bad: C.bad, passive: "#9fdcf0", research: "#b48cff" };
 const SMALL = new Set(["support", "pipe_support", "pole", "power_tower", "rail_pillar"]);
@@ -55,7 +56,7 @@ export function drawNets(g: G, v: MapView, src: MapSource, byId: Map<number, Mac
   };
   for (const c of src.feeds.cables()) line(c.a, c.b, NET_COLORS.cable, 1.5, [5, 3]);
   for (const b of src.feeds.belts()) line(b.from, b.to, NET_COLORS.belt, 3, []);
-  for (const p of src.feeds.pipes()) line(p.a, p.b, NET_COLORS.pipe, 3, []);
+  for (const p of src.feeds.pipes()) line(p.a, p.b, NET_COLORS[p.fluid ?? "dry"], 3, []);
   g.setLineDash([]);
 }
 

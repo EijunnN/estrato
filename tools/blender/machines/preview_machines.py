@@ -10,7 +10,11 @@ import solar
 import pump
 import turbine
 import extractor
+import fluid_tank
+import gas_collector
 import generator
+import reactor
+import refinery
 import smelter
 import storage
 import train_model
@@ -35,6 +39,10 @@ STATION = (0.0, -45.0)
 PILLAR = (22.0, -45.0)
 PILLAR_Y = 6.0  # the pillar stands 6 m above the ground, its leg stretched down to it
 TRAIN = (40.0, -45.0)
+FLUID_TANK = (-40.0, 70.0)  # the refining line, well away from the rest
+GAS_COLLECTOR = (-20.0, 70.0)
+REFINERY = (0.0, 70.0)
+REACTOR = (25.0, 70.0)
 
 
 def scaled(module, x, y, z):
@@ -167,6 +175,26 @@ def render(directory, parts):
     place(player_marker(), at(wx + 2.4, 0, wz + 6.5), mat)
     for x, z in ((4.2, 13.5), (4.0, -3.5), (ax + 1.0, az + 4.2), (ux + 3.0, uz + 4.5)):
         place(player_marker(), at(x, 0, z), mat)
+    # the refining line: fluid tank (level at 65 %), gas collector, refinery, reactor
+    kx, kz = FLUID_TANK
+    for name in ("fluid_tank_body", "fluid_tank_lamp", "fluid_tank_screen"):
+        place(parts[name], at(kx, 0, kz), mat)
+    lx_, ly_, lz_ = fluid_tank.LEVEL
+    place(parts["fluid_tank_level"], at(kx + lx_, ly_, kz + lz_, s=(1, 0.65, 1)), mat)
+    place(player_marker(), at(kx + 2.6, 0, kz + 1.2), mat)
+    cx, cz = GAS_COLLECTOR
+    for name in ("gas_collector_body", "gas_collector_lamp", "gas_collector_screen"):
+        place(parts[name], at(cx, 0, cz), mat)
+    place(parts["gas_collector_rotor"], at(cx + gas_collector.ROTOR[0], gas_collector.ROTOR[1], cz + gas_collector.ROTOR[2], ry=0.2), mat)
+    place(player_marker(), at(cx + 2.9, 0, cz + 1.6), mat)
+    fx_, fz_ = REFINERY
+    for name in ("refinery_body", "refinery_lamp", "refinery_screen"):
+        place(parts[name], at(fx_, 0, fz_), mat)
+    place(player_marker(), at(fx_ + 3.0, 0, fz_ + 2.6), mat)
+    qx, qz = REACTOR
+    for name in ("reactor_body", "reactor_core", "reactor_lamp", "reactor_screen"):
+        place(parts[name], at(qx, 0, qz), mat)
+    place(player_marker(), at(qx + 3.2, 0, qz + 3.4), mat)
     shots = {
         "overview": ((-8.0, 7.0, 24.0), (3.0, 2.0, 6.0), 50, (1600, 1000)),
         "smelter": ((-5.6, 3.6, 17.5), (sx, 2.0, sz), 45, (1200, 1000)),
@@ -209,15 +237,35 @@ def render(directory, parts):
         "train_rear": ((wx - 7.0, 4.5, wz - 12.5), (wx, 2.0, wz - 3.0), 32, (1300, 900)),
         "train_side": ((wx + 14.0, 2.6, wz), (wx, 2.0, wz), 28, (1500, 700)),
         "train_bogie": ((wx + 3.2, 1.1, wz + 9.5), (wx + 0.4, 0.7, wz + 6.5), 30, (1100, 800)),
+        "fluid_tank": ((kx + 2.0, 4.0, kz + 11.5), (kx, 2.5, kz), 35, (1100, 1100)),
+        "fluid_tank_side": ((kx + 9.5, 3.5, kz + 5.0), (kx, 2.5, kz), 35, (1100, 1100)),
+        "fluid_tank_back": ((kx - 8.0, 5.5, kz - 7.5), (kx, 2.6, kz), 35, (1100, 1100)),
+        "gas_collector": ((cx + 8.0, 4.8, cz + 10.0), (cx, 2.8, cz), 35, (1100, 1100)),
+        "gas_collector_back": ((cx - 8.5, 7.5, cz - 8.0), (cx, 3.0, cz), 35, (1100, 1100)),
+        "gas_collector_top": ((cx + 3.0, 11.0, cz + 4.5), (cx, 4.5, cz), 35, (1100, 1100)),
+        "refinery": ((fx_ + 10.0, 5.5, fz_ + 12.0), (fx_, 3.2, fz_), 35, (1300, 1100)),
+        "refinery_back": ((fx_ - 10.0, 6.5, fz_ - 11.0), (fx_, 3.2, fz_), 35, (1300, 1100)),
+        "reactor": ((qx + 13.0, 6.5, qz + 15.5), (qx, 4.2, qz), 35, (1300, 1200)),
+        "reactor_back": ((qx - 13.0, 7.0, qz - 13.0), (qx, 4.2, qz), 35, (1300, 1200)),
+        "reactor_windows": ((qx + 2.5, 2.4, qz + 9.0), (qx, 2.3, qz + 2.0), 35, (1200, 900)),
     }
-    only = os.environ.get("PREVIEW_ONLY")  # a prefix: render just those shots
+    only = tuple(os.environ.get("PREVIEW_ONLY", "").split(","))  # comma-separated prefixes: render just those shots
     for name, (eye, target, lens, size) in shots.items():
-        if only and not name.startswith(only):
+        if any(only) and not name.startswith(only):
             continue
         shoot(scene, cam, os.path.join(directory, f"{name}.png"), eye, target, lens, size)
-    if not only or "train_night".startswith(only) or only.startswith("train_night"):
+    night = {
+        "train_night": ((rx + 13.0, 6.0, rz + 15.0), (rx + 0.8, 2.6, rz), 30, (1400, 1000)),
+        "train_night_front": ((wx + 6.0, 3.6, wz + 13.5), (wx, 2.0, wz + 3.0), 32, (1300, 900)),
+        "fluid_tank_night": shots["fluid_tank"],
+        "gas_collector_night": shots["gas_collector"],
+        "refinery_night": shots["refinery"],
+        "reactor_night": shots["reactor"],
+    }
+    night = {name: shot for name, shot in night.items() if not any(only) or name.startswith(only)}
+    if night:
         # night: the sky and the sun dimmed so the emissive parts show
         scene.world.node_tree.nodes["Background"].inputs[1].default_value = 0.025
         bpy.data.objects["sun"].data.energy = 0.08
-        shoot(scene, cam, os.path.join(directory, "train_night.png"), (rx + 13.0, 6.0, rz + 15.0), (rx + 0.8, 2.6, rz), 30, (1400, 1000))
-        shoot(scene, cam, os.path.join(directory, "train_night_front.png"), (wx + 6.0, 3.6, wz + 13.5), (wx, 2.0, wz + 3.0), 32, (1300, 900))
+        for name, (eye, target, lens, size) in night.items():
+            shoot(scene, cam, os.path.join(directory, f"{name}.png"), eye, target, lens, size)

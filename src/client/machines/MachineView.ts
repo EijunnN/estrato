@@ -1,7 +1,10 @@
 import * as THREE from "three";
 import type { MachineType } from "../../shared/data/machines";
+import type { FluidKind } from "../../shared/refining/fluids";
 import { damp } from "../../shared/util/math";
+import { RefiningFx } from "../refining/refiningFx";
 import { Beacon, insulators } from "./fx/beacon";
+import { GAUGE_COLOR, GAUGES, GLOWS, LAMPS, STATUS } from "./fx/lamps";
 import { MachineScreen } from "./MachineScreen";
 import { isScreen, MACHINE_ANCHORS, MACHINE_PARTS, type MachinePart, machineGeometry } from "./machineLibrary";
 
@@ -17,29 +20,9 @@ export interface MachineLook {
   load: number;
   /** A lift carrying items down: its chain runs the other way. */
   reversed?: boolean;
+  /** What a fluid tank holds (its sight glass takes the color). */
+  fluid?: FluidKind | null;
 }
-
-const STATUS = {
-  working: new THREE.Color("#5dff8a"),
-  idle: new THREE.Color("#ffb43a"),
-  off: new THREE.Color("#ff4a3a"),
-};
-/** Parts lit by the shared status-lamp material: every `*_lamp`, the extractor's beacon, coils and tower insulators. */
-const LIT: readonly string[] = ["extractor_beacon", "generator_coils", "power_tower_insulators"];
-const LAMPS = new Set<string>(
-  Object.values(MACHINE_PARTS)
-    .flat()
-    .filter((p) => p.endsWith("_lamp") || LIT.includes(p)),
-);
-/** Parts lit by the fire / melt glow. */
-const GLOWS = new Set<MachinePart>(["generator_fire", "smelter_core"]);
-/** Level gauges: [part, height it sits at]. */
-const GAUGES: Partial<Record<MachinePart, number>> = {
-  extractor_fill: MACHINE_ANCHORS.extractorFillY,
-  storage_fill: MACHINE_ANCHORS.storageFillY,
-  battery_fill: MACHINE_ANCHORS.batteryFillY,
-};
-const GAUGE_COLOR: Partial<Record<MachineType, string>> = { storage: "#7fd6ff", battery: "#7dffa4" };
 
 /**
  * One machine's meshes with its animated parts: augers, flywheels, fans and rotors spin while it works, fires and
@@ -63,6 +46,7 @@ export class MachineView {
   private time = Math.random() * 10;
   private tilt = 0.2;
   private readonly beacon: Beacon | null;
+  private readonly fx: RefiningFx | null;
 
   constructor(
     readonly type: MachineType,
@@ -98,6 +82,7 @@ export class MachineView {
     else if (type === "pump") this.part("pump_rotor").position.copy(MACHINE_ANCHORS.pumpRotor);
     else if (type === "turbine") this.part("turbine_rotor").position.copy(MACHINE_ANCHORS.turbineRotor);
     else if (type === "solar") this.part("solar_panel").position.copy(MACHINE_ANCHORS.solarPanel);
+    this.fx = RefiningFx.for(type, (n) => this.part(n), this.group, override);
     this.apply({ working: false, powered: false, fill: 0, load: 0 }, 1);
   }
 
@@ -166,6 +151,8 @@ export class MachineView {
     else if (this.type === "drone_port" || this.type === "train_station")
       this.status(look, true); // the beacon blinks unless its drone is busy
     else if (this.type === "power_tower") insulators(this.lamp, look, this.time);
+    else if (this.fx || this.type === "refinery") this.status(look, false);
+    this.fx?.apply(look, dt, this.time, this.spin);
     this.beacon?.set(look, this.time);
   }
 
@@ -174,6 +161,7 @@ export class MachineView {
     for (const m of this.own) m.dispose();
     this.screen?.dispose();
     this.beacon?.dispose();
+    this.fx?.dispose();
   }
 
   /** Status lamp: green working, amber powered but idle, red off (blinking unless working, if asked). */

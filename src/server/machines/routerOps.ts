@@ -22,3 +22,10 @@ export function routerOp(m: MachineState, op: string, port: unknown, rule: unkno
   m.reversed = !m.reversed;
   return true;
 }
+
+/** Pause or resume: a paused machine keeps what it holds (and a cycle under way) until it runs again. */
+export function toggleStandby(m: MachineState): true {
+  m.standby = !m.standby;
+  if (!m.standby) delete m.standby;
+  return true;
+}

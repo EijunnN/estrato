@@ -35,6 +35,13 @@ const LOOKS: Record<
     irid: "0.18",
     highlight: "vec3(0.75, 0.65, 1.0)",
   },
+  uranium: {
+    // Pitchblende: near-black glassy prisms lit from inside by a radioactive green.
+    pbr: { roughness: 0.22, metalness: 0.2, envMapIntensity: 0.6 },
+    albedo: "mix(vec3(0.03, 0.06, 0.035), vec3(0.12, 0.3, 0.14), cn)",
+    irid: "0.08",
+    highlight: "vec3(0.45, 1.0, 0.5)",
+  },
 };
 
 /**
@@ -42,12 +49,19 @@ const LOOKS: Record<
  * inner veins that glow toward the tips (HDR → bloom). Coal: black glossy
  * anthracite, no glow, only a cool sheen on its edges. Copper: banded green
  * malachite with glints of native copper that flare when mined. Titanium:
- * silver-violet metal blades with a cold violet glow along the edges and tips. Per-crystal
+ * silver-violet metal blades with a cold violet glow along the edges and tips. Uranium:
+ * dark glassy prisms glowing green from inside. Per-crystal
  * depletion in the vertex shader.
  */
 export function createCrystalMaterial(u: RockUniforms, kind: ResourceNodeType = "ferrite"): THREE.MeshStandardMaterial {
   const look = LOOKS[kind];
-  const glow = { ferrite: FERRITE_VEINS, coal: COAL_SHEEN, copper: COPPER_GLINTS, titanium: TITANIUM_FROST }[kind];
+  const glow = {
+    ferrite: FERRITE_VEINS,
+    coal: COAL_SHEEN,
+    copper: COPPER_GLINTS,
+    titanium: TITANIUM_FROST,
+    uranium: URANIUM_GLOW,
+  }[kind];
   const mat = new THREE.MeshStandardMaterial({ color: "#2a2022", ...look.pbr });
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, u);
@@ -127,6 +141,12 @@ const TITANIUM_FROST = /* glsl */ `
           float edge = pow(fres, 1.5);
           float shimmer = 0.75 + 0.25 * sin(uTime * 1.7 + vObjPos.y * 11.0);
           totalEmissiveRadiance += vec3(0.62, 0.5, 1.4) * (edge * 0.35 + pow(vTip, 6.0) * 0.5) * shimmer * (0.4 + 0.6 * uFill) * (1.0 + 3.0 * uFlash);`;
+
+/** Uranium: a sickly green glow from inside, strongest at the tips, breathing slowly and flaring when mined. */
+const URANIUM_GLOW = /* glsl */ `
+          float breath = 0.75 + 0.25 * sin(uTime * 1.3 + vObjPos.x * 5.0);
+          float core = 0.35 + 0.65 * pow(vTip, 2.0);
+          totalEmissiveRadiance += vec3(0.36, 2.2, 0.42) * core * breath * (0.3 + 0.7 * uFill) * (1.0 + 3.0 * uFlash);`;
 
 /** Shadow-map material for crystals: same per-crystal depletion as the visible mesh. */
 export function createCrystalDepthMaterial(u: RockUniforms): THREE.MeshDepthMaterial {

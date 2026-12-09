@@ -72,7 +72,7 @@ export function networkPower(machines: Iterable<MachineState>, cables: Iterable<
 /** What a machine's display says, read from its state; `power` is its network's coverage 0..1. Poles have none. */
 export function screenFace(m: MachineState, power: number, research?: TechState): ScreenFace | null {
   if (m.type === "nexus") return research ? nexusFace(research) : null;
-  const special = specialFace(m);
+  const special = specialFace(m, power);
   if (special) return special;
   const def = MACHINES[m.type];
   const low = m.working && power < 0.99;
@@ -170,7 +170,7 @@ export function screenFace(m: MachineState, power: number, research?: TechState)
       : m.working
         ? ["ok", "GENERANDO"]
         : ["warn", "ESPERA"];
-    const note = `Comb. ${left} u · ${kw > 0 ? duration((mj * 1000) / kw) : `${Math.round(mj)} MJ`}`;
+    const note = `Comb. ${left} u · ${kw > 0 ? duration((mj * 1000 * def.fuelEfficiency) / kw) : `${Math.round(mj)} MJ`}`;
     const rows: ScreenFace["rows"] =
       def.tank > 0
         ? [

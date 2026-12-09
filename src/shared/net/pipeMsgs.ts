@@ -1,8 +1,10 @@
+import type { FluidKind } from "../refining/fluids";
+
 /**
- * A water pipe a player laid between machines `a` and `b` (pumps, pipe supports,
- * turbines; together they form a water network), `length` meters along its curve,
- * `cost` pipe items spent (returned when it is removed), and `flow`: the water
- * running through it now (L/s), for the client to light it.
+ * A pipe a player laid between machines `a` and `b` (pumps, gas collectors, supports, tanks, turbines, refineries,
+ * reactors; together they form one network of one fluid), `length` meters along its curve, `cost` pipe items spent
+ * (returned when it is removed), `flow`: the fluid running through it now (L/s), and `fluid`: which one its network
+ * carries (null or left out: none yet), for the client to light and tint it.
  */
 export interface PipeState {
   id: number;
@@ -11,6 +13,7 @@ export interface PipeState {
   length: number;
   cost: number;
   flow: number;
+  fluid?: FluidKind | null;
 }
 
 export type PipeClientMsg =

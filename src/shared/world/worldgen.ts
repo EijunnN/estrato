@@ -9,6 +9,7 @@ import {
 import { decodeKey, REGION_SIZE, vegChunkKey } from "./ids";
 import { applyFlat, TerrainField } from "./terrain";
 import { ToxicField } from "./toxicity";
+import { pickUraniumAnchor } from "./uranium";
 import { Biomes, generateVegetationChunk, type VegetationChunk } from "./vegetation";
 
 export {
@@ -28,6 +29,8 @@ export class WorldGen {
   readonly terrain: TerrainField;
   readonly biomes: Biomes;
   readonly toxic: ToxicField;
+  /** Where the world's guaranteed uranium deposit sits (uranium.ts). */
+  readonly uranium: { x: number; z: number };
   private readonly regions = new LruCache<DepositSet>(2048);
   private readonly vegetation = new LruCache<VegetationChunk>(1024);
   private readonly starter: DepositSet;
@@ -36,6 +39,7 @@ export class WorldGen {
     this.terrain = new TerrainField(seed);
     this.biomes = new Biomes(seed);
     this.toxic = new ToxicField(seed, this.terrain);
+    this.uranium = pickUraniumAnchor(seed, this.terrain, this.toxic);
     this.starter = buildStarterDeposits(seed, this.terrain);
   }
 
@@ -115,6 +119,8 @@ export class WorldGen {
 
   // ------------------------------------------------------------ internals
   private region(rx: number, rz: number): DepositSet {
-    return this.regions.get(rx * 65536 + rz, () => buildRegionDeposits(this.seed, this.terrain, this.toxic, rx, rz));
+    return this.regions.get(rx * 65536 + rz, () =>
+      buildRegionDeposits(this.seed, this.terrain, this.toxic, rx, rz, this.uranium),
+    );
   }
 }

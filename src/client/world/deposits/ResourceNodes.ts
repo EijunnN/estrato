@@ -37,6 +37,7 @@ export class ResourceNodes {
       coal: this.crusts.map((c, i) => createDepositCrystals(5151 + i * 13, c, "coal")),
       copper: this.crusts.map((c, i) => createDepositCrystals(6262 + i * 19, c, "copper")),
       titanium: this.crusts.map((c, i) => createDepositCrystals(7373 + i * 23, c, "titanium")),
+      uranium: this.crusts.map((c, i) => createDepositCrystals(8484 + i * 29, c, "uranium")),
     };
   }
 

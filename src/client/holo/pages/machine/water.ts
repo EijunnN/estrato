@@ -42,7 +42,10 @@ export function turbinePanel(c: HoloContext, m: MachineState, net: NetworkStats)
   ui.bar(36, 382, 596, 14, m.water / def.tank, m.water < 1 ? C.bad : WATER);
   const kw = m.load * def.outputKW;
   const water = m.load * def.rate;
-  const left = Math.min(kw > 0 ? (fuelMJ(m) * 1000) / kw : Infinity, water > 0 ? m.water / water : Infinity);
+  const left = Math.min(
+    kw > 0 ? (fuelMJ(m) * 1000 * def.fuelEfficiency) / kw : Infinity,
+    water > 0 ? m.water / water : Infinity,
+  );
   rows(
     c,
     [

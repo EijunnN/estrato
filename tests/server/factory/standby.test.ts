@@ -49,7 +49,9 @@ test("a paused drone port sends no drone (EN ESPERA); resumed, its load takes of
 });
 
 test("only powered production machines can be paused", () => {
-  expect([...STANDBY_TYPES].sort()).toEqual(["assembler", "drone_port", "extractor", "pump", "smelter"]);
+  expect([...STANDBY_TYPES].sort() as string[]).toEqual([
+    ...["assembler", "drone_port", "extractor", "gas_collector", "pump", "refinery", "smelter"],
+  ]);
   const { build, say } = droneRig();
   const store = build.machines.add("storage", 6, 0, 0, 0, null);
   say({ t: "machine", id: store.id, op: "toggle_standby" });

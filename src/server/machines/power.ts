@@ -1,13 +1,13 @@
 import { POWER } from "../../shared/data/constants";
-import { ITEMS, type ItemId } from "../../shared/data/items";
+import { ITEMS } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
 import type { MachineState } from "../../shared/net/protocol";
+import { fuelsFor } from "../../shared/refining/machines";
 import { isBattery, isConsumer, isGenerator, isPole, isSolar } from "../../shared/rules/network";
 import { runConsumer, wantsPower } from "./consumers";
 
-/** What generators and turbines burn, first to last (the cheapest goes first). */
-export const FUELS: ItemId[] = ["branches", "logs", "coal"];
-/** A turbine runs only with at least this much water in its boiler (L). */
+export { FUELS } from "../../shared/refining/machines";
+/** A turbine runs only with at least this much water in its boiler, a reactor with this much cooling water (L). */
 export const MIN_WATER = 0.05;
 
 /** How the simulation tells what changed (to broadcast it) and sets the flags players see. */
@@ -21,7 +21,7 @@ const sum = <T>(list: T[], f: (x: T) => number) => list.reduce((n, x) => n + f(x
 /**
  * One power network for `dt` seconds, in order of priority:
  *  1. solar panels cover the demand first (free: by day they spare the generators' fuel and water);
- *  2. generators and turbines with fuel (and water) cover the rest;
+ *  2. generators, turbines and reactors with fuel (and water) cover the rest;
  *  3. what is left over charges the batteries with room, up to CHARGE_KW each, shared by how much each can take
  *     (generators burn for that too, never for nothing);
  *  4. if the demand is still not met, batteries with charge give up to DISCHARGE_KW each before the machines slow down.
@@ -86,7 +86,10 @@ export function runNetwork(members: MachineState[], dt: number, sun: number, out
   }
 }
 
-/** Generators: each burns fuel for its part of what they give, a turbine boils water as it does. */
+/**
+ * Generators: each burns fuel for its part of what they give (a turbine half as much per kW: fuelEfficiency 2), and a
+ * turbine or reactor boils its water as it does.
+ */
 function burn(
   gens: MachineState[],
   fueled: MachineState[],
@@ -99,10 +102,10 @@ function burn(
     const def = MACHINES[g.type];
     const part = fueled.includes(g) && capacity > 0 ? given * (def.outputKW / capacity) : 0;
     const before = Math.round(g.burn);
-    if (part > 0) g.burn = Math.max(0, g.burn - (part / 1000) * dt);
+    if (part > 0) g.burn = Math.max(0, g.burn - (part / 1000 / def.fuelEfficiency) * dt);
     if (Math.round(g.burn) !== before) out.dirty(g.id);
     const load = part / def.outputKW;
-    // A turbine boils water as it burns: `rate` L/s at full load.
+    // A turbine boils water as it burns, a reactor turns its cooling water to steam: `rate` L/s at full load.
     if (def.tank > 0 && load > 0) {
       const was = Math.floor(g.water);
       g.water = Math.max(0, g.water - def.rate * load * dt);
@@ -121,16 +124,20 @@ function flow(m: MachineState, kw: number, out: PowerOut) {
   out.dirty(m.id);
 }
 
-/** Make sure a generator has something burning if it is needed; true if it can run (fuel, and water for a turbine). */
+/**
+ * Make sure a generator has something burning if it is needed; true if it can run: fuel (fuel rods for a reactor), and
+ * water for a turbine or reactor (without cooling water a reactor shuts down safely: no power, nothing burns).
+ */
 function refuel(g: MachineState, needed: boolean, out: PowerOut): boolean {
   if (MACHINES[g.type].tank > 0 && g.water < MIN_WATER) return false;
+  const fuels = fuelsFor(g.type);
   if (g.burn <= 0 && needed) {
-    const next = FUELS.find((f) => (g.fuel[f] ?? 0) > 0);
+    const next = fuels.find((f) => (g.fuel[f] ?? 0) > 0);
     if (next) {
       g.fuel[next] = (g.fuel[next] ?? 0) - 1;
       g.burn = ITEMS[next].fuelMJ ?? 0;
       out.dirty(g.id);
     }
   }
-  return g.burn > 0 || FUELS.some((f) => (g.fuel[f] ?? 0) > 0);
+  return g.burn > 0 || fuels.some((f) => (g.fuel[f] ?? 0) > 0);
 }

@@ -16,7 +16,7 @@ export interface BuildDeps {
   fits(p: ServerPlayer, items: Array<[ItemId, number]>): boolean;
   syncInventory(p: ServerPlayer): void;
   /** The room's research, which every nexus feeds (none: nexuses take nothing). */
-  research?: Pick<TechSystem, "needs" | "deliver" | "contribute">;
+  research?: Pick<TechSystem, "needs" | "deliver" | "contribute" | "state">;
   /** The top of the foundation a support at (x, z) would stand on (picked by the builder's height), if any. */
   floorY?(x: number, z: number, level: number): number | undefined;
   /** Sunlight on the solar panels now, 0..1 (none: always full sun). */

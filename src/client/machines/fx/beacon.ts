@@ -12,6 +12,9 @@ const BEACON_TYPES: ReadonlySet<MachineType> = new Set([
   "pump",
   "drone_port",
   "train_station",
+  "gas_collector",
+  "refinery",
+  "reactor",
 ] as const);
 
 const GREEN = new THREE.Color("#5dff8a");

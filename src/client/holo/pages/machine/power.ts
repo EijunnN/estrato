@@ -1,7 +1,8 @@
 import { POWER } from "../../../../shared/data/constants";
-import { ITEMS, type ItemId } from "../../../../shared/data/items";
+import { ITEMS } from "../../../../shared/data/items";
 import { MACHINES } from "../../../../shared/data/machines";
 import type { MachineState } from "../../../../shared/net/protocol";
+import { fuelsFor } from "../../../../shared/refining/machines";
 import { coverage, type NetworkStats } from "../../../../shared/rules/network";
 import { C } from "../../HoloUI";
 import { label } from "../chrome";
@@ -9,17 +10,15 @@ import type { HoloContext } from "../context";
 import { rateLine } from "../tools/machineControls";
 import { netLine, powerBlock, rows } from "./common";
 
-/** What generators and turbines burn (as on the server, cheapest first). */
-export const FUELS: ItemId[] = ["branches", "logs", "coal"];
-/** Fuel loaded, in units, and the energy left (MJ) counting what is burning. */
-export const fuelUnits = (m: MachineState) => FUELS.reduce((s, f) => s + (m.fuel[f] ?? 0), 0);
+/** Fuel loaded, in units, and the energy left (MJ) counting what is burning (what it burns: shared fuelsFor). */
+export const fuelUnits = (m: MachineState) => fuelsFor(m.type).reduce((s, f) => s + (m.fuel[f] ?? 0), 0);
 export const fuelMJ = (m: MachineState) =>
-  m.burn + FUELS.reduce((s, f) => s + (m.fuel[f] ?? 0) * (ITEMS[f].fuelMJ ?? 0), 0);
+  m.burn + fuelsFor(m.type).reduce((s, f) => s + (m.fuel[f] ?? 0) * (ITEMS[f].fuelMJ ?? 0), 0);
 
 /** One row per fuel from `y`: icon, name, energy, how full. */
 export function fuelRows(c: HoloContext, m: MachineState, capacity: number, y0: number) {
   const { ui } = c;
-  FUELS.forEach((f, i) => {
+  fuelsFor(m.type).forEach((f, i) => {
     const y = y0 + i * 32;
     ui.itemIcon(f, 36, y - 3, 24);
     ui.text(ITEMS[f].short, 70, y + 10, { size: 16 });
@@ -33,9 +32,10 @@ export function fuelRows(c: HoloContext, m: MachineState, capacity: number, y0: 
 export function fuelButtons(c: HoloContext, m: MachineState, capacity: number) {
   const { ui } = c;
   label(ui, "CARGAR DESDE TU INVENTARIO", 36, 520);
-  const w = (596 - 2 * 12) / FUELS.length;
+  const fuels = fuelsFor(m.type);
+  const w = (596 - (fuels.length - 1) * 12) / fuels.length;
   const room = fuelUnits(m) < capacity;
-  FUELS.forEach((f, i) => {
+  fuels.forEach((f, i) => {
     const have = c.inventory[f] ?? 0;
     const text = `${ITEMS[f].short.toUpperCase()} · ${have}`;
     ui.button(`op:fuel:${f}`, text, 36 + i * (w + 12), 536, w, 52, have > 0 && room, ITEMS[f].color);

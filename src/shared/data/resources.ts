@@ -2,7 +2,7 @@ import type { ItemId } from "./items";
 
 /** Resource deposits: what each kind yields and how fast it grows back. Pure data. */
 
-export type ResourceNodeType = "ferrite" | "coal" | "copper" | "titanium";
+export type ResourceNodeType = "ferrite" | "coal" | "copper" | "titanium" | "uranium";
 
 export interface ResourceNodeDef {
   type: ResourceNodeType;
@@ -21,4 +21,6 @@ export const RESOURCE_NODES: Record<ResourceNodeType, ResourceNodeDef> = {
   copper: { type: "copper", item: "copper_ore", capacity: 60, regenPerSec: 0.25, radius: 3 },
   /** Only in toxic zones. */
   titanium: { type: "titanium", item: "titanium_ore", capacity: 60, regenPerSec: 0.25, radius: 3 },
+  /** Only far from the base, and radiactive (refining/radiation.ts). */
+  uranium: { type: "uranium", item: "uranium_ore", capacity: 60, regenPerSec: 0.25, radius: 3 },
 };

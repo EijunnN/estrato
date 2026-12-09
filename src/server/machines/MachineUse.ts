@@ -1,16 +1,18 @@
 import { ITEMS, type ItemId, isItemId } from "../../shared/data/items";
 import { MACHINES, STANDBY_TYPES } from "../../shared/data/machines";
-import { assembleRecipe } from "../../shared/data/production/assembling";
 import { smeltingFor } from "../../shared/data/production/smelting";
 import type { Inventory, MachineState } from "../../shared/net/protocol";
+import { fluidAround } from "../../shared/refining/fluidNet";
+import { fuelsFor } from "../../shared/refining/machines";
 import { isGenerator } from "../../shared/rules/network";
 import type { BeltSystem } from "../belts/BeltSystem";
 import type { PipeRemoval, PipeSystem } from "../pipes/PipeSystem";
+import { assemblerRecipe, drainTank, type RecipeCtx, recipeInputs, refineryRecipe } from "../refining/recipeOps";
 import type { ServerPlayer } from "../state/players";
 import type { BuildDeps } from "./BuildSystem";
 import { contents, total } from "./consumers";
 import type { MachineSim } from "./MachineSim";
-import { routerOp } from "./routerOps";
+import { routerOp, toggleStandby } from "./routerOps";
 import type { WireSystem } from "./WireSystem";
 
 /** Players use machines from this far beyond the footprint. */
@@ -31,8 +33,8 @@ interface UseArgs {
 
 /**
  * What players do with a placed machine from its wrist-menu page: take its
- * output, fuel a generator or turbine, load ore into a smelter or ingredients
- * into an assembler, pick an assembler's recipe, store and withdraw items in a
+ * output, fuel a generator, turbine or reactor, load ore into a smelter or ingredients into an assembler or
+ * refinery, pick their recipe, empty a fluid tank, store and withdraw items in a
  * shared storage, hand materials to the room's research at a nexus, or
  * dismantle it. Every item id and amount comes from the network, so each is
  * checked; nothing is ever lost when an inventory is full.
@@ -58,24 +60,18 @@ export class MachineUse {
     let changed = false;
     if (op === "take") changed = this.take(p, m);
     else if (op === "fuel" && it) changed = this.fuel(p, m, it);
-    else if (op === "load" && it) changed = m.type === "assembler" ? this.ingredient(p, m, it) : this.load(p, m, it);
+    else if (op === "load" && it) changed = m.type === "smelter" ? this.load(p, m, it) : this.ingredient(p, m, it);
     else if (op === "recipe") changed = this.recipe(p, m, recipe);
+    else if (op === "drain") changed = drainTank(m);
     else if (op === "store" && it) changed = this.store(p, m, it, count);
     else if (op === "withdraw" && it) changed = this.withdraw(p, m, it, count);
-    else if (op === "toggle_standby" && STANDBY_TYPES.has(m.type)) changed = this.standby(m);
+    else if (op === "toggle_standby" && STANDBY_TYPES.has(m.type)) changed = toggleStandby(m);
     else if (op === "contribute" && m.type === "nexus") changed = (this.d.research?.contribute(p, it) ?? 0) > 0;
     else if (op === "filter" || op === "reverse") {
       const r = routerOp(m, op, port, rule, this.belts.sim.of(m.id).length);
       changed = typeof r === "string" ? this.fail(p, r) : r;
     }
     if (changed) this.machines.touch(m.id);
-  }
-
-  /** Pause or resume: a paused machine keeps what it holds (and a cycle under way) until it runs again. */
-  private standby(m: MachineState): true {
-    m.standby = !m.standby;
-    if (!m.standby) delete m.standby;
-    return true;
   }
 
   /** Extractor ore, smelter ingots or assembled parts into the player's inventory (as much as fits). */
@@ -86,11 +82,11 @@ export class MachineUse {
       m.stored -= n;
       return n > 0;
     }
-    return (m.type === "smelter" || m.type === "assembler") && this.drain(p, m.output);
+    return (m.type === "smelter" || m.type === "assembler" || m.type === "refinery") && this.drain(p, m.output);
   }
 
   private fuel(p: ServerPlayer, m: MachineState, item: ItemId): boolean {
-    if (!isGenerator(m) || !ITEMS[item].fuelMJ) return false;
+    if (!isGenerator(m) || !fuelsFor(m.type).includes(item)) return false;
     return this.move(p, m.fuel, item, MACHINES[m.type].capacity - this.machines.fuelCount(m)) > 0;
   }
 
@@ -104,28 +100,30 @@ export class MachineUse {
     return n > 0;
   }
 
-  /** An ingredient of its recipe into an assembler, up to its capacity of that ingredient. */
+  /** An ingredient of its recipe into an assembler or a refinery, up to its capacity of that ingredient. */
   private ingredient(p: ServerPlayer, m: MachineState, item: ItemId): boolean {
-    const r = assembleRecipe(m.recipe);
-    if (!r) return this.fail(p, "Elige antes una receta para el ensamblador");
-    if (!r.inputs.some((i) => i.item === item)) return this.fail(p, `${ITEMS[item].name} no entra en esta receta`);
-    return this.move(p, m.input, item, MACHINES.assembler.capacity - (m.input[item] ?? 0)) > 0;
+    const uses = recipeInputs(m);
+    if (!uses) return this.fail(p, "Elige antes una receta");
+    if (!uses.includes(item)) return this.fail(p, `${ITEMS[item].name} no entra en esta receta`);
+    return this.move(p, m.input, item, MACHINES[m.type].capacity - (m.input[item] ?? 0)) > 0;
   }
 
   /**
-   * Pick an assembler's recipe. The ingredients of the old one go back to the
-   * player (all of them, or the change is refused); what it made stays to collect.
+   * An assembler's or refinery's recipe (refining/recipeOps.ts): the old ingredients go back to the player, what it made
+   * stays; a refinery's must be allowed by the research and match the fluid its pipes carry.
    */
   private recipe(p: ServerPlayer, m: MachineState, id: unknown): boolean {
-    const r = assembleRecipe(id);
-    if (m.type !== "assembler" || !r || m.recipe === r.id) return false;
-    const back = (Object.entries(m.input) as [ItemId, number][]).filter(([, n]) => n > 0);
-    if (!this.d.fits(p, back)) return this.fail(p, "Inventario lleno: vacía antes el ensamblador");
-    for (const [item, n] of back) this.d.give(p, item, n);
-    m.input = {};
-    m.recipe = r.id;
-    m.progress = 0;
-    return true;
+    const ctx: RecipeCtx = {
+      tech: this.d.research?.state,
+      around: () => fluidAround(m.id, this.machines.all.values(), this.pipes.sim.all.values()),
+      giveBack: (items) => {
+        if (!this.d.fits(p, items)) return false;
+        for (const [item, n] of items) this.d.give(p, item, n);
+        return true;
+      },
+      fail: (reason) => this.fail(p, reason),
+    };
+    return m.type === "refinery" ? refineryRecipe(m, id, ctx) : assemblerRecipe(m, id, ctx);
   }
 
   private store(p: ServerPlayer, m: MachineState, item: ItemId, count: unknown): boolean {

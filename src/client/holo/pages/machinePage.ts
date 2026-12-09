@@ -1,7 +1,9 @@
 import { ITEMS, isItemId } from "../../../shared/data/items";
-import { MACHINES } from "../../../shared/data/machines";
+import { MACHINES, type MachineType } from "../../../shared/data/machines";
 import { isFilterRule } from "../../../shared/data/ports";
 import { droneClick, dronePanel } from "../../drones/dronePanel";
+import { collectorPanel, tankPanel } from "../../refining/fluidPanels";
+import { reactorPanel, refineryPanel } from "../../refining/refineryPanels";
 import { pillarPanel, stationClick, stationPanel } from "../../trains/ui/stationPanel";
 import { C } from "../HoloUI";
 import { nexusPanel } from "../tech/nexusPanel";
@@ -20,6 +22,10 @@ import { controlClick, machineControls } from "./tools/machineControls";
 /** Ops that carry an item, and whether the player must have some of it. */
 const ITEM_OPS = { fuel: true, load: true, store: true, withdraw: false } as const;
 const isItemOp = (op: string): op is keyof typeof ITEM_OPS => Object.hasOwn(ITEM_OPS, op);
+/** Where a machine's pipe block goes under the preview (after its belts). */
+const PIPE_Y: Partial<Record<MachineType, number>> = {
+  ...{ pump: 434, turbine: 544, fluid_tank: 434, gas_collector: 434, refinery: 560, reactor: 544 },
+};
 
 /**
  * Máquina: live status of the machine the player opened with E (one panel per
@@ -53,6 +59,10 @@ export const machinePage: Page = {
     else if (m.type === "drone_port") dronePanel(c, m);
     else if (m.type === "train_station") stationPanel(c, m);
     else if (m.type === "rail_pillar") pillarPanel(c);
+    else if (m.type === "fluid_tank") tankPanel(c, m);
+    else if (m.type === "gas_collector") collectorPanel(c, m, net);
+    else if (m.type === "refinery") refineryPanel(c, m, net);
+    else if (m.type === "reactor") reactorPanel(c, m, net);
     else polePanel(c, net);
     drawPreviewFrame(c.ui, `#${m.id}`);
     c.ui.wrap(ITEMS[MACHINES[m.type].item].description, 922, 130, 320, 24, { size: 16 });
@@ -71,11 +81,12 @@ export const machinePage: Page = {
     c.ui.wrap(note, 922, 392, 322, 17, { size: 13, color: C.dim });
     cables(c, m);
     // Three or more mouths in compact rows: under the preview if the right column holds cables, else there.
-    if (m.type === "assembler") portRows(c, m, 652, 434, 250);
+    if (m.type === "assembler" || m.type === "refinery") portRows(c, m, 652, 434, 250);
     else if (MACHINES[m.type].ports.length > 2) portRows(c, m, 922, 448, 322);
     else beltPorts(c, m);
-    // Pumps and turbines: their pipe under the preview (after a turbine's fuel belt).
-    if (m.type === "pump" || m.type === "turbine") pipeBlock(c, m, 652, m.type === "pump" ? 434 : 544, 250);
+    // Machines with pipes: under the preview (after their belts).
+    const pipeY = PIPE_Y[m.type];
+    if (pipeY) pipeBlock(c, m, 652, pipeY, 250);
   },
   click(id, c) {
     const m = c.sel.machine;
@@ -100,7 +111,7 @@ export const machinePage: Page = {
     if (control) return control;
     if (!id.startsWith("op:")) return null;
     const [, op = "", item, rule] = id.split(":");
-    if (op === "take" || op === "dismantle" || op === "reverse" || op === "toggle_standby")
+    if (op === "take" || op === "dismantle" || op === "reverse" || op === "toggle_standby" || op === "drain")
       return { t: "machine", id: m, op };
     if (op === "filter") return isFilterRule(rule) ? { t: "machine", id: m, op, port: Number(item), rule } : null;
     if (op === "contribute") return isItemId(item) ? { t: "machine", id: m, op, item } : { t: "machine", id: m, op };

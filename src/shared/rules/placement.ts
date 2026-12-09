@@ -2,7 +2,7 @@ import { WORLD } from "../data/constants";
 import { BUILD_REACH, DEPOSIT_SNAP, MACHINES, type MachineType, SKIRT_DEPTH } from "../data/machines";
 import { floorUnder, pieceTop, type StructureState, toLocal, toWorld } from "../data/structures";
 import { treeInTheWay } from "../world/vegetation";
-import { depositRadius, type WorldGen } from "../world/worldgen";
+import { depositRadius, TOXIC, type WorldGen } from "../world/worldgen";
 import { machineInPiece } from "./structures";
 
 /** A machine already standing (only what placement needs). */
@@ -53,7 +53,7 @@ export function machineGroundY(
 
 /**
  * Where a machine may stand: extractors snap onto the center of a free deposit;
- * pumps float on water at least WATER_DEPTH deep; everything else must be on dry land not so steep
+ * pumps float on water at least WATER_DEPTH deep; gas collectors only in toxic air; everything else must be on dry land not so steep
  * that the buried skirt shows. All within reach, clear of other machines,
  * deposit crusts and tree trunks. Shared so the build ghost shows exactly what the server will accept.
  */
@@ -77,6 +77,7 @@ export function checkPlacement(world: WorldGen, q: PlacementQuery): Placement {
     if (node === null) return fail("Debe ir sobre un yacimiento");
   }
   if (Math.hypot(x - q.from.x, z - q.from.z) > BUILD_REACH) return fail("Demasiado lejos");
+  if (def.onToxic && world.toxicity(x, z) < TOXIC.THRESHOLD) return fail("Debe ir dentro de una zona tóxica");
   const floors = q.structures ? [...q.structures] : [];
   const floor =
     def.onDeposit || def.onWater ? null : floorUnder(floors, x, z, q.aimY ?? q.from.y ?? world.height(x, z));

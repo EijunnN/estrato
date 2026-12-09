@@ -7,12 +7,13 @@ import { mulberry32 } from "../../../shared/util/math";
  * Crystal cluster with per-vertex root + depletion attributes: tall hexagonal
  * points (ferrite), short square chunks with blunt tops (coal) or squat
  * five-sided malachite prisms with low pyramid tips, many and close (copper),
- * or long, thin three-sided metal blades with needle tips (titanium).
+ * long, thin three-sided metal blades with needle tips (titanium) or stubby hexagonal prisms (uranium).
  */
 export function createCrystalCluster(seed: number, kind: ResourceNodeType = "ferrite"): THREE.BufferGeometry {
   const blocky = kind === "coal";
   const squat = kind === "copper";
   const blade = kind === "titanium";
+  const stub = kind === "uranium";
   const rand = mulberry32(seed);
   const parts: THREE.BufferGeometry[] = [];
   const count = (squat ? 10 : 7) + Math.floor(rand() * 5);
@@ -24,14 +25,18 @@ export function createCrystalCluster(seed: number, kind: ResourceNodeType = "fer
         ? 0.08 + rand() * 0.07
         : blade
           ? 0.05 + rand() * 0.06
-          : 0.07 + rand() * 0.1;
+          : stub
+            ? 0.09 + rand() * 0.08
+            : 0.07 + rand() * 0.1;
     const len = blocky
       ? 0.22 + rand() * 0.4
       : squat
         ? 0.2 + rand() * 0.42
         : blade
           ? 0.6 + rand() * 0.9
-          : 0.45 + rand() * 0.75;
+          : stub
+            ? 0.3 + rand() * 0.45
+            : 0.45 + rand() * 0.75;
     const tip = r * (blocky ? 0.3 + rand() * 0.3 : squat ? 0.7 + rand() * 0.4 : blade ? 3 + rand() * 2 : 1.6 + rand());
     const sides = blocky ? 4 : squat ? 5 : blade ? 3 : 6;
     const body = new THREE.CylinderGeometry(r, r * 1.1, len, sides, 1, false);

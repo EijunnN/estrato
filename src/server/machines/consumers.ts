@@ -9,6 +9,8 @@ export type SavedMachine = Pick<MachineState, "id" | "type" | "x" | "z" | "rot" 
 
 /** A drone port starts sending on channel 1, with no drone on its pad. */
 const PORT_DEFAULTS = { droneMode: "send", channel: 1, hasDrone: false, droneStatus: "none", recharge: 0 } as const;
+/** A gas collector holds gas, a tank nothing yet. */
+const FLUID_DEFAULTS = { gas_collector: { fluid: "gas" }, fluid_tank: { fluid: null } } as const;
 /** A train station starts loading for line 1, with no train. */
 const STATION_DEFAULTS = { trainMode: "load", trainLine: 1, trainStatus: "empty" } as const;
 
@@ -16,6 +18,7 @@ const STATION_DEFAULTS = { trainMode: "load", trainLine: 1, trainStatus: "empty"
 export function blankMachine(m: SavedMachine): MachineState {
   return {
     ...(m.type === "drone_port" ? PORT_DEFAULTS : m.type === "train_station" ? STATION_DEFAULTS : {}),
+    ...(m.type === "gas_collector" || m.type === "fluid_tank" ? FLUID_DEFAULTS[m.type] : {}),
     ore: m.type === "extractor" ? "ferrite_ore" : null,
     stored: 0,
     fuel: {},
@@ -51,12 +54,13 @@ export const total = (inv: Inventory) => Object.values(inv).reduce((n, v) => n +
 export function wantsPower(m: MachineState): boolean {
   if (m.standby) return false; // paused by a player
   if (m.type === "extractor") return m.stored < MACHINES.extractor.capacity;
-  if (m.type === "pump") return m.water < MACHINES.pump.capacity; // pumps idle once their water has nowhere to go
+  // Pumps and gas collectors idle once what they pumped has nowhere to go.
+  if (m.type === "pump" || m.type === "gas_collector") return m.water < MACHINES[m.type].capacity;
   // A sending port draws while its drone flies or charges on the pad.
   if (m.type === "drone_port")
     return m.droneMode !== "receive" && !!m.hasDrone && (m.droneStatus === "away" || (m.recharge ?? 0) > 0);
   if (m.type === "train_station") return m.trainStatus === "loading" || m.trainStatus === "unloading";
-  return canRun(m); // smelters and assemblers: only with a recipe, its ingredients and room for what it makes
+  return canRun(m); // smelters, assemblers, refineries: a recipe, its ingredients (and fluid), room for what it makes
 }
 
 /** Run a powered consumer for `dt` at `factor` of full speed; true if what players see changed. */
@@ -66,9 +70,10 @@ export function runConsumer(m: MachineState, factor: number, dt: number): boolea
     m.stored = Math.min(MACHINES.extractor.capacity, m.stored + MACHINES.extractor.rate * factor * dt);
     return Math.floor(m.stored) !== before;
   }
-  if (m.type === "pump") {
+  if (m.type === "pump" || m.type === "gas_collector") {
+    const def = MACHINES[m.type];
     const before = Math.floor(m.water);
-    m.water = Math.min(MACHINES.pump.capacity, m.water + MACHINES.pump.rate * factor * dt);
+    m.water = Math.min(def.capacity, m.water + def.rate * factor * dt);
     return Math.floor(m.water) !== before;
   }
   if (m.type === "drone_port") {
@@ -83,6 +88,7 @@ export function runConsumer(m: MachineState, factor: number, dt: number): boolea
   let done = false;
   while (m.progress >= 1 && canRun(m)) {
     for (const [item, n] of c.uses) m.input[item] = (m.input[item] ?? 0) - n;
+    if (c.fluid) m.water = Math.max(0, m.water - c.fluid[1]);
     m.output[c.makes[0]] = (m.output[c.makes[0]] ?? 0) + c.makes[1];
     m.progress -= 1;
     done = true;

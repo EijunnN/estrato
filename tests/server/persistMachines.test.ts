@@ -169,7 +169,7 @@ test("pipes, a pump's and a turbine's water survive a v4 save in SQLite; v3 save
   store.save("vapor", { ...save, pipes: [pipe], next: { ...m.next, belt: 1, pipe: 5 } });
   const back = createRoom("vapor", store);
   const w = back.join("A").last("welcome")!;
-  expect(w.pipes).toEqual([{ ...pipe, flow: 0 }]); // flow is worked out again, not saved
+  expect(w.pipes).toEqual([{ ...pipe, flow: 0, fluid: null }]); // flow and fluid are worked out again
   expect(w.machines.map((x) => [x.type, x.water])).toEqual([
     ["pump", 12.5],
     ["turbine", 28],

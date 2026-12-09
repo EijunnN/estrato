@@ -4,6 +4,8 @@ import type { Inventory, MachineState } from "../../../../shared/net/protocol";
 import { coverage, isGenerator, isPole, type NetworkStats } from "../../../../shared/rules/network";
 import { cycleOf, missing } from "../../../../shared/rules/production";
 import { droneHeader } from "../../../drones/dronePanel";
+import { refiningHeader } from "../../../refining/fluidPanels";
+import { REFINING_TYPES } from "../../../refining/refiningFaces";
 import { stationHeader } from "../../../trains/ui/stationPanel";
 import { C } from "../../HoloUI";
 import { nexusStatus } from "../../tech/nexusPanel";
@@ -50,6 +52,7 @@ function consumerStatus(m: MachineState, net: NetworkStats, wired: boolean): [st
 
 /** `flowing`: items ride its belts or water its pipes (what tells a splitter, merger or pipe support at work). */
 function status(m: MachineState, net: NetworkStats, wired: boolean, flowing: boolean): [string, string] {
+  if (REFINING_TYPES.has(m.type)) return refiningHeader(m, net, wired);
   if (isGenerator(m)) {
     if (m.working) return ["GENERANDO", C.ok];
     if (m.powered) return ["EN ESPERA · SIN CONSUMO", C.amber];

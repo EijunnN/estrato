@@ -1,8 +1,10 @@
-import { ITEMS, type ItemId } from "../../shared/data/items";
+import type { ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
 import { assembleRecipe } from "../../shared/data/production/assembling";
+import { refineRecipe } from "../../shared/data/production/refining";
 import { smeltingFor } from "../../shared/data/production/smelting";
 import type { BeltState, Inventory, MachineState } from "../../shared/net/protocol";
+import { fuelsFor } from "../../shared/refining/machines";
 import { BELT } from "../../shared/rules/belts";
 import { isGenerator } from "../../shared/rules/network";
 import { total } from "../machines/consumers";
@@ -40,12 +42,13 @@ export const hands = (m: MachineState) => m.type === "splitter" || m.type === "s
  */
 export function takesKind(m: MachineState, item: ItemId, research?: ResearchSink): boolean {
   if (m.type === "nexus") return (research?.needs(item) ?? 0) > 0;
-  if (isGenerator(m)) return !!ITEMS[item].fuelMJ; // generators and turbines take fuel
+  if (isGenerator(m)) return fuelsFor(m.type).includes(item); // generators and turbines take fuel, reactors rods
   if (m.type === "smelter") {
     const r = smeltingFor(item);
     return !!r && (m.recipe === null || m.recipe === r.id || total(m.input) === 0);
   }
   if (m.type === "assembler") return !!assembleRecipe(m.recipe)?.inputs.some((i) => i.item === item);
+  if (m.type === "refinery") return refineRecipe(m.recipe)?.input === item;
   if (m.type === "drone_port") return m.droneMode !== "receive"; // a sending port loads its drone's cargo
   if (m.type === "train_station") return m.trainMode !== "unload"; // a loading station fills its trains
   return m.type === "storage" || passesOn(m);
@@ -55,7 +58,7 @@ export function takesKind(m: MachineState, item: ItemId, research?: ResearchSink
 export function accept(m: MachineState, item: ItemId, research?: ResearchSink): boolean {
   if (m.type === "nexus") return !!research && takesKind(m, item, research) && research.deliver(item);
   if (!takesKind(m, item)) return false;
-  const into = isGenerator(m) ? m.fuel : m.type === "smelter" || m.type === "assembler" ? m.input : m.items;
+  const into = isGenerator(m) ? m.fuel : makes(m) ? m.input : m.items;
   // An assembler counts each ingredient on its own: a full one never takes the other's room.
   const held = m.type === "assembler" ? (into[item] ?? 0) : total(into);
   if (held >= MACHINES[m.type].capacity) return false;
@@ -71,14 +74,16 @@ export function takeOne(m: MachineState, wanted: (item: ItemId) => boolean): Ite
     m.stored -= 1;
     return m.ore;
   }
-  const from =
-    m.type === "smelter" || m.type === "assembler"
-      ? m.output
-      : m.type === "storage" || passesOn(m) || (m.type === "drone_port" && m.droneMode === "receive") || unloads(m)
-        ? m.items
-        : null;
+  const from = makes(m)
+    ? m.output
+    : m.type === "storage" || passesOn(m) || (m.type === "drone_port" && m.droneMode === "receive") || unloads(m)
+      ? m.items
+      : null;
   return from ? pull(from, wanted) : null;
 }
+
+/** Machines that run a recipe: what comes in waits in `input`, what they make in `output`. */
+const makes = (m: MachineState) => m.type === "smelter" || m.type === "assembler" || m.type === "refinery";
 
 const unloads = (m: MachineState) => m.type === "train_station" && m.trainMode === "unload";
 

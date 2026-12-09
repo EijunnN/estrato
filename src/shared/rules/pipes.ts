@@ -1,10 +1,11 @@
 import { WORLD } from "../data/constants";
 import { MACHINES } from "../data/machines";
 import type { Inventory, MachineState, PipeState } from "../net/protocol";
+import { type FluidKind, fluidOf, MIX_REASON } from "../refining/fluids";
 import { type BeltPath, beltPath, type Heightfield, type PortEnd, portWorld } from "./beltCurve";
 import { machineGroundY } from "./placement";
 
-/** Water pipes: laid by hand between pumps, pipe supports and turbines; whatever they join shares its water. */
+/** Pipes: laid by hand between machines that take them; whatever they join shares one fluid (water or gas). */
 export const PIPE = {
   /** Meters covered by one pipe item. */
   METERS_PER_ITEM: 2,
@@ -15,7 +16,8 @@ export const PIPE = {
   MAX_SLOPE: 1.2,
 };
 
-type End = Pick<MachineState, "id" | "type" | "x" | "z" | "rot" | "y">;
+type End = Pick<MachineState, "id" | "type" | "x" | "z" | "rot" | "y"> &
+  Partial<Pick<MachineState, "recipe" | "fluid">>;
 
 export type PipeCheck =
   | { ok: true; path: BeltPath; cost: number }
@@ -64,7 +66,8 @@ export function pipeTo(a: End, world: Heightfield, x: number, z: number): BeltPa
  * Can a pipe join `a` and `b` with what is in `inv` (keeping `extra` pipe items
  * for something else, like a support)? Both must take pipes and have a free
  * link, a flange must face the span, and the pipe must not be too short, long
- * or steep. Same rules on client and server.
+ * or steep, nor join a water network to a gas one (`fluid`: what each machine's network carries now, fluidLookup in
+ * refining/fluidNet.ts; left out, only the two machines' own fluids count). Same rules on client and server.
  */
 export function checkPipe(
   world: Heightfield,
@@ -73,6 +76,7 @@ export function checkPipe(
   pipes: Iterable<PipeState>,
   inv: Inventory,
   extra = 0,
+  fluid?: (id: number) => FluidKind | null,
 ): PipeCheck {
   let path: BeltPath | null = null;
   let cost = 0;
@@ -90,6 +94,9 @@ export function checkPipe(
   const list = [...pipes];
   if (list.some((p) => (p.a === a.id && p.b === b.id) || (p.a === b.id && p.b === a.id)))
     return fail("Ya están conectados");
+  const fa = fluid?.(a.id) ?? fluidOf(a);
+  const fb = fluid?.(b.id) ?? fluidOf(b);
+  if (fa && fb && fa !== fb) return fail(MIX_REASON);
   for (const m of [a, b]) {
     const max = MACHINES[m.type].pipeLinks;
     if (pipeLinksOf(m.id, list) >= max)

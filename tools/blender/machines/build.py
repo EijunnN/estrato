@@ -4,7 +4,7 @@
 
 Writes assets/machines/machines.glb (extractor_*, generator_*, pole_*, smelter_*,
 storage_*, support_*, splitter_*, merger_*, assembler_*, pump_*, turbine_*, pipe_support_*, nexus_*, smart_splitter_*
-lift_*, solar_*, battery_*, drone_port_*, power_tower_*, train_station_*, rail_pillar_*, the cargo drone's drone_* meshes and the
+lift_*, solar_*, battery_*, drone_port_*, power_tower_*, train_station_*, rail_pillar_*, fluid_tank_*, gas_collector_*, refinery_*, reactor_*, the cargo drone's drone_* meshes and the
 train's train_* meshes (train_model.py); each module documents its origin, animated parts and item ports).
 """
 
@@ -22,6 +22,8 @@ import battery  # noqa: E402
 import drone_model  # noqa: E402
 import drone_port  # noqa: E402
 import extractor  # noqa: E402
+import fluid_tank  # noqa: E402
+import gas_collector  # noqa: E402
 import generator  # noqa: E402
 import lift  # noqa: E402
 import merger  # noqa: E402
@@ -30,6 +32,8 @@ import pipe_support  # noqa: E402
 import pole  # noqa: E402
 import power_tower  # noqa: E402
 import rail_pillar  # noqa: E402
+import reactor  # noqa: E402
+import refinery  # noqa: E402
 import pump  # noqa: E402
 import smart_splitter  # noqa: E402
 import smelter  # noqa: E402
@@ -51,7 +55,7 @@ def main():
     t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     os.makedirs(OUT, exist_ok=True)
-    modules = (extractor, generator, pole, smelter, storage, support, splitter, merger, assembler, pump, turbine, pipe_support, nexus, smart_splitter, lift, solar, battery, drone_port, power_tower, train_station, rail_pillar)
+    modules = (extractor, generator, pole, smelter, storage, support, splitter, merger, assembler, pump, turbine, pipe_support, nexus, smart_splitter, lift, solar, battery, drone_port, power_tower, train_station, rail_pillar, fluid_tank, gas_collector, refinery, reactor)
     parts = {o.name: o for m in modules for o in m.build_all()}
     parts.update({o.name: o for o in drone_model.build_parts()})
     parts.update({o.name: o for o in train_model.build_parts()})

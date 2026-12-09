@@ -1,6 +1,7 @@
 import type { ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
 import type { MachineState, PipeState } from "../../shared/net/protocol";
+import { fluidLookup } from "../../shared/refining/fluidNet";
 import { checkPipe, PIPE } from "../../shared/rules/pipes";
 import type { BuildDeps } from "../machines/BuildSystem";
 import type { MachineSim } from "../machines/MachineSim";
@@ -20,7 +21,7 @@ export interface PipeRemoval {
 }
 
 /**
- * Laying water pipes by hand (one pipe item per started 2 m), placing a pipe
+ * Laying pipes by hand (water or gas: never both in one network) (one pipe item per started 2 m), placing a pipe
  * support at the end of a new span to carry on or branch, and taking pipes up:
  * their pipe items go back to the player, and so does a support left with no pipe.
  */
@@ -37,7 +38,7 @@ export class PipeSystem {
     const mb = this.machines.all.get(b);
     if (!ma || !mb) return this.fail(p, "Esa máquina ya no existe");
     if (!this.near(p, ma) || !this.near(p, mb)) return this.fail(p, "Acércate más a las máquinas");
-    const c = checkPipe(this.d.world, ma, mb, this.sim.all.values(), p.inventory);
+    const c = checkPipe(this.d.world, ma, mb, this.sim.all.values(), p.inventory, 0, this.fluids());
     if (!c.ok) return this.fail(p, c.reason);
     this.lay(p, ma.id, mb.id, c.path.length, c.cost);
     // A line goes on from a support; after a pump or turbine it starts again where it came from (to branch).
@@ -50,7 +51,7 @@ export class PipeSystem {
     if (!mf) return this.fail(p, "Esa máquina ya no existe");
     if (!this.near(p, mf)) return this.fail(p, "Acércate más a la máquina");
     const probe = { id: -1, type: "pipe_support" as const, x, z, rot: 0, y: this.d.floorY?.(x, z, p.state.y) };
-    const c = checkPipe(this.d.world, mf, probe, this.sim.all.values(), p.inventory, 1);
+    const c = checkPipe(this.d.world, mf, probe, this.sim.all.values(), p.inventory, 1, this.fluids());
     if (!c.ok) return this.fail(p, c.reason);
     const s = this.place(p, x, z);
     if (typeof s === "string") return this.fail(p, s);
@@ -98,6 +99,11 @@ export class PipeSystem {
     const pipe = this.sim.add(a, b, length, cost);
     this.d.syncInventory(p);
     this.d.broadcast({ t: "pipes", list: [pipe] });
+  }
+
+  /** What each pipe network carries now (water and gas never meet). */
+  private fluids() {
+    return fluidLookup(this.machines.all.values(), this.sim.all.values());
   }
 
   private near(p: ServerPlayer, m: MachineState) {

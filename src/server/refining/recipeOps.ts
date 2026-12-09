@@ -1,0 +1,72 @@
+import type { ItemId } from "../../shared/data/items";
+import { assembleRecipe } from "../../shared/data/production/assembling";
+import { refineRecipe } from "../../shared/data/production/refining";
+import { type TechState, techDone } from "../../shared/data/tech";
+import type { MachineState } from "../../shared/net/protocol";
+import { FLUIDS, type FluidKind } from "../../shared/refining/fluids";
+
+/** What a recipe change needs of the room and the player. */
+export interface RecipeCtx {
+  /** The room's research (none: everything allowed, as in tests). */
+  tech?: TechState;
+  /** The fluid the rest of its pipe network carries (null: none, or no pipe). */
+  around(): FluidKind | null;
+  /** Give these back to the player: true if they all fitted (else nothing moves). */
+  giveBack(items: Array<[ItemId, number]>): boolean;
+  fail(reason: string): false;
+}
+
+/** The ingredients an assembler's or refinery's recipe takes (undefined: no recipe picked, or another machine). */
+export function recipeInputs(m: MachineState): ItemId[] | undefined {
+  if (m.type === "refinery") {
+    const r = refineRecipe(m.recipe);
+    return r && [r.input];
+  }
+  return m.type === "assembler" ? assembleRecipe(m.recipe)?.inputs.map((i) => i.item) : undefined;
+}
+
+/** Swap the recipe: the old ingredients go back to the player (all of them, or the change is refused). */
+function swap(m: MachineState, recipe: string, ctx: RecipeCtx, what: string): boolean {
+  const back = (Object.entries(m.input) as [ItemId, number][]).filter(([, n]) => n > 0);
+  if (!ctx.giveBack(back)) return ctx.fail(`Inventario lleno: vacía antes ${what}`);
+  m.input = {};
+  m.recipe = recipe;
+  m.progress = 0;
+  return true;
+}
+
+/** Pick an assembler's recipe; what it made stays to collect. */
+export function assemblerRecipe(m: MachineState, id: unknown, ctx: RecipeCtx): boolean {
+  const r = assembleRecipe(id);
+  if (m.type !== "assembler" || !r || m.recipe === r.id) return false;
+  return swap(m, r.id, ctx, "el ensamblador");
+}
+
+/**
+ * Pick a refinery's recipe. The research must allow it (fuel rods: Energía Nuclear) and its fluid must be the one its
+ * pipe network carries; the old ingredient goes back to the player (all of it, or the change is refused), what it
+ * made stays to collect, and if the fluid changes its small tank is emptied (water and gas never mix).
+ */
+export function refineryRecipe(m: MachineState, id: unknown, ctx: RecipeCtx): boolean {
+  const r = refineRecipe(id);
+  if (m.type !== "refinery" || !r || m.recipe === r.id) return false;
+  if (r.tech && ctx.tech && !techDone(ctx.tech, r.tech)) return ctx.fail(`${r.name}: necesita Energía Nuclear`);
+  const around = ctx.around();
+  if (around && around !== r.fluid)
+    return ctx.fail(`La tubería lleva ${FLUIDS[around].name}: esta receta necesita ${FLUIDS[r.fluid].name}`);
+  if (!swap(m, r.id, ctx, "la refinería")) return false;
+  if (m.fluid !== r.fluid) {
+    m.water = 0;
+    m.fluid = r.fluid;
+  }
+  return true;
+}
+
+/** Empty a fluid tank: what it held is vented, and it takes whichever fluid fills it next. */
+export function drainTank(m: MachineState): boolean {
+  if (m.type !== "fluid_tank" || (m.water <= 0 && !m.fluid)) return false;
+  m.water = 0;
+  m.fluid = null;
+  m.flow = 0;
+  return true;
+}

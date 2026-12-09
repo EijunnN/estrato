@@ -34,6 +34,13 @@ const DEPLOY: Record<MachineType, string> = {
     "Con cable a la red. Une sus dos bocas de vía con raíles (VÍA en el inventario), elige CARGA o DESCARGA y una línea, y despliega un tren con E.",
   rail_pillar:
     "Se coloca solo al tender vía: clic en el suelo o el agua para apoyar el tramo y seguir; dos vías por lado hacen un desvío.",
+  fluid_tank: "Sin energía. Únelo por tubería (hasta 4): guarda agua o gas, el primero que le llegue, y lo reparte.",
+  gas_collector:
+    "Solo dentro de una zona tóxica. Con cable a la red, capta gas: llévalo por tubería a un tanque o refinería.",
+  refinery:
+    "Con cable a la red y tubería de agua o gas. Elige su receta con E y llévale la mena o el carbón por su boca de entrada.",
+  reactor:
+    "Con agua de refrigeración por tubería y barras de combustible por cinta o a mano. Da 3 MW. Radiactivo: lleva respirador.",
   power_tower:
     "Colócala desde aquí o, tendiendo cable desde otra torre, con clic en el suelo: entre dos torres el vano llega a 120 m.",
 };

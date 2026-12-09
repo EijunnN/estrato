@@ -23,7 +23,11 @@ export type MachineType =
   | "drone_port"
   | "power_tower"
   | "train_station"
-  | "rail_pillar";
+  | "rail_pillar"
+  | "fluid_tank"
+  | "gas_collector"
+  | "refinery"
+  | "reactor";
 
 /**
  * Belt mouths: where items enter (`in`) or leave (`out`), the lip's center in machine space (m, Y up, before yaw; at
@@ -68,15 +72,22 @@ export interface MachineDef {
    * ingredient and of what they make.
    */
   capacity: number;
-  /** Water a turbine's boiler holds (L). */
+  /** Fluid it holds (L): a turbine's boiler, a reactor's cooling water, a refinery's fluid, a tank. */
   tank: number;
-  /** Ore per second while powered (extractors), water (L/s) pumped (pumps), water boiled at full load (turbines). */
+  /**
+   * Ore per second while powered (extractors), fluid (L/s) pumped (pumps, gas collectors), water boiled at full load
+   * (turbines, reactors).
+   */
   rate: number;
+  /** Power per unit of fuel energy: 2 burns half the fuel a generator would for the same kW (steam turbines). */
+  fuelEfficiency: number;
   /** Must sit centered on a free ore deposit. */
   onDeposit: boolean;
   /** Floats on a lake or the sea (pumps), level at the water's surface. */
   onWater: boolean;
-  /** Water pipes that can end on it (0 = takes no pipe), and where they join. */
+  /** Stands only in toxic air (gas collectors). */
+  onToxic: boolean;
+  /** Pipes (water or gas) that can end on it (0 = takes no pipe), and where they join. */
   pipeLinks: number;
   pipePort: PipePort | null;
   /** Cables that can end on it (0 = needs no power). */
@@ -96,7 +107,8 @@ export const SIDES = {
 type Required = Pick<MachineDef, "type" | "item" | "name" | "radius" | "height">;
 /** A machine that needs no power, holds nothing and takes no belt unless `d` says otherwise. */
 export const machine = (d: Required & Partial<MachineDef>): MachineDef => ({
-  ...{ drawKW: 0, outputKW: 0, capacity: 0, tank: 0, rate: 0, onDeposit: false, onWater: false },
+  ...{ drawKW: 0, outputKW: 0, capacity: 0, tank: 0, rate: 0, fuelEfficiency: 1 },
+  ...{ onDeposit: false, onWater: false, onToxic: false },
   ...{ maxLinks: 0, ports: [], pipeLinks: 0, pipePort: null },
   ...d,
 });

@@ -31,6 +31,9 @@ export const ITEM_MESHES = {
   drone: "item_drone",
   rail: "item_rail",
   train: "item_train",
+  uranium_ore: "item_uranium_ore",
+  polymer: "item_polymer",
+  fuel_rod: "item_fuel_rod",
   zipline: "item_zipline",
 } as const satisfies Partial<Record<ItemId, string>>;
 
