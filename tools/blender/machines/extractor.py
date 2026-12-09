@@ -45,8 +45,9 @@ def hazard_band(p, apothem, y, h, sides=8, per_side=10, start=112.5):
         for s in range(per_side):
             t = (s + 0.5) / per_side - 0.5
             c = normal * (apothem + 0.012) + tangent * (t * width) + UP * y
-            mat = M["hazard"] if (s + k) % 2 == 0 else M["dark"]
-            p.add(box(width / per_side * 0.98, h, 0.03, frame(c, tangent, UP), bevel=0.003, segs=1), mat)
+            if (s + k) % 2 == 0:  # yellow stripes stand 2 mm proud of one dark plate per side, below
+                p.add(box(width / per_side * 0.98, h, 0.034, frame(c, tangent, UP), bevel=0.003, segs=1), M["hazard"])
+        p.add(box(width, h, 0.03, frame(normal * (apothem + 0.012) + UP * y, tangent, UP), bevel=0.003, segs=1), M["dark"])
 
 
 def base():

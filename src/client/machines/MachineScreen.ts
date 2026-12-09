@@ -11,6 +11,12 @@ const FONT = "ui-monospace, Consolas, monospace";
 const TONE: Record<Tone, string> = { ok: "#3fe486", warn: "#ffb02e", off: "#ff4a3a" };
 const TEXT = "#eafcff";
 const DIM = "#9fd2e0";
+/** Displays farther than this from the camera (m) are not redrawn: nobody can read them, and big bases have many. */
+export const SCREEN_RANGE = 55;
+
+/** True if a machine's display is close enough to `eye` to be worth redrawing (always, without an eye). */
+export const inScreenRange = (m: { x: number; z: number }, eye?: { x: number; z: number }) =>
+  !eye || (m.x - eye.x) ** 2 + (m.z - eye.z) ** 2 <= SCREEN_RANGE ** 2;
 
 /** An overclockable machine's corner of the status band: its draw now (kW) and its speed tag ("200 %") if it has cores. */
 export interface ScreenClock {

@@ -6,6 +6,43 @@ type RangeKey = "sensitivity" | "fov" | "volume";
 const LEVELS: readonly QualityLevel[] = ["low", "medium", "high"];
 const isLevel = (v: string | undefined): v is QualityLevel => LEVELS.some((l) => l === v);
 
+export const FORMAT = {
+  sensitivity: (v: number) => `${v.toFixed(2)}×`,
+  volume: (v: number) => `${Math.round(v * 100)}%`,
+};
+
+/**
+ * A slider bound to one setting: shows its value, saves it and applies it as it moves; returns a function that
+ * reloads it from the settings (another slider for the same setting may have moved it).
+ */
+export function bindRange(
+  id: string,
+  key: RangeKey,
+  fmt: (v: number) => string,
+  settings: Settings,
+  apply: (s: Settings) => void,
+) {
+  const el = byId(id, HTMLInputElement);
+  const out = byId(`${id}-v`);
+  const paint = () => {
+    const p = ((Number(el.value) - Number(el.min)) / (Number(el.max) - Number(el.min))) * 100;
+    el.style.setProperty("--p", `${p}%`);
+    out.textContent = fmt(Number(el.value));
+  };
+  const load = () => {
+    el.value = String(settings[key]);
+    paint();
+  };
+  load();
+  el.addEventListener("input", () => {
+    settings[key] = Number(el.value);
+    paint();
+    saveSettings(settings);
+    apply(settings);
+  });
+  return load;
+}
+
 /** "Ajustes" panel: quality (applies on reload), sensitivity, FOV, volume, invert Y. */
 export function bindSettingsPanel(settings: Settings, activeLevel: QualityLevel, apply: (s: Settings) => void) {
   const seg = byId("s-quality");
@@ -23,26 +60,10 @@ export function bindSettingsPanel(settings: Settings, activeLevel: QualityLevel,
     hint.textContent = v === activeLevel ? "Se aplica al volver a cargar." : "Recarga la página para aplicarla.";
   });
 
-  const range = (id: string, key: RangeKey, fmt: (v: number) => string) => {
-    const el = byId(id, HTMLInputElement);
-    const out = byId(`${id}-v`);
-    const paint = () => {
-      const p = ((Number(el.value) - Number(el.min)) / (Number(el.max) - Number(el.min))) * 100;
-      el.style.setProperty("--p", `${p}%`);
-      out.textContent = fmt(Number(el.value));
-    };
-    el.value = String(settings[key]);
-    paint();
-    el.addEventListener("input", () => {
-      settings[key] = Number(el.value);
-      paint();
-      saveSettings(settings);
-      apply(settings);
-    });
-  };
-  range("s-sens", "sensitivity", (v) => `${v.toFixed(2)}×`);
+  const range = (id: string, key: RangeKey, fmt: (v: number) => string) => bindRange(id, key, fmt, settings, apply);
+  range("s-sens", "sensitivity", FORMAT.sensitivity);
   range("s-fov", "fov", (v) => `${v}°`);
-  range("s-vol", "volume", (v) => `${Math.round(v * 100)}%`);
+  range("s-vol", "volume", FORMAT.volume);
 
   const invert = byId("s-invert", HTMLInputElement);
   invert.checked = settings.invertY;

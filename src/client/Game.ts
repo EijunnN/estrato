@@ -33,6 +33,8 @@ export class Game {
   readonly loop: Loop;
   world: WorldScene | null = null;
   session: Session | null = null;
+  /** Reload the pause screen's sliders from the settings (set once the pause screen is bound). */
+  pauseSync: () => void = () => {};
 
   private readonly remotes = new RemotePlayers();
   private menuCamera: MenuCamera | null = null;
@@ -107,8 +109,10 @@ export class Game {
 
     const lock = () => this.input.requestLock();
     this.renderer.canvas.addEventListener("click", lock);
-    document.querySelector("#pause")?.addEventListener("click", lock);
-    document.addEventListener("pointerlockchange", () => this.hud.setPaused(!this.input.locked));
+    document.addEventListener("pointerlockchange", () => {
+      if (!this.input.locked) this.pauseSync();
+      this.hud.setPaused(!this.input.locked);
+    });
     this.hud.show();
     this.hud.setPaused(!this.input.locked);
   }

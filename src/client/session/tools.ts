@@ -6,6 +6,7 @@ import { TECH_BY_ID } from "../../shared/data/tech";
 import type { Inventory, PlayerInfo } from "../../shared/net/protocol";
 import type { Audio } from "../audio/Audio";
 import { MachineAudio } from "../audio/MachineAudio";
+import { Ambience } from "../audio/world/Ambience";
 import { BeltMode } from "../belts/BeltMode";
 import { Belts } from "../belts/Belts";
 import type { HoloMenu } from "../holo/HoloMenu";
@@ -35,6 +36,8 @@ export interface Tools {
   machines: Machines;
   smoke: MachineSmoke;
   machineAudio: MachineAudio;
+  /** The planet's ambience (wind by biome, shore, night). */
+  ambience: Ambience;
   ghosts: RemoteGhosts;
   build: BuildMode;
   wire: WireMode;
@@ -75,6 +78,7 @@ export function createTools(d: ToolDeps): Tools {
   const machines = new Machines(scene.ground, scene.colliders, scene.nodes);
   const smoke = new MachineSmoke(machines);
   const machineAudio = new MachineAudio(audio, machines);
+  const ambience = new Ambience(audio, scene.world, () => scene.day.night);
   const ghosts = new RemoteGhosts(scene.ground, d.who);
   const structures = new Structures(scene.ground, scene.colliders, machines);
   const veg = scene.vegetation;
@@ -119,7 +123,7 @@ export function createTools(d: ToolDeps): Tools {
     railway,
   };
   const hotbar = new QuickSlots(all, () => stopModes(all));
-  return { ...all, marks, scanner, felling, hotbar, cores };
+  return { ...all, marks, scanner, felling, hotbar, cores, ambience };
 }
 
 type Modes = Pick<Tools, "build" | "wire" | "laying" | "piping" | "raising" | "railway">;

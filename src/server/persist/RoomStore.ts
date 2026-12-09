@@ -6,6 +6,26 @@ import { LOADABLE_VERSIONS, type RoomSave } from "./roomSave";
 /** Where rooms are saved (override with ESTRATO_DB; ":memory:" for tests). */
 const DEFAULT_PATH = process.env.ESTRATO_DB ?? "data/estrato.sqlite";
 
+/** A saved room as the main menu lists it. */
+export interface SavedRoom {
+  room: string;
+  savedAt: number;
+  /** Campaign phase (1–4), null in free mode or before the campaign (v1–v14). */
+  phase: number | null;
+  completed: boolean;
+  sandbox: boolean;
+  machines: number;
+}
+
+interface SavedRow {
+  name: string;
+  saved_at: number;
+  phase: number | null;
+  completed: number | null;
+  sandbox: number | null;
+  machines: number | null;
+}
+
 /**
  * Saved rooms in SQLite: one row per room holding its changes as JSON (the
  * world itself comes from the seed, so this stays small).
@@ -39,6 +59,26 @@ export class RoomStore {
         "INSERT INTO rooms (name, saved_at, state) VALUES (?1, ?2, ?3) ON CONFLICT(name) DO UPDATE SET saved_at = excluded.saved_at, state = excluded.state",
       )
       .run(name, Date.now(), JSON.stringify(save));
+  }
+
+  /** The most recently saved rooms first (read with SQLite's JSON functions, without parsing whole saves). */
+  list(limit = 30): SavedRoom[] {
+    const rows = this.db
+      .query(
+        `SELECT name, saved_at, json_extract(state, '$.campaign.phase') AS phase,
+          json_extract(state, '$.campaign.completed') AS completed, json_extract(state, '$.tech.sandbox') AS sandbox,
+          json_array_length(state, '$.machines') AS machines
+        FROM rooms WHERE json_valid(state) ORDER BY saved_at DESC, name LIMIT ?1`,
+      )
+      .all(limit) as SavedRow[];
+    return rows.map((r) => ({
+      room: r.name,
+      savedAt: r.saved_at,
+      sandbox: r.sandbox === 1,
+      phase: r.sandbox === 1 ? null : r.phase,
+      completed: r.completed === 1,
+      machines: r.machines ?? 0,
+    }));
   }
 
   close() {

@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import characterUrl from "../../../assets/character/character.glb" with { type: "file" };
+
+/** Served by the game server (server/http/assets.ts: gzipped, revalidated by ETag). */
+const characterUrl = "/assets/character/character.glb";
 
 /**
  * The player character authored in Blender (`tools/blender/character/build.py`):

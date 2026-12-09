@@ -91,8 +91,23 @@ def _finish(bm, m, bevel=0.0, segs=2, angle=0.6, smooth=True):
     return obj
 
 
+LOD = True  # cap segment counts by size (see _lod_segs); set False to build at the authored detail
+
+
+def _lod_segs(segs, r):
+    """Segments a round part of radius `r` needs: tiny bolts read as hexagons, big silhouettes keep 24-32 sides."""
+    if not LOD:
+        return segs
+    cap = 8 if r < 0.04 else 10 if r < 0.1 else 14 if r < 0.25 else 20 if r < 0.6 else 28
+    return max(min(segs, cap), min(segs, 6))
+
+
 def box(sx, sy, sz, m, bevel=0.004, segs=2, taper=(1.0, 1.0)):
     """Beveled box; `taper` scales X/Z at the +Y end."""
+    if LOD and segs > 1 and bevel < 0.04:
+        segs = 1  # a rounded edge this small reads the same as a chamfer, at less than half the vertices
+    if LOD and bevel > 0 and max(sx, sy, sz) < 0.08:
+        bevel = 0.0  # a chamfer on a part this small is invisible; the smooth cube is 8 vertices instead of 24
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0)
     for v in bm.verts:
@@ -104,6 +119,9 @@ def box(sx, sy, sz, m, bevel=0.004, segs=2, taper=(1.0, 1.0)):
 
 def cyl(r0, r1, h, m, segs=16, bevel=0.002, bsegs=1):
     """Capped cylinder/cone along Y, centered (r0 at -Y)."""
+    segs = _lod_segs(segs, max(r0, r1))
+    if LOD and (max(r0, r1) < 0.05 or bevel < 0.015):
+        bevel = 0.0  # too small for a cap bevel to show
     bm = bmesh.new()
     bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=segs, radius1=r0, radius2=r1, depth=h)
     bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(-math.pi / 2, 3, "X"))
@@ -124,6 +142,9 @@ def hull(points, m, bevel=0.0, smooth=False):
 
 
 def sphere(r, m, u=20, v=12):
+    if LOD:
+        u = _lod_segs(u, r)
+        v = max(4, min(v, u // 2 + 1))
     bm = bmesh.new()
     bmesh.ops.create_uvsphere(bm, u_segments=u, v_segments=v, radius=r)
     return _finish(bm, m)
@@ -131,6 +152,7 @@ def sphere(r, m, u=20, v=12):
 
 def lathe(profile, m, segs=20, cap=False):
     """Revolve (radius, y) pairs (y increasing) around Y."""
+    segs = _lod_segs(segs, max(r for r, _y in profile))
     bm = bmesh.new()
     rings = []
     for r, y in profile:

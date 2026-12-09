@@ -1,8 +1,10 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import itemsUrl from "../../../assets/items/items.glb" with { type: "file" };
 import type { ItemId } from "../../shared/data/items";
 import { createSuitMaterial } from "../character/suitMaterial";
+
+/** Served by the game server (server/http/assets.ts: gzipped, revalidated by ETag). */
+const itemsUrl = "/assets/items/items.glb";
 
 /**
  * Items with their own model in items.glb (tools/blender/items): at game size,

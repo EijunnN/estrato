@@ -53,13 +53,15 @@ def evaluated_mesh(obj, name):
 
 def decimate_to(obj, target_tris, name):
     """Apply the modifier stack, collapsing to about `target_tris` triangles if denser."""
+    old = obj.data
+    old.name = name + ".src"  # free the name for the baked mesh (else it is exported as "<name>.001")
     baked = evaluated_mesh(obj, name)
     count = sum(len(p.vertices) - 2 for p in baked.polygons)
     if count > target_tris:
         bpy.data.meshes.remove(baked)
         obj.modifiers.new("Decimate", "DECIMATE").ratio = target_tris / count
         baked = evaluated_mesh(obj, name)
-    old = obj.data
+        baked.validate()  # collapsing leaves duplicate faces behind, which Blender flags as "not valid"
     obj.modifiers.clear()
     obj.data = baked
     if old.users == 0:

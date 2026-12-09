@@ -1,4 +1,6 @@
 import index from "../client/index.html";
+import { apiRoutes } from "./http/api";
+import { serveAsset } from "./http/assets";
 import { RoomStore } from "./persist/RoomStore";
 import { RoomManager } from "./RoomManager";
 import type { SocketData } from "./types";
@@ -23,7 +25,7 @@ const server = Bun.serve({
   development: isDev ? { hmr: true, console: true } : false,
   routes: {
     "/": index,
-    "/api/rooms": () => Response.json(rooms.stats()),
+    ...apiRoutes(rooms, store),
   },
   fetch(req, srv) {
     const url = new URL(req.url);
@@ -33,7 +35,7 @@ const server = Bun.serve({
       if (srv.upgrade(req, { data })) return;
       return new Response("WebSocket upgrade failed", { status: 400 });
     }
-    return new Response("Not found", { status: 404 });
+    return serveAsset(req) ?? new Response("Not found", { status: 404 });
   },
   websocket: {
     data: {} as SocketData,

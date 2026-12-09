@@ -1,8 +1,10 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import atlasUrl from "../../../../assets/world/foliage.webp" with { type: "file" };
-import worldUrl from "../../../../assets/world/world.glb" with { type: "file" };
 import type { InstancePool } from "../../render/InstancePool";
+
+/** Served by the game server (server/http/assets.ts: gzipped, revalidated by ETag). */
+const atlasUrl = "/assets/world/foliage.webp";
+const worldUrl = "/assets/world/world.glb";
 
 /**
  * World models authored in Blender (`tools/blender/build.py`): one GLB with every

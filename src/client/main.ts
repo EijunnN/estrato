@@ -10,7 +10,9 @@ import { detectQuality, QUALITY, type QualityLevel, type QualitySettings } from 
 import { loadStructures } from "./structures/structureLibrary";
 import { byId } from "./ui/dom";
 import { bindMenuNav } from "./ui/menu/nav";
+import { bindPausePanel } from "./ui/menu/pausePanel";
 import { PlayPanel } from "./ui/menu/playPanel";
+import { SavedRooms } from "./ui/menu/savedRooms";
 import { ServerStatus } from "./ui/menu/serverStatus";
 import { bindSettingsPanel } from "./ui/menu/settingsPanel";
 import { loadModels } from "./world/models/modelLibrary";
@@ -25,7 +27,14 @@ window.__game = game;
 
 // ---------------------------------------------------------------- menu
 bindMenuNav();
-const status = new ServerStatus(() => panel.selectedRoom());
+const saved = new SavedRooms(
+  (r, sandbox) => panel.pick(r, sandbox),
+  () => panel.selectedRoom(),
+);
+const status = new ServerStatus(
+  () => panel.selectedRoom(),
+  (rows) => saved.show(rows),
+);
 const panel = new PlayPanel(settings, room, () => status.refresh());
 bindSettingsPanel(settings, level, (s) => game.applySettings(s));
 status.refresh();
@@ -76,6 +85,14 @@ async function play() {
     const welcome = await net.connect(target, settings.name, settings.hue, panel.sandbox.checked);
     history.replaceState(null, "", `?room=${encodeURIComponent(target)}`);
     game.join(net, welcome, settings.name, settings.hue);
+    const free = panel.sandbox.checked ? "&sandbox=1" : "";
+    game.pauseSync = bindPausePanel(settings, (s) => game.applySettings(s), {
+      resume: () => game.input.requestLock(),
+      leave: () => {
+        net.close(); // the server saves the room when its last player goes
+        location.href = `/?room=${encodeURIComponent(target)}${free}`;
+      },
+    });
     byId("menu").hidden = true;
     document.body.classList.remove("in-menu");
     game.input.requestLock();

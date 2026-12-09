@@ -1,23 +1,23 @@
 import { NET } from "../../../shared/data/constants";
 import { byId } from "../dom";
+import type { RoomRow } from "./savedRooms";
 
-interface RoomStat {
-  room: string;
-  players: number;
-}
-
-/** Polls /api/rooms and shows online state + player counts for the selected room. */
+/** Polls /api/rooms: online state and player counts for the selected room, and the room list (SavedRooms). */
 export class ServerStatus {
   private timer = 0;
   private readonly dot = byId("srv-dot");
   private readonly text = byId("srv-text");
 
-  constructor(private readonly currentRoom: () => string) {}
+  constructor(
+    private readonly currentRoom: () => string,
+    private readonly onRooms: (rows: RoomRow[]) => void = () => {},
+  ) {}
 
   async refresh() {
     clearTimeout(this.timer);
     try {
-      const list = (await (await fetch("/api/rooms")).json()) as RoomStat[];
+      const list = (await (await fetch("/api/rooms")).json()) as RoomRow[];
+      this.onRooms(list);
       const room = this.currentRoom();
       const here = list.find((x) => x.room === room)?.players ?? 0;
       const total = list.reduce((a, x) => a + x.players, 0);

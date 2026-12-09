@@ -13,6 +13,7 @@ import type { Ground } from "../world/streaming/Ground";
 import { hangCable } from "./cableGeometry";
 import { standbyFace } from "./faces/standbyFace";
 import { machineCollider } from "./footprint";
+import { inScreenRange } from "./MachineScreen";
 import { MachineView } from "./MachineView";
 import { CABLE_PORTS } from "./machineLibrary";
 import { lookOf, networkPower, screenFace } from "./machineStatus";
@@ -68,10 +69,7 @@ export class Machines {
   }
 
   set(list: MachineState[]) {
-    for (const m of list) {
-      const p = this.placed.get(m.id) ?? this.create(m);
-      p.state = m;
-    }
+    for (const m of list) (this.placed.get(m.id) ?? this.create(m)).state = m;
     for (const c of this.cables.values()) if (!c.mesh) this.hang(c);
   }
 
@@ -118,14 +116,15 @@ export class Machines {
     return { members, stats: networkStats(members) };
   }
 
-  /** Animate the models; four times a second, refresh the displays (each redraws only if its text changed). */
-  update(dt: number, research: TechState) {
+  /** Animate the models; 4×/s refresh the displays near `eye` (inScreenRange; each redraws only if its text changed). */
+  update(dt: number, research: TechState, eye?: { x: number; z: number }) {
     this.screensIn -= dt;
     const power = this.screensIn <= 0 ? networkPower(this.footprints(), this.cableStates()) : null;
     if (power) this.screensIn = 0.25;
     for (const { state: m, view } of this.placed.values()) {
       view.apply(lookOf(m, research), dt);
-      if (power) view.screen?.show(standbyFace(m, screenFace(m, power.get(m.id) ?? 0, research)), m);
+      if (power && inScreenRange(m, eye))
+        view.screen?.show(standbyFace(m, screenFace(m, power.get(m.id) ?? 0, research)), m);
     }
   }
 

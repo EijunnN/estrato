@@ -58,6 +58,16 @@ export class NetClient extends Emitter<NetEvents> {
     });
   }
 
+  /** Leave the room on purpose: no "connection lost" afterwards. */
+  close() {
+    clearInterval(this.pingTimer);
+    const ws = this.ws;
+    this.ws = null;
+    if (!ws) return;
+    ws.onclose = null;
+    ws.close(1000, "leave");
+  }
+
   send(msg: ClientMsg) {
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg));
   }

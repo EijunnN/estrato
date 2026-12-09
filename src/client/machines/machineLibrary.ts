@@ -1,9 +1,11 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import machinesUrl from "../../../assets/machines/machines.glb" with { type: "file" };
 import type { MachineType } from "../../shared/data/machines";
 import { MANUFACTURING_CABLE_PORTS, MANUFACTURING_PARTS } from "../manufacturing/manufacturingModels";
 import { REFINING_CABLE_PORTS, REFINING_PARTS } from "../refining/refiningModels";
+
+/** Served by the game server (server/http/assets.ts: gzipped, revalidated by ETag). */
+const machinesUrl = "/assets/machines/machines.glb";
 
 /**
  * Machine models authored in Blender (`tools/blender/machines/build.py`). Each

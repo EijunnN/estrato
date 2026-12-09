@@ -1,7 +1,9 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import structuresUrl from "../../../assets/structures/structures.glb" with { type: "file" };
 import type { StructureType } from "../../shared/data/structures";
+
+/** Served by the game server (server/http/assets.ts: gzipped, revalidated by ETag). */
+const structuresUrl = "/assets/structures/structures.glb";
 
 /**
  * Building piece models in structures.glb (tools/blender/structures), at game size: a foundation's slab with its top

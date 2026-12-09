@@ -16,7 +16,7 @@
       <div class="scrim"></div>
       <aside class="menu-left">
         <div class="brand">
-          <span class="pill">Pre-alfa 0.2</span>
+          <span class="pill">v1.0</span>
           <h1>Estrato</h1>
           <p class="tagline">Explora un planeta infinito, extrae sus recursos y construye industria junto a tu equipo.</p>
         </div>
@@ -50,6 +50,10 @@
           </div>
           <p class="hint" id="m-room-hint">Cada sala es un mundo distinto. Comparte su enlace para jugar en cooperativo.</p>
           <label class="toggle"><input type="checkbox" id="m-sandbox" /><span></span>Modo libre (todo desbloqueado)</label>
+        </div>
+        <div class="field" id="m-saved-field" hidden>
+          <span class="label">Salas guardadas</span>
+          <ul class="saved-rooms" id="m-saved"></ul>
         </div>
         <div class="actions">
           <button type="button" class="primary" id="m-play"><span>Entrar al mundo</span><kbd>↵</kbd></button>
@@ -91,7 +95,10 @@
           <dt><kbd>Ctrl</kbd></dt><dd>Agacharse</dd>
           <dt><kbd>Clic</kbd></dt><dd>Minar (mantener)</dd>
           <dt><kbd>E</kbd></dt><dd>Recoger / interactuar</dd>
-          <dt><kbd>F</kbd></dt><dd>Inspeccionar herramienta</dd>
+          <dt><kbd>F</kbd></dt><dd>Inspeccionar herramienta · junto a un cable: tirolina</dd>
+          <dt><kbd>T</kbd></dt><dd>Marcar un punto · tendiendo cinta o tubería: trazado 90°</dd>
+          <dt><kbd>R</kbd> <kbd>X</kbd> <kbd>Z</kbd></dt><dd>Construyendo: girar · desmontar · fila (Zoop)</dd>
+          <dt><kbd>Clic central</kbd></dt><dd>Cuentagotas: construir otro de lo apuntado</dd>
           <dt><kbd>1</kbd>–<kbd>8</kbd></dt><dd>Barra rápida: elegir / colocar</dd>
           <dt><kbd>Q</kbd></dt><dd>Menú del R·I·G</dd>
           <dt><kbd>M</kbd> <kbd>K</kbd> <kbd>G</kbd></dt><dd>Mapa · Tecnologías · Guía táctica</dd>
@@ -164,7 +171,14 @@
       <div id="pause" hidden>
         <div class="pause-card">
           <h3>En pausa</h3>
-          <p>Haz clic para volver al juego</p>
+          <div class="pause-fields">
+            <label for="p-vol">Volumen <output id="p-vol-v"></output></label>
+            <input type="range" id="p-vol" min="0" max="1" step="0.01" />
+            <label for="p-sens">Sensibilidad del ratón <output id="p-sens-v"></output></label>
+            <input type="range" id="p-sens" min="0.2" max="3" step="0.05" />
+          </div>
+          <button type="button" class="primary" id="p-resume"><span>Volver al juego</span></button>
+          <button type="button" class="ghost" id="p-leave">Volver al menú principal</button>
           <p class="hint">Tab: jugadores · F3: rendimiento</p>
         </div>
       </div>

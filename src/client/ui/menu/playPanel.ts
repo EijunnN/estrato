@@ -40,6 +40,13 @@ export class PlayPanel {
     this.copy.addEventListener("click", () => this.copyInvite());
   }
 
+  /** Fill the room field and the free-mode box (a saved room picked from the list). */
+  pick(room: string, sandbox: boolean) {
+    this.room.value = room;
+    this.sandbox.checked = sandbox;
+    this.updateHint();
+  }
+
   selectedRoom(): string {
     return sanitizeRoom(this.room.value);
   }

@@ -1,0 +1,96 @@
+/* Pause screen (Esc): live volume and sensitivity, back to the game or to the main menu. */
+#pause {
+  cursor: default;
+}
+
+#pause .pause-card {
+  width: min(380px, 90vw);
+  gap: 12px;
+  padding: 26px 30px;
+  text-align: left;
+}
+
+#pause .pause-card h3 {
+  text-align: center;
+}
+
+.pause-fields {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 6px;
+}
+
+.pause-fields label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.pause-fields input[type="range"] {
+  margin-bottom: 8px;
+}
+
+#pause .ghost {
+  width: 100%;
+}
+
+#pause .hint {
+  text-align: center;
+  font-size: 12px;
+}
+
+/* Saved rooms in the Expedición panel. */
+.saved-rooms {
+  display: grid;
+  gap: 6px;
+  max-height: 212px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.saved-rooms li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+
+.saved-rooms li:hover,
+.saved-rooms li.on {
+  background: rgba(255, 140, 60, 0.1);
+  border-color: rgba(255, 140, 60, 0.55);
+}
+
+.saved-rooms b {
+  font: 600 14px var(--display);
+  letter-spacing: 0.04em;
+}
+
+.saved-rooms span {
+  grid-column: 1;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.saved-rooms em {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
+  font-style: normal;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.saved-rooms em.live {
+  color: #59e08f;
+}

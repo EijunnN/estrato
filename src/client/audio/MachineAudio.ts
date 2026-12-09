@@ -29,6 +29,7 @@ export class MachineAudio {
   private voices: Voice[] = [];
   private retuneIn = 0;
   private readonly near: Heard[] = [];
+  private readonly progress = new Map<number, number>();
 
   constructor(
     private readonly audio: Audio,
@@ -43,6 +44,10 @@ export class MachineAudio {
     for (const v of this.voices) {
       const p = v.machine === null ? undefined : this.machines.placed.get(v.machine);
       if (p?.view.struck) v.thump();
+      // A manufacturer welds each time a cycle completes (its progress wraps).
+      const was = v.machine === null ? undefined : this.progress.get(v.machine);
+      if (p?.state.type === "manufacturer" && was !== undefined && p.state.progress < was - 0.3) v.weld();
+      if (p) this.progress.set(p.state.id, p.state.progress);
     }
     this.retuneIn -= dt;
     if (this.retuneIn > 0) return;

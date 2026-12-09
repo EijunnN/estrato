@@ -81,7 +81,7 @@ def trefoil(p, f, r):
 def pad(p):
     p.add(cyl(4.15, 4.15, 0.3, at(0, 0.15, 0, ry=OCT), segs=8, bevel=0.03), M["concrete"])
     skirt(p, lambda h, y: cyl(4.15, 4.15, h, at(0, y, 0, ry=OCT), segs=8), SCALE)
-    hazard_band(p, 4.15 * math.cos(OCT), 0.15, 0.12, per_side=16, start=0)
+    hazard_band(p, 4.15 * math.cos(OCT), 0.15, 0.12, per_side=10, start=0)
 
 
 def tower(p):

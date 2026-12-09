@@ -1,73 +1,7 @@
-import type { MachineType } from "../../shared/data/machines";
 import type { AudioBus } from "./Audio";
+import type { Timbre } from "./machines/timbres";
 
-/** One machine's sound: a filtered drone, a hum, a band of noise, all pulsed by a slow LFO. */
-export interface Timbre {
-  wave: OscillatorType;
-  /** Drone pitch (Hz) and the lowpass it goes through. */
-  base: number;
-  cutoff: number;
-  drone: number;
-  /** A pure hum (Hz) under or over the drone. */
-  hum: number;
-  humGain: number;
-  noise: BiquadFilterType;
-  noiseFreq: number;
-  noiseQ: number;
-  noiseGain: number;
-  /** Rhythm (Hz) and how deep it cuts (0..1). */
-  pulse: number;
-  depth: number;
-}
-
-/** How each building sounds while it works; low, filtered and quiet so a factory never tires the ear. */
-export function timbreOf(type: MachineType, load: number): Timbre | null {
-  if (type === "generator") {
-    // Combustion engine: a growling 50–75 Hz drone that chugs, and exhaust breath, both rising with load.
-    const base = 50 + 25 * load;
-    return { ...ENGINE, base, cutoff: 170 + 220 * load, hum: base * 2, noiseGain: 0.05 + 0.06 * load, pulse: base / 4 };
-  }
-  if (type === "extractor") return DRILL;
-  if (type === "smelter") return FURNACE;
-  if (type === "assembler") return SERVO;
-  if (type === "pump") return PUMP;
-  if (type === "turbine") {
-    // Steam turbine: a whine that climbs with load over the boiler's hiss.
-    const base = 96 + 60 * load;
-    return { ...STEAM, base, cutoff: 420 + 500 * load, hum: base * 3, noiseGain: 0.05 + 0.07 * load };
-  }
-  return null;
-}
-
-/** Electric motor and the water rushing through the impeller. */
-const PUMP: Timbre = {
-  ...{ wave: "triangle", base: 74, cutoff: 320, drone: 0.08, hum: 148, humGain: 0.02 },
-  ...{ noise: "lowpass", noiseFreq: 520, noiseQ: 0.8, noiseGain: 0.11, pulse: 1.6, depth: 0.25 },
-};
-const STEAM: Timbre = {
-  ...{ wave: "sawtooth", base: 96, cutoff: 420, drone: 0.06, hum: 288, humGain: 0.014 },
-  ...{ noise: "highpass", noiseFreq: 2600, noiseQ: 0.7, noiseGain: 0.05, pulse: 0.22, depth: 0.1 },
-};
-
-const ENGINE: Timbre = {
-  ...{ wave: "sawtooth", base: 50, cutoff: 170, drone: 0.16, hum: 100, humGain: 0.035 },
-  ...{ noise: "bandpass", noiseFreq: 420, noiseQ: 0.7, noiseGain: 0.05, pulse: 12.5, depth: 0.3 },
-};
-/** Geared motor and the auger's knock, on the beat of its head bobbing. */
-const DRILL: Timbre = {
-  ...{ wave: "triangle", base: 62, cutoff: 260, drone: 0.13, hum: 124, humGain: 0.025 },
-  ...{ noise: "bandpass", noiseFreq: 1300, noiseQ: 1.2, noiseGain: 0.045, pulse: 2.86, depth: 0.55 },
-};
-/** Burner roar (low band of noise, slowly breathing) over a faint 100 Hz electric hum. */
-const FURNACE: Timbre = {
-  ...{ wave: "sine", base: 100, cutoff: 400, drone: 0.045, hum: 200, humGain: 0.012 },
-  ...{ noise: "bandpass", noiseFreq: 260, noiseQ: 0.6, noiseGain: 0.22, pulse: 0.35, depth: 0.2 },
-};
-/** Servo drone with a thin whine and air hiss; the press adds its own thump each stroke. */
-const SERVO: Timbre = {
-  ...{ wave: "sawtooth", base: 82, cutoff: 300, drone: 0.07, hum: 330, humGain: 0.01 },
-  ...{ noise: "bandpass", noiseFreq: 2200, noiseQ: 2, noiseGain: 0.014, pulse: 0.9, depth: 0.15 },
-};
+export { type Timbre, timbreOf } from "./machines/timbres";
 
 /** Smoothing for every change (s): long enough that nothing ever clicks. */
 const EASE = 0.25;
@@ -152,6 +86,12 @@ export class Voice {
     this.hit("lowpass", 230, 0.6, 0, 0.32, 1);
     this.hit("bandpass", 1700, 0.09, 0, 0.1, 4);
     this.hit("highpass", 2800, 0.035, 0.14, 0.35, 0.8);
+  }
+
+  /** A weld: a few crackling bursts of bright noise and a low clank as the part is set. */
+  weld() {
+    this.hit("lowpass", 180, 0.4, 0, 0.28, 1);
+    for (let i = 0; i < 4; i++) this.hit("highpass", 3600 + Math.random() * 2400, 0.05, 0.08 + i * 0.07, 0.06, 0.7);
   }
 
   private hit(type: BiquadFilterType, freq: number, gain: number, delay: number, dur: number, q: number) {
