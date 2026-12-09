@@ -13,16 +13,17 @@ export const ORE_COLORS: Record<ResourceNodeType, string> = {
   copper: "#4fe0b5",
   titanium: "#a58cff",
 };
-export const TONES = { ok: C.ok, idle: C.amber, bad: C.bad, passive: "#9fdcf0" };
+export const TONES = { ok: C.ok, idle: C.amber, bad: C.bad, passive: "#9fdcf0", research: "#b48cff" };
 const SMALL = new Set(["support", "pipe_support", "pole"]);
 
 type G = CanvasRenderingContext2D;
 const _a: Point = { x: 0, y: 0 };
 const _b: Point = { x: 0, y: 0 };
 
-/** Working (green), idle (amber), cut off (red: no power, or a generator or turbine standing still), or passive. */
+/** Working (green), idle (amber), cut off (red: no power, or a generator or turbine standing still), passive, or a research nexus. */
 export function machineTone(m: MachineState): keyof typeof TONES {
   const def = MACHINES[m.type];
+  if (m.type === "nexus") return "research";
   if (def.drawKW <= 0 && def.outputKW <= 0) return "passive";
   if (m.working) return "ok";
   return (def.drawKW > 0 && !m.powered) || def.outputKW > 0 ? "bad" : "idle";

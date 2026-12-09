@@ -32,9 +32,11 @@ export class NetClient extends Emitter<NetEvents> {
   rtt = 0;
   selfId = 0;
 
-  connect(room: string, name: string, hue: number): Promise<Extract<ServerMsg, { t: "welcome" }>> {
+  /** `sandbox`: ask for a room with every recipe unlocked (only a new room takes it; a saved one keeps its own). */
+  connect(room: string, name: string, hue: number, sandbox = false): Promise<Extract<ServerMsg, { t: "welcome" }>> {
     const proto = location.protocol === "https:" ? "wss" : "ws";
-    const ws = new WebSocket(`${proto}://${location.host}/ws?room=${encodeURIComponent(room)}`);
+    const free = sandbox ? "&sandbox=1" : "";
+    const ws = new WebSocket(`${proto}://${location.host}/ws?room=${encodeURIComponent(room)}${free}`);
     ws.binaryType = "arraybuffer";
     this.ws = ws;
     return new Promise((resolve, reject) => {

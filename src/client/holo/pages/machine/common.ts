@@ -4,6 +4,7 @@ import type { Inventory, MachineState } from "../../../../shared/net/protocol";
 import { coverage, isGenerator, type NetworkStats } from "../../../../shared/rules/network";
 import { cycleOf, missing } from "../../../../shared/rules/production";
 import { C } from "../../HoloUI";
+import { nexusStatus } from "../../tech/nexusPanel";
 import { label } from "../chrome";
 import type { HoloContext } from "../context";
 
@@ -63,7 +64,7 @@ export function header(c: HoloContext, m: MachineState, net: NetworkStats) {
   const { ui } = c;
   const flowing =
     units(m.items) > 0 || c.beltsOf(m.id).some((b) => b.items.length > 0) || c.pipesOf(m.id).some((p) => p.flow > 0);
-  const [text, color] = status(m, net, c.cablesOf(m.id).length > 0, flowing);
+  const [text, color] = m.type === "nexus" ? nexusStatus(c.tech) : status(m, net, c.cablesOf(m.id).length > 0, flowing);
   ui.text(MACHINES[m.type].name.toUpperCase(), 36, 124, { size: 30, bold: true });
   ui.fill(36, 146, 8, 8, `hsl(${m.hue} 90% 60%)`);
   ui.text(`UNIDAD #${m.id}`, 52, 151, { size: 13, color: C.dim });

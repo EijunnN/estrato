@@ -1,6 +1,6 @@
 import type { RoomStore } from "../../src/server/persist/RoomStore";
 import { Room } from "../../src/server/Room";
-import type { GameSocket, Publisher, SocketData } from "../../src/server/types";
+import type { GameSocket, Publisher, RoomOptions, SocketData } from "../../src/server/types";
 import { encodeClientState, type Inventory, PlayerFlags, type ServerMsg } from "../../src/shared/net/protocol";
 import type { WorldGen } from "../../src/shared/world/worldgen";
 
@@ -49,10 +49,10 @@ export class FakeBus implements Publisher {
   }
 }
 
-/** A room plus helpers to connect players and move them around. */
-export function createRoom(name: string, store: RoomStore | null = null) {
+/** A room plus helpers to connect players and move them around (a sandbox unless asked otherwise: all recipes known). */
+export function createRoom(name: string, store: RoomStore | null = null, opts: RoomOptions = { sandbox: true }) {
   const bus = new FakeBus();
-  const room = new Room(name, bus, store);
+  const room = new Room(name, bus, store, opts);
   const join = (playerName: string, hue = 10) => {
     const s = new FakeSocket(bus);
     room.add(s);

@@ -29,6 +29,7 @@ export const MACHINE_PARTS = {
   pump: ["pump_body", "pump_rotor", "pump_lamp", "pump_screen"],
   turbine: ["turbine_body", "turbine_rotor", "turbine_lamp", "turbine_screen"],
   pipe_support: ["pipe_support_body"],
+  nexus: ["nexus_body", "nexus_ring", "nexus_lamp", "nexus_screen"],
 } as const satisfies Record<MachineType, readonly string[]>;
 export type MachinePart = (typeof MACHINE_PARTS)[MachineType][number];
 /** The built-in display meshes (textured by MachineScreen). */
@@ -51,6 +52,7 @@ const SCALE: Record<MachineType, readonly [number, number, number]> = {
   pump: [1, 1, 1],
   turbine: [1, 1, 1],
   pipe_support: [1, 1, 1],
+  nexus: [1, 1, 1],
 };
 const at = (type: MachineType, x: number, y: number, z: number) => {
   const [sx, sy, sz] = SCALE[type];
@@ -88,6 +90,23 @@ export const MACHINE_ANCHORS = {
   turbinePort: at("turbine", 2.6, 3.62, 1.8),
   turbineRotor: at("turbine", 1.25, 1.55, 0.6),
   turbineSteam: at("turbine", -1.2, 7.15, -1.55),
+};
+
+/** Where cables land on each machine (storage and the belt pieces take none). */
+export const CABLE_PORTS: Record<MachineType, THREE.Vector3 | null> = {
+  extractor: MACHINE_ANCHORS.extractorPort,
+  generator: MACHINE_ANCHORS.generatorPort,
+  pole: MACHINE_ANCHORS.polePort,
+  smelter: MACHINE_ANCHORS.smelterPort,
+  storage: null,
+  support: null,
+  splitter: null,
+  merger: null,
+  assembler: MACHINE_ANCHORS.assemblerPort,
+  pump: MACHINE_ANCHORS.pumpPort,
+  turbine: MACHINE_ANCHORS.turbinePort,
+  pipe_support: null,
+  nexus: null,
 };
 
 let loading: Promise<void> | null = null;

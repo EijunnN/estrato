@@ -28,7 +28,8 @@ const server = Bun.serve({
   fetch(req, srv) {
     const url = new URL(req.url);
     if (url.pathname === "/ws") {
-      const data: SocketData = { room: RoomManager.sanitizeRoom(url.searchParams.get("room")), playerId: 0 };
+      const room = RoomManager.sanitizeRoom(url.searchParams.get("room"));
+      const data: SocketData = { room, playerId: 0, sandbox: url.searchParams.get("sandbox") === "1" };
       if (srv.upgrade(req, { data })) return;
       return new Response("WebSocket upgrade failed", { status: 400 });
     }
@@ -56,4 +57,4 @@ if (firstRun) {
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);
 }
-console.log(`Estrato server → ${server.url}  (ws: /ws?room=<nombre>)`);
+console.log(`Estrato server → ${server.url}  (ws: /ws?room=<nombre>[&sandbox=1])`);

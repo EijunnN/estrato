@@ -5,6 +5,7 @@ import { smeltingFor } from "../../shared/data/smelting";
 import type { Inventory, MachineState } from "../../shared/net/protocol";
 import { isGenerator } from "../../shared/rules/network";
 import { total } from "../machines/consumers";
+import type { ResearchSink } from "../tech/TechSystem";
 
 /**
  * How machines meet belts: what each takes in through an input port and what
@@ -14,8 +15,12 @@ import { total } from "../machines/consumers";
 /** Machines that only pass items on (holding at most their capacity): supports, splitters, mergers. */
 export const passesOn = (m: MachineState) => m.type === "support" || m.type === "splitter" || m.type === "merger";
 
-/** Could `m` ever take `item` through an input (however full it is now)? */
-export function takesKind(m: MachineState, item: ItemId): boolean {
+/**
+ * Could `m` take `item` through an input (however full it is now)? A research
+ * nexus takes only what the room's active research still needs (`research`).
+ */
+export function takesKind(m: MachineState, item: ItemId, research?: ResearchSink): boolean {
+  if (m.type === "nexus") return (research?.needs(item) ?? 0) > 0;
   if (isGenerator(m)) return !!ITEMS[item].fuelMJ; // generators and turbines take fuel
   if (m.type === "smelter") {
     const r = smeltingFor(item);
@@ -25,8 +30,9 @@ export function takesKind(m: MachineState, item: ItemId): boolean {
   return m.type === "storage" || passesOn(m);
 }
 
-/** Put one `item` into `m` through an input if there is room; true if it went in. */
-export function accept(m: MachineState, item: ItemId): boolean {
+/** Put one `item` into `m` through an input if there is room; true if it went in (a nexus adds it to the research). */
+export function accept(m: MachineState, item: ItemId, research?: ResearchSink): boolean {
+  if (m.type === "nexus") return !!research && takesKind(m, item, research) && research.deliver(item);
   if (!takesKind(m, item)) return false;
   const into = isGenerator(m) ? m.fuel : m.type === "smelter" || m.type === "assembler" ? m.input : m.items;
   // An assembler counts each ingredient on its own: a full one never takes the other's room.

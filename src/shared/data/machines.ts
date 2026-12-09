@@ -14,13 +14,12 @@ export type MachineType =
   | "assembler"
   | "pump"
   | "turbine"
-  | "pipe_support";
+  | "pipe_support"
+  | "nexus";
 
 /**
- * Where items enter (`in`) or leave (`out`) a machine, for conveyor belts: the
- * center of the mouth's lip in machine space (meters, Y up, before the machine's
- * yaw; all at belt height, 0.9 m, clear of grass), and the way the mouth faces (`yaw` radians, 0 = +Z, π/2 = +X). They
- * match IN_PORT / OUT_PORT in the machine's Blender script (checked by a test).
+ * Belt mouths: where items enter (`in`) or leave (`out`), the lip's center in machine space (m, Y up, before yaw; at
+ * belt height, 0.9 m) and the way it faces (`yaw`, 0 = +Z, π/2 = +X), as IN_PORT(S) / OUT_PORT(S) in its Blender script.
  */
 export interface ItemPort {
   kind: "in" | "out";
@@ -171,6 +170,13 @@ export const MACHINES: Record<MachineType, MachineDef> = {
   pipe_support: machine({
     ...{ type: "pipe_support", item: "pipe", name: "Soporte de tubería", radius: 0.45, height: 1.5 },
     ...{ pipeLinks: 4, pipePort: { x: 0, y: 1.2, z: 0 } },
+  }),
+  nexus: machine({
+    ...{ type: "nexus", item: "nexus", name: "Nexo de investigación", radius: 2.3, height: 4.8 },
+    ports: [
+      { kind: "in", ...SIDES.nx, x: -2.4 },
+      { kind: "in", ...SIDES.px, x: 2.4 },
+    ],
   }),
 };
 

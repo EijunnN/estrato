@@ -1,6 +1,7 @@
 import { MINING, PICKUP } from "../../shared/data/constants";
 import type { ClientMsg } from "../../shared/net/protocol";
 import type { BuildDeps } from "../machines/BuildSystem";
+import type { TechSystem } from "../tech/TechSystem";
 import type { BranchLedger } from "./BranchLedger";
 import type { DepositLedger } from "./DepositLedger";
 import type { ServerPlayer } from "./players";
@@ -8,12 +9,13 @@ import type { ServerPlayer } from "./players";
 const KINDS = ["mine", "pickup", "craft", "cancel"] as const;
 type GatherMsg = Extract<ClientMsg, { t: (typeof KINDS)[number] }>;
 
-/** Gathering by hand (mining deposits, picking up branches) and each player's fabrication queue. */
+/** Gathering by hand (mining deposits, picking up branches) and each player's fabrication queue (researched recipes only). */
 export class GatherSystem {
   constructor(
     private readonly deposits: DepositLedger,
     private readonly branches: BranchLedger,
     private readonly d: BuildDeps,
+    private readonly tech: Pick<TechSystem, "refusal">,
   ) {}
 
   handles(msg: ClientMsg): msg is GatherMsg {
@@ -23,9 +25,11 @@ export class GatherSystem {
   handle(p: ServerPlayer, msg: GatherMsg) {
     if (msg.t === "mine" && typeof msg.node === "number") this.mine(p, msg.node);
     else if (msg.t === "pickup" && typeof msg.id === "number") this.pickup(p, msg.id);
-    else if (msg.t === "craft" && typeof msg.recipe === "string")
+    else if (msg.t === "craft" && typeof msg.recipe === "string") {
+      const refused = this.tech.refusal(msg.recipe);
+      if (refused) return this.d.send(p, { t: "built", ok: false, reason: refused });
       this.craft(p, () => p.queue.enqueue(p.inventory, msg.recipe, Number(msg.count)) > 0);
-    else if (msg.t === "cancel" && typeof msg.slot === "number")
+    } else if (msg.t === "cancel" && typeof msg.slot === "number")
       this.craft(p, () => p.queue.cancel(p.inventory, msg.slot));
   }
 

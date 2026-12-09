@@ -49,6 +49,7 @@
             <button type="button" class="ghost" id="m-room-random" title="Sala nueva">Nueva</button>
           </div>
           <p class="hint" id="m-room-hint">Cada sala es un mundo distinto. Comparte su enlace para jugar en cooperativo.</p>
+          <label class="toggle"><input type="checkbox" id="m-sandbox" /><span></span>Modo libre (todo desbloqueado)</label>
         </div>
         <div class="actions">
           <button type="button" class="primary" id="m-play"><span>Entrar al mundo</span><kbd>↵</kbd></button>
@@ -117,6 +118,12 @@
       <div id="players" hidden></div>
       <pre id="debug" hidden></pre>
       <div id="status" hidden></div>
+      <div id="objective" hidden>
+        <small>INVESTIGACIÓN · NEXO</small><b id="objective-name"></b>
+        <ul id="objective-rows"></ul>
+        <div id="objective-bar"><i></i></div>
+      </div>
+      <div id="unlock-banner"></div>
       <div id="revive-flash"></div>
       <div id="pause" hidden>
         <div class="pause-card">

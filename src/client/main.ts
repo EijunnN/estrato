@@ -52,7 +52,7 @@ async function play() {
   localStorage.setItem("estrato.room", target);
   if (target !== room) {
     // A different room is a different world: reload into it.
-    location.href = `/?room=${encodeURIComponent(target)}&autoplay`;
+    location.href = `/?room=${encodeURIComponent(target)}${panel.sandbox.checked ? "&sandbox=1" : ""}&autoplay`;
     return;
   }
   if (!game.world) return; // still generating; autoplay retries once ready
@@ -66,7 +66,7 @@ async function play() {
     audio.init();
     game.applySettings(settings);
     const net = new NetClient();
-    const welcome = await net.connect(target, settings.name, settings.hue);
+    const welcome = await net.connect(target, settings.name, settings.hue, panel.sandbox.checked);
     history.replaceState(null, "", `?room=${encodeURIComponent(target)}`);
     game.join(net, welcome, settings.name, settings.hue);
     byId("menu").hidden = true;

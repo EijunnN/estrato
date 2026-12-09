@@ -1,5 +1,6 @@
 import type * as THREE from "three";
 import { HEALTH } from "../../shared/data/constants";
+import type { TechState } from "../../shared/data/tech";
 import type { GearState, HealthState, Inventory, PlayerInfo, QueueState, ServerMsg } from "../../shared/net/protocol";
 import type { Audio } from "../audio/Audio";
 import type { Input } from "../core/Input";
@@ -38,6 +39,8 @@ export interface Session extends Tools {
   menu: HoloMenu;
   /** The tactical map (M). */
   map: MapSource;
+  /** The room's research (K), as the server says. */
+  tech: TechState;
 }
 
 export interface SessionDeps {
@@ -115,7 +118,7 @@ export function createSession(d: SessionDeps): Session {
   camera.add(menu.root);
   const self = { id: w.id, name: d.name, hue: d.hue };
   const health: HealthState = { hp: HEALTH.MAX, toxic: false, filtered: false };
-  const session = { inventory: w.inventory, gear: w.gear, health };
+  const session = { inventory: w.inventory, gear: w.gear, health, tech: w.tech };
   const tools = createTools({ ...d, player, inventory: () => session.inventory });
   tools.machines.set(w.machines);
   tools.machines.setCables(w.cables);

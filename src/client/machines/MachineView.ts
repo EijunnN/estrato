@@ -30,6 +30,7 @@ const LAMPS = new Set<MachinePart>([
   "assembler_lamp",
   "pump_lamp",
   "turbine_lamp",
+  "nexus_lamp",
 ]);
 /** Parts lit by the fire / melt glow. */
 const GLOWS = new Set<MachinePart>(["generator_fire", "smelter_core"]);
@@ -44,7 +45,7 @@ const GAUGES: Partial<Record<MachinePart, number>> = {
  * its clamp bobs; the generator's flywheel turns, its firebox glows with the
  * burn and its coils with the load; the smelter's melt glows through its vents
  * and its exhaust fan spins while it smelts; the assembler's press slams onto
- * its die while it works; level gauges show the extractor's
+ * its die while it works; the nexus's scanner ring turns while research runs; level gauges show the extractor's
  * ore and the storage's contents; status lamps show working / idle / off.
  * Real machines get a live status display (`screen`, fed by Machines).
  * `override` swaps every surface for one material (build ghosts and wrist-menu
@@ -143,6 +144,10 @@ export class MachineView {
       this.status(look, false);
     } else if (this.type === "turbine") {
       this.part("turbine_rotor").rotation.x = this.spin * (8 + 10 * look.load);
+      this.status(look, false);
+    } else if (this.type === "nexus") {
+      // The scanner ring turns while the room researches (working = a research is active).
+      this.part("nexus_ring").rotation.y = this.spin * 0.9;
       this.status(look, false);
     } else if (this.type === "storage") this.part("storage_fill").scale.y = fill;
   }

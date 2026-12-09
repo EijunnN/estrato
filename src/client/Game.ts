@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { WORLD } from "../shared/data/constants";
+import type { TechId } from "../shared/data/tech";
 import { PlayerFlags } from "../shared/net/protocol";
 import type { WorldGen } from "../shared/world/worldgen";
 import type { Settings } from "./app/settings";
@@ -97,7 +98,8 @@ export class Game {
     this.session = session;
     for (const p of welcome.players) this.remotes.add(p);
     const revived = () => this.presenter?.vitals.revived();
-    bindSessionNetwork({ session, scene, remotes: this.remotes, hud: this.hud, audio, revived });
+    const unlocked = (tech: TechId, by: string | null) => this.presenter?.tech.unlocked(tech, by);
+    bindSessionNetwork({ session, scene, remotes: this.remotes, hud: this.hud, audio, revived, unlocked });
 
     const lock = () => this.input.requestLock();
     this.renderer.canvas.addEventListener("click", lock);
@@ -116,7 +118,7 @@ export class Game {
   }
 
   /** Debug/automation hook: open the wrist menu on a page. */
-  debugMenu(page: "craft" | "inventory" | "gear" | "map", x?: number, y?: number) {
+  debugMenu(page: "craft" | "inventory" | "gear" | "map" | "tech", x?: number, y?: number) {
     this.session?.menu.pin(page, x, y);
   }
 
@@ -155,7 +157,7 @@ export class Game {
 
     const p = s.player;
     menu.update(dt, {
-      ...{ inventory: s.inventory, queue: s.queue, gear: s.gear, health: s.health, map: s.map },
+      ...{ inventory: s.inventory, queue: s.queue, gear: s.gear, health: s.health, map: s.map, tech: s.tech },
       player: { ...s.self, room: s.room, players: this.remotes.list().length + 1, x: p.pos.x, z: p.pos.z, yaw: p.yaw },
       machines: () => s.machines.footprints(),
       machineById: (id) => s.machines.placed.get(id)?.state,

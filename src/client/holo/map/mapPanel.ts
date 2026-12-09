@@ -57,6 +57,7 @@ function legend(ui: HoloUI) {
     ["En espera", TONES.idle, "dot"],
     ["Sin energía", TONES.bad, "dot"],
     ["Pasiva", TONES.passive, "dot"],
+    ["Nexo", TONES.research, "dot"],
   ];
   const g = ui.ctx;
   rows.forEach(([name, color, kind], i) => {

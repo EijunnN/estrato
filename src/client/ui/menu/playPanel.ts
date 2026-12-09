@@ -10,6 +10,8 @@ export class PlayPanel {
   readonly name = byId("m-name", HTMLInputElement);
   readonly room = byId("m-room", HTMLInputElement);
   readonly playButton = byId("m-play", HTMLButtonElement);
+  /** "Modo libre": a new room with every recipe unlocked (`?sandbox=1` ticks it). */
+  readonly sandbox = byId("m-sandbox", HTMLInputElement);
   readonly error = byId("m-error");
   private readonly swatches = byId("m-swatches");
   private readonly copy = byId("m-copy", HTMLButtonElement);
@@ -22,6 +24,7 @@ export class PlayPanel {
   ) {
     this.name.value = settings.name;
     this.room.value = loadedRoom;
+    this.sandbox.checked = new URLSearchParams(location.search).get("sandbox") === "1";
     this.renderSwatches();
     this.swatches.addEventListener("click", (e) => this.pickHue(e));
     this.name.addEventListener("change", () => {

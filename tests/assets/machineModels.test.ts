@@ -22,6 +22,7 @@ test("every powered or storing machine has a status display with UVs for its can
     "assembler_screen",
     "extractor_screen",
     "generator_screen",
+    "nexus_screen",
     "pump_screen",
     "smelter_screen",
     "storage_screen",

@@ -3,6 +3,7 @@ import { MACHINES } from "../../shared/data/machines";
 import type { BeltState, MachineState } from "../../shared/net/protocol";
 import { BELT } from "../../shared/rules/belts";
 import type { MachineSim } from "../machines/MachineSim";
+import type { ResearchSink } from "../tech/TechSystem";
 import { accept, passesOn, takeOne, takesKind } from "./beltIo";
 import { Routers } from "./routers";
 
@@ -41,7 +42,10 @@ export class BeltSim {
     delivered: (b) => this.dirty.add(b.id),
   });
 
-  constructor(private readonly machines: MachineSim) {}
+  constructor(
+    private readonly machines: MachineSim,
+    private readonly research?: ResearchSink,
+  ) {}
 
   /** The belt on port `port` of machine `id` (a port holds one belt at most). */
   at(id: number, port: number): BeltState | undefined {
@@ -120,7 +124,7 @@ export class BeltSim {
     }
     // Mergers take their input heads in turn, splitters hand out in turn (routers.ts).
     const head = b.items[0];
-    if (to.type !== "merger" && head && head.d >= b.length - 1e-6 && accept(to, head.item)) {
+    if (to.type !== "merger" && head && head.d >= b.length - 1e-6 && accept(to, head.item, this.research)) {
       b.items.shift();
       this.machines.touch(to.id);
       moved = true;
@@ -129,7 +133,7 @@ export class BeltSim {
     if (from.type !== "splitter" && (!tail || tail.d >= BELT.ITEM_SPACING)) {
       // Machines send what they make and supports pass on what they get, whatever waits at the end
       // (a line into a machine that refuses it jams there). Storage picks what the end of the line takes.
-      const item = takeOne(from, from.type === "storage" ? (i) => this.wants(to, i) : () => true);
+      const item = takeOne(from, from.type === "storage" ? (i) => this.wants(to, i, b) : () => true);
       if (item) {
         b.items.push({ id: this.nextItem++, item, d: 0 });
         this.machines.touch(from.id);
@@ -142,17 +146,22 @@ export class BeltSim {
   /**
    * Would `item` be taken where a belt into `m` leads? Through supports and
    * mergers along their output, through a splitter if any output takes it (an
-   * output with no belt yet counts as yes); loops count as no.
+   * output with no belt yet counts as yes); loops count as no. A nexus at the
+   * end of `line` wants only what its research still needs beyond what rides it.
    */
-  private wants(m: MachineState, item: ItemId, seen = new Set<number>()): boolean {
-    if (!passesOn(m)) return takesKind(m, item);
+  private wants(m: MachineState, item: ItemId, line?: BeltState, seen = new Set<number>()): boolean {
+    if (m.type === "nexus") {
+      const riding = line?.items.filter((it) => it.item === item).length ?? 0;
+      return (this.research?.needs(item) ?? 0) > riding;
+    }
+    if (!passesOn(m)) return takesKind(m, item, this.research);
     if (seen.has(m.id)) return false;
     seen.add(m.id);
     return MACHINES[m.type].ports.some((p, port) => {
       if (p.kind !== "out") return false;
       const b = this.at(m.id, port);
       const end = b && this.machines.all.get(b.to);
-      return !end || this.wants(end, item, seen);
+      return !end || this.wants(end, item, undefined, seen);
     });
   }
 }

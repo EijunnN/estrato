@@ -1,6 +1,7 @@
 import { ITEMS, isItemId } from "../../../shared/data/items";
 import { MACHINES } from "../../../shared/data/machines";
 import { C } from "../HoloUI";
+import { nexusPanel } from "../tech/nexusPanel";
 import { drawPreviewFrame } from "./chrome";
 import type { Page } from "./context";
 import { assemblerPanel } from "./machine/assembler";
@@ -39,6 +40,7 @@ export const machinePage: Page = {
     else if (m.type === "pump") pumpPanel(c, m, net);
     else if (m.type === "turbine") turbinePanel(c, m, net);
     else if (m.type === "pipe_support") pipeSupportPanel(c, m);
+    else if (m.type === "nexus") nexusPanel(c);
     else polePanel(c, net);
     drawPreviewFrame(c.ui, `#${m.id}`);
     c.ui.wrap(ITEMS[MACHINES[m.type].item].description, 922, 130, 320, 24, { size: 16 });
@@ -67,9 +69,15 @@ export const machinePage: Page = {
     if (id.startsWith("unbelt:")) return { t: "unbelt", belt: Number(id.slice(7)) };
     if (id === "pipe") return (c.inventory.pipe ?? 0) > 0 ? { t: "pipe", from: m } : null;
     if (id.startsWith("unpipe:")) return { t: "unpipe", pipe: Number(id.slice(7)) };
+    if (id === "tree") {
+      c.sel.page = "tech";
+      c.sel.tech = c.tech.active ?? c.sel.tech;
+      return null;
+    }
     if (!id.startsWith("op:")) return null;
     const [, op = "", item] = id.split(":");
     if (op === "take" || op === "dismantle") return { t: "machine", id: m, op };
+    if (op === "contribute") return isItemId(item) ? { t: "machine", id: m, op, item } : { t: "machine", id: m, op };
     if (op === "recipe" && item) return { t: "machine", id: m, op, recipe: item };
     if (!isItemOp(op) || !isItemId(item)) return null;
     if (ITEM_OPS[op] && (c.inventory[item] ?? 0) <= 0) return null;

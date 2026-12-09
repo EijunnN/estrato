@@ -1,4 +1,5 @@
 import type { ItemId } from "./items";
+import type { TechId } from "./tech";
 
 /** Fabrication recipes, grouped into the wrist computer's categories. Pure data. */
 
@@ -7,8 +8,8 @@ export type RecipeCategory = "extraction" | "power" | "logistics" | "gear" | "bu
 export interface CategoryDef {
   id: RecipeCategory;
   name: string;
-  /** Shown instead of recipes while a category has none yet. */
-  locked?: string;
+  /** What is still to come in the category (shown under its blueprints). */
+  soon?: string;
 }
 
 export const CATEGORIES: CategoryDef[] = [
@@ -16,7 +17,7 @@ export const CATEGORIES: CategoryDef[] = [
   { id: "power", name: "Energía" },
   { id: "logistics", name: "Logística" },
   { id: "gear", name: "Equipo" },
-  { id: "building", name: "Construcción", locked: "Cimientos y muros: próximamente" },
+  { id: "building", name: "Construcción", soon: "Cimientos y muros: próximamente" },
 ];
 
 export type Cost = Partial<Record<ItemId, number>>;
@@ -29,6 +30,8 @@ export interface Recipe {
   inputs: Cost;
   /** Fabrication time per unit (s). */
   seconds: number;
+  /** The research that unlocks it (none: known from the start). */
+  tech?: TechId;
 }
 
 export const RECIPES: Recipe[] = [
@@ -51,6 +54,7 @@ export const RECIPES: Recipe[] = [
   },
   {
     id: "assembler",
+    tech: "assembly",
     category: "extraction",
     output: "assembler",
     count: 1,
@@ -83,6 +87,7 @@ export const RECIPES: Recipe[] = [
   },
   {
     id: "pump",
+    tech: "steam",
     category: "power",
     output: "pump",
     count: 1,
@@ -91,6 +96,7 @@ export const RECIPES: Recipe[] = [
   },
   {
     id: "turbine",
+    tech: "steam",
     category: "power",
     output: "turbine",
     count: 1,
@@ -99,6 +105,7 @@ export const RECIPES: Recipe[] = [
   },
   {
     id: "storage",
+    tech: "logistics",
     category: "logistics",
     output: "storage",
     count: 1,
@@ -107,6 +114,7 @@ export const RECIPES: Recipe[] = [
   },
   {
     id: "belt",
+    tech: "logistics",
     category: "logistics",
     output: "belt",
     count: 2,
@@ -115,6 +123,7 @@ export const RECIPES: Recipe[] = [
   },
   {
     id: "splitter",
+    tech: "distribution",
     category: "logistics",
     output: "splitter",
     count: 1,
@@ -123,6 +132,7 @@ export const RECIPES: Recipe[] = [
   },
   {
     id: "merger",
+    tech: "distribution",
     category: "logistics",
     output: "merger",
     count: 1,
@@ -131,6 +141,7 @@ export const RECIPES: Recipe[] = [
   },
   {
     id: "pipe",
+    tech: "steam",
     category: "logistics",
     output: "pipe",
     count: 2,
@@ -139,11 +150,21 @@ export const RECIPES: Recipe[] = [
   },
   {
     id: "respirator",
+    tech: "hazmat",
     category: "gear",
     output: "respirator",
     count: 1,
     inputs: { circuit: 4, steel_beam: 2, coal: 10 },
     seconds: 6,
+  },
+  {
+    // The research nexus: cheap raw materials, so research can start on the first day.
+    id: "nexus",
+    category: "building",
+    output: "nexus",
+    count: 1,
+    inputs: { ferrite_ore: 15, branches: 6 },
+    seconds: 4,
   },
 ];
 

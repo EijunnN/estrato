@@ -5,6 +5,7 @@ import type { Renderer } from "../../render/Renderer";
 import type { Session } from "../../session/Session";
 import type { ChunkManager } from "../../world/streaming/ChunkManager";
 import type { HUD } from "./HUD";
+import { TechHud } from "./TechHud";
 import { VitalsHud } from "./VitalsHud";
 
 /** Pushes per-frame game state into the DOM HUD (the HUD itself only diffs + renders). */
@@ -15,6 +16,7 @@ export class HudPresenter {
   private fps = 0;
   private wasUnderwater = false;
   readonly vitals = new VitalsHud();
+  readonly tech = new TechHud();
   private readonly alarm: HazardAlarm;
 
   constructor(
@@ -38,6 +40,7 @@ export class HudPresenter {
     hud.setPrompt(s.interaction.prompt);
     hud.setInventory(s.inventory);
     this.vitals.set(s.health);
+    this.tech.set(s.tech);
     this.alarm.update(dt, s.health);
     hud.setPlayers(s.self, this.remotes.list(), this.showPlayers, s.room);
 

@@ -1,0 +1,105 @@
+import {
+  isTechId,
+  TECH_BY_ID,
+  TECHS,
+  type TechDef,
+  type TechId,
+  type TechState,
+  techAvailable,
+  techDone,
+  techFraction,
+} from "../../../shared/data/tech";
+import { C, type HoloUI } from "../HoloUI";
+import { pct } from "./techText";
+
+/** Node size and grid of the tree (left column of the page). */
+const NW = 128;
+const NH = 74;
+const X0 = 36;
+const Y0 = 140;
+const DX = 156;
+const DY = 118;
+const DONE = C.ok;
+const LOCKED = "rgba(150,170,180,0.4)";
+
+export type TechMark = "done" | "active" | "available" | "locked";
+
+export function techMark(s: TechState, id: TechId): TechMark {
+  if (techDone(s, id)) return "done";
+  if (s.active === id) return "active";
+  return techAvailable(s, id) ? "available" : "locked";
+}
+
+const colorOf = (m: TechMark) => (m === "done" ? DONE : m === "locked" ? LOCKED : C.cyan);
+const STATE: Record<TechMark, string> = {
+  done: "COMPLETADA",
+  active: "ACTIVA",
+  available: "DISPONIBLE",
+  locked: "BLOQUEADA",
+};
+const at = (t: TechDef) => ({ x: X0 + t.col * DX, y: Y0 + t.row * DY });
+
+/** Dependency lines (behind the nodes): green once done, cyan where the next step is open, grey further on. */
+function links(ui: HoloUI, s: TechState) {
+  const g = ui.ctx;
+  for (const t of TECHS)
+    for (const r of t.requires) {
+      const a = at(TECH_BY_ID[r]);
+      const b = at(t);
+      const [x1, y1, x2, y2] = [a.x + NW, a.y + NH / 2, b.x, b.y + NH / 2];
+      const xm = (x1 + x2) / 2;
+      const mark = techMark(s, t.id);
+      g.strokeStyle = mark === "done" ? DONE : techDone(s, r) ? C.cyan : LOCKED;
+      g.lineWidth = mark === "locked" ? 1.5 : 2.5;
+      g.setLineDash(techDone(s, r) ? [] : [6, 5]);
+      g.beginPath();
+      g.moveTo(x1, y1);
+      g.lineTo(xm, y1);
+      g.lineTo(xm, y2);
+      g.lineTo(x2, y2);
+      g.stroke();
+    }
+  g.setLineDash([]);
+}
+
+/** One node: state color, name, state line and (started) a progress bar; the picked one is bracketed. */
+function node(ui: HoloUI, s: TechState, t: TechDef, picked: boolean, time: number) {
+  const { x, y } = at(t);
+  const mark = techMark(s, t.id);
+  const color = colorOf(mark);
+  const hot = ui.region(`node:${t.id}`, x, y, NW, NH);
+  const glow = mark === "active" ? 0.18 + 0.08 * Math.sin(time * 4) : mark === "done" ? 0.12 : 0.05;
+  const tint = mark === "done" ? `rgba(109,255,176,${glow})` : `rgba(79,224,255,${hot ? glow + 0.08 : glow})`;
+  ui.fill(x, y, NW, NH, mark === "locked" ? "rgba(120,140,150,0.07)" : tint);
+  ui.stroke(x, y, NW, NH, color, mark === "active" || picked ? 2.5 : 1.5);
+  if (picked) ui.brackets(x - 5, y - 5, NW + 10, NH + 10, C.text, 10, 2);
+  ui.fill(x, y, 5, NH, color);
+  ui.wrap(t.name, x + 13, y + 20, NW - 18, 16, { size: 13, bold: true, color: mark === "locked" ? C.dim : C.text });
+  const share = techFraction(s, t.id);
+  const state =
+    mark === "active" || (mark === "available" && share > 0) ? `${STATE[mark]} · ${pct(share)}` : STATE[mark];
+  ui.text(state, x + 13, y + NH - 14, { size: 11, bold: true, color });
+  if (share > 0 && share < 1) ui.bar(x + 5, y + NH - 4, NW - 5, 4, share, color);
+}
+
+/** The whole tree with its legend, in the page's left column. */
+export function drawTree(ui: HoloUI, s: TechState, picked: TechId, time: number) {
+  links(ui, s);
+  for (const t of TECHS) node(ui, s, t, t.id === picked, time);
+  const legend: Array<[string, string]> = [
+    ["Completada", DONE],
+    ["Activa / disponible", C.cyan],
+    ["Bloqueada", LOCKED],
+  ];
+  legend.forEach(([name, color], i) => {
+    const x = 36 + i * 196;
+    ui.fill(x, 636, 14, 14, color);
+    ui.text(name, x + 22, 644, { size: 13, color: C.dim });
+  });
+}
+
+/** Tree clicks: the technology a node stands for. */
+export function nodeClick(id: string): TechId | null {
+  const tech = id.startsWith("node:") ? id.slice(5) : null;
+  return isTechId(tech) ? tech : null;
+}

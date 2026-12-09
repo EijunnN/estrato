@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { MACHINES, type MachineType } from "../../shared/data/machines";
+import { MACHINES } from "../../shared/data/machines";
+import type { TechState } from "../../shared/data/tech";
 import type { CableState, MachineState } from "../../shared/net/protocol";
 import { type NetworkStats, networkStats, networks } from "../../shared/rules/network";
 import { machineGroundY } from "../../shared/rules/placement";
@@ -10,7 +11,7 @@ import type { Ground } from "../world/streaming/Ground";
 import { hangCable } from "./cableGeometry";
 import { machineCollider } from "./footprint";
 import { MachineView } from "./MachineView";
-import { MACHINE_ANCHORS } from "./machineLibrary";
+import { CABLE_PORTS } from "./machineLibrary";
 import { lookOf, networkPower, screenFace } from "./machineStatus";
 
 interface Placed {
@@ -25,21 +26,6 @@ interface Hung {
 }
 
 const cableMaterial = new THREE.MeshStandardMaterial({ color: "#1b1d22", roughness: 0.7 });
-/** Where cables land on each machine (storage and the belt pieces take none). */
-const PORTS: Record<MachineType, THREE.Vector3 | null> = {
-  extractor: MACHINE_ANCHORS.extractorPort,
-  generator: MACHINE_ANCHORS.generatorPort,
-  pole: MACHINE_ANCHORS.polePort,
-  smelter: MACHINE_ANCHORS.smelterPort,
-  storage: null,
-  support: null,
-  splitter: null,
-  merger: null,
-  assembler: MACHINE_ANCHORS.assemblerPort,
-  pump: MACHINE_ANCHORS.pumpPort,
-  turbine: MACHINE_ANCHORS.turbinePort,
-  pipe_support: null,
-};
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
 
@@ -121,20 +107,20 @@ export class Machines {
   }
 
   /** Animate the models; four times a second, refresh the displays (each redraws only if its text changed). */
-  update(dt: number) {
+  update(dt: number, research: TechState) {
     this.screensIn -= dt;
     const power = this.screensIn <= 0 ? networkPower(this.footprints(), this.cableStates()) : null;
     if (power) this.screensIn = 0.25;
     for (const { state: m, view } of this.placed.values()) {
-      view.apply(lookOf(m), dt);
-      if (power) view.screen?.show(screenFace(m, power.get(m.id) ?? 0));
+      view.apply(lookOf(m, research), dt);
+      if (power) view.screen?.show(screenFace(m, power.get(m.id) ?? 0, research));
     }
   }
 
   /** World position of a machine's cable port (false if it is not placed). */
   port(id: number, out: THREE.Vector3): boolean {
     const p = this.placed.get(id);
-    const local = p ? PORTS[p.state.type] : null;
+    const local = p ? CABLE_PORTS[p.state.type] : null;
     if (!p || !local) return false;
     p.view.group.updateMatrixWorld();
     p.view.group.localToWorld(out.copy(local));

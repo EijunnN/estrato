@@ -4,9 +4,11 @@
  *  - Events (join, mining, inventory…): JSON text frames, low frequency.
  */
 import type { ItemId } from "../data/items";
+import type { TechState } from "../data/tech";
 import type { BeltState, BuildClientMsg, BuildServerMsg, CableState, MachineState } from "./buildMsgs";
 import type { PipeClientMsg, PipeServerMsg, PipeState } from "./pipeMsgs";
 import type { GearState, SurvivalClientMsg, SurvivalServerMsg } from "./survivalMsgs";
+import type { TechClientMsg, TechServerMsg } from "./techMsgs";
 
 // ---------- Binary ----------
 
@@ -147,7 +149,8 @@ export type ClientMsg =
   | { t: "ping"; id: number }
   | BuildClientMsg
   | PipeClientMsg
-  | SurvivalClientMsg;
+  | SurvivalClientMsg
+  | TechClientMsg;
 
 export type ServerMsg =
   | {
@@ -169,6 +172,8 @@ export type ServerMsg =
       pipes: PipeState[];
       /** Trees cut down so far (they never regrow). */
       felled: number[];
+      /** The room's research. */
+      tech: TechState;
     }
   | { t: "join"; player: PlayerInfo }
   | { t: "leave"; id: number }
@@ -182,4 +187,5 @@ export type ServerMsg =
   | { t: "error"; message: string }
   | BuildServerMsg
   | PipeServerMsg
-  | SurvivalServerMsg;
+  | SurvivalServerMsg
+  | TechServerMsg;

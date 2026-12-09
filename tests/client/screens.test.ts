@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
-import { duration, faceKey, screenFace } from "../../src/client/machines/machineStatus";
+import { objectiveLine } from "../../src/client/holo/tech/techText";
+import { duration, faceKey, lookOf, screenFace } from "../../src/client/machines/machineStatus";
 import { blankMachine } from "../../src/server/machines/consumers";
 import type { MachineType } from "../../src/shared/data/machines";
+import { freshTech, TECHS, type TechState } from "../../src/shared/data/tech";
 import type { MachineState } from "../../src/shared/net/protocol";
 
 const machine = (type: MachineType, fields: Partial<MachineState> = {}) =>
@@ -131,4 +133,27 @@ test("the turbine's display: output of 720 kW, its water and fuel, and whether w
   ]);
   expect(look("turbine", { fuel: { coal: 8 } })?.slice(0, 2)).toEqual(["off", "SIN AGUA"]);
   expect(look("turbine", { water: 30 })?.slice(0, 2)).toEqual(["off", "SIN COMB."]);
+});
+
+test("the nexus's display: the active research with its share and what it lacks; idle, done, sandbox", () => {
+  const research = (fields: Partial<TechState>) => ({ ...freshTech(), ...fields });
+  const nexus = (tech: TechState) => screenFace(machine("nexus"), 0, tech);
+  const s = research({
+    active: "assembly",
+    unlocked: ["logistics"],
+    progress: { assembly: { ferrite_ingot: 50, copper_ingot: 4 } },
+  });
+  expect(nexus(s)).toEqual({
+    ...{ tone: "ok", status: "INVESTIGANDO", big: "Ensamblaje y Electrónica", side: "60 %", note: "" },
+    ...{ bar: 54 / 90, rows: [["Ling. Cobre", "4/40"]] },
+  });
+  expect(objectiveLine(s)).toBe("Ensamblaje y Electrónica · Ling. Cobre 4/40");
+  expect(lookOf(machine("nexus"), s).working).toBe(true);
+  expect(lookOf(machine("nexus"), research({})).working).toBe(false);
+  expect(nexus(research({ unlocked: ["logistics"] }))).toMatchObject({ tone: "warn", status: "SIN INVESTIGACIÓN" });
+  const all = TECHS.map((t) => t.id);
+  expect(nexus(research({ unlocked: all }))).toMatchObject({ tone: "ok", status: "ÁRBOL COMPLETO" });
+  expect(nexus(research({ sandbox: true }))).toMatchObject({ status: "MODO LIBRE", big: "Todo desbloqueado" });
+  expect(objectiveLine(research({ sandbox: true, active: "logistics" }))).toBeNull();
+  expect(screenFace(machine("nexus"), 0)).toBeNull(); // no research known yet: blank glass
 });

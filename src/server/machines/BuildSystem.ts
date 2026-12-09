@@ -10,6 +10,7 @@ import { PipeSystem } from "../pipes/PipeSystem";
 import { depositOre } from "../state/DepositLedger";
 import type { ServerPlayer } from "../state/players";
 import { TreeLedger } from "../state/TreeLedger";
+import type { TechSystem } from "../tech/TechSystem";
 import { MachineSim } from "./MachineSim";
 import { MachineUse } from "./MachineUse";
 import { WireSystem } from "./WireSystem";
@@ -24,6 +25,8 @@ export interface BuildDeps {
   /** True if all these items would fit in the player's inventory. */
   fits(p: ServerPlayer, items: Array<[ItemId, number]>): boolean;
   syncInventory(p: ServerPlayer): void;
+  /** The room's research, which every nexus feeds (none: nexuses take nothing). */
+  research?: Pick<TechSystem, "needs" | "deliver" | "contribute">;
 }
 
 const KINDS = [
@@ -66,7 +69,7 @@ export class BuildSystem {
   constructor(private readonly d: BuildDeps) {
     this.trees = new TreeLedger(d.world);
     this.wires = new WireSystem(this.machines, d, (p, item, x, z, rot) => this.place(p, item, x, z, rot));
-    this.belts = new BeltSim(this.machines);
+    this.belts = new BeltSim(this.machines, d.research);
     this.laying = new BeltSystem(this.belts, this.machines, d, (p, x, z, rot) =>
       this.placeType(p, "support", x, z, rot),
     );

@@ -1,16 +1,21 @@
-import { ASSEMBLING } from "../../../shared/data/assembling";
 import { ITEMS, type ItemId } from "../../../shared/data/items";
-import { MACHINE_FOR_ITEM, MACHINES } from "../../../shared/data/machines";
-import { portSummary } from "../../../shared/data/ports";
-import { CATEGORIES, QUEUE_MAX, RECIPE_BY_ID, type RecipeCategory } from "../../../shared/data/recipes";
-import { SMELTING } from "../../../shared/data/smelting";
+import { CATEGORIES, QUEUE_MAX, RECIPE_BY_ID, type Recipe, type RecipeCategory } from "../../../shared/data/recipes";
+import { isTechId, recipeUnlocked, TECH_BY_ID } from "../../../shared/data/tech";
 import { C } from "../HoloUI";
 import { drawPreviewFrame, glyph, label } from "./chrome";
 import { affordable, craftAction, type HoloContext, type Page, recipeById, visibleRecipes } from "./context";
+import { stats } from "./recipeStats";
+
+/** The research a recipe still waits for (null: it can be made). */
+const lockedBy = (r: Recipe, c: HoloContext) => (r.tech && !recipeUnlocked(r, c.tech) ? TECH_BY_ID[r.tech] : null);
 
 const catName = (id: RecipeCategory) => (CATEGORIES.find((k) => k.id === id)?.name ?? "").toUpperCase();
 
-/** Fabricar: categories → blueprints → detail with costs, buttons and the fabrication queue. */
+/**
+ * Fabricar: categories → blueprints → detail with costs, buttons and the
+ * fabrication queue. Blueprints the room has not researched yet stay listed,
+ * marked with what unlocks them, so players see what is ahead.
+ */
 export const craftPage: Page = {
   draw(c) {
     categories(c);
@@ -28,7 +33,10 @@ export const craftPage: Page = {
     } else if (kind === "recipe") sel.recipe = arg;
     else if (kind === "search") sel.searching = !sel.searching;
     else if (kind === "q") return { t: "cancel", slot: Number(arg) };
-    else if (kind === "make") {
+    else if (kind === "tree" && isTechId(arg)) {
+      sel.page = "tech";
+      sel.tech = arg;
+    } else if (kind === "make") {
       const r = recipeById(sel.recipe);
       if (r) return craftAction(r, arg === "max" ? QUEUE_MAX : Number(arg), c);
     }
@@ -44,12 +52,12 @@ function categories({ ui, sel, time }: HoloContext) {
     const hot = ui.region(`cat:${cat.id}`, 32, y, 220, 56);
     ui.fill(32, y, 220, 56, active ? "rgba(79,224,255,0.2)" : hot ? "rgba(79,224,255,0.1)" : "rgba(79,224,255,0.03)");
     if (active) ui.fill(32, y, 4, 56, C.cyan);
-    glyph(ui, cat.id, 62, y + 28, cat.locked ? C.dim : C.cyan);
-    ui.text(catName(cat.id), 92, y + 22, { size: 18, bold: true, color: cat.locked ? C.dim : C.text });
     const n = visibleRecipes({ ...sel, category: cat.id, search: "" }).length;
-    ui.text(cat.locked ? "BLOQUEADO" : `${n} plano${n === 1 ? "" : "s"}`, 92, y + 41, {
+    glyph(ui, cat.id, 62, y + 28, n ? C.cyan : C.dim);
+    ui.text(catName(cat.id), 92, y + 22, { size: 18, bold: true, color: n ? C.text : C.dim });
+    ui.text(n ? `${n} plano${n === 1 ? "" : "s"}` : "PRÓXIMAMENTE", 92, y + 41, {
       size: 13,
-      color: cat.locked ? C.amber : C.dim,
+      color: n ? C.dim : C.amber,
     });
   });
   const y = 620;
@@ -68,7 +76,7 @@ function blueprints(c: HoloContext) {
   if (!list.length) {
     ui.stroke(272, 136, 360, 120, C.faint);
     for (let k = 0; k < 14; k++) ui.fill(280 + k * 25, 140, 10, 112, "rgba(255,192,74,0.05)");
-    ui.wrap(sel.search ? "Ningún plano coincide." : (cat?.locked ?? "Sin planos."), 292, 180, 320, 26, {
+    ui.wrap(sel.search ? "Ningún plano coincide." : (cat?.soon ?? "Sin planos."), 292, 180, 320, 26, {
       size: 18,
       color: C.amber,
     });
@@ -82,11 +90,19 @@ function blueprints(c: HoloContext) {
     ui.fill(272, y, 360, 92, active ? "rgba(79,224,255,0.18)" : hot ? "rgba(79,224,255,0.1)" : "rgba(79,224,255,0.04)");
     if (active) ui.brackets(272, y, 360, 92, C.cyan, 12, 2);
     ui.itemIcon(r.output, 290, y + 18, 56);
-    ui.text(def.name, 364, y + 30, { size: 21, bold: true });
+    const tech = lockedBy(r, c);
+    ui.text(def.name, 364, y + 30, { size: 21, bold: true, color: tech ? C.dim : C.text });
+    if (tech) {
+      ui.text(`Requiere: ${tech.name}`, 364, y + 60, { size: 14, color: C.amber });
+      ui.text("BLOQUEADO", 616, y + 30, { size: 12, bold: true, align: "right", color: C.amber });
+      return;
+    }
     ui.text(`×${r.count} · ${r.seconds} s`, 364, y + 60, { size: 15, color: C.dim });
     const ok = affordable(r.inputs, c.inventory, c.queue) > 0;
     ui.text(ok ? "LISTO" : "FALTA", 616, y + 60, { size: 14, bold: true, align: "right", color: ok ? C.ok : C.bad });
   });
+  const below = 136 + list.length * 102;
+  if (cat?.soon && !sel.search && below < 590) ui.text(cat.soon, 276, below + 20, { size: 14, color: C.amber });
 }
 
 function detail(c: HoloContext) {
@@ -121,52 +137,16 @@ function detail(c: HoloContext) {
       color: have >= need ? C.ok : C.bad,
     });
   });
+  const tech = lockedBy(r, c);
+  if (tech) {
+    ui.button("make:1", `REQUIERE: ${tech.name.toUpperCase()}`, 656, 530, 362, 52, false);
+    ui.button(`tree:${tech.id}`, "VER EN EL ÁRBOL", 1030, 530, 214, 52, true, "#b48cff");
+    return;
+  }
   const n = affordable(r.inputs, c.inventory, c.queue);
   ui.button("make:1", "FABRICAR ×1", 656, 530, 250, 52, n >= 1);
   ui.button("make:5", "×5", 918, 530, 100, 52, n >= 5);
   ui.button("make:max", n > 1 ? `MÁX ×${n}` : "MÁX", 1030, 530, 214, 52, n >= 1);
-}
-
-function stats(id: ItemId): Array<[string, string]> {
-  const type = MACHINE_FOR_ITEM[id];
-  const fuel = ITEMS[id].fuelMJ;
-  if (fuel) return [["Energía al quemar", `${fuel} MJ`]];
-  if (!type) return [];
-  const m = MACHINES[type];
-  if (m.outputKW > 0)
-    return [
-      ["Potencia", `${m.outputKW} kW`],
-      ["Combustible", "Ramas, troncos, carbón"],
-      m.tank > 0 ? ["Agua", `${m.rate * 60} L/min a plena carga`] : ["Depósito", `${m.capacity} u.`],
-    ];
-  if (type === "extractor" || type === "pump") {
-    const pump = type === "pump";
-    return [
-      ["Consumo", `${m.drawKW} kW`],
-      pump ? ["Bombeo (sobre agua)", `${m.rate * 60} L/min`] : ["Extracción", `${m.rate * 60} u/min`],
-      pump ? ["Depósito", `${m.capacity} L`] : ["Almacén interno", `${m.capacity} u.`],
-    ];
-  }
-  if (type === "smelter" || type === "assembler") {
-    const r = SMELTING[0];
-    const smelts = r ? `${Math.round((60 / r.seconds) * r.outCount)} lingotes/min` : "—";
-    return [
-      ["Consumo", `${m.drawKW} kW`],
-      type === "smelter" ? ["Fundición", smelts] : ["Recetas", ASSEMBLING.map((a) => ITEMS[a.output].short).join(", ")],
-      type === "smelter"
-        ? ["Entrada / salida", `${m.capacity} + ${m.capacity} u.`]
-        : ["Por ingrediente", `${m.capacity} u.`],
-    ];
-  }
-  if (m.maxLinks === 0)
-    return [
-      type === "storage" ? ["Capacidad", `${m.capacity} u. en total`] : ["Bocas", portSummary(type)],
-      ["Energía", "No necesita"],
-    ];
-  return [
-    ["Cables", `hasta ${m.maxLinks}`],
-    ["Altura", `${m.height} m`],
-  ];
 }
 
 function queue(c: HoloContext) {

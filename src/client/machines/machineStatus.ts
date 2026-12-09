@@ -1,9 +1,11 @@
 import { ITEMS, type ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
 import { SMELTING, smeltRecipe } from "../../shared/data/smelting";
+import type { TechState } from "../../shared/data/tech";
 import type { CableState, Inventory, MachineState } from "../../shared/net/protocol";
 import { coverage, isGenerator, networkStats, networks } from "../../shared/rules/network";
 import { cycleOf, missing, outputFull } from "../../shared/rules/production";
+import { nexusFace } from "../holo/tech/techText";
 import type { MachineLook } from "./MachineView";
 
 /** Status color of a display's top band: green working, amber waiting / low power / full, red without power or fuel. */
@@ -37,8 +39,9 @@ export function duration(seconds: number) {
 export const faceKey = (f: ScreenFace) =>
   [f.tone, f.status, f.big, f.side, Math.round(f.bar * 50), f.note, ...f.rows.flat()].join("|");
 
-/** How a machine's state shows on its model: lamps, gauges, glow. */
-export function lookOf(m: MachineState): MachineLook {
+/** How a machine's state shows on its model: lamps, gauges, glow (a nexus works while the room researches). */
+export function lookOf(m: MachineState, research?: TechState): MachineLook {
+  if (m.type === "nexus") return { working: !!research?.active, powered: true, fill: 0, load: 0 };
   const cap = MACHINES[m.type].capacity;
   const held =
     m.type === "extractor" || m.type === "pump"
@@ -63,7 +66,8 @@ export function networkPower(machines: Iterable<MachineState>, cables: Iterable<
 }
 
 /** What a machine's display says, read from its state; `power` is its network's coverage 0..1. Poles have none. */
-export function screenFace(m: MachineState, power: number): ScreenFace | null {
+export function screenFace(m: MachineState, power: number, research?: TechState): ScreenFace | null {
+  if (m.type === "nexus") return research ? nexusFace(research) : null;
   const def = MACHINES[m.type];
   const low = m.working && power < 0.99;
   const running = (status: string): [Tone, string] => [low ? "warn" : "ok", status];

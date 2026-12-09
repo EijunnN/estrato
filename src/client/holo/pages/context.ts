@@ -1,6 +1,7 @@
 import { type GearSlot, ITEMS, type ItemDef, type ItemId } from "../../../shared/data/items";
 import { MACHINES } from "../../../shared/data/machines";
 import { type Cost, QUEUE_MAX, RECIPES, type Recipe, type RecipeCategory } from "../../../shared/data/recipes";
+import { recipeUnlocked, TECH_BY_ID, type TechId, type TechState, techUnlocks } from "../../../shared/data/tech";
 import type {
   BeltState,
   CableState,
@@ -17,7 +18,7 @@ import type { Action } from "../../core/Input";
 import type { HoloUI } from "../HoloUI";
 import type { MapSource } from "../map/MapSource";
 
-export type PageId = "craft" | "inventory" | "gear" | "map" | "machine";
+export type PageId = "craft" | "inventory" | "gear" | "map" | "tech" | "machine";
 
 /** What the player has selected in the wrist menu (survives closing it). */
 export interface Selection {
@@ -29,6 +30,8 @@ export interface Selection {
   searching: boolean;
   /** Machine whose page is open (E on a machine). */
   machine: number | null;
+  /** Technology picked in the tree. */
+  tech: TechId;
 }
 
 /** Everything a page needs to draw itself. */
@@ -49,6 +52,8 @@ export interface HoloContext {
   networkOf: (id: number) => { members: MachineState[]; stats: NetworkStats };
   /** The tactical map's state and live feeds. */
   map: MapSource;
+  /** The room's research. */
+  tech: TechState;
 }
 
 /** The menu's cursor and mouse this frame, for pages that drag, zoom or use keys (the map). */
@@ -94,6 +99,8 @@ export type HoloAction =
   | { t: "unequip"; slot: GearSlot }
   /** Ping a spot for everyone (from the map). */
   | { t: "mark"; x: number; y: number; z: number }
+  /** Make a technology the room's active research. */
+  | { t: "research"; tech: TechId }
   | null;
 
 export interface Page {
@@ -127,6 +134,7 @@ export function inventoryItem(sel: Selection, inv: Inventory): ItemId | null {
 /** Item previewed as a hologram on the current page (null: none, e.g. an empty inventory). */
 export function previewItem(sel: Selection, c: Pick<HoloContext, "machineById" | "inventory">): ItemId | null {
   if (sel.page === "gear" || sel.page === "map") return null;
+  if (sel.page === "tech") return techUnlocks(sel.tech)[0]?.output ?? null;
   if (sel.page === "inventory") return inventoryItem(sel, c.inventory);
   const m = sel.page === "machine" && sel.machine !== null ? c.machineById(sel.machine) : undefined;
   if (m) return MACHINES[m.type].item;
@@ -158,10 +166,19 @@ export function affordable(cost: Cost, inv: Inventory, queue: QueueState): numbe
   return Math.max(0, n);
 }
 
-/** Fold a "Fabricar" click for `count` units into a craft action, clamped to what can be paid. */
+/** Fold a "Fabricar" click for `count` units into a craft action, clamped to what can be paid (none if not researched). */
 export function craftAction(recipe: Recipe, count: number, c: HoloContext): HoloAction {
+  if (!recipeUnlocked(recipe, c.tech)) return null;
   const n = Math.min(count, affordable(recipe.inputs, c.inventory, c.queue));
   return n > 0 ? { t: "craft", recipe: recipe.id, count: n } : null;
+}
+
+/** Why "Fabricar" did nothing for the selected recipe. */
+export function craftRefusal(c: HoloContext): string {
+  const tech = recipeById(c.sel.recipe)?.tech;
+  return tech && !recipeUnlocked({ tech }, c.tech)
+    ? `Requiere investigar: ${TECH_BY_ID[tech].name}`
+    : "Materiales insuficientes o cola llena";
 }
 
 /** Search typing in the wrist menu: "/" starts it, Enter/Escape ends it. Returns true if the key was used. */

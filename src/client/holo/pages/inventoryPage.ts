@@ -21,6 +21,7 @@ const DEPLOY: Record<MachineType, string> = {
   pump: "Flota: colócala sobre agua profunda. Conéctala con cable y tiende tubería hasta tus turbinas.",
   turbine: "En tierra firme. Necesita agua por tubería y combustible (a mano o por cinta). Arráncala con un generador.",
   pipe_support: "Se coloca solo al tender tubería: clic en el suelo para apoyar el tramo y seguir o ramificar.",
+  nexus: "Sin energía. Elige una investigación con K y entrégale sus materiales con E o por sus 2 cintas.",
 };
 const MAX_FUEL = Math.max(...IDS.map((id) => ITEMS[id].fuelMJ ?? 0));
 

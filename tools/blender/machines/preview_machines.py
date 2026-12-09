@@ -20,6 +20,7 @@ STORAGE = (8.5, 11.0)
 ASSEMBLER = (-17.0, 4.0)
 PUMP = (-18.0, -10.0)
 TURBINE = (-6.0, -12.0)
+NEXUS = (14.0, 8.0)
 
 
 def scaled(module, x, y, z):
@@ -79,6 +80,10 @@ def render(directory, parts):
     place(parts["turbine_rotor"], at(ux + turbine.ROTOR[0], turbine.ROTOR[1], uz + turbine.ROTOR[2]), mat)
     for x, z in ((-12.5, -11.2), (-12.5, -6.0)):
         place(parts["pipe_support_body"], at(x, 0, z), mat)
+    nx, nz = NEXUS
+    for name in ("nexus_body", "nexus_lamp", "nexus_screen"):
+        place(parts[name], at(nx, 0, nz), mat)
+    place(parts["nexus_ring"], at(nx, 0, nz, ry=0.3), mat)
     for x, z in ((4.2, 13.5), (4.0, -3.5), (ax + 1.0, az + 4.2), (ux + 3.0, uz + 4.5)):
         place(player_marker(), at(x, 0, z), mat)
     shots = {
@@ -102,6 +107,8 @@ def render(directory, parts):
         "turbine_back": ((ux - 10.0, 4.5, uz - 6.0), (ux - 1.0, 2.6, uz - 1.0), 40, (1200, 1000)),
         "pipe_supports": ((-9.0, 2.2, -4.0), (-12.5, 1.0, -8.6), 40, (1000, 900)),
         "routers_side": ((-12.5, 2.4, 9.5), (-6.0, 0.9, 15.0), 40, (1200, 900)),
+        "nexus": ((nx + 6.5, 4.2, nz + 8.0), (nx, 2.2, nz), 40, (1100, 1100)),
+        "nexus_side": ((nx - 8.0, 2.2, nz - 3.0), (nx, 1.6, nz), 40, (1100, 900)),
     }
     for name, (eye, target, lens, size) in shots.items():
         shoot(scene, cam, os.path.join(directory, f"{name}.png"), eye, target, lens, size)

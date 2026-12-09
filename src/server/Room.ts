@@ -13,19 +13,16 @@ import { Inventories } from "./state/Inventories";
 import { newPlayer, PlayerIds, type ServerPlayer, sanitizeHue, sanitizeName, snapshotEntries } from "./state/players";
 import { GearSystem } from "./survival/GearSystem";
 import { HazardSystem } from "./survival/HazardSystem";
-import { type GameSocket, type Publisher, parseClientMsg } from "./types";
+import { TechSystem } from "./tech/TechSystem";
+import { type GameSocket, type Publisher, parseClientMsg, type RoomOptions } from "./types";
 
 /** Seconds between autosaves while players are in the room. */
 const AUTOSAVE = 15;
 
 /**
- * One co-op session over an infinite procedural world (gathering in GatherSystem,
- * building in BuildSystem, suit gear and toxic air in GearSystem and HazardSystem). The world itself is
- * regenerated on demand from the seed; the room only stores *changes* (mined
- * deposits, collected branches, felled trees, machines, cables, belts,
- * inventories), saved to
- * the store when it opens, every few seconds and when it closes. Authoritative
- * for those; relays player movement (client-authoritative for now, sanity-checked).
+ * One co-op session over an infinite procedural world (GatherSystem, BuildSystem, GearSystem, HazardSystem, TechSystem).
+ * The world comes from the seed; the room stores only *changes* (deposits, trees, machines, belts, pipes, inventories,
+ * research), loaded on open and saved every few seconds and on close. Relays movement (client-authoritative, checked).
  */
 export class Room {
   readonly topic: string;
@@ -39,6 +36,7 @@ export class Room {
   private readonly inventories = new Inventories();
   private readonly gear: GearSystem;
   private readonly hazards: HazardSystem;
+  private readonly tech: TechSystem;
   private saveIn = AUTOSAVE;
   private readonly ids = new PlayerIds();
   private readonly startedAt = performance.now();
@@ -48,6 +46,7 @@ export class Room {
     readonly name: string,
     private readonly pub: Publisher,
     private readonly store: RoomStore | null = null,
+    opts: RoomOptions = {},
   ) {
     this.topic = `room:${name}`;
     this.seed = roomSeed(name);
@@ -63,8 +62,10 @@ export class Room {
       fits: (p, items) => this.inventories.fits(p, items),
       syncInventory: (p) => this.send(p, { t: "inv", inventory: p.inventory }),
     };
+    this.tech = new TechSystem(deps, opts.sandbox);
+    deps.research = this.tech;
     this.build = new BuildSystem(deps);
-    this.gather = new GatherSystem(this.deposits, this.branches, deps);
+    this.gather = new GatherSystem(this.deposits, this.branches, deps, this.tech);
     this.gear = new GearSystem(this.inventories, deps.send);
     this.hazards = new HazardSystem(this.world, deps.send);
     const saved = store?.load(name);
@@ -85,10 +86,8 @@ export class Room {
     if (this.players.size >= NET.MAX_PLAYERS_PER_ROOM) return false;
     const id = this.ids.alloc((i) => this.players.has(i));
     ws.data.playerId = id;
-    this.players.set(
-      id,
-      newPlayer(ws, id, (x, z) => this.world.height(x, z)),
-    );
+    const player = newPlayer(ws, id, (x, z) => this.world.height(x, z));
+    this.players.set(id, player);
     return true;
   }
 
@@ -125,6 +124,7 @@ export class Room {
     if (this.build.handles(msg)) this.build.handle(p, msg);
     else if (this.gather.handles(msg)) this.gather.handle(p, msg);
     else if (this.gear.handles(msg)) this.gear.handle(p, msg);
+    else if (this.tech.handles(msg)) this.tech.handle(p, msg);
   }
 
   /** Write the room's changes to the store (if it has one). */
@@ -155,9 +155,8 @@ export class Room {
       gear: { ...p.gear },
       ...roomView(this.parts()),
     });
-    // Subscribe after the welcome so the joining player doesn't get their own join event.
     this.broadcast({ t: "join", player: p.info });
-    p.ws.subscribe(this.topic);
+    p.ws.subscribe(this.topic); // after the join event: the joining player doesn't get their own
   }
 
   /** Returns how many fit under the cap. */
@@ -168,9 +167,9 @@ export class Room {
   }
 
   private parts(): RoomParts {
-    const { deposits, branches, inventories, gear } = this;
+    const { deposits, branches, inventories, gear, tech } = this;
     const { trees, machines, belts, pipes } = this.build;
-    return { deposits, branches, inventories, gear, trees, machines, belts, pipes };
+    return { deposits, branches, inventories, gear, tech, trees, machines, belts, pipes };
   }
 
   private tick(dt: number) {
@@ -180,6 +179,7 @@ export class Room {
     this.gather.tick(this.players.values(), dt);
     this.build.tick(dt);
     this.hazards.tick(this.players.values(), dt);
+    this.tech.tick(dt);
     this.saveIn -= dt;
     if (this.saveIn <= 0) {
       this.saveIn = AUTOSAVE;

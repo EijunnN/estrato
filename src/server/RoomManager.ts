@@ -22,9 +22,9 @@ export class RoomManager {
     if (!this.publisher) throw new Error("RoomManager not attached to a server");
     let room = this.rooms.get(ws.data.room);
     if (!room) {
-      room = new Room(ws.data.room, this.publisher, this.store);
+      room = new Room(ws.data.room, this.publisher, this.store, { sandbox: ws.data.sandbox === true });
       this.rooms.set(ws.data.room, room);
-      console.log(`[room] created "${room.name}" seed=${room.seed}`);
+      console.log(`[room] created "${room.name}" seed=${room.seed}${ws.data.sandbox ? " (sandbox)" : ""}`);
     }
     if (!room.add(ws)) {
       ws.send(JSON.stringify({ t: "error", message: "La sala está llena." }));

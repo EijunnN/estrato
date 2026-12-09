@@ -28,10 +28,11 @@ interface UseArgs {
 
 /**
  * What players do with a placed machine from its wrist-menu page: take its
- * output, fuel a generator or turbine, load ore into a smelter or ingredients into an
- * assembler, pick an assembler's recipe, store and withdraw items in a shared
- * storage, or dismantle it. Every item id and amount comes from the network, so
- * each is checked; nothing is ever lost when an inventory is full.
+ * output, fuel a generator or turbine, load ore into a smelter or ingredients
+ * into an assembler, pick an assembler's recipe, store and withdraw items in a
+ * shared storage, hand materials to the room's research at a nexus, or
+ * dismantle it. Every item id and amount comes from the network, so each is
+ * checked; nothing is ever lost when an inventory is full.
  */
 export class MachineUse {
   constructor(
@@ -54,6 +55,7 @@ export class MachineUse {
     else if (op === "recipe") changed = this.recipe(p, m, recipe);
     else if (op === "store" && it) changed = this.store(p, m, it, count);
     else if (op === "withdraw" && it) changed = this.withdraw(p, m, it, count);
+    else if (op === "contribute" && m.type === "nexus") changed = (this.d.research?.contribute(p, it) ?? 0) > 0;
     if (changed) this.machines.touch(m.id);
   }
 

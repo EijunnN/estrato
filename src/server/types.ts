@@ -3,6 +3,13 @@ import type { ClientMsg } from "../shared/net/protocol";
 export interface SocketData {
   room: string;
   playerId: number;
+  /** Asked for a sandbox room (`/ws?room=…&sandbox=1`). */
+  sandbox?: boolean;
+}
+
+/** How a room is opened: `sandbox` unlocks every recipe (only for a new room: a saved one keeps its own). */
+export interface RoomOptions {
+  sandbox?: boolean;
 }
 
 /**

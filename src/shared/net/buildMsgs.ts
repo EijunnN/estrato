@@ -85,7 +85,7 @@ export interface BeltState {
  * into a smelter or ingredients into an assembler, pick an assembler's recipe,
  * store or withdraw items in a storage, or dismantle it.
  */
-export type MachineOp = "take" | "fuel" | "load" | "recipe" | "store" | "withdraw" | "dismantle";
+export type MachineOp = "take" | "fuel" | "load" | "recipe" | "store" | "withdraw" | "dismantle" | "contribute";
 
 /** A teammate's build preview (null item = they left build mode). */
 export interface GhostState {

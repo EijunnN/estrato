@@ -87,4 +87,13 @@ export const KITS = {
     stackSize: 10,
     color: "#dce8f5",
   },
+  nexus: {
+    name: "Nexo de investigación",
+    short: "Nexo",
+    description:
+      "Terminal científica del equipo: entrega aquí, a mano o por cinta, los materiales de la investigación activa de la sala.",
+    kind: "machine",
+    stackSize: 10,
+    color: "#b48cff",
+  },
 } satisfies Record<string, ItemBody>;

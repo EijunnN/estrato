@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 import { ITEMS } from "../../shared/data/items";
 import { RECIPE_BY_ID } from "../../shared/data/recipes";
+import { TECH_BY_ID } from "../../shared/data/tech";
 import type { Inventory, PlayerInfo } from "../../shared/net/protocol";
 import type { Audio } from "../audio/Audio";
 import { MachineAudio } from "../audio/MachineAudio";
@@ -134,6 +135,7 @@ export function holoActionHandler(menu: HoloMenu, net: NetClient, tools: Modes) 
     net.send(a);
     if (a.t === "cancel") menu.say("Trabajo cancelado: materiales devueltos", "#ffc04a");
     else if (a.t === "machine" && a.op === "dismantle") menu.close();
+    else if (a.t === "research") menu.say(`Investigación activa: ${TECH_BY_ID[a.tech].name}`, "#c9a6ff");
     else if (a.t === "craft") {
       const r = RECIPE_BY_ID.get(a.recipe);
       if (r) menu.say(`En cola: ${ITEMS[r.output].name} ×${a.count}`);

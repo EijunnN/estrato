@@ -20,6 +20,7 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
     if (!stopModes(s)) menu.toggle();
   }
   if (input.pressed("map") && !stopModes(s)) menu.togglePage("map");
+  if (input.pressed("tech") && !stopModes(s)) menu.togglePage("tech");
   s.map.update(dt, s.player.pos.x, s.player.pos.z);
   if (!menu.isOpen) {
     const [dx, dy] = input.consumeLook();
@@ -58,7 +59,7 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
     s.marks.update(input, dt);
   }
   s.scanner.update(input, dt, !menu.isOpen);
-  s.machines.update(dt);
+  s.machines.update(dt, s.tech);
   camera.getWorldPosition(_o);
   s.smoke.update(dt, _o);
   s.machineAudio.update(dt, _o);

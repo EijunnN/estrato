@@ -4,7 +4,7 @@ import type { Audio } from "./Audio";
 
 export type Pos = { x: number; y: number; z: number };
 export type WoodSound = "chop" | "crack" | "fall";
-export type UiSound = "open" | "close" | "hover" | "click" | "error" | "done" | "mark" | "scan";
+export type UiSound = "open" | "close" | "hover" | "click" | "error" | "done" | "mark" | "scan" | "unlock";
 export type GearSound = "build" | "dismantle" | "link";
 
 /** `fn` after `ms` (bursts have no delay of their own). */
@@ -70,6 +70,12 @@ export function uiSound(a: Audio, kind: UiSound) {
     // Sonar: a falling sweep and two fading echoes.
     a.burst({ type: "bandpass", freq: 2400, q: 6, dur: 0.9, gain: 0.05, sweepTo: 500 });
     for (let i = 0; i < 3; i++) T(1180, 0.35, 0.045 / (1 + i * 1.6), i * 0.32);
+  } else if (kind === "unlock") {
+    // Achievement: a rising C-major arpeggio over a held bass, then the full chord with a shimmer.
+    T(130.8, 1.6, 0.05, 0, "triangle");
+    for (const [i, f] of [523.3, 659.3, 784, 1046.5].entries()) T(f, 0.5, 0.04, i * 0.11, "triangle");
+    for (const f of [523.3, 659.3, 784, 1046.5, 1568]) T(f, 1.4, 0.022, 0.5);
+    a.burst({ type: "highpass", freq: 6000, dur: 1.2, gain: 0.02, attack: 0.3 });
   } else {
     T(1760, 0.09, 0.04);
     T(2640, 0.14, 0.03, 0.07);

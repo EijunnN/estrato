@@ -1,4 +1,5 @@
 import { ITEMS, type ItemId } from "../../shared/data/items";
+import { TECH_BY_ID, type TechId } from "../../shared/data/tech";
 import type { Audio } from "../audio/Audio";
 import type { RemotePlayers } from "../remote/RemotePlayers";
 import type { HUD } from "../ui/hud/HUD";
@@ -13,10 +14,12 @@ interface NetDeps {
   audio: Audio;
   /** The player blacked out in the gas and woke up at the spawn. */
   revived: () => void;
+  /** The room completed a technology (`by`: who delivered last; null: a belt). */
+  unlocked: (tech: TechId, by: string | null) => void;
 }
 
 /** Route server events of a session into world, remote players, inventory and HUD. */
-export function bindSessionNetwork({ session: s, scene, remotes, hud, audio, revived }: NetDeps) {
+export function bindSessionNetwork({ session: s, scene, remotes, hud, audio, revived, unlocked }: NetDeps) {
   const net = s.net;
   net.on("join", ({ player }) => {
     remotes.add(player);
@@ -58,6 +61,14 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio, rev
     s.player.spawn(x, z, s.player.yaw);
     revived();
     hud.toast("Perdiste el conocimiento en el gas: has vuelto a la base", "#ff8a50");
+  });
+  net.on("tech", ({ tech }) => {
+    s.tech = tech;
+  });
+  net.on("techUnlocked", ({ tech, by }) => {
+    unlocked(tech, by);
+    audio.ui("unlock");
+    s.menu.say(`Tecnología desbloqueada: ${TECH_BY_ID[tech].name}`, "#c9a6ff");
   });
   net.on("queue", ({ queue }) => {
     s.queue = queue;

@@ -9,6 +9,7 @@ import { createCursorMaterial, createPanelMaterial } from "./holoMaterial";
 import { ItemIcons } from "./ItemIcons";
 import { drawChrome, tabClick } from "./pages/chrome";
 import {
+  craftRefusal,
   type HoloAction,
   type HoloContext,
   type PageId,
@@ -176,7 +177,7 @@ export class HoloMenu {
     else if (action) this.onAction(action);
     else if (hover.startsWith("make:")) {
       this.audio.ui("error");
-      this.say("Materiales insuficientes o cola llena", "#ff6a50");
+      this.say(craftRefusal(c), "#ff6a50");
     }
   }
 
