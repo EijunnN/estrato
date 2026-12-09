@@ -45,8 +45,9 @@ export interface Session extends Tools {
   menu: HoloMenu;
   /** The tactical map (M). */
   map: MapSource;
-  /** The room's research (K), as the server says. */
+  /** The room's research (K) and co-op campaign, as the server says. */
   tech: TechState;
+  campaign: Welcome["campaign"];
   /** The J-4 (worn when gear.back is), the suit's lamp (L) and the jetpack's roar. */
   jetpack: Jetpack;
   flashlight: Flashlight;
@@ -135,7 +136,7 @@ export function createSession(d: SessionDeps): Session {
   camera.add(menu.root);
   const self = { id: w.id, name: d.name, hue: d.hue };
   const health: HealthState = { hp: HEALTH.MAX, toxic: false, filtered: false };
-  const session = { inventory: w.inventory, gear: w.gear, health, tech: w.tech };
+  const session = { inventory: w.inventory, gear: w.gear, health, tech: w.tech, campaign: w.campaign };
   const tools = createTools({ ...d, player, inventory: () => session.inventory });
   tools.machines.set(w.machines);
   tools.machines.setCables(w.cables);

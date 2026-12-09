@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { MACHINES } from "../../shared/data/machines";
+import { PlayerFlags } from "../../shared/net/protocol";
 import type { Input } from "../core/Input";
 import { updateQuickKeys } from "../quick/eyedropper";
 import { zipPrompt } from "../quick/zipFrame";
@@ -24,6 +25,7 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
   }
   if (input.pressed("map") && !stopModes(s)) menu.togglePage("map");
   if (input.pressed("tech") && !stopModes(s)) menu.togglePage("tech");
+  if (input.pressed("guide") && !stopModes(s)) menu.togglePage("guide");
   s.map.update(dt, s.player.pos.x, s.player.pos.z);
   if (!menu.isOpen) {
     const [dx, dy] = input.consumeLook();
@@ -102,4 +104,17 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
   s.flashlight.update(dt);
   s.thruster.update(dt, s.jetpack.thrusting);
   s.zipFx.update(s, dt);
+}
+
+/** What the local player is doing, as the flags of the state sent to the server. */
+export function netFlags(s: Session): number {
+  const p = s.player;
+  let f = 0;
+  if (p.grounded) f |= PlayerFlags.Grounded;
+  if (p.crouching) f |= PlayerFlags.Crouching;
+  if (p.sprinting) f |= PlayerFlags.Sprinting;
+  if (s.mining.active || s.anim.swinging) f |= PlayerFlags.Mining;
+  if (s.anim.holstered) f |= PlayerFlags.Holstered;
+  if (s.jetpack.thrusting) f |= PlayerFlags.Thrusting;
+  return f;
 }

@@ -2,13 +2,14 @@
  * Wire protocol. Events (join, mining, inventory…): JSON text frames, low frequency. The hot path (player state,
  * snapshots) is binary: binary.ts, re-exported here.
  */
+import type { CampaignState } from "../campaign/phases";
 import type { ItemId } from "../data/items";
-import type { StructureState } from "../data/structures";
+import type { StructureState, StructureType } from "../data/structures";
 import type { TechId, TechState } from "../data/tech";
 import type { BeltState, BuildClientMsg, BuildServerMsg, CableState, MachineState } from "./buildMsgs";
+import type { CampaignClientMsg, CampaignServerMsg } from "./campaignMsgs";
 import type { DroneClientMsg, DroneServerMsg, DroneState } from "./droneMsgs";
 import type { PipeClientMsg, PipeServerMsg, PipeState } from "./pipeMsgs";
-import type { StructureClientMsg, StructureServerMsg } from "./structureMsgs";
 import type { GearState, SurvivalClientMsg, SurvivalServerMsg } from "./survivalMsgs";
 import type { RailState, TrainClientMsg, TrainServerMsg, TrainState } from "./trainMsgs";
 
@@ -19,6 +20,16 @@ export * from "./binary";
 export type { BeltItem, BeltState, CableState, GhostState, MachineOp, MachineState } from "./buildMsgs";
 export type { PipeState } from "./pipeMsgs";
 export type { GearState, HealthState } from "./survivalMsgs";
+
+/** Building pieces: place one where the player aims (the server snaps it like the client), or take one down. */
+export type StructureClientMsg =
+  | { t: "structure"; type: StructureType; x: number; y: number; z: number; rot: number }
+  | { t: "unstructure"; id: number };
+
+export type StructureServerMsg =
+  | { t: "structures"; list: StructureState[] }
+  | { t: "unstructure"; id: number }
+  | { t: "structured"; ok: boolean; reason?: string };
 
 export interface PlayerInfo {
   id: number;
@@ -57,7 +68,8 @@ export type ClientMsg =
   | TechClientMsg
   | StructureClientMsg
   | DroneClientMsg
-  | TrainClientMsg;
+  | TrainClientMsg
+  | CampaignClientMsg;
 
 export type ServerMsg =
   | {
@@ -81,6 +93,8 @@ export type ServerMsg =
       felled: number[];
       /** The room's research. */
       tech: TechState;
+      /** The room's co-op campaign. */
+      campaign: CampaignState;
       structures: StructureState[];
       day: number; // the room's solar clock, 0..1 (dayCycle.ts)
       drones: DroneState[]; // the drones in the air
@@ -103,4 +117,5 @@ export type ServerMsg =
   | TechServerMsg
   | StructureServerMsg
   | DroneServerMsg
-  | TrainServerMsg;
+  | TrainServerMsg
+  | CampaignServerMsg;

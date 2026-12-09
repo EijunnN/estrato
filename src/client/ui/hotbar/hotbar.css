@@ -169,7 +169,7 @@
   right: 20px;
   bottom: 20px;
   display: grid;
-  grid-template-columns: repeat(3, auto);
+  grid-template-columns: repeat(4, auto);
   gap: 6px 14px;
   padding: 8px 14px 8px 12px;
   font: 500 11px / 1 var(--display);

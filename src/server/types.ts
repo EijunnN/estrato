@@ -1,4 +1,5 @@
-import type { ClientMsg } from "../shared/net/protocol";
+import { type ClientMsg, decodeClientState } from "../shared/net/protocol";
+import type { ServerPlayer } from "./state/players";
 
 export interface SocketData {
   room: string;
@@ -37,4 +38,13 @@ export function parseClientMsg(raw: string): ClientMsg | null {
   } catch {
     return null;
   }
+}
+
+/** A player's movement as their client sends it, kept roughly on or above the ground. */
+export function moveTo(p: ServerPlayer, data: Uint8Array, height: (x: number, z: number) => number) {
+  const s = decodeClientState(data);
+  if (!s) return;
+  const ground = height(s.x, s.z);
+  if (s.y < ground - 2) s.y = ground;
+  p.state = s;
 }

@@ -7,8 +7,7 @@ import {
   type StructureState,
   type StructureType,
 } from "../../shared/data/structures";
-import type { ClientMsg, MachineState, ServerMsg } from "../../shared/net/protocol";
-import type { StructureClientMsg } from "../../shared/net/structureMsgs";
+import type { ClientMsg, MachineState, ServerMsg, StructureClientMsg } from "../../shared/net/protocol";
 import { machineOnTop, restsOn, snapStructure } from "../../shared/rules/structures";
 import type { WorldGen } from "../../shared/world/worldgen";
 import type { ServerPlayer } from "../state/players";

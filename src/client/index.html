@@ -94,7 +94,7 @@
           <dt><kbd>F</kbd></dt><dd>Inspeccionar herramienta</dd>
           <dt><kbd>1</kbd>–<kbd>8</kbd></dt><dd>Barra rápida: elegir / colocar</dd>
           <dt><kbd>Q</kbd></dt><dd>Menú del R·I·G</dd>
-          <dt><kbd>M</kbd> <kbd>K</kbd></dt><dd>Mapa · Tecnologías</dd>
+          <dt><kbd>M</kbd> <kbd>K</kbd> <kbd>G</kbd></dt><dd>Mapa · Tecnologías · Guía táctica</dd>
           <dt><kbd>V</kbd> <kbd>L</kbd></dt><dd>Escáner · Linterna</dd>
           <dt><kbd>H</kbd></dt><dd>Guardar herramienta</dd>
           <dt><kbd>Tab</kbd></dt><dd>Jugadores en la sala</dd>
@@ -139,16 +139,25 @@
       <div id="hotbar-label" class="rig-frame"><kbd>1</kbd><b></b><em></em></div>
       <div id="hotbar"></div>
       <div id="keyguide" class="rig-frame">
-        <span><kbd>Q</kbd>Menú</span><span><kbd>M</kbd>Mapa</span><span><kbd>K</kbd>Tech</span>
+        <span><kbd>Q</kbd>Menú</span><span><kbd>M</kbd>Mapa</span><span><kbd>K</kbd>Tech</span><span><kbd>G</kbd>Guía</span>
         <span><kbd>V</kbd>Escáner</span><span><kbd>L</kbd>Linterna</span><span><kbd>H</kbd>Guardar</span>
       </div>
       <div id="players" hidden></div>
       <pre id="debug" hidden></pre>
       <div id="status" hidden></div>
-      <div id="objective" hidden>
-        <small>INVESTIGACIÓN · NEXO</small><b id="objective-name"></b>
-        <ul id="objective-rows"></ul>
-        <div id="objective-bar"><i></i></div>
+      <div id="comms" class="rig-frame"><small>CONTROL ORBITAL // PROYECTO ESTRATO</small><p id="comms-text"></p></div>
+      <div id="objective" class="rig-frame" hidden>
+        <section id="campaign-card" hidden>
+          <header><small id="campaign-phase"></small><em id="campaign-count"></em></header>
+          <b id="campaign-name"></b>
+          <ul id="campaign-goals"></ul>
+          <div id="campaign-cargo"></div>
+        </section>
+        <section id="research-card" hidden>
+          <small>INVESTIGACIÓN · NEXO</small><b id="objective-name"></b>
+          <ul id="objective-rows"></ul>
+          <div id="objective-bar"><i></i></div>
+        </section>
       </div>
       <div id="unlock-banner"></div>
       <div id="revive-flash"></div>

@@ -1,6 +1,7 @@
 import type { GearSlot, ItemId } from "../../shared/data/items";
 import type { BeltTier, FilterRule } from "../../shared/data/ports";
 import type { TechId } from "../../shared/data/tech";
+import type { CampaignClientMsg } from "../../shared/net/campaignMsgs";
 import type { DroneClientMsg } from "../../shared/net/droneMsgs";
 import type { MachineOp } from "../../shared/net/protocol";
 import type { TrainClientMsg } from "../../shared/net/trainMsgs";
@@ -56,6 +57,8 @@ export type HoloAction =
   | { t: "mark"; x: number; y: number; z: number }
   /** Make a technology the room's active research. */
   | { t: "research"; tech: TechId }
+  /** Hand the phase cargo over at a nexus, or seal and launch the phase from it. */
+  | Exclude<CampaignClientMsg, { t: "scanned" }>
   /** A drone port's settings, or its drone put on or taken off its pad. */
   | DroneClientMsg
   /** A train station's mode or line, or its train deployed or taken back. */

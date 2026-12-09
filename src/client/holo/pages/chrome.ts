@@ -8,7 +8,8 @@ const TABS: Array<[PageId, string]> = [
   ["inventory", "INVENTARIO"],
   ["gear", "EQUIPO"],
   ["map", "MAPA"],
-  ["tech", "TECNOLOGÍA"],
+  ["tech", "TECH"],
+  ["guide", "GUÍA"],
   ["machine", "MÁQUINA"],
 ];
 
@@ -26,14 +27,14 @@ export function drawChrome(c: HoloContext, message: { text: string; color: strin
   ui.text(`OPERADOR ${c.player.name.toUpperCase()}`, 140, 60, { size: 13, color: `hsl(${c.player.hue} 90% 66%)` });
   const tabs = TABS.filter(([id]) => id !== "machine" || c.sel.machine !== null);
   const n = tabs.length;
-  const tw = n > 5 ? 124 : n > 4 ? 146 : 168;
+  const tw = n > 6 ? 112 : n > 5 ? 124 : 146;
   tabs.forEach(([id, label], i) => {
-    const x = (n > 4 ? 330 : 400) + i * (tw + 10);
+    const x = 316 + i * (tw + 8);
     const active = c.sel.page === id;
     const hot = ui.region(`tab:${id}`, x, 24, tw, 48);
     ui.fill(x, 24, tw, 48, active ? "rgba(79,224,255,0.22)" : hot ? "rgba(79,224,255,0.12)" : "rgba(79,224,255,0.04)");
     if (active) ui.fill(x, 68, tw, 4, C.cyan);
-    const size = n > 5 ? 15 : n > 4 ? 17 : 20;
+    const size = n > 6 ? 14 : n > 5 ? 15 : 17;
     ui.text(label, x + tw / 2, 48, { size, bold: true, align: "center", color: active ? C.text : C.dim });
   });
   const up = sunHeight(c.day) > 0; // the room's hour, with the sun or the moon

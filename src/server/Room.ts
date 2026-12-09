@@ -1,8 +1,10 @@
 import { NET } from "../shared/data/constants";
 import type { ItemId } from "../shared/data/items";
-import { decodeClientState, encodeSnapshot, type ServerMsg } from "../shared/net/protocol";
+import { encodeSnapshot, type ServerMsg } from "../shared/net/protocol";
 import { roomSeed } from "../shared/util/math";
 import { WorldGen } from "../shared/world/worldgen";
+import type { CampaignSystem } from "./campaign/CampaignSystem";
+import { nexusSink, roomCampaign } from "./campaign/roomCampaign";
 import { type BuildDeps, BuildSystem } from "./machines/BuildSystem";
 import type { RoomStore } from "./persist/RoomStore";
 import { collectRoom, type RoomParts, restoreRoom, roomView } from "./persist/roomSave";
@@ -14,16 +16,15 @@ import { newPlayer, PlayerIds, type ServerPlayer, sanitizeHue, sanitizeName, sna
 import { GearSystem } from "./survival/GearSystem";
 import { HazardSystem } from "./survival/HazardSystem";
 import { TechSystem } from "./tech/TechSystem";
-import { type GameSocket, type Publisher, parseClientMsg, type RoomOptions } from "./types";
+import { type GameSocket, moveTo, type Publisher, parseClientMsg, type RoomOptions } from "./types";
 import { DayClock } from "./world/DayClock";
 
 /** Seconds between autosaves while players are in the room. */
 const AUTOSAVE = 15;
 
 /**
- * One co-op session over an infinite procedural world (GatherSystem, BuildSystem, GearSystem, HazardSystem, TechSystem,
- * DayClock). The world comes from the seed; the room stores only *changes* (deposits, trees, machines, belts, pipes,
- * inventories, research, the hour), loaded on open and saved every few seconds and on close. Relays movement.
+ * One co-op session over an infinite procedural world (Gather, Build, Gear, Hazard, Tech and Campaign systems, DayClock).
+ * The room stores only *changes* to the seed's world, loaded on open and saved every few seconds and on close.
  */
 export class Room {
   readonly topic: string;
@@ -38,6 +39,7 @@ export class Room {
   private readonly gear: GearSystem;
   private readonly hazards: HazardSystem;
   private readonly tech: TechSystem;
+  private readonly campaign: CampaignSystem;
   private readonly day = new DayClock();
   private saveIn = AUTOSAVE;
   private readonly ids = new PlayerIds();
@@ -66,7 +68,8 @@ export class Room {
       sun: () => this.day.sun(),
     };
     this.tech = new TechSystem(deps, opts.sandbox);
-    deps.research = this.tech;
+    this.campaign = roomCampaign(deps, this.tech, () => this.build, this.players);
+    deps.research = nexusSink(this.tech, this.campaign);
     this.build = new BuildSystem(deps);
     this.gather = new GatherSystem(this.deposits, this.branches, deps, this.tech);
     this.gear = new GearSystem(this.inventories, deps.send);
@@ -109,12 +112,7 @@ export class Room {
 
   onBinary(ws: GameSocket, data: Uint8Array) {
     const p = this.players.get(ws.data.playerId);
-    if (!p?.joined) return;
-    const s = decodeClientState(data);
-    if (!s) return;
-    const ground = this.world.height(s.x, s.z); // keep players roughly on/above the ground
-    if (s.y < ground - 2) s.y = ground;
-    p.state = s;
+    if (p?.joined) moveTo(p, data, (x, z) => this.world.height(x, z));
   }
 
   onText(ws: GameSocket, raw: string) {
@@ -128,6 +126,7 @@ export class Room {
     else if (this.gather.handles(msg)) this.gather.handle(p, msg);
     else if (this.gear.handles(msg)) this.gear.handle(p, msg);
     else if (this.tech.handles(msg)) this.tech.handle(p, msg);
+    else if (this.campaign.handles(msg)) this.campaign.handle(p, msg);
   }
 
   /** Write the room's changes to the store (if it has one). */
@@ -154,6 +153,7 @@ export class Room {
       ...{ inventory: p.inventory, gear: { ...p.gear } },
       ...roomView(this.parts()),
     });
+    this.campaign.greet(p);
     this.broadcast({ t: "join", player: p.info });
     p.ws.subscribe(this.topic); // after the join event: the joining player doesn't get their own
   }
@@ -166,8 +166,8 @@ export class Room {
   }
 
   private parts(): RoomParts {
-    const { deposits, branches, inventories, gear, tech, day } = this;
-    return { deposits, branches, inventories, gear, tech, day, ...this.build.parts() };
+    const { deposits, branches, inventories, gear, tech, campaign, day } = this;
+    return { deposits, branches, inventories, gear, tech, campaign, day, ...this.build.parts() };
   }
 
   private tick(dt: number) {
@@ -178,6 +178,7 @@ export class Room {
     this.build.tick(dt);
     this.hazards.tick(this.players.values(), dt);
     this.tech.tick(dt);
+    this.campaign.tick(dt);
     this.day.tick(dt, (m) => this.broadcast(m));
     this.saveIn -= dt;
     if (this.saveIn <= 0) {

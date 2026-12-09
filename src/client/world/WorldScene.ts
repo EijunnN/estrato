@@ -36,7 +36,7 @@ export class WorldScene {
   readonly nodes: ResourceNodes;
   readonly particles: Particles;
   readonly chunks: ChunkManager;
-  private readonly sky: Sky;
+  readonly sky: Sky;
   private readonly heightmap: LocalHeightmap;
   private readonly grass: Grass;
   private readonly water: Water;

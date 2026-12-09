@@ -64,19 +64,22 @@ export class Audio {
   }
 
   /** @internal for sfx.ts */
-  burst(opts: {
-    type: BiquadFilterType;
-    freq: number;
-    q?: number;
-    dur: number;
-    gain: number;
-    attack?: number;
-    sweepTo?: number;
-    pos?: { x: number; y: number; z: number };
-  }) {
+  burst(
+    opts: {
+      type: BiquadFilterType;
+      freq: number;
+      q?: number;
+      dur: number;
+      gain: number;
+      attack?: number;
+      sweepTo?: number;
+      pos?: { x: number; y: number; z: number };
+    },
+    delay = 0,
+  ) {
     const ctx = this.ctx;
     if (!ctx) return;
-    const t = ctx.currentTime;
+    const t = ctx.currentTime + delay;
     const src = ctx.createBufferSource();
     src.buffer = this.noise;
     src.playbackRate.value = 0.8 + Math.random() * 0.4;

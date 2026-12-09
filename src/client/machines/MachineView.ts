@@ -40,6 +40,9 @@ export class MachineView {
   private readonly lamp = new THREE.MeshStandardMaterial({ color: "#111", emissive: "#ffffff", roughness: 0.3 });
   private readonly glow = new THREE.MeshStandardMaterial({ color: "#111", emissive: "#ff7a26", roughness: 0.5 });
   private readonly own: THREE.Material[] = [this.lamp, this.glow];
+  /** A nexus's ring: extra turn rate (rad/s) while a launch winds up (campaign/OrbitalLaunch.ts). */
+  ringBoost = 0;
+  private ringTurn = 0;
   private spin = 0;
   private press = 0;
   private speed = 0;
@@ -134,7 +137,8 @@ export class MachineView {
       this.status(look, false);
     } else if (this.type === "nexus") {
       // The scanner ring turns while the room researches (working = a research is active).
-      this.part("nexus_ring").rotation.y = this.spin * 0.9;
+      this.ringTurn += this.ringBoost * dt;
+      this.part("nexus_ring").rotation.y = this.spin * 0.9 + this.ringTurn;
       this.status(look, false);
     } else if (this.type === "lift") {
       // The bucket chain always runs (no power needed), up or down the way the items go.

@@ -23,8 +23,8 @@ function save(v: number, style?: "straight") {
   return { save: { ...base, next: { ...m.next, belt: 2, pipe: 2 } }, mf };
 }
 
-test("90° belts and pipes and the manufacturer survive SQLite as v14", () => {
-  expect(SAVE_VERSION).toBe(14);
+test("90° belts and pipes and the manufacturer survive SQLite (v14 on)", () => {
+  expect(SAVE_VERSION).toBeGreaterThanOrEqual(14);
   const store = new RoomStore(":memory:");
   const { save: s, mf } = save(SAVE_VERSION, "straight");
   store.save("fabrica", s);
@@ -34,13 +34,17 @@ test("90° belts and pipes and the manufacturer survive SQLite as v14", () => {
   expect(w.machines.find((x) => x.id === mf.id)).toMatchObject({ type: "manufacturer", recipe: "heavy_frame" });
   back.room.save();
   const again = store.load("fabrica");
-  expect([again?.v, again?.belts?.[0]?.style, again?.pipes?.[0]?.style]).toEqual([14, "straight", "straight"]);
+  expect([again?.v, again?.belts?.[0]?.style, again?.pipes?.[0]?.style]).toEqual([
+    SAVE_VERSION,
+    "straight",
+    "straight",
+  ]);
   back.room.dispose();
   store.close();
 });
 
 test("saves from v1 to v13 still load: their belts and pipes are curves", () => {
-  expect(LOADABLE_VERSIONS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+  expect(LOADABLE_VERSIONS.slice(0, 14)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
   const store = new RoomStore(":memory:");
   store.save("antigua", save(13).save);
   const back = createRoom("antigua", store);

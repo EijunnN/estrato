@@ -9,5 +9,6 @@
 @import "./ui/hud/vitals.css";
 @import "./ui/hud/suit.css";
 @import "./ui/hud/tech.css";
+@import "./campaign/campaign.css";
 @import "./ui/compass/compass.css";
 @import "./ui/hotbar/hotbar.css";

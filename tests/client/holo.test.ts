@@ -26,6 +26,7 @@ test("the inventory page only lists items held and falls back to the first one w
     searching: false,
     machine: null,
     tech: "logistics",
+    guide: 0,
   };
   const inv = { logs: 0, cable: 3, ferrite_ore: 2 };
   expect(heldItems(inv)).toEqual(["ferrite_ore", "cable"]);

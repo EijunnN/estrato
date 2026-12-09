@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import { WORLD } from "../shared/data/constants";
 import type { TechId } from "../shared/data/tech";
-import { PlayerFlags } from "../shared/net/protocol";
 import type { WorldGen } from "../shared/world/worldgen";
 import type { Settings } from "./app/settings";
 import type { Audio } from "./audio/Audio";
+import { CampaignClient } from "./campaign/CampaignClient";
 import { Input } from "./core/Input";
 import { Loop } from "./core/Loop";
 import type { NetClient } from "./net/NetClient";
@@ -13,7 +13,7 @@ import { MenuCamera } from "./render/MenuCamera";
 import type { QualitySettings } from "./render/Quality";
 import { Renderer } from "./render/Renderer";
 import { bindSessionNetwork } from "./session/bindNetwork";
-import { updatePlay } from "./session/playFrame";
+import { netFlags, updatePlay } from "./session/playFrame";
 import { createSession, type Session, type Welcome } from "./session/Session";
 import { HUD } from "./ui/hud/HUD";
 import { HudPresenter } from "./ui/hud/HudPresenter";
@@ -37,6 +37,7 @@ export class Game {
   private readonly remotes = new RemotePlayers();
   private menuCamera: MenuCamera | null = null;
   private presenter: HudPresenter | null = null;
+  private campaign: CampaignClient | null = null;
   private readonly players: THREE.Vector3[] = [];
   private readonly forward = new THREE.Vector3();
   private time = 0;
@@ -102,6 +103,7 @@ export class Game {
     const revived = () => this.presenter?.vitals.revived();
     const unlocked = (tech: TechId, by: string | null) => this.presenter?.tech.unlocked(tech, by);
     bindSessionNetwork({ session, scene, remotes: this.remotes, hud: this.hud, audio, revived, unlocked });
+    this.campaign = new CampaignClient(session, scene, stage, audio, this.hud);
 
     const lock = () => this.input.requestLock();
     this.renderer.canvas.addEventListener("click", lock);
@@ -119,7 +121,7 @@ export class Game {
   }
 
   /** Debug/automation hook: open the wrist menu on a page. */
-  debugMenu(page: "craft" | "inventory" | "gear" | "map" | "tech", x?: number, y?: number) {
+  debugMenu(page: "craft" | "inventory" | "gear" | "map" | "tech" | "guide", x?: number, y?: number) {
     this.session?.menu.pin(page, x, y);
   }
 
@@ -159,6 +161,7 @@ export class Game {
     const p = s.player;
     menu.update(dt, {
       ...{ inventory: s.inventory, queue: s.queue, gear: s.gear, health: s.health, map: s.map, tech: s.tech },
+      campaign: s.campaign,
       day: this.world?.day.time ?? 0,
       player: { ...s.self, room: s.room, players: this.remotes.list().length + 1, x: p.pos.x, z: p.pos.z, yaw: p.yaw },
       machines: () => s.machines.footprints(),
@@ -169,8 +172,9 @@ export class Game {
       networkOf: (id) => s.machines.networkOf(id),
     });
     s.viewModel.screen.update(dt, { x: p.pos.x, z: p.pos.z, yaw: p.yaw, inventory: s.inventory });
-    s.net.sendState(dt, { x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw, pitch: p.pitch, flags: this.flags(s) });
+    s.net.sendState(dt, { x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw, pitch: p.pitch, flags: netFlags(s) });
     this.remotes.update(dt, s.net.renderTime());
+    this.campaign?.update(dt);
 
     const eye = s.rig.eyePosition;
     this.camera.getWorldDirection(this.forward);
@@ -179,17 +183,5 @@ export class Game {
       this.presenter.showPlayers = input.down("players");
       this.presenter.update(s, dt, eye.y < WORLD.SEA_LEVEL);
     }
-  }
-
-  private flags(s: Session): number {
-    const p = s.player;
-    let f = 0;
-    if (p.grounded) f |= PlayerFlags.Grounded;
-    if (p.crouching) f |= PlayerFlags.Crouching;
-    if (p.sprinting) f |= PlayerFlags.Sprinting;
-    if (s.mining.active || s.anim.swinging) f |= PlayerFlags.Mining;
-    if (s.anim.holstered) f |= PlayerFlags.Holstered;
-    if (s.jetpack.thrusting) f |= PlayerFlags.Thrusting;
-    return f;
   }
 }

@@ -4,14 +4,20 @@ import { escapeHtml } from "./HUD";
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
+/** The objective card shows while its campaign part or its research part has something. */
+export function showCard() {
+  const parts = ["#campaign-card", "#research-card"].map((s) => $(s));
+  $("#objective").hidden = parts.every((p) => p.hidden);
+}
+
 /**
- * The research objective card (top right) while the room researches something:
+ * The research part of the objective card (top right) while the room researches something:
  * the technology, each material delivered out of what it needs, and a bar;
  * and the banner that celebrates a technology unlocked. Only touches the DOM
  * when the state changes.
  */
 export class TechHud {
-  private readonly card = $("#objective");
+  private readonly card = $("#research-card");
   private readonly name = $("#objective-name");
   private readonly rows = $("#objective-rows");
   private readonly bar = $("#objective-bar > i");
@@ -25,6 +31,7 @@ export class TechHud {
     if (key === this.last) return;
     this.last = key;
     this.card.hidden = !id;
+    showCard();
     if (!id) return;
     this.name.textContent = TECH_BY_ID[id].name;
     this.rows.innerHTML = techNeeds(s, id)

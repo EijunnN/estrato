@@ -1,3 +1,4 @@
+import type { CampaignState } from "../../../shared/campaign/phases";
 import { ITEMS, type ItemDef, type ItemId } from "../../../shared/data/items";
 import { MACHINES } from "../../../shared/data/machines";
 import { type Cost, QUEUE_MAX, RECIPES, type Recipe, type RecipeCategory } from "../../../shared/data/recipes";
@@ -20,7 +21,7 @@ import type { HoloAction } from "../pageTypes";
 
 export type { HoloAction, HoloPointer, Page, PointerResult } from "../pageTypes";
 
-export type PageId = "craft" | "inventory" | "gear" | "map" | "tech" | "machine";
+export type PageId = "craft" | "inventory" | "gear" | "map" | "tech" | "guide" | "machine";
 
 /** What the player has selected in the wrist menu (survives closing it). */
 export interface Selection {
@@ -34,6 +35,8 @@ export interface Selection {
   machine: number | null;
   /** Technology picked in the tree. */
   tech: TechId;
+  /** Guide open on the GUÍA page (index in GUIDES). */
+  guide: number;
 }
 
 /** Everything a page needs to draw itself. */
@@ -55,8 +58,9 @@ export interface HoloContext {
   networkOf: (id: number) => { members: MachineState[]; stats: NetworkStats };
   /** The tactical map's state and live feeds. */
   map: MapSource;
-  /** The room's research. */
+  /** The room's research and co-op campaign. */
   tech: TechState;
+  campaign: CampaignState;
 }
 
 /** Short tag of an item's kind (grid corners) and its long name (cards). */
@@ -81,7 +85,7 @@ export function inventoryItem(sel: Selection, inv: Inventory): ItemId | null {
 
 /** Item previewed as a hologram on the current page (null: none, e.g. an empty inventory). */
 export function previewItem(sel: Selection, c: Pick<HoloContext, "machineById" | "inventory">): ItemId | null {
-  if (sel.page === "gear" || sel.page === "map") return null;
+  if (sel.page === "gear" || sel.page === "map" || sel.page === "guide") return null;
   if (sel.page === "tech") return techUnlocks(sel.tech)[0]?.output ?? null;
   if (sel.page === "inventory") return inventoryItem(sel, c.inventory);
   const m = sel.page === "machine" && sel.machine !== null ? c.machineById(sel.machine) : undefined;

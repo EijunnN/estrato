@@ -1,5 +1,6 @@
 import { ITEMS } from "../../../shared/data/items";
 import { TECH_BY_ID, TECHS, type TechId, type TechState, techFraction, techNeeds } from "../../../shared/data/tech";
+import { campaignNow, readyPhase } from "../../campaign/campaignText";
 import type { ScreenFace } from "../../machines/machineStatus";
 
 /** How the client words the room's research: percentages, missing materials, the nexus display. */
@@ -20,16 +21,30 @@ export function objectiveLine(s: TechState): string | null {
   return [TECH_BY_ID[s.active].name, ...rows].join(" · ");
 }
 
+/** A campaign phase waits for its launch (a nexus's ring turns and its display blinks). */
+export const nexusReady = () => readyPhase(campaignNow.state) > 0;
+
 /** "3 / 6 tecnologías". */
 export const doneLine = (s: TechState) =>
   `${s.sandbox ? TECHS.length : s.unlocked.length} / ${TECHS.length} tecnologías`;
 
-/** What a research nexus's built-in display shows: the active research, its share delivered and what it lacks. */
+/**
+ * What a research nexus's built-in display shows: FASE X LISTA · LANZAR blinking while a campaign phase waits for its
+ * launch, else the active research, its share delivered and what it lacks.
+ */
 export function nexusFace(s: TechState): ScreenFace {
   const face = (tone: ScreenFace["tone"], status: string, big: string, note: string): ScreenFace => ({
     ...{ tone, status, big, note },
     ...{ side: "", bar: tone === "ok" ? 1 : 0, rows: [] },
   });
+  const ready = readyPhase(campaignNow.state);
+  if (ready) {
+    const on = Math.floor(performance.now() / 550) % 2 === 0; // blinks while the phase waits for its launch
+    return {
+      ...face(on ? "warn" : "ok", on ? `FASE ${ready} LISTA · LANZAR` : "", "Lanzar a órbita", "Panel E"),
+      bar: 1,
+    };
+  }
   if (s.sandbox) return face("ok", "MODO LIBRE", "Todo desbloqueado", "Sala sandbox");
   if (!s.active)
     return s.unlocked.length >= TECHS.length

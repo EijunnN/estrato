@@ -22,6 +22,7 @@ export type Action =
   | "debug"
   | "map"
   | "tech"
+  | "guide"
   | "dismantle"
   | "players"
   | "light"
@@ -52,6 +53,7 @@ const KEYMAP: Record<string, Action> = {
   KeyV: "scan",
   KeyM: "map",
   KeyK: "tech",
+  KeyG: "guide",
   KeyX: "dismantle",
   KeyL: "light",
   KeyH: "holster",

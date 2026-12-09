@@ -26,6 +26,7 @@ const KEYS: Array<[string, string]> = [
   ["Q", "Computadora de muñeca"],
   ["M", "Mapa táctico"],
   ["K", "Tecnologías (investigación)"],
+  ["G", "Guía táctica (guías animadas)"],
   ["V", "Escanear yacimientos (mantén: cambiar mineral)"],
   ["CLIC + CLIC", "Tender cable, cinta o tubería (desde Q)"],
   ["CLIC CENTRAL", "Cuentagotas: construir otro de lo apuntado"],
@@ -130,10 +131,10 @@ function gearSlot(
 function controls({ ui }: HoloContext) {
   label(ui, "CONTROLES", 676, 110);
   KEYS.forEach(([key, what], i) => {
-    const y = 126 + i * 24;
-    ui.fill(672, y, 576, 23, i % 2 ? "rgba(79,224,255,0.03)" : "rgba(79,224,255,0.07)");
-    ui.stroke(684, y + 3, 136, 17, C.dim, 1);
-    ui.text(key, 752, y + 12, { size: 11, bold: true, align: "center" });
-    ui.text(what, 836, y + 12, { size: 14 });
+    const y = 124 + i * 22;
+    ui.fill(672, y, 576, 21, i % 2 ? "rgba(79,224,255,0.03)" : "rgba(79,224,255,0.07)");
+    ui.stroke(684, y + 3, 136, 15, C.dim, 1);
+    ui.text(key, 752, y + 11, { size: 11, bold: true, align: "center" });
+    ui.text(what, 836, y + 11, { size: 14 });
   });
 }

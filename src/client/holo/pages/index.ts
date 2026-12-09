@@ -1,3 +1,4 @@
+import { guidePage } from "../guide/guidePage";
 import { mapPage } from "../map/mapPage";
 import { techPage } from "../tech/techPage";
 import type { Page, PageId, Selection } from "./context";
@@ -13,6 +14,7 @@ export const PAGES: Record<PageId, Page> = {
   gear: gearPage,
   map: mapPage,
   tech: techPage,
+  guide: guidePage,
   machine: machinePage,
 };
 
@@ -26,4 +28,5 @@ export const FIRST_SELECTION: Selection = {
   searching: false,
   machine: null,
   tech: "logistics",
+  guide: 0,
 };

@@ -1,6 +1,7 @@
 import { ITEMS, isItemId } from "../../../shared/data/items";
 import { MACHINES, type MachineType } from "../../../shared/data/machines";
 import { isFilterRule } from "../../../shared/data/ports";
+import { cargoClick } from "../../campaign/cargoPanel";
 import { droneClick, dronePanel } from "../../drones/dronePanel";
 import { manufacturerPanel } from "../../manufacturing/manufacturerPanel";
 import { collectorPanel, tankPanel } from "../../refining/fluidPanels";
@@ -108,6 +109,7 @@ export const machinePage: Page = {
       return null;
     }
     if (id.startsWith("drone:")) return droneClick(id, m);
+    if (id.startsWith("phase:")) return cargoClick(id, m);
     if (id.startsWith("train:")) return stationClick(id, m);
     const control = controlClick(id, m);
     if (control) return control;

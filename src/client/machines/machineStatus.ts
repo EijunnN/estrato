@@ -5,7 +5,7 @@ import type { TechState } from "../../shared/data/tech";
 import type { CableState, Inventory, MachineState } from "../../shared/net/protocol";
 import { coverage, isGenerator, networkStats, networks } from "../../shared/rules/network";
 import { cycleOf, missing, outputFull } from "../../shared/rules/production";
-import { nexusFace } from "../holo/tech/techText";
+import { nexusFace, nexusReady } from "../holo/tech/techText";
 import { specialFace, specialLook } from "./faces/specialFaces";
 import type { MachineLook } from "./MachineView";
 
@@ -42,7 +42,7 @@ export const faceKey = (f: ScreenFace) =>
 
 /** How a machine's state shows on its model: lamps, gauges, glow (a nexus works while the room researches). */
 export function lookOf(m: MachineState, research?: TechState): MachineLook {
-  if (m.type === "nexus") return { working: !!research?.active, powered: true, fill: 0, load: 0 };
+  if (m.type === "nexus") return { working: !!research?.active || nexusReady(), powered: true, fill: 0, load: 0 };
   if (m.type === "lift") return { working: units(m.items) > 0, powered: true, fill: 0, load: 0, reversed: m.reversed };
   const special = specialLook(m);
   if (special) return special;
