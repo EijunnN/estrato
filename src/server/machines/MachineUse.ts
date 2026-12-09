@@ -1,5 +1,5 @@
 import { ITEMS, type ItemId, isItemId } from "../../shared/data/items";
-import { MACHINES } from "../../shared/data/machines";
+import { MACHINES, STANDBY_TYPES } from "../../shared/data/machines";
 import { assembleRecipe } from "../../shared/data/production/assembling";
 import { smeltingFor } from "../../shared/data/production/smelting";
 import type { Inventory, MachineState } from "../../shared/net/protocol";
@@ -44,6 +44,8 @@ export class MachineUse {
     private readonly belts: BeltSystem,
     private readonly pipes: PipeSystem,
     private readonly d: BuildDeps,
+    /** Why a machine cannot be dismantled right now (a drone port whose drone flies), if so. */
+    private readonly busy: (id: number) => string | null = () => null,
   ) {}
 
   use(p: ServerPlayer, id: number, op: string, { item, count, recipe, port, rule }: UseArgs) {
@@ -58,12 +60,20 @@ export class MachineUse {
     else if (op === "recipe") changed = this.recipe(p, m, recipe);
     else if (op === "store" && it) changed = this.store(p, m, it, count);
     else if (op === "withdraw" && it) changed = this.withdraw(p, m, it, count);
+    else if (op === "toggle_standby" && STANDBY_TYPES.has(m.type)) changed = this.standby(m);
     else if (op === "contribute" && m.type === "nexus") changed = (this.d.research?.contribute(p, it) ?? 0) > 0;
     else if (op === "filter" || op === "reverse") {
       const r = routerOp(m, op, port, rule, this.belts.sim.of(m.id).length);
       changed = typeof r === "string" ? this.fail(p, r) : r;
     }
     if (changed) this.machines.touch(m.id);
+  }
+
+  /** Pause or resume: a paused machine keeps what it holds (and a cycle under way) until it runs again. */
+  private standby(m: MachineState): true {
+    m.standby = !m.standby;
+    if (!m.standby) delete m.standby;
+    return true;
   }
 
   /** Extractor ore, smelter ingots or assembled parts into the player's inventory (as much as fits). */
@@ -155,10 +165,12 @@ export class MachineUse {
   }
 
   /**
-   * Back into the kit: the machine, whatever it held, its cables, its belts with
+   * Back into the kit: the machine, whatever it held (a port's drone too), its cables, its belts with
    * what rides them and its pipes (and supports they leave bare) go to the player (all of it, or nothing).
    */
   private dismantle(p: ServerPlayer, m: MachineState) {
+    const busy = this.busy(m.id);
+    if (busy) return this.fail(p, busy);
     const belts = this.belts.removal(this.belts.sim.of(m.id), m.id);
     const pipes = this.pipes.removal(this.pipes.sim.of(m.id), m.id);
     const back: Array<[ItemId, number]> = [[MACHINES[m.type].item, 1], ...contents(m), ...belts.back, ...pipes.back];

@@ -1,3 +1,4 @@
+import { TECHS } from "./catalog/techs";
 import type { ItemId } from "./items";
 import { type Cost, RECIPES, type Recipe } from "./recipes";
 
@@ -17,7 +18,9 @@ export type TechId =
   | "hazmat"
   | "orbital_link"
   | "advanced_logistics"
-  | "solar_power";
+  | "solar_power"
+  | "drones"
+  | "high_voltage";
 
 export interface TechDef {
   id: TechId;
@@ -32,91 +35,7 @@ export interface TechDef {
   milestone?: string;
 }
 
-export const TECHS: TechDef[] = [
-  {
-    id: "logistics",
-    name: "Logística básica",
-    description: "Almacenes y cintas transportadoras: el mineral viaja solo de máquina en máquina.",
-    requires: [],
-    cost: { ferrite_ingot: 30 },
-    col: 0,
-    row: 1,
-  },
-  {
-    id: "distribution",
-    name: "Distribución industrial",
-    description: "Divisores y unificadores para repartir una cinta entre varias máquinas o juntar varias en una.",
-    requires: ["logistics"],
-    cost: { ferrite_ingot: 40, belt: 16 },
-    col: 1,
-    row: 0,
-  },
-  {
-    id: "assembly",
-    name: "Ensamblaje y Electrónica",
-    description: "El ensamblador eléctrico: une lingotes en vigas de acero y circuitos.",
-    requires: ["logistics"],
-    cost: { ferrite_ingot: 50, copper_ingot: 40 },
-    col: 1,
-    row: 2,
-  },
-  {
-    id: "architecture",
-    name: "Arquitectura industrial",
-    description: "Cimientos, rampas y muros en rejilla de 8 m: suelos planos, varios pisos y naves cerradas.",
-    requires: ["logistics"],
-    cost: { ferrite_ingot: 40, logs: 10 },
-    col: 1,
-    row: 3,
-  },
-  {
-    id: "steam",
-    name: "Energía a Vapor",
-    description: "Bombas de agua, tuberías y turbinas de vapor de 720 kW.",
-    requires: ["assembly"],
-    cost: { steel_beam: 20, circuit: 15, copper_ingot: 30 },
-    col: 2,
-    row: 1,
-  },
-  {
-    id: "hazmat",
-    name: "Supervivencia Tóxica",
-    description: "Respiradores con filtro para trabajar en las zonas de aire tóxico.",
-    requires: ["assembly"],
-    cost: { circuit: 16, steel_beam: 12, coal: 40 },
-    col: 2,
-    row: 3,
-  },
-  {
-    id: "orbital_link",
-    name: "Enlace de Estrato",
-    description: "Abre el enlace con la órbita y cierra la primera fase de la colonia.",
-    requires: ["steam", "hazmat"],
-    cost: { titanium_ingot: 50, circuit: 40, steel_beam: 40 },
-    col: 3,
-    row: 2,
-    milestone: "Hito de fase: base de los futuros trenes y drones",
-  },
-  {
-    id: "advanced_logistics",
-    name: "Logística avanzada",
-    description: "Cinta Mk2 de titanio al doble de velocidad, divisor inteligente con filtros y elevador de cinta.",
-    requires: ["distribution", "hazmat"],
-    cost: { titanium_ingot: 25, circuit: 20, steel_beam: 20 },
-    col: 3,
-    row: 0,
-  },
-  {
-    id: "solar_power",
-    name: "Energía Solar y Propulsión",
-    description:
-      "Celdas energéticas en el ensamblador, paneles solares, baterías industriales y el jetpack J-4. Energía limpia sin pasar por el vapor.",
-    requires: ["assembly", "hazmat"],
-    cost: { titanium_ingot: 30, circuit: 25, copper_ingot: 40 },
-    col: 3,
-    row: 1,
-  },
-];
+export { TECHS };
 
 export const TECH_BY_ID = Object.fromEntries(TECHS.map((t) => [t.id, t])) as Record<TechId, TechDef>;
 

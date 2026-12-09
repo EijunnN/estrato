@@ -67,7 +67,7 @@ test("a respirator, equipped from the inventory, protects completely; unequippin
   const { p, sent, gear, run } = rig(gas.x, gas.z, { respirator: 1 });
   gear.handle(p, { t: "equip", item: "respirator" });
   expect([p.gear.face, p.inventory.respirator]).toEqual(["respirator", undefined]);
-  expect(sent).toContainEqual({ t: "gear", gear: { face: "respirator", back: null } });
+  expect(sent).toContainEqual({ t: "gear", gear: { face: "respirator", back: null, hands: null } });
   run(10);
   expect(p.hp).toBe(100);
   expect(sent.at(-1)).toEqual({ t: "health", hp: 100, toxic: true, filtered: true });

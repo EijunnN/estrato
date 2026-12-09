@@ -16,7 +16,7 @@ const SWEEP = 220;
 /** Holding V this long (s) switches the resource instead of pulsing. */
 const HOLD = 0.4;
 const TYPES: ResourceNodeType[] = ["ferrite", "coal", "copper", "titanium"];
-const COLORS: Record<ResourceNodeType, string> = {
+export const COLORS: Record<ResourceNodeType, string> = {
   ferrite: "#ff8a3a",
   coal: "#9fc4ff",
   copper: "#4fe0b5",
@@ -65,9 +65,11 @@ export class Scanner {
   type: ResourceNodeType = "ferrite";
   /** Deposits a sweep found (the map reveals them). */
   onReveal: (ids: number[]) => void = () => {};
-  private found: Found[] = [];
+  /** The deposits the last sweep marked (each lit once `age` passes its `at`: the HUD compass shows those). */
+  found: Found[] = [];
   private readonly wave = new THREE.Mesh(waveGeo, glow(COLORS.ferrite));
-  private age = LIFE;
+  /** Seconds since the last pulse. */
+  age = LIFE;
   private readonly near: ResourceNodeSpawn[] = [];
   /** How long V has been held, while it may still become a tap (null: not deciding). */
   private holding: number | null = null;

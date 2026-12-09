@@ -1,3 +1,4 @@
+import { DRONE_RECIPES } from "./catalog/drones";
 import { POWER_RECIPES } from "./catalog/power";
 import type { ItemId } from "./items";
 import type { TechId } from "./tech";
@@ -161,6 +162,7 @@ export const RECIPES: Recipe[] = [
     seconds: 2,
   },
   ...POWER_RECIPES,
+  ...DRONE_RECIPES,
   {
     id: "respirator",
     tech: "hazmat",

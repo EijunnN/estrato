@@ -2,7 +2,7 @@ import { POWER } from "../../shared/data/constants";
 import { ITEMS, type ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
 import type { MachineState } from "../../shared/net/protocol";
-import { isBattery, isConsumer, isGenerator, isSolar } from "../../shared/rules/network";
+import { isBattery, isConsumer, isGenerator, isPole, isSolar } from "../../shared/rules/network";
 import { runConsumer, wantsPower } from "./consumers";
 
 /** What generators and turbines burn, first to last (the cheapest goes first). */
@@ -80,7 +80,7 @@ export function runNetwork(members: MachineState[], dt: number, sun: number, out
     if (working && runConsumer(m, factor, dt)) out.dirty(m.id);
   }
   for (const m of members) {
-    if (m.type !== "pole") continue;
+    if (!isPole(m)) continue;
     out.set(m, "powered", available > 0);
     out.set(m, "working", supplied + charging > 0);
   }

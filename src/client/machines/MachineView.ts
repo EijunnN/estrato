@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { MachineType } from "../../shared/data/machines";
 import { damp } from "../../shared/util/math";
+import { Beacon, insulators } from "./fx/beacon";
 import { MachineScreen } from "./MachineScreen";
 import { isScreen, MACHINE_ANCHORS, MACHINE_PARTS, type MachinePart, machineGeometry } from "./machineLibrary";
 
@@ -23,20 +24,13 @@ const STATUS = {
   idle: new THREE.Color("#ffb43a"),
   off: new THREE.Color("#ff4a3a"),
 };
-/** Parts lit by the shared status-lamp material. */
-const LAMPS = new Set<MachinePart>([
-  "extractor_beacon",
-  "generator_coils",
-  "pole_lamp",
-  "smelter_lamp",
-  "assembler_lamp",
-  "pump_lamp",
-  "turbine_lamp",
-  "nexus_lamp",
-  "lift_lamp",
-  "solar_lamp",
-  "battery_lamp",
-]);
+/** Parts lit by the shared status-lamp material: every `*_lamp`, the extractor's beacon, coils and tower insulators. */
+const LIT: readonly string[] = ["extractor_beacon", "generator_coils", "power_tower_insulators"];
+const LAMPS = new Set<string>(
+  Object.values(MACHINE_PARTS)
+    .flat()
+    .filter((p) => p.endsWith("_lamp") || LIT.includes(p)),
+);
 /** Parts lit by the fire / melt glow. */
 const GLOWS = new Set<MachinePart>(["generator_fire", "smelter_core"]);
 /** Level gauges: [part, height it sits at]. */
@@ -68,6 +62,7 @@ export class MachineView {
   private heat = 0;
   private time = Math.random() * 10;
   private tilt = 0.2;
+  private readonly beacon: Beacon | null;
 
   constructor(
     readonly type: MachineType,
@@ -76,6 +71,7 @@ export class MachineView {
   ) {
     const parts: readonly MachinePart[] = MACHINE_PARTS[type];
     this.screen = !override && parts.some(isScreen) ? new MachineScreen() : null;
+    this.beacon = override ? null : Beacon.on(type, this.group);
     for (const name of parts) {
       const lit = LAMPS.has(name) || GLOWS.has(name) || name in GAUGES;
       const screen = isScreen(name) ? this.screen : null;
@@ -167,12 +163,17 @@ export class MachineView {
       this.part("battery_fill").scale.y = fill;
       this.status(look, false);
     } else if (this.type === "storage") this.part("storage_fill").scale.y = fill;
+    else if (this.type === "drone_port")
+      this.status(look, true); // the beacon blinks unless its drone is busy
+    else if (this.type === "power_tower") insulators(this.lamp, look, this.time);
+    this.beacon?.set(look, this.time);
   }
 
   /** Free per-view materials and the display (geometry and the body/override materials are shared). */
   dispose() {
     for (const m of this.own) m.dispose();
     this.screen?.dispose();
+    this.beacon?.dispose();
   }
 
   /** Status lamp: green working, amber powered but idle, red off (blinking unless working, if asked). */

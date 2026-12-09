@@ -19,7 +19,9 @@ export type MachineType =
   | "smart_splitter"
   | "lift"
   | "solar"
-  | "battery";
+  | "battery"
+  | "drone_port"
+  | "power_tower";
 
 /**
  * Belt mouths: where items enter (`in`) or leave (`out`), the lip's center in machine space (m, Y up, before yaw; at

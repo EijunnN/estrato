@@ -11,6 +11,7 @@ const SLOTS: Array<[string, string, string]> = [
 const WEAR: Array<[GearSlot, string, ItemId, string]> = [
   ["face", "ROSTRO / RESPIRADOR", "respirator", "Filtro activo · protección total"],
   ["back", "ESPALDA / JETPACK", "jetpack", "Propulsor listo · ESPACIO en el aire"],
+  ["hands", "MANOS / TIROLINA", "zipline", "Polea lista · F junto a un cable"],
 ];
 
 const KEYS: Array<[string, string]> = [
@@ -26,18 +27,21 @@ const KEYS: Array<[string, string]> = [
   ["K", "Tecnologías (investigación)"],
   ["V", "Escanear yacimientos (mantén: cambiar mineral)"],
   ["CLIC + CLIC", "Tender cable, cinta o tubería (desde Q)"],
+  ["CLIC CENTRAL", "Cuentagotas: construir otro de lo apuntado"],
+  ["SHIFT+C / V", "Copiar / pegar config. de la máquina apuntada"],
   ["R / RUEDA · X", "Girar al construir · mantén X: desmontar pieza"],
   ["T", "Marcar un punto para todos"],
   ["F", "Inspeccionar herramienta"],
+  ["F (TIROLINA)", "Engancharse a un cable · F o ESPACIO: soltarse"],
   ["L", "Linterna del traje"],
   ["H / 1", "Guardar herramienta"],
   ["TAB", "Jugadores"],
 ];
 
 const FACE_Y = 240;
-const SLOT_H = 78;
+const SLOT_H = 64;
 
-/** Equipo: the suit and its slots (a respirator on the face, a jetpack on the back), where the player is, and the controls. */
+/** Equipo: the suit and its slots (respirator, jetpack, zipline), where the player is, and the controls. */
 export const gearPage: Page = {
   draw(c) {
     suit(c);
@@ -68,15 +72,15 @@ function suit(c: HoloContext) {
   ui.text(`${health.hp} / 100`, 612, 192, { size: 20, bold: true, align: "right", color: hpColor });
   ui.bar(462, 206, 150, 4, health.hp / 100, hpColor);
   WEAR.forEach((w, i) => {
-    gearSlot(c, w, FACE_Y + i * (SLOT_H + 6));
+    gearSlot(c, w, FACE_Y + i * (SLOT_H + 4));
   });
   SLOTS.forEach(([slot, name, desc], i) => {
-    const y = FACE_Y + (i + WEAR.length) * (SLOT_H + 6);
+    const y = FACE_Y + (i + WEAR.length) * (SLOT_H + 4);
     ui.stroke(32, y, 600, SLOT_H, C.faint, 1);
     ui.brackets(32, y, 600, SLOT_H, C.cyan, 10, 1.5);
-    ui.text(slot, 52, y + 20, { size: 12, bold: true, color: C.cyan });
-    ui.text(name, 52, y + 44, { size: 20, bold: true });
-    ui.text(desc, 52, y + 66, { size: 14, color: C.dim });
+    ui.text(slot, 52, y + 15, { size: 12, bold: true, color: C.cyan });
+    ui.text(name, 52, y + 36, { size: 19, bold: true });
+    ui.text(desc, 52, y + 55, { size: 13, color: C.dim });
   });
   label(ui, "POSICIÓN", 36, 596);
   const deg = Math.round(((((-player.yaw * 180) / Math.PI) % 360) + 360) % 360);
@@ -98,25 +102,25 @@ function gearSlot(
   ui.fill(32, y, 600, SLOT_H, worn ? "rgba(109,255,176,0.08)" : "rgba(79,224,255,0.03)");
   ui.stroke(32, y, 600, SLOT_H, worn ? color : C.faint, worn ? 1.5 : 1);
   ui.brackets(32, y, 600, SLOT_H, color, 10, 1.5);
-  ui.text(title, 52, y + 20, { size: 12, bold: true, color });
-  if (worn || spare > 0) ui.itemIcon(worn ?? item, 334, y + 12, 54);
+  ui.text(title, 52, y + 15, { size: 12, bold: true, color });
+  if (worn || spare > 0) ui.itemIcon(worn ?? item, 344, y + 8, 48);
   const name = worn ? ITEMS[worn].name : "— vacío —";
   const desc = worn
     ? `${Math.sin(time * 4) > -0.7 ? "●" : "○"} ${active}`
     : spare > 0
       ? `${spare} en el inventario · listo`
       : "Fabrícalo en FABRICAR › EQUIPO";
-  ui.text(name, 52, y + 44, { size: 20, bold: true, color: worn ? C.text : C.dim });
-  ui.text(desc, 52, y + 66, { size: 14, color: worn ? C.ok : C.dim });
-  if (worn) ui.button(`unequip:${slot}`, "DESEQUIPAR", 410, y + 18, 206, 44, true);
+  ui.text(name, 52, y + 36, { size: 19, bold: true, color: worn ? C.text : C.dim });
+  ui.text(desc, 52, y + 55, { size: 13, color: worn ? C.ok : C.dim });
+  if (worn) ui.button(`unequip:${slot}`, "DESEQUIPAR", 410, y + 14, 206, 36, true);
   else
     ui.button(
       `equip:${slot}`,
       spare > 0 ? "EQUIPAR" : `SIN ${ITEMS[item].short.toUpperCase()}`,
       410,
-      y + 18,
+      y + 14,
       206,
-      44,
+      36,
       spare > 0,
     );
 }
@@ -124,10 +128,10 @@ function gearSlot(
 function controls({ ui }: HoloContext) {
   label(ui, "CONTROLES", 676, 110);
   KEYS.forEach(([key, what], i) => {
-    const y = 128 + i * 29;
-    ui.fill(672, y, 576, 26, i % 2 ? "rgba(79,224,255,0.03)" : "rgba(79,224,255,0.07)");
-    ui.stroke(684, y + 3, 136, 20, C.dim, 1);
-    ui.text(key, 752, y + 13, { size: 12, bold: true, align: "center" });
-    ui.text(what, 836, y + 13, { size: 15 });
+    const y = 126 + i * 25;
+    ui.fill(672, y, 576, 23, i % 2 ? "rgba(79,224,255,0.03)" : "rgba(79,224,255,0.07)");
+    ui.stroke(684, y + 3, 136, 17, C.dim, 1);
+    ui.text(key, 752, y + 12, { size: 11, bold: true, align: "center" });
+    ui.text(what, 836, y + 12, { size: 14 });
   });
 }

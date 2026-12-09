@@ -3,6 +3,7 @@
 import os
 
 import assembler
+import drone_model
 import solar
 import pump
 import turbine
@@ -24,6 +25,8 @@ TURBINE = (-6.0, -12.0)
 NEXUS = (14.0, 8.0)
 SOLAR = (-26.0, 14.0)
 BATTERY = (-21.0, 15.0)
+DRONE_PORT = (30.0, 0.0)
+TOWER = (36.0, -14.0)
 
 
 def scaled(module, x, y, z):
@@ -99,6 +102,18 @@ def render(directory, parts):
         place(parts[name], at(bx, 0, bz), mat)
     place(parts["battery_fill"], at(bx, 0.55, bz, s=(1, 0.7, 1)), mat)
     place(player_marker(), at(bx + 1.6, 0, bz + 1.2), mat)
+    dx, dz = DRONE_PORT
+    for name in ("drone_port_body", "drone_port_lamp", "drone_port_screen"):
+        place(parts[name], at(dx, 0, dz), mat)
+    for k, (x, y, z, pod) in enumerate(((dx, 1.2, dz, True), (dx + 3.0, 4.5, dz + 6.0, False))):
+        for name in ("drone_body", "drone_lights") + (("drone_pod",) if pod else ()):
+            place(parts[name], at(x, y, z, ry=0.5 * k), mat)
+        for rx, ry, rz in drone_model.ROTORS:
+            place(parts["drone_rotor"], at(x + rx, y + ry, z + rz, ry=rx * rz), mat)
+    place(player_marker(), at(dx + 3.4, 0, dz + 2.5), mat)
+    for name in ("power_tower_body", "power_tower_insulators"):
+        place(parts[name], at(TOWER[0], 0, TOWER[1]), mat)
+    place(player_marker(), at(TOWER[0] + 2.6, 0, TOWER[1] + 1.5), mat)
     for x, z in ((4.2, 13.5), (4.0, -3.5), (ax + 1.0, az + 4.2), (ux + 3.0, uz + 4.5)):
         place(player_marker(), at(x, 0, z), mat)
     shots = {
@@ -128,6 +143,14 @@ def render(directory, parts):
         "power": ((-23.5, 3.6, 22.5), (-23.5, 1.4, 14.5), 40, (1300, 1000)),
         "solar_back": ((-30.0, 4.2, 9.0), (lx, 1.6, lz), 40, (1100, 1000)),
         "nexus_side": ((nx - 8.0, 2.2, nz - 3.0), (nx, 1.6, nz), 40, (1100, 900)),
+        "drone_port": ((dx + 7.0, 5.0, dz + 9.0), (dx + 0.5, 1.8, dz), 40, (1300, 1000)),
+        "drone_port_back": ((dx - 8.0, 4.0, dz - 7.0), (dx, 2.2, dz - 1.0), 40, (1200, 1000)),
+        "tower": ((TOWER[0] + 14.0, 7.0, TOWER[1] + 16.0), (TOWER[0], 7.5, TOWER[1]), 35, (1000, 1300)),
+        "tower_top": ((TOWER[0] + 5.0, 15.0, TOWER[1] + 6.0), (TOWER[0], 14.0, TOWER[1]), 35, (1200, 900)),
+        "drone": ((dx + 5.5, 5.2, dz + 9.0), (dx + 3.0, 4.9, dz + 6.0), 35, (1200, 900)),
     }
+    only = os.environ.get("PREVIEW_ONLY")  # a prefix: render just those shots
     for name, (eye, target, lens, size) in shots.items():
+        if only and not name.startswith(only):
+            continue
         shoot(scene, cam, os.path.join(directory, f"{name}.png"), eye, target, lens, size)

@@ -33,6 +33,8 @@ export function networks(ids: Iterable<number>, cables: Iterable<CableState>): n
 export const isConsumer = (m: Pick<MachineState, "type">) => MACHINES[m.type].drawKW > 0;
 /** Solar panels: up to their `outputKW` in full sun, for free. */
 export const isSolar = (m: Pick<MachineState, "type">) => m.type === "solar";
+/** Poles and high-voltage towers: they only carry the line (and show whether it has power). */
+export const isPole = (m: Pick<MachineState, "type">) => m.type === "pole" || m.type === "power_tower";
 /** Batteries: store what the network has to spare and give it back when it falls short. */
 export const isBattery = (m: Pick<MachineState, "type">) => m.type === "battery";
 /** Machines that burn fuel for power (each its own `outputKW`): generators and steam turbines. */
@@ -81,7 +83,7 @@ export function networkStats(members: MachineState[]): NetworkStats {
       s.generators++;
       if (m.powered) s.capacityKW += def.outputKW;
       s.usedKW += m.load * def.outputKW;
-    } else if (m.type === "pole") s.poles++;
+    } else if (isPole(m)) s.poles++;
     else if (isConsumer(m)) {
       s.consumers++;
       if (m.working) s.demandKW += def.drawKW;

@@ -1,6 +1,7 @@
 import type { StructureState } from "../../../shared/data/structures";
 import type { BeltState, CableState, MachineState, PipeState, PlayerInfo } from "../../../shared/net/protocol";
 import type { WorldGen } from "../../../shared/world/worldgen";
+import type { DroneMark } from "../../drones/Drones";
 import { Discovery, type DiscoveryStore } from "./Discovery";
 import { MapTiles } from "./MapTiles";
 import { MapView, type Point } from "./mapView";
@@ -42,6 +43,8 @@ export interface MapFeeds {
   pipes(): Iterable<PipeState>;
   machines(): Iterable<MachineState>;
   structures(): Iterable<StructureState>;
+  /** Cargo drones, flying or on their pads. */
+  drones(): Iterable<DroneMark>;
 }
 
 const DISCOVER_EVERY = 0.5;

@@ -1,4 +1,4 @@
-import { ITEMS, type ItemId, isItemId } from "../../../shared/data/items";
+import { type GearSlot, ITEMS, type ItemId, isItemId } from "../../../shared/data/items";
 import { MACHINE_FOR_ITEM, MACHINES, type MachineType } from "../../../shared/data/machines";
 import { BELT } from "../../../shared/rules/belts";
 import { PIPE } from "../../../shared/rules/pipes";
@@ -27,6 +27,16 @@ const DEPLOY: Record<MachineType, string> = {
   nexus: "Sin energía. Elige una investigación con K y entrégale sus materiales con E o por sus 2 cintas.",
   solar: "Al sol y con cable a la red: da hasta 120 kW gratis de día y se usa antes que cualquier generador.",
   battery: "Con cable a la red: guarda lo que sobra (paneles de día) y lo devuelve cuando falta, de noche.",
+  drone_port:
+    "Con cable a la red y un dron instalado (E). En ENVÍO, llévale la carga por cinta; en RECEPCIÓN, saca por cinta lo que llega.",
+  power_tower:
+    "Colócala desde aquí o, tendiendo cable desde otra torre, con clic en el suelo: entre dos torres el vano llega a 120 m.",
+};
+/** Each suit slot: its name and what its gear does. */
+const WEAR_USE: Record<GearSlot, [string, string]> = {
+  face: ["ROSTRO", "Filtra el aire de las zonas tóxicas: sin él, el gas te deja inconsciente en segundos."],
+  back: ["ESPALDA", "Mantén ESPACIO en el aire para subir pisos o cruzar ríos; se recarga al pisar suelo."],
+  hands: ["MANOS", "Junto a un cable, F te engancha y te deslizas por él hacia donde miras; F o ESPACIO te sueltan."],
 };
 const MAX_FUEL = Math.max(...IDS.map((id) => ITEMS[id].fuelMJ ?? 0));
 
@@ -125,11 +135,8 @@ function card({ ui, inventory, gear }: HoloContext, item: ItemId) {
     ui.button("place", n > 0 ? "COLOCAR" : "SIN KITS", 656, 530, 300, 52, n > 0);
   } else if (def.slot) {
     const worn = gear[def.slot];
-    label(ui, def.slot === "face" ? "EQUIPO · ROSTRO" : "EQUIPO · ESPALDA", 656, 420);
-    const use =
-      def.slot === "face"
-        ? "Filtra el aire de las zonas tóxicas: sin él, el gas te deja inconsciente en segundos."
-        : "Mantén ESPACIO en el aire para subir pisos o cruzar ríos; se recarga al pisar suelo.";
+    const [where, use] = WEAR_USE[def.slot];
+    label(ui, `EQUIPO · ${where}`, 656, 420);
     const text = worn ? `Ya llevas ${ITEMS[worn].name}: al equipar este, el otro vuelve al inventario.` : use;
     ui.wrap(text, 658, 454, 580, 26, { size: 17 });
     ui.button("equip", "EQUIPAR", 656, 530, 300, 52, n > 0);

@@ -1,6 +1,5 @@
-import { type GearSlot, ITEMS, type ItemDef, type ItemId } from "../../../shared/data/items";
+import { ITEMS, type ItemDef, type ItemId } from "../../../shared/data/items";
 import { MACHINES } from "../../../shared/data/machines";
-import type { BeltTier, FilterRule } from "../../../shared/data/ports";
 import { type Cost, QUEUE_MAX, RECIPES, type Recipe, type RecipeCategory } from "../../../shared/data/recipes";
 import { recipeUnlocked, TECH_BY_ID, type TechId, type TechState, techUnlocks } from "../../../shared/data/tech";
 import type {
@@ -9,15 +8,17 @@ import type {
   GearState,
   HealthState,
   Inventory,
-  MachineOp,
   MachineState,
   PipeState,
   QueueState,
 } from "../../../shared/net/protocol";
 import type { NetworkStats } from "../../../shared/rules/network";
-import type { Action } from "../../core/Input";
 import type { HoloUI } from "../HoloUI";
 import type { MapSource } from "../map/MapSource";
+
+import type { HoloAction } from "../pageTypes";
+
+export type { HoloAction, HoloPointer, Page, PointerResult } from "../pageTypes";
 
 export type PageId = "craft" | "inventory" | "gear" | "map" | "tech" | "machine";
 
@@ -56,62 +57,6 @@ export interface HoloContext {
   map: MapSource;
   /** The room's research. */
   tech: TechState;
-}
-
-/** The menu's cursor and mouse this frame, for pages that drag, zoom or use keys (the map). */
-export interface HoloPointer {
-  x: number;
-  y: number;
-  /** Mouse movement this frame, in canvas pixels. */
-  dx: number;
-  dy: number;
-  down: boolean;
-  pressed: boolean;
-  /** Wheel steps (+ = down / out). */
-  wheel: number;
-  hover: string | null;
-  dt: number;
-  key: (a: Action) => boolean;
-}
-
-/** `capture`: the page took the mouse movement (the cursor stays put). */
-export interface PointerResult {
-  redraw?: boolean;
-  capture?: boolean;
-  action?: HoloAction;
-}
-
-/** What a click asks the menu to do beyond changing the selection. */
-export type HoloAction =
-  | { t: "craft"; recipe: string; count: number }
-  | { t: "cancel"; slot: number }
-  | { t: "machine"; id: number; op: MachineOp; item?: ItemId; recipe?: string; port?: number; rule?: FilterRule }
-  | { t: "place"; item: ItemId }
-  /** Start running cable (from a machine, or pick both ends in the world). */
-  | { t: "wire"; from: number | null }
-  | { t: "unwire"; cable: number }
-  /** Start laying belt (from a machine's output port, or pick the start in the world). */
-  | { t: "lay"; from: number | null; port: number | null; tier?: BeltTier }
-  | { t: "unbelt"; belt: number }
-  /** Start laying water pipe (from a pump, turbine or support, or pick the start in the world). */
-  | { t: "pipe"; from: number | null }
-  | { t: "unpipe"; pipe: number }
-  /** Wear a gear item from the inventory, or take off what a slot holds. */
-  | { t: "equip"; item: ItemId }
-  | { t: "unequip"; slot: GearSlot }
-  /** Ping a spot for everyone (from the map). */
-  | { t: "mark"; x: number; y: number; z: number }
-  /** Make a technology the room's active research. */
-  | { t: "research"; tech: TechId }
-  | null;
-
-export interface Page {
-  draw(c: HoloContext): void;
-  click(id: string, c: HoloContext): HoloAction;
-  /** Every frame while open, before clicks. */
-  pointer?(c: HoloContext, p: HoloPointer): PointerResult;
-  /** The footer's hint, in place of the default one. */
-  hint?: string;
 }
 
 /** Short tag of an item's kind (grid corners) and its long name (cards). */

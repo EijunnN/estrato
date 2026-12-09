@@ -6,6 +6,7 @@ import { coverage, type NetworkStats } from "../../../../shared/rules/network";
 import { C } from "../../HoloUI";
 import { label } from "../chrome";
 import type { HoloContext } from "../context";
+import { rateLine } from "../tools/machineControls";
 import { netLine, powerBlock, rows } from "./common";
 
 /** What generators and turbines burn (as on the server, cheapest first). */
@@ -51,7 +52,8 @@ export function extractorPanel(c: HoloContext, m: MachineState, net: NetworkStat
   ui.bar(36, 278, 596, 26, m.stored / def.capacity, n >= def.capacity ? C.amber : ore.color);
   ui.text(`${n} / ${def.capacity}  ${ore.name}`, 36, 326, { size: 20, bold: true });
   const rate = m.working ? Math.round(def.rate * 60 * coverage(net)) : 0;
-  ui.text(`${rate} u/min`, 632, 326, { size: 18, align: "right", color: C.dim });
+  ui.text(`${rate} u/min ahora`, 632, 326, { size: 18, align: "right", color: C.dim });
+  ui.text(rateLine(m, net) ?? "", 36, 350, { size: 15, color: C.dim });
   powerBlock(c, m, net, 374);
   ui.button("op:take", n > 0 ? `RECOGER ×${n}` : "VACÍO", 36, 540, 596, 56, n > 0, C.ok);
 }

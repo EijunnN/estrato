@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { MACHINES } from "../../shared/data/machines";
 import type { Input } from "../core/Input";
+import { updateQuickKeys } from "../quick/eyedropper";
+import { zipPrompt } from "../quick/zipFrame";
 import type { Session } from "./Session";
 import { stopModes } from "./tools";
 
@@ -26,11 +28,15 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
     const [dx, dy] = input.consumeLook();
     s.player.look(dx, dy);
     s.anim.addLook(dx, dy);
-    if (input.pressed("inspect") && !s.build.active) s.anim.inspect(); // F turns a lift while building
+    // F turns a lift while building, and hooks on to or lets go of a cable with the zipline.
+    if (input.pressed("inspect") && !s.build.active && !s.zipline.riding && !s.zipline.near) s.anim.inspect();
     if (input.pressed("holster")) s.anim.toggleHolster();
     if (input.pressed("light")) s.flashlight.toggle();
   }
   s.rig.update(dt, alpha);
+  camera.getWorldPosition(_o);
+  camera.getWorldDirection(_d);
+  if (!menu.isOpen) updateQuickKeys(s, input, _o, _d);
   if (!menu.isOpen) {
     if (s.build.active) {
       s.build.update(input, dt);
@@ -48,14 +54,14 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
       s.raising.update(input, dt);
       s.interaction.prompt = s.raising.prompt;
     } else {
-      camera.getWorldPosition(_o);
-      camera.getWorldDirection(_d);
-      const m = s.machines.aim(_o, _d, USE_REACH + 2);
+      const m = s.zipline.riding ? null : s.machines.aim(_o, _d, USE_REACH + 2);
+      const zip = m ? null : zipPrompt(s, input, _o, _d);
       if (m) {
         s.interaction.prompt = { key: "E", label: `Abrir ${MACHINES[m.type].name}` };
         if (input.pressed("interact")) menu.openMachine(m.id);
-      } else s.interaction.update(input);
-      s.mining.update(input);
+      } else if (zip) s.interaction.prompt = zip;
+      else s.interaction.update(input);
+      if (!s.zipline.riding) s.mining.update(input);
     }
     s.marks.update(input, dt);
   } else {
@@ -67,6 +73,7 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
   camera.getWorldPosition(_o);
   s.smoke.update(dt, _o);
   s.machineAudio.update(dt, _o);
+  s.drones.update(dt, _o);
   s.belts.update(dt);
   s.pipes.update(dt);
   s.structures.update(s.player.pos);
@@ -74,4 +81,5 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
   s.felling.update(dt);
   s.flashlight.update(dt);
   s.thruster.update(dt, s.jetpack.thrusting);
+  s.zipFx.update(s, dt);
 }

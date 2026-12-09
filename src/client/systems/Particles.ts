@@ -152,6 +152,14 @@ export class Particles {
     }
   }
 
+  /** Sparks off a zipline's pulley, thrown back along the ride (`back`: unit vector); more on a live cable. */
+  zipSparks(point: THREE.Vector3, back: THREE.Vector3, live: boolean) {
+    for (let i = 0, n = live ? 3 : 1; i < n; i++) {
+      this.randomCone(back, 0.7, 2 + Math.random() * (live ? 6 : 3));
+      this.sparks.emit(point, this.v, 0.18 + Math.random() * 0.3, (live ? 0.012 : 0.008) + Math.random() * 0.006);
+    }
+  }
+
   groundPuff(point: THREE.Vector3) {
     for (let i = 0; i < 4; i++) {
       this.v.set(Math.random() - 0.5, 0.6 + Math.random() * 0.5, Math.random() - 0.5);

@@ -2,10 +2,11 @@ import { ITEMS } from "../../../../shared/data/items";
 import { MACHINES } from "../../../../shared/data/machines";
 import { SMELTING, smeltRecipe } from "../../../../shared/data/production/smelting";
 import type { MachineState } from "../../../../shared/net/protocol";
-import { coverage, type NetworkStats } from "../../../../shared/rules/network";
+import type { NetworkStats } from "../../../../shared/rules/network";
 import { C } from "../../HoloUI";
 import { label } from "../chrome";
 import type { HoloContext } from "../context";
+import { rateLine } from "../tools/machineControls";
 import { powerBlock, units } from "./common";
 
 /** Smelter: ore in, the cycle under way, ingots out; buttons to load ore and collect ingots. */
@@ -19,8 +20,7 @@ export function smelterPanel(c: HoloContext, m: MachineState, net: NetworkStats)
   label(ui, `ENTRADA · ${ITEMS[r.input].name.toUpperCase()}`, 36, 250);
   ui.bar(36, 272, 596, 22, ore / cap, ITEMS[r.input].color);
   ui.text(`${ore} / ${cap}`, 632, 312, { size: 17, bold: true, align: "right" });
-  const rate = m.working ? Math.round((60 / r.seconds) * r.outCount * coverage(net)) : 0;
-  ui.text(`Fundiendo: ${rate} lingotes/min`, 36, 312, { size: 16, color: C.dim });
+  ui.text(rateLine(m, net) ?? "", 36, 312, { size: 15, color: C.dim });
   ui.bar(36, 334, 596, 8, m.progress, m.working ? C.ok : C.dim);
   label(ui, `SALIDA · ${ITEMS[r.output].name.toUpperCase()}`, 36, 366);
   ui.bar(36, 386, 596, 22, made / cap, made >= cap ? C.amber : ITEMS[r.output].color);

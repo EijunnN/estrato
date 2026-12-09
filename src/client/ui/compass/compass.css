@@ -1,0 +1,18 @@
+/* The holographic compass across the top of the screen. */
+#compass {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, rgba(8, 24, 34, 0.62), rgba(8, 24, 34, 0.28));
+  border: 1px solid rgba(79, 224, 255, 0.28);
+  border-radius: 8px;
+  box-shadow: 0 0 18px rgba(79, 224, 255, 0.08) inset;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+
+#hud.holo #compass {
+  display: none;
+}

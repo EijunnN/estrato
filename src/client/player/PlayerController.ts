@@ -35,6 +35,8 @@ export class PlayerController {
   waterDepth = 0;
   /** Set by gameplay (e.g. mining) to block sprint. */
   sprintBlocked = false;
+  /** While it returns true it moves the player instead of these physics (the zipline carries them along a cable). */
+  carry: ((dt: number, p: PlayerController, input: Input) => boolean) | null = null;
   /** Runs each fixed step before integrating (the jetpack pushes here). */
   boost: ((dt: number, p: PlayerController, input: Input) => void) | null = null;
   /** Where the player wants to go this step (horizontal, length ≤ 1). */
@@ -78,6 +80,11 @@ export class PlayerController {
 
   fixed(dt: number, input: Input) {
     this.prevPos.copy(this.pos);
+    if (this.carry?.(dt, this, input)) {
+      this.grounded = false;
+      this.moveBlend = 0;
+      return;
+    }
 
     // --- Intent ---
     const fwd = (input.down("forward") ? 1 : 0) - (input.down("back") ? 1 : 0);

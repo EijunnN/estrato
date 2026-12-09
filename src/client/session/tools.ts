@@ -17,13 +17,14 @@ import type { NetClient } from "../net/NetClient";
 import { PipeMode } from "../pipes/PipeMode";
 import { Pipes } from "../pipes/Pipes";
 import type { PlayerController } from "../player/PlayerController";
+import { useConfig } from "../quick/machineConfig";
 import { Scanner } from "../scanner/Scanner";
 import { StructureMode } from "../structures/StructureMode";
 import { Structures } from "../structures/Structures";
 import { BuildMode } from "../systems/BuildMode";
 import { Marks } from "../systems/Marks";
 import { TreeFelling } from "../systems/TreeFelling";
-import { WireMode } from "../systems/WireMode";
+import { WireMode } from "../wires/WireMode";
 import type { WorldScene } from "../world/WorldScene";
 
 /** What players build and leave in the world: machines (with their smoke and sound), build previews, cables, belts, water pipes, pings, scanner pulses, felled trees. */
@@ -142,9 +143,17 @@ export function createTools(d: ToolDeps): Tools {
 
 type Modes = Pick<Tools, "build" | "wire" | "laying" | "piping" | "raising">;
 
-/** Carry out a wrist-menu action (most go to the server; "place", "wire", "lay" and "pipe" start a mode here). */
-export function holoActionHandler(menu: HoloMenu, net: NetClient, tools: Modes) {
+/**
+ * Carry out a wrist-menu action (most go to the server; "place", "wire", "lay" and "pipe" start a mode here, and
+ * copying or pasting a machine's settings is the suit's own clipboard).
+ */
+export function holoActionHandler(menu: HoloMenu, net: NetClient, tools: Modes & Pick<Tools, "machines">) {
   return (a: NonNullable<HoloAction>) => {
+    if (a.t === "copyConfig" || a.t === "pasteConfig") {
+      const m = tools.machines.placed.get(a.id)?.state;
+      if (m) menu.say(...useConfig(a.t === "copyConfig" ? "copy" : "paste", m, (msg) => net.send(msg)));
+      return;
+    }
     if (a.t === "place" || a.t === "wire" || a.t === "lay" || a.t === "pipe") {
       menu.close();
       stopModes(tools);

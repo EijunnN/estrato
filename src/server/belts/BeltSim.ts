@@ -142,7 +142,8 @@ export class BeltSim {
     if (!hands(from) && roomAtStart(b)) {
       // Machines send what they make and supports pass on what they get, whatever waits at the end
       // (a line into a machine that refuses it jams there). Storage picks what the end of the line takes.
-      const item = takeOne(from, from.type === "storage" ? (i) => this.wants(to, i, b) : () => true);
+      const picky = from.type === "storage" || from.type === "drone_port";
+      const item = takeOne(from, picky ? (i) => this.wants(to, i, b) : () => true);
       if (item) {
         this.put(b, item);
         this.machines.touch(from.id);

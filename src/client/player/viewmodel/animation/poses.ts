@@ -22,6 +22,8 @@ export const POSES = {
   grab: pose(0.36, -0.7, -0.3, 0.6, 0.35, -0.5),
   /** Wrist menu open: the pick hangs low in the right hand. */
   menu: pose(0.36, -0.72, -0.38, 0.35, 0.25, -0.35),
+  /** Hanging from a cable: the zipline's bar across the top of the view, centered between the grips. */
+  hang: pose(-0.23, 0.25, -0.5, 0, 0, -Math.PI / 2),
 };
 
 /** Swing keyframes: [time 0..1, pose, ease into this key]. */

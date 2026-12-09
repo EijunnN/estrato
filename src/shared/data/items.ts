@@ -1,4 +1,5 @@
 /** Item & resource registry. Data-driven so future ores/parts are just entries (machine kits in catalog/kits.ts). */
+import { DRONE_ITEMS } from "./catalog/drones";
 import { KITS } from "./catalog/kits";
 import { LOGISTICS_ITEMS } from "./catalog/logistics";
 import { POWER_ITEMS } from "./catalog/power";
@@ -11,7 +12,7 @@ import { SURVIVAL } from "./catalog/survival";
  */
 export type ItemKind = "resource" | "part" | "machine" | "gear" | "structure";
 /** Where on the suit a gear item is worn. */
-export type GearSlot = "face" | "back";
+export type GearSlot = "face" | "back" | "hands";
 
 /** An item as written in the table below (its id is its key). */
 export interface ItemBody {
@@ -136,6 +137,7 @@ const DEFS = {
   ...KITS,
   ...LOGISTICS_ITEMS,
   ...POWER_ITEMS,
+  ...DRONE_ITEMS,
   ...STRUCTURE_ITEMS,
 } satisfies Record<string, ItemBody>;
 

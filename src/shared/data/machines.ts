@@ -18,6 +18,17 @@ export const MACHINES: Record<MachineType, MachineDef> = {
     ports: [{ kind: "in", x: -0.83, y: 0.9, z: 1.57, yaw: 0 }],
   }),
   pole: machine({ type: "pole", item: "pole", name: "Poste eléctrico", radius: 0.65, height: 7.5, maxLinks: 4 }),
+  // A 16 m lattice: two of them span up to CABLE.TOWER_SPAN (wiring.ts) instead of the usual MAX_SPAN.
+  power_tower: machine({
+    ...{
+      type: "power_tower",
+      item: "power_tower",
+      name: "Torre de alta tensión",
+      radius: 1.5,
+      height: 16,
+      maxLinks: 6,
+    },
+  }),
   smelter: machine({
     ...{ type: "smelter", item: "smelter", name: "Fundidora", radius: 2.48, height: 5.6 },
     ...{ drawKW: 60, capacity: 60, maxLinks: 1 },
@@ -107,6 +118,16 @@ export const MACHINES: Record<MachineType, MachineDef> = {
     ...{ type: "battery", item: "battery", name: "Batería industrial", radius: 1.25, height: 2.7 },
     ...{ capacity: POWER.BATTERY_MJ, maxLinks: 4 },
   }),
+  // A landing pad that sends its drone with what its input takes (send) or puts out what drones bring (receive),
+  // on one of 8 channels; it draws power while its drone flies or charges (server/drones/).
+  drone_port: machine({
+    ...{ type: "drone_port", item: "drone_port", name: "Puerto de drones", radius: 3.3, height: 5.2 },
+    ...{ drawKW: 120, capacity: 300, maxLinks: 2 },
+    ports: [
+      { kind: "in", x: -2.85, y: 0.9, z: 0.6, yaw: -HALF_PI },
+      { kind: "out", x: 2.85, y: 0.9, z: 0.6, yaw: HALF_PI },
+    ],
+  }),
   nexus: machine({
     ...{ type: "nexus", item: "nexus", name: "Nexo de investigación", radius: 2.3, height: 4.8 },
     ports: [
@@ -115,6 +136,15 @@ export const MACHINES: Record<MachineType, MachineDef> = {
     ],
   }),
 };
+
+/** Powered machines a player may pause (EN ESPERA): they then ask for no power, make nothing and send no drone. */
+export const STANDBY_TYPES: ReadonlySet<MachineType> = new Set([
+  "extractor",
+  "smelter",
+  "assembler",
+  "pump",
+  "drone_port",
+] as const);
 
 /** Machine placed by each machine kit: the one of the same id (belt and pipe supports are placed while laying). */
 export const MACHINE_FOR_ITEM: Partial<Record<ItemId, MachineType>> = Object.fromEntries(

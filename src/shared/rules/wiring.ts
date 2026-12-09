@@ -8,7 +8,13 @@ export const CABLE = {
   METERS_PER_ITEM: 4,
   /** Longest single span (m). */
   MAX_SPAN: 30,
+  /** Longest span between two high-voltage towers (m). */
+  TOWER_SPAN: 120,
 };
+
+/** The longest cable that may join these two (two towers reach TOWER_SPAN, anything else MAX_SPAN). */
+export const maxSpan = (a: Pick<MachineState, "type">, b: Pick<MachineState, "type">) =>
+  a.type === "power_tower" && b.type === "power_tower" ? CABLE.TOWER_SPAN : CABLE.MAX_SPAN;
 
 type End = Pick<MachineState, "id" | "type" | "x" | "z">;
 
@@ -43,7 +49,8 @@ export function checkWire(a: End, b: End, cables: Iterable<CableState>, inv: Inv
     if (linksOf(m.id, list) >= max)
       return fail(`${MACHINES[m.type].name}: ya tiene ${max} cable${max === 1 ? "" : "s"} (máx.)`);
   }
-  if (meters > CABLE.MAX_SPAN) return fail(`Demasiado lejos: ${meters.toFixed(0)} m (máx. ${CABLE.MAX_SPAN} m)`);
+  const span = maxSpan(a, b);
+  if (meters > span) return fail(`Demasiado lejos: ${meters.toFixed(0)} m (máx. ${span} m)`);
   if ((inv.cable ?? 0) < cost) return fail(`Necesitas ${cost} rollos de cable (tienes ${inv.cable ?? 0})`);
   return { ok: true, meters, cost };
 }

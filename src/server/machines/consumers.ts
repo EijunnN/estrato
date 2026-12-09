@@ -7,9 +7,13 @@ import { canRun, cycleOf } from "../../shared/rules/production";
 export type SavedMachine = Pick<MachineState, "id" | "type" | "x" | "z" | "rot" | "hue" | "node"> &
   Partial<MachineState>;
 
+/** A drone port starts sending on channel 1, with no drone on its pad. */
+const PORT_DEFAULTS = { droneMode: "send", channel: 1, hasDrone: false, droneStatus: "none", recharge: 0 } as const;
+
 /** A machine just placed: empty and off. Extractors saved before coal (no `ore`) drilled ferrite. */
 export function blankMachine(m: SavedMachine): MachineState {
   return {
+    ...(m.type === "drone_port" ? PORT_DEFAULTS : {}),
     ore: m.type === "extractor" ? "ferrite_ore" : null,
     stored: 0,
     fuel: {},
@@ -43,8 +47,12 @@ export const total = (inv: Inventory) => Object.values(inv).reduce((n, v) => n +
 
 /** Does this machine ask its network for power right now? (Full or idle machines draw nothing.) */
 export function wantsPower(m: MachineState): boolean {
+  if (m.standby) return false; // paused by a player
   if (m.type === "extractor") return m.stored < MACHINES.extractor.capacity;
   if (m.type === "pump") return m.water < MACHINES.pump.capacity; // pumps idle once their water has nowhere to go
+  // A sending port draws while its drone flies or charges on the pad.
+  if (m.type === "drone_port")
+    return m.droneMode !== "receive" && !!m.hasDrone && (m.droneStatus === "away" || (m.recharge ?? 0) > 0);
   return canRun(m); // smelters and assemblers: only with a recipe, its ingredients and room for what it makes
 }
 
@@ -59,6 +67,11 @@ export function runConsumer(m: MachineState, factor: number, dt: number): boolea
     const before = Math.floor(m.water);
     m.water = Math.min(MACHINES.pump.capacity, m.water + MACHINES.pump.rate * factor * dt);
     return Math.floor(m.water) !== before;
+  }
+  if (m.type === "drone_port") {
+    if (!m.recharge) return false;
+    m.recharge = Math.max(0, m.recharge - factor * dt);
+    return m.recharge === 0;
   }
   const c = cycleOf(m);
   if (!c) return false;
@@ -79,6 +92,7 @@ export function runConsumer(m: MachineState, factor: number, dt: number): boolea
 export function contents(m: MachineState): Array<[ItemId, number]> {
   const out: Array<[ItemId, number]> = [];
   if (m.stored >= 1 && m.ore) out.push([m.ore, Math.floor(m.stored)]);
+  if (m.hasDrone) out.push(["drone", 1]);
   for (const inv of [m.fuel, m.input, m.output, m.items])
     for (const [item, n] of Object.entries(inv) as [ItemId, number][]) if (n > 0) out.push([item, n]);
   return out;

@@ -12,12 +12,12 @@ import {
 import { C, type HoloUI } from "../HoloUI";
 import { pct } from "./techText";
 
-/** Node size and grid of the tree (left column of the page). */
-const NW = 128;
+/** Node size and grid of the tree (left column of the page, x 24..628: five columns before the preview frame). */
+const NW = 108;
 const NH = 74;
-const X0 = 36;
+const X0 = 24;
 const Y0 = 140;
-const DX = 156;
+const DX = 124;
 const DY = 118;
 const DONE = C.ok;
 const LOCKED = "rgba(150,170,180,0.4)";
@@ -74,11 +74,11 @@ function node(ui: HoloUI, s: TechState, t: TechDef, picked: boolean, time: numbe
   ui.stroke(x, y, NW, NH, color, mark === "active" || picked ? 2.5 : 1.5);
   if (picked) ui.brackets(x - 5, y - 5, NW + 10, NH + 10, C.text, 10, 2);
   ui.fill(x, y, 5, NH, color);
-  ui.wrap(t.name, x + 13, y + 20, NW - 18, 16, { size: 13, bold: true, color: mark === "locked" ? C.dim : C.text });
+  ui.wrap(t.name, x + 12, y + 20, NW - 16, 15, { size: 12, bold: true, color: mark === "locked" ? C.dim : C.text });
   const share = techFraction(s, t.id);
   const state =
     mark === "active" || (mark === "available" && share > 0) ? `${STATE[mark]} · ${pct(share)}` : STATE[mark];
-  ui.text(state, x + 13, y + NH - 14, { size: 11, bold: true, color });
+  ui.text(state, x + 12, y + NH - 14, { size: 10, bold: true, color });
   if (share > 0 && share < 1) ui.bar(x + 5, y + NH - 4, NW - 5, 4, share, color);
 }
 

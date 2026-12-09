@@ -1,9 +1,11 @@
-"""Titanium ore and ingot, the R-7 respirator (the toxic-zones milestone), the power cell and the J-4 jetpack, in the same format
+"""Titanium ore and ingot, the R-7 respirator (the toxic-zones milestone), the power cell, the J-4 jetpack, the magnetic zipline and the cargo drone (drone_model.py), in the same format
 and conventions as models.py (origin at the bottom center, a few hundred triangles each). The
 respirator faces +Z, the way the wrist computer's camera looks at it."""
 
 import math
 import random
+
+import drone_model
 
 from kit import Part, at, box, cyl, hull, mat, sphere
 from models import blob
@@ -107,5 +109,29 @@ def jetpack():
     return p.build("item_jetpack", 0.04, rays=12)
 
 
+ZIP_COIL = mat("#5fe4ff", glow=1.3, rough=0.2)
+
+
+def zipline():
+    """The magnetic zipline standing up: a T handlebar with rubber grips, a stem up to a steel yoke that holds two
+    grooved titanium pulleys (the cable runs over them, along Z) and the glowing magnet coil between them."""
+    p = Part()
+    p.add(cyl(0.016, 0.016, 0.34, at(0, 0.05, 0, rz=math.pi / 2), segs=12, bevel=0.003), SHELL)
+    for s in (-1, 1):
+        p.add(cyl(0.023, 0.023, 0.11, at(s * 0.12, 0.05, 0, rz=math.pi / 2), segs=14, bevel=0.005), RUBBER)
+    p.add(box(0.05, 0.17, 0.04, at(0, 0.145, 0), bevel=0.01), SHELL)
+    p.add(box(0.27, 0.05, 0.075, at(0, 0.245, 0), bevel=0.012), JET_PLATE)
+    p.add(box(0.2, 0.012, 0.078, at(0, 0.262, 0), bevel=0.002), JET_ORANGE)
+    for s in (-1, 1):
+        p.add(box(0.03, 0.12, 0.08, at(s * 0.125, 0.31, 0), bevel=0.008), SHELL)
+    for x in (-0.07, 0.07):
+        p.add(cyl(0.03, 0.03, 0.05, at(x, 0.335, 0, rx=math.pi / 2), segs=16, bevel=0.0), INGOT_DARK)
+        for z in (-0.02, 0.02):
+            p.add(cyl(0.05, 0.05, 0.012, at(x, 0.335, z, rx=math.pi / 2), segs=20, bevel=0.003), TITANIUM)
+    p.add(cyl(0.032, 0.032, 0.07, at(0, 0.315, 0, rz=math.pi / 2), segs=16, bevel=0.004), ZIP_COIL)
+    return p.build("item_zipline", 0.04, rays=12)
+
+
 def build_all():
-    return [titanium_ore(), titanium_ingot(), respirator(), power_cell(), jetpack()]
+    items = [titanium_ore(), titanium_ingot(), respirator(), power_cell(), jetpack(), zipline()]
+    return items + [drone_model.build_item()]

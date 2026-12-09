@@ -1,12 +1,13 @@
 import type { GearSlot, ItemId } from "../data/items";
 
-/** What a player wears in each suit slot: a respirator on the face, a jetpack on the back. */
+/** What a player wears in each suit slot: a respirator on the face, a jetpack on the back, a zipline on the hands. */
 export interface GearState {
   face: ItemId | null;
   back: ItemId | null;
+  hands: ItemId | null;
 }
 
-export const emptyGear = (): GearState => ({ face: null, back: null });
+export const emptyGear = (): GearState => ({ face: null, back: null, hands: null });
 
 /** Health and the air around a player, as the server sees them. */
 export interface HealthState {

@@ -3,6 +3,7 @@ import { C } from "../HoloUI";
 import type { HoloContext, HoloPointer, Page, PointerResult } from "../pages/context";
 import { MAP_RECT, type MapLayer, type MapSource } from "./MapSource";
 import { TILE_M } from "./MapTiles";
+import { drawDrones } from "./mapDrones";
 import { drawDeposits, drawMachines, drawNets, drawPings, drawPlayer, drawStructures } from "./mapLayers";
 import { drawMapPanel } from "./mapPanel";
 
@@ -32,6 +33,7 @@ export const mapPage: Page = {
     if (on("machines")) drawStructures(g, map.view, map);
     if (on("nets")) drawNets(g, map.view, map, byId);
     if (on("machines")) drawMachines(g, map.view, byId);
+    if (on("nets")) drawDrones(g, map.view, map, byId, c.time);
     if (on("players")) {
       drawPings(g, map.view, map, c.time);
       for (const o of map.feeds.players()) drawPlayer(g, map.view, o.info, o.x, o.z, o.yaw, false);

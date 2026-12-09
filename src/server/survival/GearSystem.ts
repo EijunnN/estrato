@@ -7,12 +7,12 @@ import type { ServerPlayer } from "../state/players";
 const KINDS = ["equip", "unequip"] as const;
 type GearMsg = Extract<ClientMsg, { t: (typeof KINDS)[number] }>;
 
-const SLOTS: readonly GearSlot[] = ["face", "back"];
+const SLOTS: readonly GearSlot[] = ["face", "back", "hands"];
 const isSlot = (s: unknown): s is GearSlot => SLOTS.includes(s as GearSlot);
 
 /**
- * Suit gear: equipping moves a gear item from the inventory into its own slot (face: respirator, back: jetpack; a
- * worn one goes back), unequipping returns it if it fits. Like inventories, gear is parked under the player's name
+ * Suit gear: equipping moves a gear item from the inventory into its own slot (face: respirator, back: jetpack,
+ * hands: zipline; a worn one goes back), unequipping returns it if it fits. Like inventories, gear is parked under the player's name
  * while they are away and saved with the room.
  */
 export class GearSystem {
@@ -50,14 +50,14 @@ export class GearSystem {
     return out;
   }
 
-  /** Saved gear: only real gear items, in their own slot (saves before v9 have no back slot). */
+  /** Saved gear: only real gear items, in their own slot (saves before v9 have no back slot, before v11 no hands). */
   restore(saved: Record<string, Partial<GearState>>) {
     for (const [name, g] of Object.entries(saved)) {
       const fit = (slot: GearSlot) => {
         const item = g[slot];
         return isItemId(item) && ITEMS[item].slot === slot ? item : null;
       };
-      this.parked.set(name, { face: fit("face"), back: fit("back") });
+      this.parked.set(name, { face: fit("face"), back: fit("back"), hands: fit("hands") });
     }
   }
 

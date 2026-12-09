@@ -6,6 +6,7 @@ import { checkPlacement } from "../../shared/rules/placement";
 import type { WorldGen } from "../../shared/world/worldgen";
 import { BeltSim } from "../belts/BeltSim";
 import { BeltSystem } from "../belts/BeltSystem";
+import { DroneSystem } from "../drones/DroneSystem";
 import { PipeSim } from "../pipes/PipeSim";
 import { PipeSystem } from "../pipes/PipeSystem";
 import { depositOre } from "../state/DepositLedger";
@@ -53,15 +54,16 @@ const KINDS = [
   "unpipe",
   "structure",
   "unstructure",
+  "drone",
 ] as const;
-type BuildMsg = Extract<ClientMsg, { t: (typeof KINDS)[number] }>;
+export type BuildMsg = Extract<ClientMsg, { t: (typeof KINDS)[number] }>;
 const finite = (...v: unknown[]) => v.every((n) => typeof n === "number" && Number.isFinite(n));
 
 /**
  * Everything a player builds or changes in the world beyond mining: placing
  * machines (validated with the same rules as the client's ghost), sharing build
  * previews and pings with teammates, wiring (WireSystem), laying belts
- * (BeltSystem) and water pipes (PipeSystem), using machines (MachineUse), and felling trees.
+ * (BeltSystem) and water pipes (PipeSystem), using machines (MachineUse), drone ports (DroneSystem), felling trees.
  */
 export class BuildSystem {
   readonly machines: MachineSim;
@@ -69,6 +71,7 @@ export class BuildSystem {
   readonly belts: BeltSim;
   readonly pipes: PipeSim;
   readonly structures: StructureSystem;
+  readonly drones: DroneSystem;
   private readonly wires: WireSystem;
   private readonly laying: BeltSystem;
   private readonly piping: PipeSystem;
@@ -89,7 +92,8 @@ export class BuildSystem {
     );
     this.pipes = new PipeSim(this.machines);
     this.piping = new PipeSystem(this.pipes, this.machines, d, (p, x, z) => this.placeType(p, "pipe_support", x, z, 0));
-    this.using = new MachineUse(this.machines, this.wires, this.laying, this.piping, d);
+    this.drones = new DroneSystem(this.machines, d);
+    this.using = new MachineUse(this.machines, this.wires, this.laying, this.piping, d, (id) => this.drones.busy(id));
   }
 
   handles(msg: ClientMsg): msg is BuildMsg {
@@ -114,7 +118,7 @@ export class BuildSystem {
     else if (msg.t === "chop" && typeof msg.tree === "number") this.chop(p, msg.tree);
     else if (msg.t === "wire" && finite(msg.a, msg.b)) this.wires.wire(p, msg.a, msg.b);
     else if (msg.t === "wirePole" && finite(msg.from, msg.x, msg.z, msg.rot))
-      this.wires.wirePole(p, msg.from, msg.x, msg.z, msg.rot);
+      this.wires.wirePole(p, msg.from, msg.x, msg.z, msg.rot, msg.tower ? "power_tower" : "pole");
     else if (msg.t === "unwire" && finite(msg.cable)) this.wires.unwire(p, msg.cable);
     else if (msg.t === "belt" && finite(msg.a, msg.aPort, msg.b, msg.bPort))
       this.laying.belt(p, msg.a, msg.aPort, msg.b, msg.bPort, msg.tier === 2 ? 2 : 1);
@@ -126,6 +130,7 @@ export class BuildSystem {
     else if (msg.t === "pipeSupport" && finite(msg.from, msg.x, msg.z)) this.piping.support(p, msg.from, msg.x, msg.z);
     else if (msg.t === "unpipe" && finite(msg.pipe)) this.piping.unpipe(p, msg.pipe);
     else if (msg.t === "structure" || msg.t === "unstructure") this.structures.handle(p, msg);
+    else if (msg.t === "drone") this.drones.handle(p, msg);
   }
 
   leave(p: ServerPlayer) {
@@ -139,6 +144,7 @@ export class BuildSystem {
     if (moved.length) this.d.broadcast({ t: "belts", list: moved });
     const flowing = this.pipes.tick(dt);
     if (flowing.length) this.d.broadcast({ t: "pipes", list: flowing });
+    this.drones.tick(dt);
   }
 
   /** `reversed`: a lift set to carry items down. */

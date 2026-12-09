@@ -1,9 +1,14 @@
+import { ITEMS } from "../../../shared/data/items";
+import { RESOURCE_NODES } from "../../../shared/data/resources";
 import type { Audio } from "../../audio/Audio";
 import { HazardAlarm } from "../../audio/hazardAlarm";
 import type { RemotePlayers } from "../../remote/RemotePlayers";
 import type { Renderer } from "../../render/Renderer";
+import { COLORS } from "../../scanner/Scanner";
 import type { Session } from "../../session/Session";
 import type { ChunkManager } from "../../world/streaming/ChunkManager";
+import { CompassHud } from "../compass/CompassHud";
+import { compassMarks } from "../compass/compassMarks";
 import type { HUD } from "./HUD";
 import { SuitHud } from "./SuitHud";
 import { TechHud } from "./TechHud";
@@ -19,6 +24,7 @@ export class HudPresenter {
   readonly vitals = new VitalsHud();
   readonly tech = new TechHud();
   private readonly suit = new SuitHud();
+  private readonly compass = new CompassHud(document.querySelector("#hud") ?? document.body);
   private readonly alarm: HazardAlarm;
 
   constructor(
@@ -47,6 +53,17 @@ export class HudPresenter {
     this.tech.set(s.tech);
     this.suit.set(this.day(), s.gear.back ? s.jetpack.charge : null, s.jetpack.thrusting);
     this.alarm.update(dt, s.health);
+    const scan = s.scanner;
+    const deposits = scan.found
+      .filter((f) => scan.age >= f.at)
+      .map((f) => ({
+        x: f.x,
+        z: f.z,
+        color: COLORS[f.type],
+        tag: ITEMS[RESOURCE_NODES[f.type].item].short.toUpperCase(),
+      }));
+    const marks = compassMarks(s.player.pos, s.machines.footprints(), s.marks.active(), deposits);
+    this.compass.update(s.player.pos, s.player.yaw, marks);
     hud.setPlayers(s.self, this.remotes.list(), this.showPlayers, s.room);
 
     this.fpsAcc += dt;

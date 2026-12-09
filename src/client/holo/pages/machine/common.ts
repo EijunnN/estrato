@@ -1,8 +1,9 @@
 import { ITEMS } from "../../../../shared/data/items";
 import { MACHINES } from "../../../../shared/data/machines";
 import type { Inventory, MachineState } from "../../../../shared/net/protocol";
-import { coverage, isGenerator, type NetworkStats } from "../../../../shared/rules/network";
+import { coverage, isGenerator, isPole, type NetworkStats } from "../../../../shared/rules/network";
 import { cycleOf, missing } from "../../../../shared/rules/production";
+import { droneHeader } from "../../../drones/dronePanel";
 import { C } from "../../HoloUI";
 import { nexusStatus } from "../../tech/nexusPanel";
 import { label } from "../chrome";
@@ -56,7 +57,7 @@ function status(m: MachineState, net: NetworkStats, wired: boolean, flowing: boo
       : ["SIN COMBUSTIBLE", C.bad];
   }
   if (m.type === "pipe_support") return flowing ? ["PASANDO AGUA", C.ok] : ["SOPORTE DE TUBERÍA", C.ok];
-  if (m.type === "pole") {
+  if (isPole(m)) {
     if (m.working) return ["LÍNEA CON ENERGÍA", C.ok];
     return m.powered ? ["LÍNEA EN ESPERA", C.amber] : ["LÍNEA SIN ENERGÍA", C.bad];
   }
@@ -70,6 +71,7 @@ function status(m: MachineState, net: NetworkStats, wired: boolean, flowing: boo
   }
   if (m.type === "storage")
     return units(m.items) >= MACHINES.storage.capacity ? ["ALMACÉN LLENO", C.amber] : ["ALMACÉN COMPARTIDO", C.ok];
+  if (m.type === "drone_port") return droneHeader(m);
   if (m.type === "solar") return (m.flow ?? 0) > 0 ? ["SOLAR ACTIVO", C.ok] : ["NOCHE · SIN SOL", C.amber];
   if (m.type === "battery") {
     const flow = m.flow ?? 0;
@@ -87,7 +89,12 @@ export function header(c: HoloContext, m: MachineState, net: NetworkStats) {
   const { ui } = c;
   const flowing =
     units(m.items) > 0 || c.beltsOf(m.id).some((b) => b.items.length > 0) || c.pipesOf(m.id).some((p) => p.flow > 0);
-  const [text, color] = m.type === "nexus" ? nexusStatus(c.tech) : status(m, net, c.cablesOf(m.id).length > 0, flowing);
+  const wired = c.cablesOf(m.id).length > 0;
+  const [text, color] = m.standby
+    ? ["EN ESPERA · PAUSADA", C.amber]
+    : m.type === "nexus"
+      ? nexusStatus(c.tech)
+      : status(m, net, wired, flowing);
   ui.text(MACHINES[m.type].name.toUpperCase(), 36, 124, { size: 30, bold: true });
   ui.fill(36, 146, 8, 8, `hsl(${m.hue} 90% 60%)`);
   ui.text(`UNIDAD #${m.id}`, 52, 151, { size: 13, color: C.dim });
@@ -125,13 +132,14 @@ export function cables(c: HoloContext, m: MachineState) {
   const max = MACHINES[m.type].maxLinks;
   if (max === 0) return;
   label(ui, `CABLES · ${list.length} / ${max}`, 922, 432);
+  const step = max > 4 ? 24 : 34; // a tower's six cables in tighter rows
   list.forEach((cb, i) => {
-    const y = 448 + i * 34;
+    const y = 448 + i * step;
     const other = c.machineById(cb.a === m.id ? cb.b : cb.a);
     const name = other ? `${MACHINES[other.type].name.split(" ")[0]} #${other.id}` : "—";
     const meters = other ? Math.hypot(other.x - m.x, other.z - m.z).toFixed(0) : "?";
-    ui.text(`→ ${name} · ${meters} m`, 922, y + 20, { size: 15 });
-    ui.button(`unwire:${cb.id}`, `QUITAR +${cb.cost}`, 1140, y + 2, 104, 28, true, C.amber);
+    ui.text(`→ ${name} · ${meters} m`, 922, y + step / 2 + 3, { size: 15 });
+    ui.button(`unwire:${cb.id}`, `QUITAR +${cb.cost}`, 1140, y + 2, 104, step - 6, true, C.amber);
   });
   const have = c.inventory.cable ?? 0;
   const free = list.length < max;

@@ -1,6 +1,7 @@
 import type { ItemId } from "../data/items";
 import type { MachineType } from "../data/machines";
 import type { BeltTier, FilterRule } from "../data/ports";
+import type { DroneMode, DroneStatus } from "./droneMsgs";
 import type { Inventory } from "./protocol";
 
 /** A placed machine as the server sees it (sent whole whenever it changes). */
@@ -52,6 +53,15 @@ export interface MachineState {
   charge?: number;
   /** Power through it now (kW): a solar panel's output in this sun; a battery's + charging, − discharging. */
   flow?: number;
+  /** Drone port: sends or receives, its channel (1..8), whether a drone is on it, what it is doing (droneMsgs.ts). */
+  droneMode?: DroneMode;
+  channel?: number;
+  hasDrone?: boolean;
+  droneStatus?: DroneStatus;
+  /** Drone port: seconds of charging left before its drone may fly again. */
+  recharge?: number;
+  /** Paused by a player (machines in STANDBY_TYPES): it asks for no power, makes nothing and sends no drone. */
+  standby?: boolean;
 }
 
 /** A power cable a player ran between two machines (any of them; together they form networks). */
@@ -110,7 +120,9 @@ export type MachineOp =
   /** Smart splitter: set output `port` (0..2) to `rule`. */
   | "filter"
   /** Lift: swap which mouth takes items in (only with no belt on it). */
-  | "reverse";
+  | "reverse"
+  /** Pause or resume a powered machine (STANDBY_TYPES in machines.ts). */
+  | "toggle_standby";
 
 /** A teammate's build preview (null item = they left build mode). */
 export interface GhostState {
@@ -142,8 +154,8 @@ export type BuildClientMsg =
   | { t: "chop"; tree: number }
   /** Run a cable from machine `a` to machine `b`. */
   | { t: "wire"; a: number; b: number }
-  /** Place a pole kit at (x, z) and run a cable to it from machine `from`. */
-  | { t: "wirePole"; from: number; x: number; z: number; rot: number }
+  /** Place a pole kit (a high-voltage tower with `tower`) at (x, z) and run a cable to it from machine `from`. */
+  | { t: "wirePole"; from: number; x: number; z: number; rot: number; tower?: boolean }
   | { t: "unwire"; cable: number }
   /** Lay a belt between two ports (an output and an input, in either order). */
   | { t: "belt"; a: number; aPort: number; b: number; bPort: number; tier?: BeltTier }

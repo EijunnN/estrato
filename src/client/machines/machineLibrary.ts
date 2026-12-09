@@ -34,8 +34,12 @@ export const MACHINE_PARTS = {
   lift: ["lift_body", "lift_belt", "lift_lamp"],
   solar: ["solar_body", "solar_panel", "solar_lamp", "solar_screen"],
   battery: ["battery_body", "battery_fill", "battery_lamp", "battery_screen"],
+  drone_port: ["drone_port_body", "drone_port_lamp", "drone_port_screen"],
+  power_tower: ["power_tower_body", "power_tower_insulators"],
 } as const satisfies Record<MachineType, readonly string[]>;
-export type MachinePart = (typeof MACHINE_PARTS)[MachineType][number];
+/** The cargo drone's meshes (tools/blender/drone_model.py), put together by client/drones/DroneView. */
+export const DRONE_PARTS = ["drone_body", "drone_rotor", "drone_pod", "drone_lights"] as const;
+export type MachinePart = (typeof MACHINE_PARTS)[MachineType][number] | (typeof DRONE_PARTS)[number];
 /** The built-in display meshes (textured by MachineScreen). */
 export const isScreen = (part: MachinePart) => part.endsWith("_screen");
 
@@ -61,6 +65,8 @@ const SCALE: Record<MachineType, readonly [number, number, number]> = {
   lift: [1, 1, 1],
   solar: [1, 1, 1],
   battery: [1, 1, 1],
+  drone_port: [1, 1, 1],
+  power_tower: [1, 1, 1],
 };
 const at = (type: MachineType, x: number, y: number, z: number) => {
   const [sx, sy, sz] = SCALE[type];
@@ -106,6 +112,10 @@ export const MACHINE_ANCHORS = {
   /** battery.py FILL_Y (the charge gauge, 1 m tall, scaled by the charge) and PORT. */
   batteryFillY: 0.55,
   batteryPort: at("battery", 0.55, 2.68, -0.45),
+  /** drone_port.py PORT (the tower's roof insulator). */
+  dronePortPort: at("drone_port", 0.55, 4.66, -2.8),
+  /** power_tower.py PORT (the clamp under the middle insulator string of the top arm). */
+  towerPort: at("power_tower", 0, 14.21, 0),
 };
 
 /** Where cables land on each machine (storage and the belt pieces take none). */
@@ -127,6 +137,8 @@ export const CABLE_PORTS: Record<MachineType, THREE.Vector3 | null> = {
   lift: null,
   solar: MACHINE_ANCHORS.solarPort,
   battery: MACHINE_ANCHORS.batteryPort,
+  drone_port: MACHINE_ANCHORS.dronePortPort,
+  power_tower: MACHINE_ANCHORS.towerPort,
 };
 
 let loading: Promise<void> | null = null;

@@ -1,4 +1,5 @@
 import type { TechState } from "../../shared/data/tech";
+import type { DroneState } from "../../shared/drones/flight";
 import type { BeltState, CableState, GearState, Inventory, PipeState } from "../../shared/net/protocol";
 import type { BeltSim } from "../belts/BeltSim";
 import type { SavedMachine } from "../machines/consumers";
@@ -19,12 +20,14 @@ import type { DayClock } from "../world/DayClock";
  * rides them), v4 water pipes and the water in pumps and turbines, v5 the gear each
  * player wears, v6 the room's research, v7 foundations, ramps and walls (and the height of machines on them), v8
  * belt tiers (Mk2), smart splitter rules and reversed lifts, v9 the solar clock, the jetpack slot (gear `back`) and
- * what batteries hold (`charge`); older saves still load (missing fields start empty: no belts, pipes, gear or
- * pieces, no research done; plain belts, splitter outputs open to any item, lifts going up; the morning, nothing on
- * the back, empty batteries).
+ * what batteries hold (`charge`), v10 drone ports (`droneMode`, `channel`, `hasDrone`) and the drones in the air with
+ * their cargo, v11 paused machines (`standby`) and the zipline slot (gear `hands`); older saves still load (missing
+ * fields start empty: no belts, pipes, gear or pieces, no research done; plain belts, splitter outputs open to any
+ * item, lifts going up; the morning, nothing on the back, empty batteries; no drones flying; nothing paused, empty
+ * hands).
  */
-export const SAVE_VERSION = 9;
-export const LOADABLE_VERSIONS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, SAVE_VERSION];
+export const SAVE_VERSION = 11;
+export const LOADABLE_VERSIONS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, SAVE_VERSION];
 
 /** Everything a room has changed in its world, as saved. Times are relative (ms left). */
 export interface RoomSave {
@@ -51,6 +54,8 @@ export interface RoomSave {
   tech?: TechState;
   /** The solar clock, 0..1 (missing before v9). */
   day?: number;
+  /** Drones in the air, with their cargo (missing before v10; checked one by one on load). */
+  drones?: unknown[];
 }
 
 /** The parts of a room that hold saved state. */
@@ -66,6 +71,7 @@ export interface RoomParts {
   tech: TechSystem;
   structures: StructureSystem;
   day: DayClock;
+  drones: { list(): DroneState[]; load(list: unknown[]): void };
 }
 
 export function collectRoom(r: RoomParts, online: Iterable<ServerPlayer>, now: number): RoomSave {
@@ -88,6 +94,7 @@ export function collectRoom(r: RoomParts, online: Iterable<ServerPlayer>, now: n
     gear: r.gear.snapshot(online),
     tech: r.tech.save(),
     day: r.day.time,
+    drones: r.drones.list(),
   };
 }
 
@@ -104,6 +111,7 @@ export function roomView(r: RoomParts) {
     tech: r.tech.save(),
     structures: r.structures.list(),
     day: r.day.time,
+    drones: r.drones.list(),
   };
 }
 
@@ -125,4 +133,5 @@ export function restoreRoom(r: RoomParts, s: RoomSave, now: number) {
   r.tech.load(s.tech);
   r.structures.load(s.structures ?? [], s.next.structure ?? 1);
   r.day.load(s.day);
+  r.drones.load(Array.isArray(s.drones) ? s.drones : []);
 }

@@ -5,6 +5,7 @@ import type { GearState, HealthState, Inventory, PlayerInfo, QueueState, ServerM
 import type { Audio } from "../audio/Audio";
 import { Thruster } from "../audio/thruster";
 import type { Input } from "../core/Input";
+import { Drones } from "../drones/Drones";
 import { HoloMenu } from "../holo/HoloMenu";
 import { localDiscoveryStore } from "../holo/map/Discovery";
 import { MapSource } from "../holo/map/MapSource";
@@ -15,6 +16,8 @@ import { Jetpack } from "../player/Jetpack";
 import { PlayerController } from "../player/PlayerController";
 import { ViewModel } from "../player/viewmodel/ViewModel";
 import { ViewModelAnimator } from "../player/viewmodel/ViewModelAnimator";
+import { Zipline } from "../player/Zipline";
+import { ZipFx } from "../quick/zipFrame";
 import type { RemotePlayers } from "../remote/RemotePlayers";
 import { Interaction } from "../systems/Interaction";
 import { MiningSystem } from "../systems/MiningSystem";
@@ -48,6 +51,13 @@ export interface Session extends Tools {
   jetpack: Jetpack;
   flashlight: Flashlight;
   thruster: Thruster;
+  /** Cargo drones, flying or on their pads. */
+  drones: Drones;
+  /** The magnetic zipline (worn when gear.hands is), its sparks and hiss. */
+  zipline: Zipline;
+  zipFx: ZipFx;
+  /** A short HUD message. */
+  toast: (text: string, color: string) => void;
 }
 
 export interface SessionDeps {
@@ -132,18 +142,31 @@ export function createSession(d: SessionDeps): Session {
   tools.belts.set(w.belts);
   tools.pipes.set(w.pipes);
   tools.structures.set(w.structures ?? []);
+  const drones = new Drones(tools.machines, audio, () => scene.day.night);
+  d.stage.add(drones.group);
+  drones.set(w.drones ?? []);
   for (const id of w.felled) scene.vegetation.fell(id);
   menu.onAction = holoActionHandler(menu, net, tools);
-  const map = new MapSource(scene.world, mapFeeds(tools, d.remotes), localDiscoveryStore(w.room, scene.world.seed));
+  const feeds = { ...mapFeeds(tools, d.remotes), drones: () => drones.marks() };
+  const map = new MapSource(scene.world, feeds, localDiscoveryStore(w.room, scene.world.seed));
   tools.scanner.onReveal = (ids) => map.discovery.reveal(ids);
   const queue = { jobs: [], elapsed: 0 };
   const jetpack = new Jetpack();
   jetpack.worn = !!w.gear.back;
   player.boost = (dt, p, input) => jetpack.step(dt, p, input);
+  const powered = (id: number) => !!tools.machines.placed.get(id)?.state.powered;
+  const zipline = new Zipline(
+    () => tools.machines.zipCables(),
+    (c) => powered(c.a) || powered(c.b),
+    (x, z) => scene.ground.height(x, z),
+  );
+  zipline.worn = !!w.gear.hands;
+  player.carry = (dt, p, input) => zipline.step(dt, p, input);
+  const zipFx = new ZipFx(audio, scene.particles);
   const flashlight = new Flashlight(camera, (on) => audio.tone(on ? 1700 : 1100, 0.04, 0.035, "square"));
   const thruster = new Thruster(audio);
   return Object.assign(session, {
-    ...{ jetpack, flashlight, thruster },
+    ...{ jetpack, flashlight, thruster, drones, zipline, zipFx, toast: d.toast },
     ...tools,
     net,
     self,

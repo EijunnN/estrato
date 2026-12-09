@@ -46,6 +46,7 @@ export function takesKind(m: MachineState, item: ItemId, research?: ResearchSink
     return !!r && (m.recipe === null || m.recipe === r.id || total(m.input) === 0);
   }
   if (m.type === "assembler") return !!assembleRecipe(m.recipe)?.inputs.some((i) => i.item === item);
+  if (m.type === "drone_port") return m.droneMode !== "receive"; // a sending port loads its drone's cargo
   return m.type === "storage" || passesOn(m);
 }
 
@@ -70,7 +71,11 @@ export function takeOne(m: MachineState, wanted: (item: ItemId) => boolean): Ite
     return m.ore;
   }
   const from =
-    m.type === "smelter" || m.type === "assembler" ? m.output : m.type === "storage" || passesOn(m) ? m.items : null;
+    m.type === "smelter" || m.type === "assembler"
+      ? m.output
+      : m.type === "storage" || passesOn(m) || (m.type === "drone_port" && m.droneMode === "receive")
+        ? m.items
+        : null;
   return from ? pull(from, wanted) : null;
 }
 

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { createSuitMaterial } from "../../character/suitMaterial";
 import { WristScreen } from "../../character/WristScreen";
+import { itemGeometry, itemMaterial } from "../../items/itemLibrary";
 import { type ArmParts, buildArm, FORE_LEN } from "./rig/armModel";
 import { createRigMaterials } from "./rig/rigMaterials";
 import { buildTool, TOOL } from "./rig/toolModel";
@@ -45,12 +46,16 @@ export class ViewModel {
   private readonly wrist = new THREE.Vector3();
   private readonly gripQ = new THREE.Quaternion();
   private readonly twist = new THREE.Quaternion();
+  /** The pick's meshes, and the zipline held instead of it while hanging from a cable (built on first use). */
+  private readonly pick: THREE.Object3D[];
+  private zip: THREE.Mesh | null = null;
 
   constructor(hue: number) {
     this.root.add(this.pivot);
     this.pivot.add(this.tool);
     const mats = createRigMaterials(hue);
     buildTool(this.tool, mats);
+    this.pick = [...this.tool.children];
     const suit = createSuitMaterial(hue, true);
     this.arms = [
       buildArm(this.pivot, 1, suit, this.screen.material),
@@ -68,6 +73,25 @@ export class ViewModel {
 
   setVisible(v: boolean) {
     this.root.visible = v;
+  }
+
+  /**
+   * Hold the zipline (its bar between the grips, pulleys up) instead of the pick, or put the pick back. Overhead the
+   * sleeves would cross the whole view, so only the gloves show while hanging.
+   */
+  hold(zipline: boolean) {
+    if (zipline && !this.zip) {
+      const geometry = itemGeometry("zipline");
+      if (!geometry) return;
+      this.zip = new THREE.Mesh(geometry, itemMaterial());
+      this.zip.rotation.z = Math.PI / 2;
+      this.zip.position.set(0.05, 0.23, 0);
+      this.zip.frustumCulled = false;
+      this.tool.add(this.zip);
+    }
+    for (const o of this.pick) o.visible = !zipline;
+    for (const arm of this.arms) arm.upper.visible = arm.fore.visible = !zipline;
+    if (this.zip) this.zip.visible = zipline;
   }
 
   /** Solve both arms onto the tool's current pose. Call after animating `tool`. */

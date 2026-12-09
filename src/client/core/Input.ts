@@ -24,7 +24,10 @@ export type Action =
   | "tech"
   | "dismantle"
   | "players"
-  | "light";
+  | "light"
+  | "pick"
+  | "copyConfig"
+  | "pasteConfig";
 
 const KEYMAP: Record<string, Action> = {
   KeyW: "forward",
@@ -55,6 +58,10 @@ const KEYMAP: Record<string, Action> = {
   F3: "debug",
   Tab: "players",
 };
+/** With SHIFT held these keys copy and paste a machine's settings (instead of crouching and scanning). */
+const SHIFTED: Record<string, Action> = { KeyC: "copyConfig", KeyV: "pasteConfig" };
+/** Mouse buttons: left, middle (eyedropper) and right. */
+const BUTTONS: Record<number, Action> = { 0: "primary", 1: "pick", 2: "secondary" };
 
 export class Input {
   private held = new Set<Action>();
@@ -156,7 +163,7 @@ export class Input {
       e.preventDefault();
       return;
     }
-    const a = KEYMAP[e.code];
+    const a = (e.shiftKey ? SHIFTED[e.code] : undefined) ?? KEYMAP[e.code];
     if (!a) return;
     if (a === "players" || a === "debug" || (this.locked && (a === "crouch" || a === "jump"))) e.preventDefault();
     if (!this.locked && a !== "debug" && a !== "players") return;
@@ -164,19 +171,19 @@ export class Input {
   };
 
   private onKeyUp = (e: KeyboardEvent) => {
-    const a = KEYMAP[e.code];
-    if (a) this.held.delete(a);
+    for (const a of [KEYMAP[e.code], SHIFTED[e.code]]) if (a) this.held.delete(a);
   };
 
   private onMouseDown = (e: MouseEvent) => {
-    if (!this.locked) return;
-    if (e.button === 0) this.press("primary");
-    if (e.button === 2) this.press("secondary");
+    const a = BUTTONS[e.button];
+    if (!this.locked || !a) return;
+    if (a === "pick") e.preventDefault(); // no autoscroll
+    this.press(a);
   };
 
   private onMouseUp = (e: MouseEvent) => {
-    if (e.button === 0) this.held.delete("primary");
-    if (e.button === 2) this.held.delete("secondary");
+    const a = BUTTONS[e.button];
+    if (a) this.held.delete(a);
   };
 
   private onMouseMove = (e: MouseEvent) => {

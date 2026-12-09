@@ -40,6 +40,25 @@ export const POWER_ITEMS = {
     stackSize: 1,
     color: "#ff9a4a",
   },
+  power_tower: {
+    name: "Torre de alta tensión",
+    short: "Torre AT",
+    description:
+      "Celosía de acero de 16 m con aisladores de vidrio. Entre dos torres el cable salva vanos de hasta 120 m (30 m con postes y máquinas); hasta 6 cables por torre.",
+    kind: "machine",
+    stackSize: 10,
+    color: "#5fd8ff",
+  },
+  zipline: {
+    name: "Tirolina magnética",
+    short: "Tirolina",
+    description:
+      "Polea magnética de mano. Equipada, junto a un cable pulsa F para engancharte y deslizarte por él a 20 m/s (SHIFT: 28 m/s), saltando de tramo en tramo hacia donde miras.",
+    kind: "gear",
+    slot: "hands",
+    stackSize: 1,
+    color: "#7dd8ff",
+  },
 } satisfies Record<string, ItemBody>;
 
 /** Their blueprints (Fabricar), unlocked by "solar_power"; the cell itself comes out of the assembler (assembling.ts). */
@@ -48,6 +67,17 @@ const ROWS: Array<[ItemId, RecipeCategory, Cost, number]> = [
   ["battery", "power", { power_cell: 3, steel_beam: 6, circuit: 4 }, 6],
   ["jetpack", "gear", { power_cell: 4, steel_beam: 6, circuit: 4 }, 8],
 ];
-export const POWER_RECIPES: Recipe[] = ROWS.map(([id, category, inputs, seconds]) => ({
-  ...{ id, tech: "solar_power", category, output: id, count: 1, inputs, seconds },
-}));
+/** High voltage (unlocked by "high_voltage"): the tower and the zipline that rides its cables. */
+const HIGH_VOLTAGE: Array<[ItemId, RecipeCategory, Cost, number]> = [
+  ["power_tower", "power", { steel_beam: 6, copper_ingot: 4, cable: 4 }, 5],
+  ["zipline", "gear", { steel_beam: 2, circuit: 3, copper_ingot: 4 }, 5],
+];
+const recipe =
+  (tech: Recipe["tech"]) =>
+  ([id, category, inputs, seconds]: (typeof ROWS)[number]): Recipe => ({
+    ...{ id, tech, category, output: id, count: 1, inputs, seconds },
+  });
+export const POWER_RECIPES: Recipe[] = [
+  ...ROWS.map(recipe("solar_power")),
+  ...HIGH_VOLTAGE.map(recipe("high_voltage")),
+];

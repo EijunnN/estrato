@@ -2,10 +2,11 @@ import { ITEMS, type ItemId } from "../../../../shared/data/items";
 import { MACHINES } from "../../../../shared/data/machines";
 import { ASSEMBLING, assembleRecipe } from "../../../../shared/data/production/assembling";
 import type { MachineState } from "../../../../shared/net/protocol";
-import { coverage, type NetworkStats } from "../../../../shared/rules/network";
+import type { NetworkStats } from "../../../../shared/rules/network";
 import { C } from "../../HoloUI";
 import { label } from "../chrome";
 import type { HoloContext } from "../context";
+import { rateLine } from "../tools/machineControls";
 import { powerBlock, units } from "./common";
 
 const PICK_FIRST = "Elige qué fabrica: luego llévale sus dos ingredientes por las bocas A y B (a mano o con cintas).";
@@ -41,8 +42,7 @@ export function assemblerPanel(c: HoloContext, m: MachineState, net: NetworkStat
   r.inputs.forEach((need, i) => {
     ingredient(c, m, need.item, need.count, i === 0 ? "A" : "B", 344 + i * 62);
   });
-  const rate = m.working ? Math.round((60 / r.seconds) * r.outCount * coverage(net)) : 0;
-  ui.text(`Ensamblando: ${rate} ${ITEMS[r.output].short.toLowerCase()}/min`, 36, 474, { size: 16, color: C.dim });
+  ui.text(rateLine(m, net) ?? "", 36, 474, { size: 15, color: C.dim });
   ui.bar(36, 484, 596, 8, m.progress, m.working ? C.ok : C.dim);
   const made = units(m.output);
   label(ui, `SALIDA · ${ITEMS[r.output].name.toUpperCase()}`, 36, 514);

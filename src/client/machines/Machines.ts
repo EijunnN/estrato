@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { ZipCable } from "../../shared/cables/zipline";
 import { MACHINES } from "../../shared/data/machines";
 import type { StructureState } from "../../shared/data/structures";
 import type { TechState } from "../../shared/data/tech";
@@ -10,6 +11,7 @@ import type { ResourceNodes } from "../world/deposits/ResourceNodes";
 import type { Colliders } from "../world/physics/Colliders";
 import type { Ground } from "../world/streaming/Ground";
 import { hangCable } from "./cableGeometry";
+import { standbyFace } from "./faces/standbyFace";
 import { machineCollider } from "./footprint";
 import { MachineView } from "./MachineView";
 import { CABLE_PORTS } from "./machineLibrary";
@@ -24,6 +26,8 @@ interface Placed {
 interface Hung {
   state: CableState;
   mesh: THREE.Mesh | null;
+  /** Where it hangs from, once both ends are placed (the zipline rides between them). */
+  zip?: ZipCable;
 }
 
 const cableMaterial = new THREE.MeshStandardMaterial({ color: "#1b1d22", roughness: 0.7 });
@@ -52,6 +56,11 @@ export class Machines {
   /** Footprints for placement checks. */
   *footprints() {
     for (const p of this.placed.values()) yield p.state;
+  }
+
+  /** Hung cables as the zipline rides them. */
+  *zipCables() {
+    for (const c of this.cables.values()) if (c.zip) yield c.zip;
   }
 
   *cableStates() {
@@ -116,7 +125,7 @@ export class Machines {
     if (power) this.screensIn = 0.25;
     for (const { state: m, view } of this.placed.values()) {
       view.apply(lookOf(m, research), dt);
-      if (power) view.screen?.show(screenFace(m, power.get(m.id) ?? 0, research));
+      if (power) view.screen?.show(standbyFace(m, screenFace(m, power.get(m.id) ?? 0, research)));
     }
   }
 
@@ -173,7 +182,9 @@ export class Machines {
   /** Hang a cable between its two ports (waits until both machines are placed). */
   private hang(c: Hung) {
     if (!this.port(c.state.a, _a) || !this.port(c.state.b, _b)) return;
-    c.mesh = new THREE.Mesh(hangCable(_a, _b), cableMaterial);
+    const towers = [c.state.a, c.state.b].every((id) => this.placed.get(id)?.state.type === "power_tower");
+    c.mesh = new THREE.Mesh(hangCable(_a, _b, towers ? 0.07 : 0.03), cableMaterial);
+    c.zip = { id: c.state.id, a: c.state.a, b: c.state.b, pa: _a.clone(), pb: _b.clone() };
     c.mesh.castShadow = true;
     this.group.add(c.mesh);
   }
@@ -183,5 +194,6 @@ export class Machines {
     this.group.remove(c.mesh);
     c.mesh.geometry.dispose();
     c.mesh = null;
+    c.zip = undefined;
   }
 }

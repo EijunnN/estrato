@@ -19,6 +19,8 @@ export class ViewModelAnimator {
   private crouchBlend = 0;
   /** 0..1 wrist menu raise (set by the game each frame). */
   menuT = 0;
+  /** 0..1 hands raised onto the zipline overhead (set while riding a cable). */
+  hangT = 0;
 
   constructor(
     private readonly vm: ViewModel,
@@ -84,6 +86,8 @@ export class ViewModelAnimator {
     this.base.q.copy(POSES.rest.q).slerp(POSES.crouch.q, this.crouchBlend).slerp(POSES.sprint.q, this.sprintBlend);
     this.base.p.lerp(POSES.menu.p, this.menuT);
     this.base.q.slerp(POSES.menu.q, this.menuT);
+    this.base.p.lerp(POSES.hang.p, this.hangT);
+    this.base.q.slerp(POSES.hang.q, this.hangT);
     this.vm.menuT = this.menuT;
 
     const pose = this.actions.update(dt, this.base);

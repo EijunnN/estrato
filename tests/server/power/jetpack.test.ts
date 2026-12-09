@@ -17,26 +17,32 @@ test("the jetpack goes on the back, next to the respirator; each slot comes off 
   store.save("hangar", { v: SAVE_VERSION, ...blank, players: { Ana: { jetpack: 1, respirator: 1 } } });
   const { room, join, send } = createRoom("hangar", store);
   const ana = join("Ana");
-  expect(ana.last("welcome")?.gear).toEqual({ face: null, back: null });
+  expect(ana.last("welcome")?.gear).toEqual({ face: null, back: null, hands: null });
   send(ana, { t: "equip", item: "jetpack" });
   send(ana, { t: "equip", item: "respirator" });
-  expect([ana.last("gear")?.gear, ana.inventory()]).toEqual([{ face: "respirator", back: "jetpack" }, {}]);
+  expect([ana.last("gear")?.gear, ana.inventory()]).toEqual([{ face: "respirator", back: "jetpack", hands: null }, {}]);
   send(ana, { t: "unequip", slot: "back" });
-  expect([ana.last("gear")?.gear, ana.inventory()]).toEqual([{ face: "respirator", back: null }, { jetpack: 1 }]);
-  send(ana, { t: "unequip", slot: "hands" }); // not a slot: ignored
+  expect([ana.last("gear")?.gear, ana.inventory()]).toEqual([
+    { face: "respirator", back: null, hands: null },
+    { jetpack: 1 },
+  ]);
+  send(ana, { t: "unequip", slot: "hands" }); // nothing in the hands: no change
   send(ana, { t: "equip", item: "coal" }); // not gear: ignored
-  expect(ana.last("gear")?.gear).toEqual({ face: "respirator", back: null });
+  expect(ana.last("gear")?.gear).toEqual({ face: "respirator", back: null, hands: null });
   room.dispose();
   store.close();
 });
 
 test("teammates see the jetpack, and its flame only while its wearer fires it", () => {
   const state = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, flags: PlayerFlags.Thrusting | PlayerFlags.Masked };
-  const bare = playerFlags({ gear: { face: null, back: null }, state });
+  const bare = playerFlags({ gear: { face: null, back: null, hands: null }, state });
   expect(bare & (PlayerFlags.Thrusting | PlayerFlags.Jetpack | PlayerFlags.Masked)).toBe(0); // claims dropped
-  const flying = playerFlags({ gear: { face: null, back: "jetpack" }, state });
+  const flying = playerFlags({ gear: { face: null, back: "jetpack", hands: null }, state });
   expect(flying & (PlayerFlags.Jetpack | PlayerFlags.Thrusting)).toBe(PlayerFlags.Jetpack | PlayerFlags.Thrusting);
-  const resting = playerFlags({ gear: { face: "respirator", back: "jetpack" }, state: { ...state, flags: 0 } });
+  const resting = playerFlags({
+    gear: { face: "respirator", back: "jetpack", hands: null },
+    state: { ...state, flags: 0 },
+  });
   expect(resting).toBe(PlayerFlags.Jetpack | PlayerFlags.Masked);
 });
 
@@ -53,10 +59,14 @@ test("the hour, the jetpack worn and what batteries hold survive a save in SQLit
   first.room.save();
   first.room.dispose();
   const saved = store.load("noche");
-  expect([saved?.v, saved?.gear?.Ana, saved?.machines[0]?.charge]).toEqual([9, { face: null, back: "jetpack" }, 42.5]);
+  expect([saved?.v, saved?.gear?.Ana, saved?.machines[0]?.charge]).toEqual([
+    SAVE_VERSION,
+    { face: null, back: "jetpack", hands: null },
+    42.5,
+  ]);
   expect(saved?.day).toBeCloseTo(0.7, 2);
   const back = createRoom("noche", store).join("Ana");
-  expect(back.last("welcome")?.gear).toEqual({ face: null, back: "jetpack" });
+  expect(back.last("welcome")?.gear).toEqual({ face: null, back: "jetpack", hands: null });
   store.close();
 });
 

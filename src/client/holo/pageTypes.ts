@@ -1,0 +1,70 @@
+import type { GearSlot, ItemId } from "../../shared/data/items";
+import type { BeltTier, FilterRule } from "../../shared/data/ports";
+import type { TechId } from "../../shared/data/tech";
+import type { DroneClientMsg } from "../../shared/net/droneMsgs";
+import type { MachineOp } from "../../shared/net/protocol";
+import type { Action } from "../core/Input";
+import type { HoloContext } from "./pages/context";
+
+/** How wrist-menu pages talk to the menu: what they draw from, the pointer they read and the actions clicks ask for. */
+
+/** The menu's cursor and mouse this frame, for pages that drag, zoom or use keys (the map). */
+export interface HoloPointer {
+  x: number;
+  y: number;
+  /** Mouse movement this frame, in canvas pixels. */
+  dx: number;
+  dy: number;
+  down: boolean;
+  pressed: boolean;
+  /** Wheel steps (+ = down / out). */
+  wheel: number;
+  hover: string | null;
+  dt: number;
+  key: (a: Action) => boolean;
+}
+
+/** `capture`: the page took the mouse movement (the cursor stays put). */
+export interface PointerResult {
+  redraw?: boolean;
+  capture?: boolean;
+  action?: HoloAction;
+}
+
+/** What a click asks the menu to do beyond changing the selection. */
+export type HoloAction =
+  | { t: "craft"; recipe: string; count: number }
+  | { t: "cancel"; slot: number }
+  | { t: "machine"; id: number; op: MachineOp; item?: ItemId; recipe?: string; port?: number; rule?: FilterRule }
+  | { t: "place"; item: ItemId }
+  /** Start running cable (from a machine, or pick both ends in the world). */
+  | { t: "wire"; from: number | null }
+  | { t: "unwire"; cable: number }
+  /** Start laying belt (from a machine's output port, or pick the start in the world). */
+  | { t: "lay"; from: number | null; port: number | null; tier?: BeltTier }
+  | { t: "unbelt"; belt: number }
+  /** Start laying water pipe (from a pump, turbine or support, or pick the start in the world). */
+  | { t: "pipe"; from: number | null }
+  | { t: "unpipe"; pipe: number }
+  /** Wear a gear item from the inventory, or take off what a slot holds. */
+  | { t: "equip"; item: ItemId }
+  | { t: "unequip"; slot: GearSlot }
+  /** Ping a spot for everyone (from the map). */
+  | { t: "mark"; x: number; y: number; z: number }
+  /** Make a technology the room's active research. */
+  | { t: "research"; tech: TechId }
+  /** A drone port's settings, or its drone put on or taken off its pad. */
+  | DroneClientMsg
+  /** Copy a machine's settings to the suit's clipboard, or paste them on it (client side: quick/machineConfig). */
+  | { t: "copyConfig"; id: number }
+  | { t: "pasteConfig"; id: number }
+  | null;
+
+export interface Page {
+  draw(c: HoloContext): void;
+  click(id: string, c: HoloContext): HoloAction;
+  /** Every frame while open, before clicks. */
+  pointer?(c: HoloContext, p: HoloPointer): PointerResult;
+  /** The footer's hint, in place of the default one. */
+  hint?: string;
+}

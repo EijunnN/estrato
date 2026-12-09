@@ -3,6 +3,7 @@ import type { ResourceNodeType } from "../../../shared/data/resources";
 import { pieceHalf, toWorld } from "../../../shared/data/structures";
 import type { MachineState, PlayerInfo } from "../../../shared/net/protocol";
 import { depositRadius } from "../../../shared/world/worldgen";
+import { lookOf } from "../../machines/machineStatus";
 import { C } from "../HoloUI";
 import type { MapSource } from "./MapSource";
 import type { MapView, Point } from "./mapView";
@@ -15,19 +16,22 @@ export const ORE_COLORS: Record<ResourceNodeType, string> = {
   titanium: "#a58cff",
 };
 export const TONES = { ok: C.ok, idle: C.amber, bad: C.bad, passive: "#9fdcf0", research: "#b48cff" };
-const SMALL = new Set(["support", "pipe_support", "pole"]);
+const SMALL = new Set(["support", "pipe_support", "pole", "power_tower"]);
 
 type G = CanvasRenderingContext2D;
 const _a: Point = { x: 0, y: 0 };
 const _b: Point = { x: 0, y: 0 };
 
-/** Working (green), idle (amber: also a solar panel at night or a battery at rest), cut off (red: no power, a generator
+/** Working (green), idle (amber: also a paused machine, a solar panel at night or a battery at rest), cut off (red: no power, a generator
  * or turbine standing still, an empty battery), passive, or a research nexus. */
 export function machineTone(m: MachineState): keyof typeof TONES {
   const def = MACHINES[m.type];
   if (m.type === "nexus") return "research";
+  if (m.standby) return "idle"; // paused by a player
   if (m.type === "solar") return m.working ? "ok" : "idle"; // night is not a fault
   if (m.type === "battery") return (m.charge ?? 0) <= 0 ? "bad" : m.working ? "ok" : "idle";
+  if (m.type === "drone_port")
+    return lookOf(m).working ? "ok" : m.droneStatus === "none" || m.droneStatus === "no_power" ? "bad" : "idle";
   if (def.drawKW <= 0 && def.outputKW <= 0) return "passive";
   if (m.working) return "ok";
   return (def.drawKW > 0 && !m.powered) || def.outputKW > 0 ? "bad" : "idle";
@@ -90,8 +94,11 @@ export function drawMachines(g: G, v: MapView, byId: Map<number, MachineState>) 
     const p = v.toScreen(m.x, m.z, _a);
     const tone = TONES[machineTone(m)];
     if (SMALL.has(m.type)) {
+      // A pole is a dot; a high-voltage tower a slightly bigger diamond.
+      const s = m.type === "power_tower" ? 4 : 2;
       g.fillStyle = tone;
-      g.fillRect(p.x - 2, p.y - 2, 4, 4);
+      if (s === 2) g.fillRect(p.x - s, p.y - s, 2 * s, 2 * s);
+      else g.fill(new Path2D(`M${p.x} ${p.y - s}L${p.x + s} ${p.y}L${p.x} ${p.y + s}L${p.x - s} ${p.y}Z`));
       continue;
     }
     const r = Math.max(5, MACHINES[m.type].radius * v.scale);

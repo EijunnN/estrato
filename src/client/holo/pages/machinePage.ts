@@ -1,6 +1,7 @@
 import { ITEMS, isItemId } from "../../../shared/data/items";
 import { MACHINES } from "../../../shared/data/machines";
 import { isFilterRule } from "../../../shared/data/ports";
+import { droneClick, dronePanel } from "../../drones/dronePanel";
 import { C } from "../HoloUI";
 import { nexusPanel } from "../tech/nexusPanel";
 import { drawPreviewFrame } from "./chrome";
@@ -13,6 +14,7 @@ import { liftPanel, routerPanel, smartPanel } from "./machine/routers";
 import { smelterPanel } from "./machine/smelter";
 import { storagePanel } from "./machine/storage";
 import { pipeBlock, pipeSupportPanel, pumpPanel, turbinePanel } from "./machine/water";
+import { controlClick, machineControls } from "./tools/machineControls";
 
 /** Ops that carry an item, and whether the player must have some of it. */
 const ITEM_OPS = { fuel: true, load: true, store: true, withdraw: false } as const;
@@ -31,6 +33,7 @@ export const machinePage: Page = {
     }
     const net = c.networkOf(m.id).stats;
     header(c, m, net);
+    machineControls(c, m);
     if (m.type === "extractor") extractorPanel(c, m, net);
     else if (m.type === "generator") generatorPanel(c, m, net);
     else if (m.type === "smelter") smelterPanel(c, m, net);
@@ -46,11 +49,13 @@ export const machinePage: Page = {
     else if (m.type === "nexus") nexusPanel(c);
     else if (m.type === "solar") solarPanel(c, m, net);
     else if (m.type === "battery") batteryPanel(c, m, net);
+    else if (m.type === "drone_port") dronePanel(c, m);
     else polePanel(c, net);
     drawPreviewFrame(c.ui, `#${m.id}`);
     c.ui.wrap(ITEMS[MACHINES[m.type].item].description, 922, 130, 320, 24, { size: 16 });
     c.ui.button("op:dismantle", "DESMONTAR", 922, 330, 322, 46, true, C.bad);
-    const back = MACHINES[m.type].maxLinks > 0 ? "lo que tenga dentro y sus cables" : "y todo lo que guarde";
+    const drone = m.hasDrone ? ", su dron" : "";
+    const back = MACHINES[m.type].maxLinks > 0 ? `lo que tenga dentro${drone} y sus cables` : "y todo lo que guarde";
     const belts =
       c.beltsOf(m.id).length > 0 ? ", con sus cintas" : c.pipesOf(m.id).length > 0 ? ", con sus tuberías" : "";
     const one = m.type === "support" ? "1 cinta" : m.type === "pipe_support" ? "1 tubería" : null;
@@ -81,9 +86,13 @@ export const machinePage: Page = {
       c.sel.tech = c.tech.active ?? c.sel.tech;
       return null;
     }
+    if (id.startsWith("drone:")) return droneClick(id, m);
+    const control = controlClick(id, m);
+    if (control) return control;
     if (!id.startsWith("op:")) return null;
     const [, op = "", item, rule] = id.split(":");
-    if (op === "take" || op === "dismantle" || op === "reverse") return { t: "machine", id: m, op };
+    if (op === "take" || op === "dismantle" || op === "reverse" || op === "toggle_standby")
+      return { t: "machine", id: m, op };
     if (op === "filter") return isFilterRule(rule) ? { t: "machine", id: m, op, port: Number(item), rule } : null;
     if (op === "contribute") return isItemId(item) ? { t: "machine", id: m, op, item } : { t: "machine", id: m, op };
     if (op === "recipe" && item) return { t: "machine", id: m, op, recipe: item };

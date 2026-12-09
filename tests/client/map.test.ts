@@ -103,6 +103,7 @@ test("on the map page a short click pings that spot, a drag pans (and stops foll
     pipes: none,
     machines: none,
     structures: none,
+    drones: none,
   };
   const map = new MapSource(world, feeds, null);
   map.update(0.1, 10, 20);

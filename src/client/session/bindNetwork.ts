@@ -6,6 +6,9 @@ import type { HUD } from "../ui/hud/HUD";
 import type { WorldScene } from "../world/WorldScene";
 import type { Session } from "./Session";
 
+/** What each suit slot holds, for "equipado / guardado". */
+const GEAR_NAMES = { face: "Respirador", back: "Jetpack J-4", hands: "Tirolina" } as const;
+
 interface NetDeps {
   session: Session;
   scene: WorldScene;
@@ -49,18 +52,21 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio, rev
     s.inventory = inventory;
   });
   net.on("gear", ({ gear }) => {
-    const face = gear.face !== s.gear.face;
-    const on = face ? !!gear.face : !!gear.back;
+    const slot = (["face", "back", "hands"] as const).find((k) => gear[k] !== s.gear[k]) ?? "face";
+    const on = !!gear[slot];
     s.gear = gear;
     s.jetpack.worn = !!gear.back;
+    s.zipline.worn = !!gear.hands;
+    if (!gear.hands) s.zipline.stop();
     audio.ui(on ? "done" : "close");
-    s.menu.say(`${face ? "Respirador" : "Jetpack J-4"} ${on ? "equipado" : "guardado"}`);
+    s.menu.say(`${GEAR_NAMES[slot]} ${on ? "equipad" : "guardad"}${slot === "hands" ? "a" : "o"}`);
   });
   net.on("day", ({ time }) => scene.day.set(time));
   net.on("health", ({ t: _, ...h }) => {
     s.health = h;
   });
   net.on("revive", ({ x, z }) => {
+    s.zipline.stop();
     s.player.spawn(x, z, s.player.yaw);
     revived();
     hud.toast("Perdiste el conocimiento en el gas: has vuelto a la base", "#ff8a50");
@@ -94,6 +100,8 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio, rev
     else audio.ui("error");
     if (!ok) hud.toast(reason ?? "No se pudo construir", "#ff6a50");
   });
+  net.on("drones", ({ list }) => s.drones.set(list));
+  net.on("undrone", ({ ids }) => s.drones.land(ids));
   net.on("cables", ({ list }) => s.machines.setCables(list));
   net.on("uncable", ({ ids }) => s.machines.removeCables(ids));
   net.on("wired", ({ ok, reason, end }) => {
