@@ -3,7 +3,6 @@ import { createSuitMaterial } from "../../character/suitMaterial";
 import { WristScreen } from "../../character/WristScreen";
 import { itemGeometry, itemMaterial } from "../../items/itemLibrary";
 import { type ArmParts, buildArm, FORE_LEN } from "./rig/armModel";
-import { createRigMaterials } from "./rig/rigMaterials";
 import { buildTool, TOOL } from "./rig/toolModel";
 import { solveArm } from "./rig/twoBoneIK";
 
@@ -13,6 +12,11 @@ export { viewModelMaterial } from "./rig/viewModelMaterial";
 const UP = new THREE.Vector3(0, 1, 0);
 /** Left wrist position while reading the wrist computer (camera space). */
 const MENU_WRIST = new THREE.Vector3(-0.1, -0.21, -0.36);
+/** Where the left hand rests (low, out of view) while the right hand carries the tool alone. */
+const LEFT_FREE = new THREE.Vector3(-0.3, -0.8, -0.28);
+const LEFT_FREE_Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.5, 0.3, 0.4));
+/** Cuffs hang straight below the zipline's bar (tipped a little away, so the eye sees the gloves, not into the cuffs). */
+const HANG_FORE = new THREE.Vector3(0, -0.96, -0.28).normalize();
 /** Hand relative to the forearm with a straight wrist. */
 const HAND_IN_FORE = new THREE.Quaternion()
   .setFromAxisAngle(UP, Math.PI / 2)
@@ -21,6 +25,10 @@ const _axis = new THREE.Vector3();
 const _face = new THREE.Vector3();
 const _eye = new THREE.Vector3();
 const _q = new THREE.Quaternion();
+const _x = new THREE.Vector3();
+const _y = new THREE.Vector3();
+const _z = new THREE.Vector3();
+const _m = new THREE.Matrix4();
 
 /**
  * First-person rig: two arms (Blender-modeled suit sleeves, vambraces and
@@ -41,6 +49,10 @@ export class ViewModel {
   readonly projector = new THREE.Object3D();
   /** 0..1 left arm raised to read the wrist computer. */
   menuT = 0;
+  /** 0..1 hands closed over the zipline's bar overhead. */
+  hangT = 0;
+  /** 0..1 left hand on the foregrip (swinging, inspecting); otherwise it hangs low and the right hand carries the tool. */
+  leftT = 1;
   private readonly arms: ArmParts[];
   private readonly gripPos = new THREE.Vector3();
   private readonly wrist = new THREE.Vector3();
@@ -53,10 +65,9 @@ export class ViewModel {
   constructor(hue: number) {
     this.root.add(this.pivot);
     this.pivot.add(this.tool);
-    const mats = createRigMaterials(hue);
-    buildTool(this.tool, mats);
-    this.pick = [...this.tool.children];
     const suit = createSuitMaterial(hue, true);
+    buildTool(this.tool, suit);
+    this.pick = [...this.tool.children];
     this.arms = [
       buildArm(this.pivot, 1, suit, this.screen.material),
       buildArm(this.pivot, -1, suit, this.screen.material),
@@ -84,8 +95,8 @@ export class ViewModel {
       const geometry = itemGeometry("zipline");
       if (!geometry) return;
       this.zip = new THREE.Mesh(geometry, itemMaterial());
-      this.zip.rotation.z = Math.PI / 2;
-      this.zip.position.set(0.05, 0.23, 0);
+      this.zip.rotation.z = -Math.PI / 2;
+      this.zip.position.set(-0.05, 0.23, 0);
       this.zip.frustumCulled = false;
       this.tool.add(this.zip);
     }
@@ -102,7 +113,15 @@ export class ViewModel {
       // Hand on the grip, oriented with the handle; left hand wraps from the other side.
       this.gripPos.copy(grip).applyMatrix4(this.tool.matrix);
       const yaw = arm.side === -1 ? Math.PI * 0.85 : -0.25;
-      this.gripQ.copy(this.tool.quaternion).multiply(this.twist.setFromAxisAngle(UP, yaw));
+      this.gripQ.copy(this.tool.quaternion);
+      if (arm.side === 1) this.gripQ.multiply(TOOL.GRIP_R_Q);
+      this.gripQ.multiply(this.twist.setFromAxisAngle(UP, yaw));
+      if (this.hangT > 0.001) this.gripQ.slerp(this.hangGrip(arm.side), this.hangT);
+      const free = arm.side === -1 ? 1 - Math.max(this.leftT, this.hangT) : 0;
+      if (free > 0.001) {
+        this.gripPos.lerp(LEFT_FREE, free);
+        this.gripQ.slerp(LEFT_FREE_Q, free);
+      }
       arm.hand.position.copy(this.gripPos);
       arm.hand.quaternion.copy(this.gripQ);
       // Wrist point the forearm should reach (behind the palm).
@@ -115,6 +134,17 @@ export class ViewModel {
       solveArm(arm, this.wrist);
       if (raise > 0.001) this.raise(arm, raise);
     }
+  }
+
+  /**
+   * A hand closed over the zipline's bar: an overhand grip, fingers over the top, the back of the glove toward the eye
+   * and the cuff hanging down, so no glove pokes at the camera.
+   */
+  private hangGrip(side: 1 | -1): THREE.Quaternion {
+    _y.set(0, side, 0).applyQuaternion(this.tool.quaternion); // along the bar, toward the other hand
+    _z.copy(HANG_FORE).addScaledVector(_y, -HANG_FORE.dot(_y)).normalize();
+    _x.crossVectors(_y, _z);
+    return _q.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
   }
 
   /** Turn the forearm so the wrist computer faces the eye, and straighten the hand. */

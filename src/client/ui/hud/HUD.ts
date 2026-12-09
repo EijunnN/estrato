@@ -1,22 +1,6 @@
-import { ITEMS, type ItemId } from "../../../shared/data/items";
-import type { Inventory, PlayerInfo } from "../../../shared/net/protocol";
+import type { PlayerInfo } from "../../../shared/net/protocol";
 import type { InteractPrompt } from "../../systems/Interaction";
 import type { MiningTarget } from "../../systems/MiningSystem";
-
-/** Hotbar icon of each item that is not ore-like (machine kits all show a kit). */
-const SHAPES: Partial<Record<ItemId, string>> = {
-  cable: "reel",
-  belt: "belt",
-  pipe: "pipe",
-  branches: "sticks",
-  logs: "logs",
-  ferrite_ingot: "ingot",
-  copper_ingot: "ingot",
-  steel_beam: "ingot",
-  circuit: "ingot",
-  titanium_ingot: "ingot",
-  respirator: "mask",
-};
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
@@ -41,7 +25,6 @@ export class HUD {
   private targetName = $("#target-name");
   private targetBar = $<HTMLDivElement>("#target-bar > i");
   private targetAmount = $("#target-amount");
-  private hotbar = $("#hotbar");
   private toasts = $("#toasts");
   private playersEl = $("#players");
   private debugEl = $("#debug");
@@ -53,14 +36,13 @@ export class HUD {
   private underwater = $("#underwater");
   private lastPrompt = "";
   private lastTargetKey = "";
-  private lastInv = "";
   debugVisible = false;
 
   show() {
     this.root.hidden = false;
   }
 
-  /** Wrist menu open: hide the crosshair, hotbar and prompts (the hologram replaces them). */
+  /** Wrist menu open: hide the crosshair, the bottom panels and prompts (the hologram replaces them). */
   setHolo(open: boolean) {
     this.root.classList.toggle("holo", open);
   }
@@ -100,24 +82,6 @@ export class HUD {
     this.targetAmount.textContent =
       t.status ?? (t.amount > 0 ? `${t.amount} / ${t.capacity}` : "Agotado — regenerando…");
     this.targetBar.style.transform = `scaleX(${t.amount / t.capacity})`;
-  }
-
-  setInventory(inv: Inventory) {
-    const key = JSON.stringify(inv);
-    if (key === this.lastInv) return;
-    this.lastInv = key;
-    const slots: string[] = [];
-    const held = (Object.entries(inv) as [ItemId, number][]).filter(([, n]) => n > 0);
-    for (let i = 0; i < 6; i++) {
-      const entry = held[i];
-      if (entry) {
-        const def = ITEMS[entry[0]];
-        const shape = def.kind === "machine" ? "kit" : (SHAPES[def.id] ?? "ore");
-        const icon = `<span class="${shape}" style="--c:${def.color}"><i></i></span>`;
-        slots.push(`<div class="slot full" title="${def.name}">${icon}<b>${entry[1]}</b></div>`);
-      } else slots.push(`<div class="slot"></div>`);
-    }
-    this.hotbar.innerHTML = slots.join("");
   }
 
   toast(text: string, color = "#fff") {

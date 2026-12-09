@@ -11,19 +11,20 @@ export const pose = (x: number, y: number, z: number, rx: number, ry: number, rz
   q: new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, "YXZ")),
 });
 
-/** Key poses for the held mining pick (camera space). */
+/** Key poses for the held field tool (camera space). */
 export const POSES = {
-  rest: pose(0.3, -0.5, -0.5, -0.22, 0.12, -0.12),
-  sprint: pose(0.2, -0.52, -0.42, -0.85, 0.75, 0.75),
-  crouch: pose(0.27, -0.46, -0.5, -0.18, 0.15, -0.05),
+  /** Low and to the right, the head leaning ~40° forward and in: the view stays clear. */
+  rest: pose(0.42, -0.44, -0.45, -0.74, 0.35, -0.16),
+  sprint: pose(0.22, -0.56, -0.4, -0.95, 0.75, 0.75),
+  crouch: pose(0.39, -0.42, -0.46, -0.66, 0.32, -0.1),
   holstered: pose(0.3, -1.15, -0.3, 0.9, 0.2, -0.3),
   inspectA: pose(0.06, -0.3, -0.48, -0.35, -1.25, -0.45),
   inspectB: pose(0.0, -0.32, -0.45, 0.15, 1.35, 0.4),
   grab: pose(0.36, -0.7, -0.3, 0.6, 0.35, -0.5),
   /** Wrist menu open: the pick hangs low in the right hand. */
   menu: pose(0.36, -0.72, -0.38, 0.35, 0.25, -0.35),
-  /** Hanging from a cable: the zipline's bar across the top of the view, centered between the grips. */
-  hang: pose(-0.23, 0.25, -0.5, 0, 0, -Math.PI / 2),
+  /** Hanging from a cable: the zipline's bar across the top of the view, centered between the grips (right hand right). */
+  hang: pose(0.23, 0.2, -0.6, 0, 0, Math.PI / 2),
 };
 
 /** Swing keyframes: [time 0..1, pose, ease into this key]. */

@@ -9,6 +9,7 @@ import type { Session } from "../../session/Session";
 import type { ChunkManager } from "../../world/streaming/ChunkManager";
 import { CompassHud } from "../compass/CompassHud";
 import { compassMarks } from "../compass/compassMarks";
+import { Hotbar } from "../hotbar/Hotbar";
 import type { HUD } from "./HUD";
 import { SuitHud } from "./SuitHud";
 import { TechHud } from "./TechHud";
@@ -24,6 +25,7 @@ export class HudPresenter {
   readonly vitals = new VitalsHud();
   readonly tech = new TechHud();
   private readonly suit = new SuitHud();
+  private hotbar: Hotbar | null = null;
   private readonly compass = new CompassHud(document.querySelector("#hud") ?? document.body);
   private readonly alarm: HazardAlarm;
 
@@ -48,10 +50,13 @@ export class HudPresenter {
     }
     hud.setTarget(s.mining.target);
     hud.setPrompt(s.interaction.prompt);
-    hud.setInventory(s.inventory);
+    this.hotbar ??= new Hotbar(this.renderer.gl, s.self.hue);
+    this.hotbar.update(s.hotbar.slots, s.inventory, s.hotbar.active, s.hotbar.placingItem !== null);
     this.vitals.set(s.health);
     this.tech.set(s.tech);
-    this.suit.set(this.day(), s.gear.back ? s.jetpack.charge : null, s.jetpack.thrusting);
+    const jet = s.gear.back ? s.jetpack.charge : null;
+    const suit = { health: s.health, gear: s.gear, light: s.flashlight.on };
+    this.suit.set({ ...suit, day: this.day(), jet, burning: s.jetpack.thrusting });
     this.alarm.update(dt, s.health);
     const scan = s.scanner;
     const deposits = scan.found

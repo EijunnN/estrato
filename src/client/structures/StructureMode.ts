@@ -37,7 +37,7 @@ export class StructureMode {
   private readonly doom = createHoloMaterial(BAD, { opacity: 0.55 });
   private readonly ghost = new THREE.Mesh(undefined, this.material);
   private readonly marked = new THREE.Mesh(undefined, this.doom);
-  private item: ItemId | null = null;
+  item: ItemId | null = null;
   private rot = 0;
   private time = 0;
   private held = 0;

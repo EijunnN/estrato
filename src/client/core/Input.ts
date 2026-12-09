@@ -1,7 +1,7 @@
-/**
- * Raw input → game actions. Keeps a per-frame "pressed" edge set so systems
- * can query `pressed()` for one-shot actions and `down()` for held ones.
- */
+/** Quick-bar keys 1–8. */
+export const SLOTS = ["slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "slot7", "slot8"] as const;
+
+/** Raw input → game actions: `pressed()` reads a per-frame edge set for one-shot actions, `down()` held ones. */
 export type Action =
   | "forward"
   | "back"
@@ -27,7 +27,8 @@ export type Action =
   | "light"
   | "pick"
   | "copyConfig"
-  | "pasteConfig";
+  | "pasteConfig"
+  | (typeof SLOTS)[number];
 
 const KEYMAP: Record<string, Action> = {
   KeyW: "forward",
@@ -54,7 +55,7 @@ const KEYMAP: Record<string, Action> = {
   KeyX: "dismantle",
   KeyL: "light",
   KeyH: "holster",
-  Digit1: "holster",
+  ...Object.fromEntries(SLOTS.map((a, i) => [`Digit${i + 1}`, a])),
   F3: "debug",
   Tab: "players",
 };

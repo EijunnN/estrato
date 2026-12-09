@@ -107,7 +107,6 @@ export class Game {
     this.renderer.canvas.addEventListener("click", lock);
     document.querySelector("#pause")?.addEventListener("click", lock);
     document.addEventListener("pointerlockchange", () => this.hud.setPaused(!this.input.locked));
-    this.hud.setInventory(welcome.inventory);
     this.hud.show();
     this.hud.setPaused(!this.input.locked);
   }

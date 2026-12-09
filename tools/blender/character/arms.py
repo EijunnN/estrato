@@ -122,6 +122,7 @@ def fp_hand():
     p.add(box(0.016, 0.017, 0.005, frame(Vector((0.0435 * math.cos(a), 0.052, 0.0435 * math.sin(a))), (-math.sin(a), 0, math.cos(a)), (0, 1, 0)), bevel=0.0018), M["gunmetal"])
     cuff = at(0.045, -0.01, 0.068, rx=math.pi / 2)  # local +Y runs up the forearm
     p.add(lathe(ribbed(-0.03, 0.032, 0.04, 0.043, pitch=0.008, depth=0.002), cuff, 20), M["rubber"])
+    p.add(cyl(0.0405, 0.0405, 0.004, cuff @ at(0, 0.024, 0), segs=20, bevel=0.0), M["fabric"])  # closes the cuff (seen when only gloves show)
     p.add(shell(lambda y: 0.047 + 0.12 * (y + 0.028), -0.028, 0.018, rad(35), rad(145), 0.005, cuff, 14, 3), M["plate"])
     return p.build("fp_hand", 0.035)
 

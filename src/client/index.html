@@ -92,6 +92,10 @@
           <dt><kbd>Clic</kbd></dt><dd>Minar (mantener)</dd>
           <dt><kbd>E</kbd></dt><dd>Recoger / interactuar</dd>
           <dt><kbd>F</kbd></dt><dd>Inspeccionar herramienta</dd>
+          <dt><kbd>1</kbd>–<kbd>8</kbd></dt><dd>Barra rápida: elegir / colocar</dd>
+          <dt><kbd>Q</kbd></dt><dd>Menú del R·I·G</dd>
+          <dt><kbd>M</kbd> <kbd>K</kbd></dt><dd>Mapa · Tecnologías</dd>
+          <dt><kbd>V</kbd> <kbd>L</kbd></dt><dd>Escáner · Linterna</dd>
           <dt><kbd>H</kbd></dt><dd>Guardar herramienta</dd>
           <dt><kbd>Tab</kbd></dt><dd>Jugadores en la sala</dd>
           <dt><kbd>F3</kbd></dt><dd>Rendimiento</dd>
@@ -109,16 +113,35 @@
       <div id="underwater"></div>
       <div id="toxic-vignette"></div>
       <div id="hazard"></div>
-      <div id="suit">
-        <div id="clock"><span id="clock-icon">☀</span><b id="clock-time">10:00</b></div>
-        <div id="jet"><span id="jet-label">J-4</span><div id="jet-bar"><i></i></div></div>
-      </div>
-      <div id="vitals"><span id="vitals-icon">✚</span><div id="vitals-bar"><i></i></div><b id="vitals-hp">100</b></div>
+      <section id="suit" class="rig-frame" data-phase="day" data-health="ok">
+        <header>
+          <span class="rig-tag">R·I·G</span><span>Soporte vital</span>
+          <span id="clock">
+            <svg class="ico sun" style="color: #ffd27a" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.1" /><path d="M8 1.2v2M8 12.8v2M1.2 8h2M12.8 8h2M3.2 3.2l1.4 1.4M11.4 11.4l1.4 1.4M3.2 12.8l1.4-1.4M11.4 4.6l1.4-1.4" /></svg>
+            <svg class="ico dusk" style="color: #ff9a5a" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.2 11a3.8 3.8 0 0 1 7.6 0M1 11h14M3 13.8h10M8 3.2v2.4M2.8 6.1l1.5 1.2M13.2 6.1l-1.5 1.2" /></svg>
+            <svg class="ico moon" style="color: #b9b6ff" viewBox="0 0 16 16" aria-hidden="true"><path d="M10.4 2.3a5.9 5.9 0 1 0 3.4 9.4 4.9 4.9 0 0 1-3.4-9.4z" /></svg>
+            <b id="clock-time">10:00</b>
+          </span>
+        </header>
+        <div class="suit-row" id="suit-vitals"><span class="tag">Salud</span><div id="suit-health"></div><b id="suit-hp">100</b></div>
+        <div class="suit-row" id="suit-jet"><span class="tag">J-4</span><div id="jet-bar"><i></i></div><b id="jet-pct">100%</b></div>
+        <ul id="suit-gear">
+          <li data-gear="face" title="Respirador"><svg class="" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6.2C3 4 5.2 3 8 3s5 1 5 3.2V8c0 3-2.4 5-5 5S3 11 3 8z" /><circle cx="5.4" cy="10.2" r="1.3" /><circle cx="10.6" cy="10.2" r="1.3" /><path d="M5.2 6.6h5.6" /></svg><span>Resp</span></li>
+          <li data-gear="back" title="Jetpack J-4"><svg class="" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.8" y="1.8" width="4" height="9" rx="2" /><rect x="9.2" y="1.8" width="4" height="9" rx="2" /><path d="M3.8 12.6l1 2.4 1-2.4M10.2 12.6l1 2.4 1-2.4" /></svg><span>Jet</span></li>
+          <li data-gear="hands" title="Tirolina"><svg class="" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3.4l14 3.8" /><circle cx="8" cy="5.4" r="2" /><path d="M8 7.4v3.2a2 2 0 1 1-2.6 1.9" /></svg><span>Zip</span></li>
+          <li data-gear="light" title="Linterna (L)"><svg class="" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.6 6h4.8l2-2v8l-2-2H1.6z" /><path d="M10.8 4.6l3.4-1.6M10.8 8h3.8M10.8 11.4l3.4 1.6" /></svg><span>Luz</span></li>
+        </ul>
+      </section>
       <div id="crosshair"><i></i></div>
       <div id="target"><div id="target-name"></div><div id="target-bar"><i></i></div><div id="target-amount"></div></div>
       <div id="prompt"><kbd id="prompt-key">E</kbd><span id="prompt-label"></span></div>
       <div id="toasts"></div>
+      <div id="hotbar-label" class="rig-frame"><kbd>1</kbd><b></b><em></em></div>
       <div id="hotbar"></div>
+      <div id="keyguide" class="rig-frame">
+        <span><kbd>Q</kbd>Menú</span><span><kbd>M</kbd>Mapa</span><span><kbd>K</kbd>Tech</span>
+        <span><kbd>V</kbd>Escáner</span><span><kbd>L</kbd>Linterna</span><span><kbd>H</kbd>Guardar</span>
+      </div>
       <div id="players" hidden></div>
       <pre id="debug" hidden></pre>
       <div id="status" hidden></div>

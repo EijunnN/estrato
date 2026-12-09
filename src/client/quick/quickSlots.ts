@@ -1,0 +1,71 @@
+import type { ItemId } from "../../shared/data/items";
+import { BELT_ITEM, type BeltTier } from "../../shared/data/ports";
+import type { Inventory } from "../../shared/net/protocol";
+import { type Action, SLOTS } from "../core/Input";
+import { assignSlots, HOTBAR_SIZE, placeMode, pressSlot, type Slots } from "../ui/hotbar/hotbarSlots";
+
+/** The build modes the bar starts (BuildMode, StructureMode, BeltMode, PipeMode, WireMode). */
+export interface QuickModes {
+  build: { item: ItemId | null; start(item: ItemId): void };
+  raising: { item: ItemId | null; start(item: ItemId): void };
+  laying: { active: boolean; tier: BeltTier; start(from: null, port: null, tier: BeltTier): void };
+  piping: { active: boolean; start(): void };
+  wire: { active: boolean; start(): void };
+}
+
+/**
+ * The quick bar (keys 1–8): which item sits in each slot, and what is in hand. A placeable item (machine, building
+ * piece, Mk1/Mk2 belt, pipe, cable) goes straight into its build mode; pressing its key again or right-clicking (the
+ * modes' own cancel) puts it away. Anything else is just held, so its name shows above the bar.
+ */
+export class QuickSlots {
+  slots: Slots = new Array(HOTBAR_SIZE).fill(null);
+  /** A non-placeable item picked from the bar. */
+  private picked: ItemId | null = null;
+
+  constructor(
+    private readonly modes: QuickModes,
+    /** End whichever build mode runs; true if one did. */
+    private readonly stop: () => boolean,
+  ) {}
+
+  /** The item whose build mode runs (also when started from the wrist menu), else the one picked. */
+  get active(): ItemId | null {
+    return this.placingItem ?? this.picked;
+  }
+
+  get placingItem(): ItemId | null {
+    const m = this.modes;
+    if (m.build.item) return m.build.item;
+    if (m.raising.item) return m.raising.item;
+    if (m.laying.active) return BELT_ITEM[m.laying.tier];
+    if (m.piping.active) return "pipe";
+    return m.wire.active ? "cable" : null;
+  }
+
+  /** Follow the inventory, then act on keys 1–8. */
+  update(input: { pressed(a: Action): boolean }, inv: Inventory) {
+    this.slots = assignSlots(this.slots, inv);
+    if (this.picked && !((inv[this.picked] ?? 0) > 0)) this.picked = null;
+    const key = SLOTS.findIndex((a) => input.pressed(a));
+    if (key >= 0) this.press(key);
+  }
+
+  press(index: number) {
+    const p = pressSlot(this.slots, index, this.active);
+    if (!p) return;
+    this.stop();
+    this.picked = p.t === "select" ? p.item : null;
+    if (p.t === "place") this.place(p.item);
+  }
+
+  private place(item: ItemId) {
+    const m = this.modes;
+    const mode = placeMode(item);
+    if (mode === "machine") m.build.start(item);
+    else if (mode === "structure") m.raising.start(item);
+    else if (mode === "belt") m.laying.start(null, null, item === "belt2" ? 2 : 1);
+    else if (mode === "pipe") m.piping.start();
+    else if (mode === "wire") m.wire.start();
+  }
+}

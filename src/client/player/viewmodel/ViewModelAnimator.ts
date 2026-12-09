@@ -89,6 +89,9 @@ export class ViewModelAnimator {
     this.base.p.lerp(POSES.hang.p, this.hangT);
     this.base.q.slerp(POSES.hang.q, this.hangT);
     this.vm.menuT = this.menuT;
+    this.vm.hangT = this.hangT;
+    const twoHands = this.actions.state === "swing" || this.actions.state === "inspect";
+    this.vm.leftT = damp(this.vm.leftT, twoHands ? 1 : 0, twoHands ? 16 : 6, dt);
 
     const pose = this.actions.update(dt, this.base);
     const tool = this.vm.tool;

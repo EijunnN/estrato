@@ -13,6 +13,7 @@ export const CHARACTER_PARTS = [
   "fp_device",
   "fp_screen",
   "fp_hand",
+  "fp_tool",
   "tp_pelvis",
   "tp_torso",
   "tp_head",

@@ -18,6 +18,7 @@ import { PipeMode } from "../pipes/PipeMode";
 import { Pipes } from "../pipes/Pipes";
 import type { PlayerController } from "../player/PlayerController";
 import { useConfig } from "../quick/machineConfig";
+import { QuickSlots } from "../quick/quickSlots";
 import { Scanner } from "../scanner/Scanner";
 import { StructureMode } from "../structures/StructureMode";
 import { Structures } from "../structures/Structures";
@@ -44,6 +45,8 @@ export interface Tools {
   marks: Marks;
   scanner: Scanner;
   felling: TreeFelling;
+  /** The quick bar (keys 1–8). */
+  hotbar: QuickSlots;
 }
 
 export interface ToolDeps {
@@ -138,7 +141,8 @@ export function createTools(d: ToolDeps): Tools {
     felling.group,
   );
   const all = { machines, smoke, machineAudio, ghosts, build, wire, belts, laying, pipes, piping, structures, raising };
-  return { ...all, marks, scanner, felling };
+  const hotbar = new QuickSlots(all, () => stopModes(all));
+  return { ...all, marks, scanner, felling, hotbar };
 }
 
 type Modes = Pick<Tools, "build" | "wire" | "laying" | "piping" | "raising">;

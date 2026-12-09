@@ -4,6 +4,59 @@
   inset: 0;
   pointer-events: none;
   z-index: 5;
+  /* R·I·G palette, shared with the wrist terminal and the compass */
+  --rig-cyan: #4fe0ff;
+  --rig-amber: #ffb547;
+  --rig-green: #5dffa8;
+  --rig-red: #ff4d3d;
+  --rig-bg: rgba(5, 14, 20, 0.66);
+  --rig-line: rgba(79, 224, 255, 0.3);
+  --rig-dim: rgba(170, 222, 236, 0.55);
+}
+
+/* A beveled technical panel: two corners cut, a hairline drawn along the cuts too. */
+.rig-frame {
+  --cut: 10px;
+  position: absolute;
+  background: var(--rig-bg);
+  border: 1px solid var(--rig-line);
+  clip-path: polygon(
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut)
+  );
+  backdrop-filter: blur(6px);
+  transition:
+    opacity 0.15s,
+    border-color 0.15s;
+}
+
+.rig-frame::before,
+.rig-frame::after {
+  content: "";
+  position: absolute;
+  width: var(--cut);
+  height: var(--cut);
+  background: linear-gradient(
+    to bottom right,
+    transparent calc(50% - 1.1px),
+    var(--rig-line) calc(50% - 1.1px) calc(50% + 1.1px),
+    transparent calc(50% + 1.1px)
+  );
+  pointer-events: none;
+}
+
+.rig-frame::before {
+  top: -1px;
+  left: -1px;
+}
+
+.rig-frame::after {
+  right: -1px;
+  bottom: -1px;
 }
 
 #underwater {
@@ -122,6 +175,9 @@
 /* Wrist menu open: the hologram takes over */
 #hud.holo #crosshair,
 #hud.holo #hotbar,
+#hud.holo #hotbar-label,
+#hud.holo #keyguide,
+#hud.holo #suit,
 #hud.holo #prompt {
   opacity: 0;
   transition: opacity 0.15s;

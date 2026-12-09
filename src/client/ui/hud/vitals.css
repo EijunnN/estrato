@@ -1,62 +1,4 @@
-/* Health bar, toxic-air vignette and alert, revive flash. */
-#vitals {
-  position: absolute;
-  left: 22px;
-  bottom: 26px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 11px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  font:
-    600 13px / 1 ui-monospace,
-    monospace;
-  color: #dff;
-  opacity: 0.55;
-  transition: opacity 0.4s;
-}
-
-#vitals.hurt {
-  opacity: 1;
-}
-
-#vitals-icon {
-  color: #6dffb0;
-  font-size: 15px;
-}
-
-#vitals-bar {
-  width: 150px;
-  height: 8px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.12);
-  overflow: hidden;
-}
-
-#vitals-bar > i {
-  display: block;
-  height: 100%;
-  background: linear-gradient(90deg, #3fd47e, #8dffb8);
-  transform-origin: left;
-  transition: transform 0.2s;
-}
-
-#vitals.low #vitals-bar > i {
-  background: linear-gradient(90deg, #ff3b30, #ff8a50);
-}
-
-#vitals.low #vitals-icon {
-  color: #ff5a40;
-  animation: vitals-beat 0.6s infinite;
-}
-
-#vitals-hp {
-  min-width: 26px;
-  text-align: right;
-}
-
+/* Toxic-air vignette and alert, revive flash (health lives on the suit panel). */
 #toxic-vignette {
   position: absolute;
   inset: 0;
@@ -138,12 +80,6 @@
 @keyframes hazard-blink {
   50% {
     opacity: 0.55;
-  }
-}
-
-@keyframes vitals-beat {
-  50% {
-    transform: scale(1.3);
   }
 }
 

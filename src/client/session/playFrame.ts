@@ -37,6 +37,7 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
   camera.getWorldPosition(_o);
   camera.getWorldDirection(_d);
   if (!menu.isOpen) updateQuickKeys(s, input, _o, _d);
+  if (!menu.isOpen) s.hotbar.update(input, s.inventory);
   if (!menu.isOpen) {
     if (s.build.active) {
       s.build.update(input, dt);

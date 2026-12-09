@@ -5,9 +5,9 @@
 @import "./ui/styles/fields.css";
 @import "./ui/styles/buttons.css";
 @import "./ui/styles/hud.css";
-@import "./ui/styles/inventory.css";
 @import "./ui/styles/hud-panels.css";
 @import "./ui/hud/vitals.css";
 @import "./ui/hud/suit.css";
 @import "./ui/hud/tech.css";
 @import "./ui/compass/compass.css";
+@import "./ui/hotbar/hotbar.css";
