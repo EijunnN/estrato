@@ -31,33 +31,16 @@ import type { DayClock } from "../world/DayClock";
  * tanks, refineries and pipes) and the refining machines, uranium and reactors, v14 90° belts and pipes (`style`) and the
  * manufacturer, v15 the co-op campaign (phase, objectives met, cargo, completed), v16 overclocking (Stratic Cores collected:
  * `cores`, and each machine's `overclock`), v17 stacked supports (a raised support's `y`) and lifts of 1 to 4 floors
- * (`floors`); older saves still load (missing
+ * (`floors`), v18 door and window walls, walkways, floodlights and radar towers; older saves still load (missing
  * fields start empty: no belts, pipes, gear or pieces, no research done; plain belts, splitter outputs open to any
  * item, lifts going up; the morning, nothing on the back, empty batteries; no drones flying; nothing paused, empty
  * hands; no track, no trains; pipes and tanks work out their fluid on the first tick; every belt and pipe a curve; the campaign
  * at phase 1, its objectives checked against the room on the first tick; every core still in the world, no machine
  * overclocked; supports on the ground or a foundation, every lift one floor high).
  */
-export const SAVE_VERSION = 17;
-export const LOADABLE_VERSIONS: readonly number[] = [
-  1,
-  2,
-  3,
-  4,
-  5,
-  6,
-  7,
-  8,
-  9,
-  10,
-  11,
-  12,
-  13,
-  14,
-  15,
-  16,
-  SAVE_VERSION,
-];
+export const SAVE_VERSION = 18;
+/** Every version this server reads: 1 to SAVE_VERSION. */
+export const LOADABLE_VERSIONS: readonly number[] = Array.from({ length: SAVE_VERSION }, (_, i) => i + 1);
 
 /** Everything a room has changed in its world, as saved. Times are relative (ms left). */
 export interface RoomSave {

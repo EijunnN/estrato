@@ -4,7 +4,8 @@ import { clamp } from "../../shared/util/math";
 import type { Input } from "../core/Input";
 import type { Colliders, CylinderCollider } from "../world/physics/Colliders";
 import type { Ground } from "../world/streaming/Ground";
-import { pushOutOfCylinders, standingTop } from "./collision";
+import { BELT_RIDE, type BeltFloor } from "./beltRide";
+import { accelerate, pushOutOfCylinders, standingTop } from "./collision";
 
 export interface MovementEvents {
   onJump(): void;
@@ -39,6 +40,10 @@ export class PlayerController {
   carry: ((dt: number, p: PlayerController, input: Input) => boolean) | null = null;
   /** Runs each fixed step before integrating (the jetpack pushes here). */
   boost: ((dt: number, p: PlayerController, input: Input) => void) | null = null;
+  /** The conveyor band under the feet, if any (beltRide); the belt the player stands on carries them along. */
+  belt: ((x: number, y: number, z: number) => BeltFloor | null) | null = null;
+  /** How fast the belt they stand on carries them (m/s), while `on`. */
+  readonly ride = { on: false, vx: 0, vz: 0 };
   /** Where the player wants to go this step (horizontal, length ≤ 1). */
   readonly wish = new THREE.Vector3();
 
@@ -81,7 +86,7 @@ export class PlayerController {
   fixed(dt: number, input: Input) {
     this.prevPos.copy(this.pos);
     if (this.carry?.(dt, this, input)) {
-      this.grounded = false;
+      this.grounded = this.ride.on = false;
       this.moveBlend = 0;
       return;
     }
@@ -117,16 +122,15 @@ export class PlayerController {
         this.vel.x *= k;
         this.vel.z *= k;
       }
-      this.accelerate(maxSpeed, PLAYER.GROUND_ACCEL, dt);
-    } else {
-      this.accelerate(maxSpeed, PLAYER.AIR_ACCEL, dt);
     }
+    accelerate(this.vel, this.wish, maxSpeed, this.grounded ? PLAYER.GROUND_ACCEL : PLAYER.AIR_ACCEL, dt);
 
     if (this.jumpBuffer > 0 && this.coyote > 0) {
       this.vel.y = PLAYER.JUMP_VELOCITY;
       this.grounded = false;
       this.coyote = 0;
       this.jumpBuffer = 0;
+      if (this.ride.on) this.vel.set(this.vel.x + this.ride.vx, this.vel.y, this.vel.z + this.ride.vz); // keep its push
       this.events.onJump();
     }
 
@@ -135,6 +139,8 @@ export class PlayerController {
     // --- Integrate ---
     this.vel.y -= PLAYER.GRAVITY * dt;
     this.pos.addScaledVector(this.vel, dt);
+    if (this.grounded && this.ride.on)
+      this.pos.set(this.pos.x + this.ride.vx * dt, this.pos.y, this.pos.z + this.ride.vz * dt);
 
     this.colliders.query(this.pos.x, this.pos.z, PLAYER.RADIUS + 4, this.near);
     pushOutOfCylinders(this.near, this.pos, this.vel, this.height);
@@ -143,7 +149,9 @@ export class PlayerController {
     const wasGrounded = this.grounded;
     const fallSpeed = -this.vel.y;
     const terrain = this.grid.height(this.pos.x, this.pos.z);
-    const floor = standingTop(this.near, this.pos); // machines, foundations, ramps
+    const solid = standingTop(this.near, this.pos); // machines, foundations, ramps
+    const belt = this.belt?.(this.pos.x, this.pos.y, this.pos.z) ?? null;
+    const floor = Math.max(solid, belt?.top ?? -Infinity);
     const ground = Math.max(terrain, floor);
     const snap = wasGrounded && this.vel.y <= 0 ? 0.45 : 0.02; // stick to slopes when walking downhill
     if (this.pos.y <= ground + snap && this.vel.y <= 0.01) {
@@ -163,6 +171,9 @@ export class PlayerController {
     } else {
       this.grounded = false;
     }
+    // Carried while the belt is the floor, or a step under it (over a belt stand: the belt takes you on past it).
+    this.ride.on = this.grounded && !!belt && belt.top >= Math.max(terrain, solid) - BELT_RIDE.STEP;
+    if (belt && this.ride.on) [this.ride.vx, this.ride.vz] = [belt.vx, belt.vz];
     if (!wasGrounded && this.grounded) this.events.onLand(fallSpeed);
 
     // --- Stride / footsteps ---
@@ -178,17 +189,5 @@ export class PlayerController {
         this.events.onStep(foot, clamp(hs / PLAYER.SPRINT_SPEED, 0.2, 1));
       }
     }
-  }
-
-  private accelerate(maxSpeed: number, accel: number, dt: number) {
-    if (this.wish.lengthSq() === 0) return;
-    const wishSpeed = maxSpeed * this.wish.length();
-    const dir = this.wish.clone().normalize();
-    const current = this.vel.x * dir.x + this.vel.z * dir.z;
-    const add = wishSpeed - current;
-    if (add <= 0) return;
-    const a = Math.min(accel * wishSpeed * dt * 0.2, add);
-    this.vel.x += dir.x * a;
-    this.vel.z += dir.z * a;
   }
 }

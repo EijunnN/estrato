@@ -20,7 +20,7 @@ function saved() {
 }
 
 test("v17 saves lift floors and raised supports in SQLite", () => {
-  expect(SAVE_VERSION).toBe(17);
+  expect(SAVE_VERSION).toBeGreaterThanOrEqual(17);
   const store = new RoomStore(":memory:");
   const m = saved();
   store.save(
@@ -37,12 +37,12 @@ test("v17 saves lift floors and raised supports in SQLite", () => {
   ]);
   back.room.save();
   const again = store.load("autopista");
-  expect([again?.v, again?.machines[0]?.floors, again?.machines[1]?.y]).toEqual([17, 3, 12.5]);
+  expect([again?.v, again?.machines[0]?.floors, again?.machines[1]?.y]).toEqual([SAVE_VERSION, 3, 12.5]);
   back.room.dispose();
 });
 
 test("saves from v1 to v16 still load: every lift one floor high, its top mouth at 4.9 m", () => {
-  expect(LOADABLE_VERSIONS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
+  expect(LOADABLE_VERSIONS.slice(0, 17)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
   const store = new RoomStore(":memory:");
   const sim = new MachineSim();
   sim.add("lift", 0, 0, 0, 30, null);

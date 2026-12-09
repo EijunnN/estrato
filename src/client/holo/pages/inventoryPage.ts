@@ -6,7 +6,8 @@ import { CABLE } from "../../../shared/rules/wiring";
 import { RAIL } from "../../../shared/trains/railCurve";
 import { C } from "../HoloUI";
 import { drawPreviewFrame, label } from "./chrome";
-import { type HoloContext, heldItems, inventoryItem, kindTag, type Page } from "./context";
+import { type HoloContext, inventoryItem, kindTag, type Page } from "./context";
+import { ITEM_GRID, itemGrid } from "./inventory/itemGrid";
 
 const IDS = Object.keys(ITEMS) as ItemId[];
 const DEPLOY: Record<MachineType, string> = {
@@ -43,6 +44,8 @@ const DEPLOY: Record<MachineType, string> = {
     "Con agua de refrigeración por tubería y barras de combustible por cinta o a mano. Da 3 MW. Radiactivo: lleva respirador.",
   manufacturer:
     "Con cable a la red (240 kW). Elige su receta con E y llévale sus 3 ingredientes por las bocas A, B y C; la pieza sale por +X.",
+  floodlight: "Con cable a la red (30 kW): alumbra una gran zona de noche. Apágala o enciéndela con E.",
+  radar_tower: "Con cable a la red (120 kW): revela en el mapa (M) yacimientos y núcleos a 240 m. Se apaga con E.",
   power_tower:
     "Colócala desde aquí o, tendiendo cable desde otra torre, con clic en el suelo: entre dos torres el vano llega a 120 m.",
 };
@@ -58,10 +61,11 @@ const MAX_FUEL = Math.max(...IDS.map((id) => ITEMS[id].fuelMJ ?? 0));
 export const inventoryPage: Page = {
   draw(c) {
     const item = inventoryItem(c.sel, c.inventory);
-    grid(c);
+    itemGrid(c);
     if (item) card(c, item);
   },
   click(id, c) {
+    if (ITEM_GRID.click(id)) return null;
     const item = id.startsWith("item:") ? id.slice(5) : null;
     if (isItemId(item)) c.sel.item = item;
     if (id === "place" && (c.inventory[c.sel.item] ?? 0) > 0) return { t: "place", item: c.sel.item };
@@ -74,37 +78,11 @@ export const inventoryPage: Page = {
       return { t: "equip", item: c.sel.item };
     return null;
   },
+  /** The wheel over the slots scrolls them. */
+  pointer(_c, p) {
+    return { redraw: ITEM_GRID.wheel(p) };
+  },
 };
-
-function grid({ ui, sel, inventory }: HoloContext) {
-  const held = heldItems(inventory);
-  const total = held.reduce((n, id) => n + (inventory[id] ?? 0), 0);
-  label(ui, `CARGA · ${total} OBJETOS`, 36, 110);
-  if (held.length === 0) {
-    ui.text("Inventario vacío · pica mena o recoge ramas", 40, 170, { size: 20, color: C.dim });
-  }
-  held.forEach((id, i) => {
-    const x = 32 + (i % 4) * 150;
-    const y = 136 + Math.floor(i / 4) * 150;
-    const def = ITEMS[id];
-    const n = inventory[id] ?? 0;
-    const active = sel.item === id;
-    const hot = ui.region(`item:${id}`, x, y, 138, 138);
-    ui.fill(x, y, 138, 138, active ? "rgba(79,224,255,0.2)" : hot ? "rgba(79,224,255,0.1)" : "rgba(79,224,255,0.04)");
-    ui.stroke(x, y, 138, 138, active ? C.cyan : C.faint, active ? 2 : 1);
-    if (active) ui.brackets(x - 4, y - 4, 146, 146, C.cyan, 12, 2);
-    ui.itemIcon(id, x + 12, y + 14, 56);
-    ui.text(kindTag(def), x + 124, y + 22, {
-      size: 12,
-      bold: true,
-      align: "right",
-      color: C.dim,
-    });
-    ui.text(String(n), x + 124, y + 86, { size: 34, bold: true, align: "right" });
-    ui.text(def.short, x + 14, y + 118, { size: 16 });
-    ui.bar(x + 14, y + 130, 110, 3, n / def.stackSize, def.color);
-  });
-}
 
 function card({ ui, inventory, gear }: HoloContext, item: ItemId) {
   const def = ITEMS[item];

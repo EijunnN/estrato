@@ -16,7 +16,7 @@ test("structures.glb holds every building piece with the attributes the shader r
       name,
       expect.arrayContaining(["NORMAL", "COLOR_0", "_GLOW", "_ROUGH", "_METAL"]),
     ]);
-  const { GRID, SLAB, FOOTING, RISE, FLOOR, WALL_THICK } = STRUCTURE;
+  const { GRID, SLAB, FOOTING, RISE, FLOOR, WALL_THICK, WALKWAY_W, RAIL_H } = STRUCTURE;
   const h = GRID / 2;
   // Slab: top at the piece's y, 1 m thick, 8 × 8 m; the footing hangs 3 m more under it.
   const [fmin, fmax] = boundsOf(gltf, STRUCTURE_MESHES.foundation);
@@ -27,4 +27,14 @@ test("structures.glb holds every building piece with the attributes the shader r
   const [wmin, wmax] = boundsOf(gltf, STRUCTURE_MESHES.wall);
   near([wmin[0]!, wmin[1]!, wmax[0]!, wmax[1]!], [-h, 0, h, FLOOR]);
   expect(wmax[2]! - wmin[2]!).toBeLessThan(WALL_THICK + 0.15);
+  // Door and window walls fill the same 8 × 4 m; the glass sits inside the window; the walkway is 2.5 × 8 m.
+  for (const mesh of [STRUCTURE_MESHES.door_wall, STRUCTURE_MESHES.window_wall]) {
+    const [min, max] = boundsOf(gltf, mesh);
+    near([min[0]!, min[1]!, max[0]!, max[1]!], [-h, 0, h, FLOOR]);
+  }
+  const [gmin, gmax] = boundsOf(gltf, STRUCTURE_MESHES.window_glass);
+  expect(gmax[0]! - gmin[0]!).toBeLessThan(GRID - 1);
+  const [kmin, kmax] = boundsOf(gltf, STRUCTURE_MESHES.walkway);
+  near([kmin[0]!, kmin[2]!, kmax[0]!, kmax[1]!, kmax[2]!], [-WALKWAY_W / 2, -h, WALKWAY_W / 2, RAIL_H, h]);
+  expect(kmin[1]!).toBeCloseTo(-STRUCTURE.WALKWAY_DECK, 1);
 });

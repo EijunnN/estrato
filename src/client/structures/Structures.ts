@@ -1,14 +1,23 @@
 import * as THREE from "three";
-import { pieceHalf, pieceTop, STRUCTURE, type StructureState, toLocal, toWorld } from "../../shared/data/structures";
+import {
+  isWall,
+  pieceHalf,
+  pieceTop,
+  STRUCTURE,
+  type StructureState,
+  toLocal,
+  toWorld,
+} from "../../shared/data/structures";
 import type { Heightfield } from "../../shared/rules/beltCurve";
 import type { Machines } from "../machines/Machines";
 import { structureMaterial } from "../materials/industrialMaterial";
-import type { Colliders, CylinderCollider } from "../world/physics/Colliders";
+import type { Colliders } from "../world/physics/Colliders";
 import { nearestFloors } from "./floorMask";
-import { type StructurePart, structureGeometry } from "./structureLibrary";
+import { pieceColliders } from "./pieceColliders";
+import { glassMaterial, STRUCTURE_MESHES, type StructurePart, structureGeometry } from "./structureLibrary";
 
-const { SLAB, FOOTING, RISE, FLOOR, GRID } = STRUCTURE;
-const PARTS: StructurePart[] = ["foundation", "footing", "ramp", "wall"];
+const { SLAB, FOOTING, FLOOR, GRID } = STRUCTURE;
+const PARTS = Object.keys(STRUCTURE_MESHES) as StructurePart[];
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
 const _p = new THREE.Vector3();
@@ -49,7 +58,7 @@ export class Structures {
     for (const s of list) {
       this.colliders.removeOwner(`structure:${s.id}`);
       this.all.set(s.id, s);
-      this.colliders.add(this.collider(s), `structure:${s.id}`);
+      for (const c of pieceColliders(s, this.footed(s))) this.colliders.add(c, `structure:${s.id}`);
     }
     this.changed();
   }
@@ -86,9 +95,9 @@ export class Structures {
       const y = o.y + d.y * t;
       const z = o.z + d.z * t;
       for (const s of near) {
-        if (s.type === "wall") {
+        if (isWall(s.type)) {
           const [lx, lz] = toLocal(s, x, z);
-          const [hx, hz] = pieceHalf("wall");
+          const [hx, hz] = pieceHalf(s.type);
           if (Math.abs(lx) <= hx && Math.abs(lz) <= hz + 0.05 && y >= s.y && y <= s.y + FLOOR)
             return { piece: s, x, y, z };
           continue;
@@ -118,6 +127,7 @@ export class Structures {
     for (const s of this.all.values()) {
       put(s.type, s);
       if (this.footed(s)) put("footing", s);
+      if (s.type === "window_wall") put("window_glass", s);
     }
     for (const part of PARTS) {
       const mesh = this.meshes.get(part);
@@ -138,8 +148,10 @@ export class Structures {
     const old = this.meshes.get(part);
     if (old && old.instanceMatrix.count >= need) return old;
     const size = Math.max(16, (old?.instanceMatrix.count ?? 8) * 2, need);
-    const mesh = new THREE.InstancedMesh(structureGeometry(part), structureMaterial(), size);
-    mesh.castShadow = true;
+    const see = part === "window_glass";
+    const mesh = new THREE.InstancedMesh(structureGeometry(part), see ? glassMaterial() : structureMaterial(), size);
+    mesh.castShadow = !see;
+    mesh.renderOrder = see ? 2 : 0;
     mesh.receiveShadow = true;
     if (old) {
       for (let i = 0; i < need - 1; i++) {
@@ -152,15 +164,5 @@ export class Structures {
     this.meshes.set(part, mesh);
     this.group.add(mesh);
     return mesh;
-  }
-
-  private collider(s: StructureState): CylinderCollider {
-    const [hx, hz] = pieceHalf(s.type);
-    const box = { hx, hz, cos: Math.cos(s.rot), sin: Math.sin(s.rot) };
-    const base = { x: s.x, z: s.z, radius: Math.hypot(hx, hz), box };
-    if (s.type === "wall") return { ...base, bottom: s.y, top: s.y + FLOOR };
-    if (s.type === "ramp")
-      return { ...base, bottom: s.y - 0.5, top: s.y + RISE, full: true, ramp: { low: s.y, high: s.y + RISE } };
-    return { ...base, bottom: s.y - SLAB - (this.footed(s) ? FOOTING : 0), top: s.y, full: true };
   }
 }

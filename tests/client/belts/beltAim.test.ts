@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import * as THREE from "three";
-import { aimPort } from "../../src/client/belts/beltTargets";
-import { blankMachine } from "../../src/server/machines/consumers";
+import { aimPort } from "../../../src/client/belts/beltTargets";
+import { blankMachine } from "../../../src/server/machines/consumers";
 
 const flat = { height: () => 0 };
 const splitter = blankMachine({ id: 7, type: "splitter", x: 0, z: 0, rot: 0, hue: 0, node: null });

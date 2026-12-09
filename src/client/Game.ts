@@ -5,6 +5,7 @@ import type { WorldGen } from "../shared/world/worldgen";
 import type { Settings } from "./app/settings";
 import type { Audio } from "./audio/Audio";
 import { CampaignClient } from "./campaign/CampaignClient";
+import { ChatClient } from "./chat/ChatClient";
 import { Input } from "./core/Input";
 import { Loop } from "./core/Loop";
 import type { NetClient } from "./net/NetClient";
@@ -40,6 +41,7 @@ export class Game {
   private menuCamera: MenuCamera | null = null;
   private presenter: HudPresenter | null = null;
   private campaign: CampaignClient | null = null;
+  chat: ChatClient | null = null;
   private readonly players: THREE.Vector3[] = [];
   private readonly forward = new THREE.Vector3();
   private time = 0;
@@ -106,12 +108,17 @@ export class Game {
     const unlocked = (tech: TechId, by: string | null) => this.presenter?.tech.unlocked(tech, by);
     bindSessionNetwork({ session, scene, remotes: this.remotes, hud: this.hud, audio, revived, unlocked });
     this.campaign = new CampaignClient(session, scene, stage, audio, this.hud);
+    this.chat = new ChatClient(net, welcome.chat, {
+      ...{ canOpen: () => input.locked && !session.menu.isOpen, lock: () => input.requestLock() },
+      locked: () => input.locked,
+    });
 
     const lock = () => this.input.requestLock();
     this.renderer.canvas.addEventListener("click", lock);
     document.addEventListener("pointerlockchange", () => {
-      if (!this.input.locked) this.pauseSync();
-      this.hud.setPaused(!this.input.locked);
+      const paused = !this.input.locked && !this.chat?.isOpen; // typing in the chat is not a pause
+      if (paused) this.pauseSync();
+      this.hud.setPaused(paused);
     });
     this.hud.show();
     this.hud.setPaused(!this.input.locked);
@@ -179,6 +186,7 @@ export class Game {
     s.net.sendState(dt, { x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw, pitch: p.pitch, flags: netFlags(s) });
     this.remotes.update(dt, s.net.renderTime());
     this.campaign?.update(dt);
+    this.chat?.update(dt);
 
     const eye = s.rig.eyePosition;
     this.camera.getWorldDirection(this.forward);

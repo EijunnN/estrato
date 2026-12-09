@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
-import { BeltItems } from "../../src/client/belts/BeltItems";
-import type { BeltItem } from "../../src/shared/net/protocol";
-import { beltPath } from "../../src/shared/rules/beltCurve";
-import { BELT } from "../../src/shared/rules/belts";
+import { BeltItems } from "../../../src/client/belts/BeltItems";
+import type { BeltItem } from "../../../src/shared/net/protocol";
+import { beltPath } from "../../../src/shared/rules/beltCurve";
+import { BELT } from "../../../src/shared/rules/belts";
 
 const path = beltPath({ x: 0, y: 1, z: 0, dx: 1, dz: 0 }, { x: 12, y: 1, z: 0, dx: -1, dz: 0 }, { height: () => 0 });
 const LENGTH = path.length;

@@ -68,6 +68,7 @@ export function wantsPower(m: MachineState): boolean {
   if (m.type === "drone_port")
     return m.droneMode !== "receive" && !!m.hasDrone && (m.droneStatus === "away" || (m.recharge ?? 0) > 0);
   if (m.type === "train_station") return m.trainStatus === "loading" || m.trainStatus === "unloading";
+  if (m.type === "floodlight" || m.type === "radar_tower") return true; // towers draw whenever they are on
   return canRun(m); // smelters, assemblers, refineries: a recipe, its ingredients (and fluid), room for what it makes
 }
 

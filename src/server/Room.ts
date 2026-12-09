@@ -2,9 +2,10 @@ import { NET } from "../shared/data/constants";
 import type { ItemId } from "../shared/data/items";
 import { encodeSnapshot, type ServerMsg } from "../shared/net/protocol";
 import { roomSeed } from "../shared/util/math";
-import { WorldGen } from "../shared/world/worldgen";
+import { BIOME_NAMES, WorldGen } from "../shared/world/worldgen";
 import type { CampaignSystem } from "./campaign/CampaignSystem";
 import { nexusSink, roomCampaign } from "./campaign/roomCampaign";
+import { ChatSystem } from "./chat/ChatSystem";
 import { type BuildDeps, BuildSystem } from "./machines/BuildSystem";
 import { OverclockSystem } from "./overclock/OverclockSystem";
 import type { RoomStore } from "./persist/RoomStore";
@@ -20,13 +21,11 @@ import { TechSystem } from "./tech/TechSystem";
 import { type GameSocket, moveTo, type Publisher, parseClientMsg, type RoomOptions } from "./types";
 import { DayClock } from "./world/DayClock";
 
-/** Seconds between autosaves while players are in the room. */
-const AUTOSAVE = 15;
+const AUTOSAVE = 15; // seconds between autosaves while players are in the room
 
 /**
- * One co-op session over an infinite procedural world (Gather, Build, Gear, Hazard, Tech, Campaign and Overclock
- * systems, DayClock).
- * The room stores only *changes* to the seed's world, loaded on open and saved every few seconds and on close.
+ * One co-op session over an infinite procedural world (Gather, Build, Gear, Hazard, Tech, Campaign, Overclock and
+ * Chat systems, DayClock). It stores only *changes* to the seed's world, loaded on open and saved every few seconds.
  */
 export class Room {
   readonly topic: string;
@@ -43,6 +42,7 @@ export class Room {
   private readonly tech: TechSystem;
   private readonly campaign: CampaignSystem;
   private readonly overclock: OverclockSystem;
+  private readonly chat: ChatSystem;
   private readonly day = new DayClock();
   private saveIn = AUTOSAVE;
   private readonly ids = new PlayerIds();
@@ -61,9 +61,7 @@ export class Room {
     this.deposits = new DepositLedger(this.world);
     this.branches = new BranchLedger(this.world);
     const deps: BuildDeps = {
-      world: this.world,
-      now: () => this.now(),
-      send: (p, m) => this.send(p, m),
+      ...{ world: this.world, now: () => this.now(), send: (p, m) => this.send(p, m) },
       broadcast: (m) => this.broadcast(m),
       ...{ give: (p, item, n) => this.give(p, item, n), fits: (p, items) => this.inventories.fits(p, items) },
       ...{ syncInventory: (p) => this.send(p, { t: "inv", inventory: p.inventory }), sun: () => this.day.sun() },
@@ -75,6 +73,7 @@ export class Room {
     this.gather = new GatherSystem(this.deposits, this.branches, deps, this.tech);
     this.gear = new GearSystem(this.inventories, deps.send);
     this.overclock = new OverclockSystem(deps, () => this.build.machines);
+    this.chat = new ChatSystem({ ...deps, biome: (x, z) => BIOME_NAMES[this.world.biome.at(x, z)] });
     this.hazards = new HazardSystem(this.world, deps.send, () => this.build.machines.all.values());
     const saved = store?.load(name);
     if (saved) restoreRoom(this.parts(), saved, this.now());
@@ -124,7 +123,7 @@ export class Room {
     if (msg.t === "hello") return this.hello(p, msg.name, msg.hue);
     if (msg.t === "ping") return this.send(p, { t: "pong", id: msg.id, time: this.now() });
     if (!p.joined) return;
-    for (const s of [this.build, this.gather, this.gear, this.tech, this.campaign, this.overclock])
+    for (const s of [this.build, this.gather, this.gear, this.tech, this.campaign, this.overclock, this.chat])
       if (s.handles(msg)) return s.handle(p, msg as never);
   }
 
@@ -151,6 +150,7 @@ export class Room {
       players: [...this.players.values()].filter((o) => o.joined && o !== p).map((o) => o.info),
       ...{ inventory: p.inventory, gear: { ...p.gear } },
       ...roomView(this.parts()),
+      chat: this.chat.history(),
     });
     this.campaign.greet(p);
     this.broadcast({ t: "join", player: p.info });
@@ -194,5 +194,6 @@ export class Room {
 
   private broadcast(msg: ServerMsg) {
     this.pub.publish(this.topic, JSON.stringify(msg));
+    this.chat.observe(msg);
   }
 }

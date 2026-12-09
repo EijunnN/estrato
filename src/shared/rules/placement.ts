@@ -1,6 +1,6 @@
 import { WORLD } from "../data/constants";
 import { BUILD_REACH, DEPOSIT_SNAP, MACHINES, type MachineType, SKIRT_DEPTH } from "../data/machines";
-import { floorUnder, pieceTop, type StructureState, toLocal, toWorld } from "../data/structures";
+import { floorUnder, isWall, pieceTop, STRUCTURES, type StructureState, toLocal, toWorld } from "../data/structures";
 import { isStackable, snapRise, stacksWith } from "../stacking/stacks";
 import { treeInTheWay } from "../world/vegetation";
 import { depositRadius, TOXIC, type WorldGen } from "../world/worldgen";
@@ -94,7 +94,9 @@ export function checkPlacement(world: WorldGen, q: PlacementQuery): Placement {
   }
   for (const s of floors)
     if (machineInPiece(s, { type: q.type, x, z }, y))
-      return fail(`Choca con un ${s.type === "wall" ? "muro" : "cimiento"}`);
+      return fail(
+        `Choca con ${STRUCTURES[s.type].name.toLowerCase().replace(/^/, s.type === "walkway" || s.type === "ramp" ? "una " : "un ")}`,
+      );
   if (!def.onDeposit) {
     for (const d of near)
       if (Math.hypot(d.x - x, d.z - z) < depositRadius(d) + def.radius) return fail("Encima de un yacimiento");
@@ -152,6 +154,6 @@ function onFloor(
       return fail("No cabe en el cimiento");
   for (const m of q.machines) if (clash(world, m, q.type, x, top, z)) return fail("Choca con otra máquina");
   for (const s of floors)
-    if (s.type === "wall" && machineInPiece(s, { type: q.type, x, z, y: top }, top)) return fail("Choca con un muro");
+    if (isWall(s.type) && machineInPiece(s, { type: q.type, x, z, y: top }, top)) return fail("Choca con un muro");
   return { ok: true, x, z, node: null, y: top, rot } satisfies Placement;
 }

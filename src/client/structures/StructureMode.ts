@@ -1,7 +1,13 @@
 import * as THREE from "three";
 import { ITEMS, type ItemId } from "../../shared/data/items";
 import { BUILD_REACH } from "../../shared/data/machines";
-import { STRUCTURE_FOR_ITEM, STRUCTURES, type StructureState, type StructureType } from "../../shared/data/structures";
+import {
+  isWall,
+  STRUCTURE_FOR_ITEM,
+  STRUCTURES,
+  type StructureState,
+  type StructureType,
+} from "../../shared/data/structures";
 import type { Inventory } from "../../shared/net/protocol";
 import { snapStructure } from "../../shared/rules/structures";
 import type { WorldGen } from "../../shared/world/worldgen";
@@ -142,7 +148,7 @@ export class StructureMode {
       type,
       structureGeometry(type),
       aim,
-      type === "wall" && this.d.y > 0.3,
+      isWall(type) && this.d.y > 0.3,
       {
         ...{ from: this.player.pos, structures: this.structures.all.values(), machines: this.machines.footprints() },
         ...{ felled: (id: number) => this.vegetation.felled.has(id), inventory: this.inventory() },

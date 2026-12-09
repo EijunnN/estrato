@@ -65,6 +65,19 @@ export function overlap(c: CylinderCollider, x: number, z: number, r: number): t
   return out;
 }
 
+/** Speed up `vel` toward `wish` (horizontal, length ≤ 1) up to `maxSpeed`, never past it (Quake-style). */
+export function accelerate(vel: THREE.Vector3, wish: THREE.Vector3, maxSpeed: number, accel: number, dt: number) {
+  const len = Math.hypot(wish.x, wish.z);
+  if (len === 0) return;
+  const wishSpeed = maxSpeed * len;
+  const [dx, dz] = [wish.x / len, wish.z / len];
+  const add = wishSpeed - (vel.x * dx + vel.z * dz);
+  if (add <= 0) return;
+  const a = Math.min(accel * wishSpeed * dt * 0.2, add);
+  vel.x += dx * a;
+  vel.z += dz * a;
+}
+
 /** Highest collider top that can be stood on (or stepped onto) at the feet position. */
 export function standingTop(near: Iterable<CylinderCollider>, pos: THREE.Vector3): number {
   let top = -Infinity;

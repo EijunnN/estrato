@@ -32,6 +32,8 @@ const VERBS: Partial<Record<MachineState["type"], string>> = {
   smelter: "FUNDIENDO",
   assembler: "ENSAMBLANDO",
   manufacturer: "FABRICANDO",
+  floodlight: "ILUMINANDO",
+  radar_tower: "BARRIENDO · 240 m",
   pump: "BOMBEANDO",
 };
 

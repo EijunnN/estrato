@@ -1,6 +1,7 @@
 import type { MachineState } from "../../../shared/net/protocol";
 import { REFINING_TYPES, refiningFace, refiningLook } from "../../refining/refiningFaces";
 import { stationFace, stationLook } from "../../trains/ui/stationFace";
+import { utilityFace, utilityLook } from "../../utility/utilityFaces";
 import type { MachineLook } from "../MachineView";
 import type { ScreenFace } from "../machineStatus";
 import { droneFace, droneLook } from "./droneFace";
@@ -14,6 +15,7 @@ export function specialLook(m: MachineState): MachineLook | null {
   if (m.type === "train_station") return stationLook(m);
   if (REFINING_TYPES.has(m.type)) return refiningLook(m);
   if (m.type === "manufacturer") return manufacturerLook(m);
+  if (m.type === "floodlight" || m.type === "radar_tower") return utilityLook(m);
   return null;
 }
 
@@ -23,5 +25,6 @@ export function specialFace(m: MachineState, power: number): ScreenFace | null {
   if (m.type === "train_station") return stationFace(m);
   if (REFINING_TYPES.has(m.type)) return refiningFace(m, power);
   if (m.type === "manufacturer") return manufacturerFace(m, power);
+  if (m.type === "floodlight" || m.type === "radar_tower") return utilityFace(m, power);
   return null;
 }

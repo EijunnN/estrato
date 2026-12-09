@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import * as THREE from "three";
 import { pushOutOfCylinders, standingTop, topAt } from "../../src/client/player/collision";
+import { pieceColliders } from "../../src/client/structures/pieceColliders";
 import type { CylinderCollider } from "../../src/client/world/physics/Colliders";
 import { PLAYER } from "../../src/shared/data/constants";
 
@@ -98,4 +99,40 @@ test("a player caught inside a foundation (built where they stood) climbs onto i
   const vel = new THREE.Vector3(0, -2, 0);
   pushOutOfCylinders(floor, pos, vel, 1.8);
   expect([pos.x, pos.y, pos.z, vel.y]).toEqual([1, 1, 1, 0]);
+});
+
+/** Walk the player from (x, z) by (dx, dz) per step, `steps` times, through `near`; where they end up. */
+function walk(near: CylinderCollider[], x: number, y: number, z: number, dx: number, dz: number, steps = 40) {
+  const pos = new THREE.Vector3(x, y, z);
+  for (let k = 0; k < steps; k++) {
+    pos.x += dx;
+    pos.z += dz;
+    pushOutOfCylinders(near, pos, new THREE.Vector3(dx * 20, 0, dz * 20), 1.8);
+  }
+  return pos;
+}
+
+test("a player walks through a door wall's opening (turned too) and bumps into the wall beside it", () => {
+  const door = pieceColliders({ id: 1, type: "door_wall", x: 0, y: 0, z: 0, rot: 0 }, false);
+  const through = walk(door, 0.6, 0, 2, 0, -0.1);
+  expect([through.x, through.z]).toEqual([0.6, expect.closeTo(-2, 5)]);
+  const side = walk(door, 2.6, 0, 2, 0, -0.1);
+  expect(side.z).toBeCloseTo(0.2 + PLAYER.RADIUS, 5);
+  const turned = pieceColliders({ id: 2, type: "door_wall", x: 10, y: 0, z: 0, rot: Math.PI / 2 }, false);
+  expect(walk(turned, 12, 0, -0.5, -0.1, 0).x).toBeCloseTo(8, 5);
+  expect(walk(turned, 12, 0, 2.5, -0.1, 0).x).toBeCloseTo(10.2 + PLAYER.RADIUS, 5);
+  // Under the lintel (3 m up) a standing player passes; a jumping one hits it.
+  expect(standingTop(door, new THREE.Vector3(0, 0, 0))).toBe(-Infinity);
+});
+
+test("a walkway carries the player along its deck between its railings, and players walk under it", () => {
+  const way = pieceColliders({ id: 3, type: "walkway", x: 0, y: 4, z: 0, rot: 0 }, false);
+  const pos = new THREE.Vector3(0, 4, -3.9);
+  for (let z = -3.9; z <= 3.9; z += 0.2) expect(standingTop(way, pos.set(0.4, 4, z))).toBe(4);
+  const rail = walk(way, 0.4, 4, 0, 0.1, 0);
+  expect(rail.x).toBeCloseTo(1.25 - 0.12 - PLAYER.RADIUS, 5);
+  const under = walk(way, -3, 0, 0, 0.15, 0);
+  expect(under.x).toBeCloseTo(3, 5); // the deck is 4 m up: nothing in the way below
+  const turned = pieceColliders({ id: 4, type: "walkway", x: 0, y: 4, z: 0, rot: Math.PI / 2 }, false);
+  expect(standingTop(turned, pos.set(3.5, 4, 0.5))).toBe(4);
 });

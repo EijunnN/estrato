@@ -39,6 +39,7 @@ const KEYS: Array<[string, string]> = [
   ["L", "Linterna del traje"],
   ["H / 1", "Guardar herramienta"],
   ["TAB", "Jugadores"],
+  ["ENTER", "Chat del equipo · /pos comparte tu posición"],
 ];
 
 const FACE_Y = 240;

@@ -1,7 +1,10 @@
 import type { ItemId } from "./items";
 
-/** Building pieces: flat foundations, ramps between floors and walls, snapped together on an 8 m grid. */
-export type StructureType = "foundation" | "ramp" | "wall";
+/**
+ * Building pieces snapped together on an 8 m grid: flat foundations, ramps between floors, walls (plain, with a door or
+ * glazed) and walkways (a railed catwalk, 8 m long and 2.5 m wide, along its local Z).
+ */
+export type StructureType = "foundation" | "ramp" | "wall" | "door_wall" | "window_wall" | "walkway";
 
 /**
  * A placed piece as the server keeps it. `y`: top of a foundation's slab, the foot (low end) of a ramp, the bottom of
@@ -31,6 +34,13 @@ export const STRUCTURE = {
   WALL_THICK: 0.4,
   /** A piece placed on its own (not against another) snaps to this grid (m). */
   FREE_GRID: 2,
+  /** A door wall's opening: half its width and its clear height (m). */
+  DOOR_HALF: 1.4,
+  DOOR_H: 3,
+  /** A walkway: width, deck thickness under its top and the height of its rails (m). */
+  WALKWAY_W: 2.5,
+  WALKWAY_DECK: 0.3,
+  RAIL_H: 1.1,
 };
 
 const HALF = STRUCTURE.GRID / 2;
@@ -47,6 +57,9 @@ export const STRUCTURES: Record<StructureType, StructureDef> = {
   foundation: { type: "foundation", item: "foundation", name: "Cimiento" },
   ramp: { type: "ramp", item: "ramp", name: "Rampa" },
   wall: { type: "wall", item: "wall", name: "Muro" },
+  door_wall: { type: "door_wall", item: "door_wall", name: "Muro con puerta" },
+  window_wall: { type: "window_wall", item: "window_wall", name: "Muro acristalado" },
+  walkway: { type: "walkway", item: "walkway", name: "Pasarela" },
 };
 
 /** The piece each building item places (the same id). */
@@ -54,7 +67,13 @@ export const STRUCTURE_FOR_ITEM: Partial<Record<ItemId, StructureType>> = {
   foundation: "foundation",
   ramp: "ramp",
   wall: "wall",
+  door_wall: "door_wall",
+  window_wall: "window_wall",
+  walkway: "walkway",
 };
+
+/** Walls of every kind: they stand on a foundation's edge or on another wall, 8 × 4 m. */
+export const isWall = (t: StructureType) => t === "wall" || t === "door_wall" || t === "window_wall";
 
 export const isStructureType = (x: unknown): x is StructureType =>
   typeof x === "string" && Object.hasOwn(STRUCTURES, x);
@@ -80,10 +99,11 @@ export function toWorld(s: Pick<StructureState, "x" | "z" | "rot">, lx: number, 
 
 /** Height of a floor piece's walking surface at (x, z); null off it (or for a wall). `margin` widens it. */
 export function pieceTop(s: StructureState, x: number, z: number, margin = 0): number | null {
-  if (s.type === "wall") return null;
+  if (isWall(s.type)) return null;
   const [lx, lz] = toLocal(s, x, z);
-  if (Math.abs(lx) > HALF + margin || Math.abs(lz) > HALF + margin) return null;
-  if (s.type === "foundation") return s.y;
+  const [hx, hz] = pieceHalf(s.type);
+  if (Math.abs(lx) > hx + margin || Math.abs(lz) > hz + margin) return null;
+  if (s.type === "foundation" || s.type === "walkway") return s.y;
   return s.y + STRUCTURE.RISE * Math.min(1, Math.max(0, (lz + HALF) / STRUCTURE.GRID));
 }
 
@@ -91,12 +111,20 @@ export function pieceTop(s: StructureState, x: number, z: number, margin = 0): n
 export function pieceSpan(s: StructureState): [number, number] {
   if (s.type === "foundation") return [s.y - STRUCTURE.SLAB, s.y];
   if (s.type === "ramp") return [s.y - 0.5, s.y + STRUCTURE.RISE];
+  if (s.type === "walkway") return [s.y - STRUCTURE.WALKWAY_DECK, s.y];
   return [s.y, s.y + STRUCTURE.FLOOR];
 }
 
 /** Half sizes of a piece's footprint along its own X and Z. */
 export function pieceHalf(type: StructureType): [number, number] {
-  return type === "wall" ? [HALF, STRUCTURE.WALL_THICK / 2] : [HALF, HALF];
+  if (type === "walkway") return [STRUCTURE.WALKWAY_W / 2, HALF];
+  return isWall(type) ? [HALF, STRUCTURE.WALL_THICK / 2] : [HALF, HALF];
+}
+
+/** Half sizes of a piece's footprint along the world's X and Z (every piece turns in quarters). */
+export function worldHalf(s: Pick<StructureState, "type" | "rot">): [number, number] {
+  const [hx, hz] = pieceHalf(s.type);
+  return Math.round(s.rot / (Math.PI / 2)) % 2 === 0 ? [hx, hz] : [hz, hx];
 }
 
 /** True if a circle (x, z, r) overlaps a piece's footprint. */

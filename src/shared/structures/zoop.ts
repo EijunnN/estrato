@@ -1,5 +1,5 @@
 import { BUILD_REACH } from "../data/machines";
-import { STRUCTURE, STRUCTURES, type StructureState, type StructureType, toWorld } from "../data/structures";
+import { isWall, STRUCTURE, STRUCTURES, type StructureState, type StructureType, toWorld } from "../data/structures";
 import type { Inventory } from "../net/protocol";
 import { type Standing, type StructurePlacement, snapStructure } from "../rules/structures";
 import type { WorldGen } from "../world/worldgen";
@@ -35,7 +35,8 @@ const count = (along: number) => Math.max(1, Math.min(ZOOP_MAX, Math.round(along
 export function rowAims(type: StructureType, a: Aim, to: { x: number; y: number; z: number }, up: boolean): Aim[] {
   const dx = to.x - a.x;
   const dz = to.z - a.z;
-  if (type === "wall" && up) {
+  const wall = isWall(type);
+  if (wall && up) {
     const n = Math.max(1, Math.min(ZOOP_MAX, Math.round((to.y - a.y) / FLOOR) + 1));
     return Array.from({ length: n }, (_, k) => ({ ...a, y: a.y + k * FLOOR + FLOOR / 2 }));
   }
@@ -44,15 +45,15 @@ export function rowAims(type: StructureType, a: Aim, to: { x: number; y: number;
   if (type === "foundation")
     [ux, uz] = Math.abs(dx) >= Math.abs(dz) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dz) || 1];
   else {
-    // Walls run along their length (local x), ramps along their slope (local z: uphill).
-    const [ex, ez] = type === "wall" ? toWorld(a, 1, 0) : toWorld(a, 0, 1);
+    // Walls run along their length (local x), ramps along their slope (local z: uphill), walkways along theirs (z).
+    const [ex, ez] = wall ? toWorld(a, 1, 0) : toWorld(a, 0, 1);
     [ux, uz] = [ex - a.x, ez - a.z];
   }
   // Going against the slope chains a ramp downhill.
   const climb = type === "ramp" ? Math.sign(ux * dx + uz * dz) || 1 : 0;
   if (ux * dx + uz * dz < 0) [ux, uz] = [-ux, -uz];
   const n = count(Math.abs(ux * dx + uz * dz));
-  const mid = type === "wall" ? FLOOR / 2 : type === "ramp" ? RISE / 2 : 0;
+  const mid = wall ? FLOOR / 2 : type === "ramp" ? RISE / 2 : 0;
   return Array.from({ length: n }, (_, k) => ({
     x: a.x + ux * GRID * k,
     y: a.y + k * RISE * climb + mid,

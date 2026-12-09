@@ -112,7 +112,7 @@ export class StructureSystem {
     for (const m of this.d.machines()) if (machineOnTop(s, m)) return "Hay una máquina encima: desmóntala antes";
     for (const o of this.all.values())
       if (restsOn(o, s))
-        return `Hay ${o.type === "ramp" ? "una rampa" : `un ${STRUCTURES[o.type].name.toLowerCase()}`} encima`;
+        return `Hay ${o.type === "ramp" || o.type === "walkway" ? "una" : "un"} ${STRUCTURES[o.type].name.toLowerCase()} encima`;
     if (!this.d.fits(p, [[s.type, 1]])) return "No cabe en el inventario";
     this.all.delete(id);
     this.d.give(p, s.type, 1);

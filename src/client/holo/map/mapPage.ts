@@ -1,5 +1,6 @@
 import type { MachineState } from "../../../shared/net/protocol";
 import { drawTrains } from "../../trains/ui/mapTrains";
+import { drawRadar } from "../../utility/radarMap";
 import { C } from "../HoloUI";
 import type { HoloContext, HoloPointer, Page, PointerResult } from "../pages/context";
 import { MAP_RECT, type MapLayer, type MapSource } from "./MapSource";
@@ -30,6 +31,7 @@ export const mapPage: Page = {
     const byId = new Map<number, MachineState>();
     for (const m of map.feeds.machines()) byId.set(m.id, m);
     const on = (l: MapLayer) => map.layers[l];
+    if (on("deposits")) drawRadar(g, map.view, map, byId, c.time);
     if (on("deposits")) drawDeposits(g, map.view, map);
     if (on("machines")) drawStructures(g, map.view, map);
     if (on("nets")) drawNets(g, map.view, map, byId);

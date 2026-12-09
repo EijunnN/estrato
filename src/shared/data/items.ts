@@ -4,6 +4,7 @@ import { MANUFACTURING_ITEMS } from "../manufacturing/catalog";
 import { OVERCLOCK_ITEMS } from "../overclock/catalog";
 import { REFINING_ITEMS } from "../refining/catalog";
 import { TRAIN_ITEMS } from "../trains/catalog";
+import { UTILITY_ITEMS } from "../utility/catalog";
 import { DRONE_ITEMS } from "./catalog/drones";
 import { KITS } from "./catalog/kits";
 import { LOGISTICS_ITEMS } from "./catalog/logistics";
@@ -148,6 +149,7 @@ const DEFS = {
   ...MANUFACTURING_ITEMS,
   ...OVERCLOCK_ITEMS,
   ...STRUCTURE_ITEMS,
+  ...UTILITY_ITEMS,
 } satisfies Record<string, ItemBody>;
 
 export type ItemId = keyof typeof DEFS;

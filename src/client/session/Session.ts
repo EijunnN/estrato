@@ -10,6 +10,7 @@ import { HoloMenu } from "../holo/HoloMenu";
 import { localDiscoveryStore } from "../holo/map/Discovery";
 import { MapSource } from "../holo/map/MapSource";
 import type { NetClient } from "../net/NetClient";
+import { beltUnder } from "../player/beltRide";
 import { CameraRig } from "../player/CameraRig";
 import { Flashlight } from "../player/Flashlight";
 import { Jetpack } from "../player/Jetpack";
@@ -21,6 +22,7 @@ import { ZipFx } from "../quick/zipFrame";
 import type { RemotePlayers } from "../remote/RemotePlayers";
 import { Interaction } from "../systems/Interaction";
 import { MiningSystem } from "../systems/MiningSystem";
+import { radarScan } from "../utility/radarScan";
 import type { WorldScene } from "../world/WorldScene";
 import { createTools, holoActionHandler, type Tools } from "./tools";
 
@@ -143,11 +145,13 @@ export function createSession(d: SessionDeps): Session {
   const feeds = { ...mapFeeds(tools, d.remotes), drones: () => drones.marks(), ...tools.railway.feeds() };
   const map = new MapSource(scene.world, feeds, localDiscoveryStore(w.room, scene.world.seed));
   tools.scanner.onReveal = (ids) => map.discovery.reveal(ids);
+  radarScan.bind(scene.world, () => tools.cores.taken);
   interaction.cores = tools.cores;
   const queue = { jobs: [], elapsed: 0 };
   const jetpack = new Jetpack();
   jetpack.worn = !!w.gear.back;
   player.boost = (dt, p, input) => jetpack.step(dt, p, input);
+  player.belt = (x, y, z) => beltUnder(x, y, z, tools.belts.laid.values());
   const powered = (id: number) => !!tools.machines.placed.get(id)?.state.powered;
   const zipline = new Zipline(
     () => tools.machines.zipCables(),

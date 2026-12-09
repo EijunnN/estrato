@@ -1,15 +1,12 @@
-import { ITEMS, type ItemId } from "../../../shared/data/items";
-import { CATEGORIES, QUEUE_MAX, RECIPE_BY_ID, type Recipe, type RecipeCategory } from "../../../shared/data/recipes";
-import { isTechId, recipeUnlocked, TECH_BY_ID } from "../../../shared/data/tech";
+import { ITEMS } from "../../../shared/data/items";
+import { CATEGORIES, QUEUE_MAX, RECIPE_BY_ID, type RecipeCategory } from "../../../shared/data/recipes";
+import { isTechId } from "../../../shared/data/tech";
 import { C } from "../HoloUI";
 import { drawPreviewFrame, glyph, label } from "./chrome";
 import { affordable, craftAction, type HoloContext, type Page, recipeById, visibleRecipes } from "./context";
+import { BLUEPRINTS, blueprints, catName, lockedBy } from "./craft/blueprints";
+import { requirements } from "./craft/requirements";
 import { stats } from "./recipeStats";
-
-/** The research a recipe still waits for (null: it can be made). */
-const lockedBy = (r: Recipe, c: HoloContext) => (r.tech && !recipeUnlocked(r, c.tech) ? TECH_BY_ID[r.tech] : null);
-
-const catName = (id: RecipeCategory) => (CATEGORIES.find((k) => k.id === id)?.name ?? "").toUpperCase();
 
 /**
  * Fabricar: categories → blueprints → detail with costs, buttons and the
@@ -25,6 +22,7 @@ export const craftPage: Page = {
   },
   click(id, c) {
     const { sel } = c;
+    if (BLUEPRINTS.click(id)) return null;
     const [kind, arg = ""] = id.split(":");
     if (kind === "cat") {
       sel.category = arg as RecipeCategory;
@@ -41,6 +39,10 @@ export const craftPage: Page = {
       if (r) return craftAction(r, arg === "max" ? QUEUE_MAX : Number(arg), c);
     }
     return null;
+  },
+  /** The wheel over PLANOS scrolls it. */
+  pointer(_c, p) {
+    return { redraw: BLUEPRINTS.wheel(p) };
   },
 };
 
@@ -68,43 +70,6 @@ function categories({ ui, sel, time }: HoloContext) {
   ui.text(text, 46, y + 23, { size: 17, color: sel.search || sel.searching ? C.text : C.dim });
 }
 
-function blueprints(c: HoloContext) {
-  const { ui, sel } = c;
-  const cat = CATEGORIES.find((k) => k.id === sel.category);
-  label(ui, sel.search ? `RESULTADOS · "${sel.search.toUpperCase()}"` : `PLANOS · ${catName(sel.category)}`, 276, 110);
-  const list = visibleRecipes(sel);
-  if (!list.length) {
-    ui.stroke(272, 136, 360, 120, C.faint);
-    for (let k = 0; k < 14; k++) ui.fill(280 + k * 25, 140, 10, 112, "rgba(255,192,74,0.05)");
-    ui.wrap(sel.search ? "Ningún plano coincide." : (cat?.soon ?? "Sin planos."), 292, 180, 320, 26, {
-      size: 18,
-      color: C.amber,
-    });
-    return;
-  }
-  list.forEach((r, i) => {
-    const y = 136 + i * 102;
-    const def = ITEMS[r.output];
-    const active = r.id === sel.recipe;
-    const hot = ui.region(`recipe:${r.id}`, 272, y, 360, 92);
-    ui.fill(272, y, 360, 92, active ? "rgba(79,224,255,0.18)" : hot ? "rgba(79,224,255,0.1)" : "rgba(79,224,255,0.04)");
-    if (active) ui.brackets(272, y, 360, 92, C.cyan, 12, 2);
-    ui.itemIcon(r.output, 290, y + 18, 56);
-    const tech = lockedBy(r, c);
-    ui.text(def.name, 364, y + 30, { size: 21, bold: true, color: tech ? C.dim : C.text });
-    if (tech) {
-      ui.text(`Requiere: ${tech.name}`, 364, y + 60, { size: 14, color: C.amber });
-      ui.text("BLOQUEADO", 616, y + 30, { size: 12, bold: true, align: "right", color: C.amber });
-      return;
-    }
-    ui.text(`×${r.count} · ${r.seconds} s`, 364, y + 60, { size: 15, color: C.dim });
-    const ok = affordable(r.inputs, c.inventory, c.queue) > 0;
-    ui.text(ok ? "LISTO" : "FALTA", 616, y + 60, { size: 14, bold: true, align: "right", color: ok ? C.ok : C.bad });
-  });
-  const below = 136 + list.length * 102;
-  if (cat?.soon && !sel.search && below < 590) ui.text(cat.soon, 276, below + 20, { size: 14, color: C.amber });
-}
-
 function detail(c: HoloContext) {
   const { ui, sel } = c;
   const r = recipeById(sel.recipe);
@@ -124,21 +89,7 @@ function detail(c: HoloContext) {
     ui.fill(x, y + 20, 322, 1, C.faint);
     y += 28;
   }
-  label(ui, "REQUISITOS", 656, 404);
-  const inputs = Object.entries(r.inputs) as [ItemId, number][];
-  inputs.forEach(([id, need], i) => {
-    const ry = 432 + i * (inputs.length > 2 ? 32 : 40);
-    const have = c.inventory[id] ?? 0;
-    ui.itemIcon(id, 656, ry - 2, 28);
-    ui.text(ITEMS[id].name, 696, ry + 12, { size: 17 });
-    ui.bar(900, ry + 6, 220, 12, have / need, have >= need ? C.ok : C.bad);
-    ui.text(`${have} / ${need}`, 1244, ry + 12, {
-      size: 17,
-      bold: true,
-      align: "right",
-      color: have >= need ? C.ok : C.bad,
-    });
-  });
+  requirements(c, r);
   const tech = lockedBy(r, c);
   if (tech) {
     ui.button("make:1", `REQUIERE: ${tech.name.toUpperCase()}`, 656, 530, 362, 52, false);

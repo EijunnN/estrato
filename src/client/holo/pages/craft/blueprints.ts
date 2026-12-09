@@ -1,0 +1,68 @@
+import { ITEMS } from "../../../../shared/data/items";
+import { CATEGORIES, type Recipe, type RecipeCategory } from "../../../../shared/data/recipes";
+import { recipeUnlocked, TECH_BY_ID } from "../../../../shared/data/tech";
+import { C } from "../../HoloUI";
+import { label } from "../chrome";
+import { affordable, type HoloContext, visibleRecipes } from "../context";
+import { ScrollList } from "../scroll/scrollList";
+
+/** The research a recipe still waits for (null: it can be made). */
+export const lockedBy = (r: Recipe, c: Pick<HoloContext, "tech">) =>
+  r.tech && !recipeUnlocked(r, c.tech) ? TECH_BY_ID[r.tech] : null;
+
+export const catName = (id: RecipeCategory) => (CATEGORIES.find((k) => k.id === id)?.name ?? "").toUpperCase();
+
+/** Blueprint cards: this tall, one every STRIDE px, in a column that never reaches the footer (y 136..656). */
+const CARD = { x: 272, w: 340, h: 92 };
+const STRIDE = 102;
+export const BLUEPRINTS = new ScrollList("plans", { x: CARD.x, y: 136, w: CARD.w, h: 520 });
+const VISIBLE = Math.floor((BLUEPRINTS.box.h + STRIDE - CARD.h) / STRIDE);
+
+/** PLANOS: the category's (or the search's) blueprints, scrolled by the wheel or ▲ / ▼ when they don't all fit. */
+export function blueprints(c: HoloContext) {
+  const { ui, sel } = c;
+  const cat = CATEGORIES.find((k) => k.id === sel.category);
+  label(ui, sel.search ? `RESULTADOS · "${sel.search.toUpperCase()}"` : `PLANOS · ${catName(sel.category)}`, 276, 110);
+  const list = visibleRecipes(sel);
+  const first = BLUEPRINTS.fit(sel.search ? `?${sel.search}` : sel.category, list.length, VISIBLE);
+  if (!list.length) {
+    ui.stroke(272, 136, 360, 120, C.faint);
+    for (let k = 0; k < 14; k++) ui.fill(280 + k * 25, 140, 10, 112, "rgba(255,192,74,0.05)");
+    ui.wrap(sel.search ? "Ningún plano coincide." : (cat?.soon ?? "Sin planos."), 292, 180, 320, 26, {
+      size: 18,
+      color: C.amber,
+    });
+    return;
+  }
+  for (const [i, r] of list.slice(first, first + VISIBLE).entries()) card(c, r, CARD.x, 136 + i * STRIDE);
+  BLUEPRINTS.draw(ui);
+  const below = 136 + list.length * STRIDE;
+  if (cat?.soon && !sel.search && below < 590) ui.text(cat.soon, 276, below + 20, { size: 14, color: C.amber });
+}
+
+function card(c: HoloContext, r: Recipe, x: number, y: number) {
+  const { ui, sel } = c;
+  const def = ITEMS[r.output];
+  const right = x + CARD.w - 16;
+  const active = r.id === sel.recipe;
+  const hot = ui.region(`recipe:${r.id}`, x, y, CARD.w, CARD.h);
+  ui.fill(
+    x,
+    y,
+    CARD.w,
+    CARD.h,
+    active ? "rgba(79,224,255,0.18)" : hot ? "rgba(79,224,255,0.1)" : "rgba(79,224,255,0.04)",
+  );
+  if (active) ui.brackets(x, y, CARD.w, CARD.h, C.cyan, 12, 2);
+  ui.itemIcon(r.output, x + 18, y + 18, 56);
+  const tech = lockedBy(r, c);
+  ui.text(def.name, x + 92, y + 30, { size: 21, bold: true, color: tech ? C.dim : C.text });
+  if (tech) {
+    ui.text(`Requiere: ${tech.name}`, x + 92, y + 60, { size: 14, color: C.amber });
+    ui.text("BLOQUEADO", right, y + 12, { size: 11, bold: true, align: "right", color: C.amber });
+    return;
+  }
+  ui.text(`×${r.count} · ${r.seconds} s`, x + 92, y + 60, { size: 15, color: C.dim });
+  const ok = affordable(r.inputs, c.inventory, c.queue) > 0;
+  ui.text(ok ? "LISTO" : "FALTA", right, y + 60, { size: 14, bold: true, align: "right", color: ok ? C.ok : C.bad });
+}

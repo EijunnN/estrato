@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { BeltTier } from "../../shared/data/ports";
 import type { BeltState, MachineState } from "../../shared/net/protocol";
 import { type RouteStyle, routePath } from "../../shared/routing/route";
 import { type BeltPath, beltPath, type Heightfield, type PortEnd } from "../../shared/rules/beltCurve";
@@ -51,6 +52,8 @@ function chevrons(look: (typeof LOOKS)[1 | 2]): THREE.CanvasTexture {
 interface Laid {
   state: BeltState;
   path: BeltPath;
+  /** The state's tier, kept beside the path so the player can ride it (beltRide). */
+  tier: BeltTier;
   mesh: THREE.Mesh;
 }
 
@@ -97,7 +100,7 @@ export class Belts {
     for (const s of list) {
       const known = this.laid.get(s.id);
       if (known && (known.state.tier ?? 1) !== (s.tier ?? 1)) known.mesh.material = this.materialsOf(s); // upgraded
-      if (known) known.state = s;
+      if (known) [known.state, known.tier] = [s, s.tier ?? 1];
       else this.waiting.set(s.id, s);
       this.items.sync(s.id, s.items);
     }
@@ -172,7 +175,7 @@ export class Belts {
       const mesh = new THREE.Mesh(beltGeometry(path, this.world), this.materialsOf(s));
       mesh.castShadow = mesh.receiveShadow = true;
       this.group.add(mesh);
-      this.laid.set(id, { state: s, path, mesh });
+      this.laid.set(id, { state: s, path, tier: s.tier ?? 1, mesh });
       this.waiting.delete(id);
     }
   }

@@ -2,6 +2,7 @@ import { WORLD } from "../data/constants";
 import { BUILD_REACH, MACHINES, type MachineType } from "../data/machines";
 import {
   circleOverPiece,
+  isWall,
   pieceSpan,
   pieceTop,
   quarterTurn,
@@ -11,6 +12,7 @@ import {
   toLocal,
   toWorld,
 } from "../data/structures";
+import { footprintsOverlap, WALKWAY_ALONE, walkwayRestsOn, walkwaySpots } from "../structures/walkway";
 import { treeInTheWay } from "../world/vegetation";
 import { depositRadius, type WorldGen } from "../world/worldgen";
 import type { Heightfield } from "./beltCurve";
@@ -63,13 +65,12 @@ function taken(spot: Spot, type: StructureType, list: StructureState[]): boolean
   const s = { id: 0, type, ...spot };
   const [lo, hi] = pieceSpan(s);
   for (const o of list) {
-    if ((o.type === "wall") !== (type === "wall")) continue; // walls stand on floor edges
+    if (isWall(o.type) !== isWall(type)) continue; // walls stand on floor edges
     const [olo, ohi] = pieceSpan(o);
     if (lo >= ohi - 0.05 || hi <= olo + 0.05) continue;
-    const dx = Math.abs(o.x - s.x);
-    const dz = Math.abs(o.z - s.z);
-    if (type !== "wall" && dx < GRID - 0.05 && dz < GRID - 0.05) return true;
-    if (type === "wall" && dx < 0.5 && dz < 0.5 && Math.abs(Math.sin(o.rot - s.rot)) < 0.5) return true;
+    const near = Math.abs(o.x - s.x) < 0.5 && Math.abs(o.z - s.z) < 0.5;
+    if (!isWall(type) && footprintsOverlap(o, s)) return true;
+    if (isWall(type) && near && Math.abs(Math.sin(o.rot - s.rot)) < 0.5) return true;
   }
   return false;
 }
@@ -78,7 +79,8 @@ function taken(spot: Spot, type: StructureType, list: StructureState[]): boolean
 function floorSpots(type: StructureType, rot: number, list: StructureState[]): Spot[] {
   const out: Spot[] = [];
   for (const n of list) {
-    if (n.type === "wall") {
+    if (n.type === "walkway") continue; // floors do not snap to walkways
+    if (isWall(n.type)) {
       for (const side of [-HALF, HALF]) {
         const [x, z] = toWorld(n, 0, side);
         out.push({ x, z, y: n.y + FLOOR, rot: type === "ramp" ? rot : n.rot });
@@ -111,7 +113,7 @@ function floorSpots(type: StructureType, rot: number, list: StructureState[]): S
 function wallSpots(list: StructureState[]): Spot[] {
   const out: Spot[] = [];
   for (const n of list) {
-    if (n.type === "wall") out.push({ x: n.x, y: n.y + FLOOR, z: n.z, rot: n.rot });
+    if (isWall(n.type)) out.push({ x: n.x, y: n.y + FLOOR, z: n.z, rot: n.rot });
     if (n.type !== "foundation") continue;
     for (const [lx, lz, turn] of [
       [HALF, 0, 1],
@@ -153,8 +155,9 @@ function freeSpot(world: Heightfield, type: StructureType, q: StructureQuery, ro
 export function snapStructure(world: WorldGen, q: StructureQuery): StructurePlacement {
   const rot = quarterTurn(q.rot);
   const list = [...q.structures].filter((s) => Math.hypot(s.x - q.x, s.z - q.z) < GRID * 2.5);
-  const spots = q.type === "wall" ? wallSpots(list) : floorSpots(q.type, rot, list);
-  const mid = (s: Spot) => s.y + (q.type === "wall" ? FLOOR / 2 : q.type === "ramp" ? RISE / 2 : 0);
+  const wall = isWall(q.type);
+  const spots = wall ? wallSpots(list) : q.type === "walkway" ? walkwaySpots(list) : floorSpots(q.type, rot, list);
+  const mid = (s: Spot) => s.y + (wall ? FLOOR / 2 : q.type === "ramp" ? RISE / 2 : 0);
   let best: Spot | null = null;
   let score = Number.POSITIVE_INFINITY;
   for (const s of spots) {
@@ -162,8 +165,8 @@ export function snapStructure(world: WorldGen, q: StructureQuery): StructurePlac
     const k = flat + Math.abs(q.y - mid(s)) * 0.75;
     if (flat < GRID * 0.75 && k < score && !taken(s, q.type, list)) [best, score] = [s, k];
   }
-  const spot =
-    best ?? (q.type === "wall" ? "Los muros van sobre el borde de un cimiento" : freeSpot(world, q.type, q, rot));
+  const solo = q.type === "walkway" ? WALKWAY_ALONE : freeSpot(world, q.type, q, rot);
+  const spot = best ?? (wall ? "Los muros van sobre el borde de un cimiento" : solo);
   if (typeof spot === "string") return { ok: false, x: q.x, y: q.y, z: q.z, rot, reason: spot };
   const mm = (v: number) => Math.round(v * 1000) / 1000; // no rounding drift as pieces chain on
   const at = { x: mm(spot.x), y: mm(spot.y), z: mm(spot.z), rot: spot.rot };
@@ -173,7 +176,7 @@ export function snapStructure(world: WorldGen, q: StructureQuery): StructurePlac
   const piece = { id: 0, type: q.type, ...at };
   for (const m of q.machines)
     if (machineInPiece(piece, m, world.height(m.x, m.z))) return fail("Hay una máquina en medio");
-  if (q.type !== "wall") {
+  if (!wall && q.type !== "walkway") {
     for (const d of world.depositsNear(at.x, at.z, GRID * 1.5))
       if (circleOverPiece(piece, d.x, d.z, depositRadius(d))) return fail("Encima de un yacimiento");
     const quarters = [-2, 2].flatMap((lx) => [-2, 2].map((lz) => toWorld(at, lx, lz)));
@@ -185,9 +188,10 @@ export function snapStructure(world: WorldGen, q: StructureQuery): StructurePlac
 /** True if `top` rests on `base`: a wall on a foundation's edge or on a wall, a floor on a wall's top. */
 export function restsOn(top: StructureState, base: StructureState): boolean {
   if (top.id === base.id) return false;
+  if (top.type === "walkway") return walkwayRestsOn(top, base);
   if (base.type === "foundation")
-    return top.type === "wall" && Math.abs(top.y - base.y) < 0.05 && pieceTop(base, top.x, top.z, 0.1) !== null;
-  if (base.type !== "wall" || Math.abs(top.y - (base.y + FLOOR)) > 0.05) return false;
-  if (top.type === "wall") return Math.hypot(top.x - base.x, top.z - base.z) < 0.5;
+    return isWall(top.type) && Math.abs(top.y - base.y) < 0.05 && pieceTop(base, top.x, top.z, 0.1) !== null;
+  if (!isWall(base.type) || Math.abs(top.y - (base.y + FLOOR)) > 0.05) return false;
+  if (isWall(top.type)) return Math.hypot(top.x - base.x, top.z - base.z) < 0.5;
   return circleOverPiece(top, base.x, base.z, 0.1);
 }

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { pieceHalf, type StructureState } from "../../shared/data/structures";
+import { isWall, pieceHalf, type StructureState } from "../../shared/data/structures";
 
 /**
  * Foundations and ramps near the camera for the grass shader: vec4(x, z, half size, top). Every piece is square to
@@ -26,7 +26,7 @@ float floorClear(vec2 p, float h) {
 /** Fill the uniform with the floor pieces nearest (x, z). */
 export function nearestFloors(pieces: Iterable<StructureState>, x: number, z: number) {
   const floors = [...pieces]
-    .filter((s) => s.type !== "wall")
+    .filter((s) => !isWall(s.type) && s.type !== "walkway")
     .map((s) => ({ s, d: Math.hypot(s.x - x, s.z - z) }))
     .sort((a, b) => a.d - b.d);
   for (const [i, v] of floorUniform.value.entries()) {

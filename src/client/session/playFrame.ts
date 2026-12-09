@@ -5,6 +5,7 @@ import type { Input } from "../core/Input";
 import { updateQuickKeys } from "../quick/eyedropper";
 import { zipPrompt } from "../quick/zipFrame";
 import { aimBeltItem, pickPrompt } from "../systems/beltPickup";
+import { floodlights } from "../utility/floodlightPool";
 import type { Session } from "./Session";
 import { stopModes } from "./tools";
 
@@ -93,6 +94,7 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
   s.cores.update(dt, s.player.pos);
   camera.getWorldPosition(_o);
   s.machines.update(dt, s.tech, _o);
+  floodlights.update(_o);
   s.legs.update(dt);
   s.smoke.update(dt, _o);
   s.machineAudio.update(dt, _o);

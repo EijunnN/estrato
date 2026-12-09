@@ -9,6 +9,7 @@ import { overclockClick, overclockPanel } from "../../overclock/overclockPanel";
 import { collectorPanel, tankPanel } from "../../refining/fluidPanels";
 import { reactorPanel, refineryPanel } from "../../refining/refineryPanels";
 import { pillarPanel, stationClick, stationPanel } from "../../trains/ui/stationPanel";
+import { utilityPanel } from "../../utility/utilityPanel";
 import { C } from "../HoloUI";
 import { nexusPanel } from "../tech/nexusPanel";
 import { drawPreviewFrame } from "./chrome";
@@ -68,6 +69,7 @@ export const machinePage: Page = {
     else if (m.type === "refinery") refineryPanel(c, m, net);
     else if (m.type === "reactor") reactorPanel(c, m, net);
     else if (m.type === "manufacturer") manufacturerPanel(c, m, net);
+    else if (m.type === "floodlight" || m.type === "radar_tower") utilityPanel(c, m, net);
     else polePanel(c, net);
     drawPreviewFrame(c.ui, `#${m.id}`);
     if (OVERCLOCKABLE.has(m.type)) overclockPanel(c, m, net);

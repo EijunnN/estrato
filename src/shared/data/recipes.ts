@@ -1,8 +1,10 @@
 import { MANUFACTURING_RECIPES } from "../manufacturing/catalog";
 import { REFINING_RECIPES } from "../refining/catalog";
 import { TRAIN_RECIPES } from "../trains/catalog";
+import { UTILITY_RECIPES } from "../utility/catalog";
 import { DRONE_RECIPES } from "./catalog/drones";
 import { POWER_RECIPES } from "./catalog/power";
+import { STRUCTURE_RECIPES } from "./catalog/structures";
 import type { ItemId } from "./items";
 import type { TechId } from "./tech";
 
@@ -177,16 +179,8 @@ export const RECIPES: Recipe[] = [
     inputs: { ferrite_ore: 15, branches: 6 },
     seconds: 4,
   },
-  // Building pieces: cheap, so a whole factory floor is a matter of ingots, not of rare parts.
-  ...(["foundation", "ramp", "wall"] as const).map((id) => ({
-    id,
-    tech: "architecture" as const,
-    category: "building" as const,
-    output: id,
-    count: 1,
-    inputs: { ferrite_ingot: id === "wall" ? 3 : 4 },
-    seconds: 1.5,
-  })),
+  ...STRUCTURE_RECIPES, // building pieces (catalog/structures.ts)
+  ...UTILITY_RECIPES, // floodlight and radar tower (shared/utility/catalog.ts)
 ];
 
 export const RECIPE_BY_ID = new Map(RECIPES.map((r) => [r.id, r]));

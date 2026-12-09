@@ -3,6 +3,7 @@
  * snapshots) is binary: binary.ts, re-exported here.
  */
 import type { CampaignState } from "../campaign/phases";
+import type { ChatClientMsg, ChatLine, ChatServerMsg } from "../chat/chat";
 import type { ItemId } from "../data/items";
 import type { StructureState, StructureType } from "../data/structures";
 import type { TechId, TechState } from "../data/tech";
@@ -73,7 +74,8 @@ export type ClientMsg =
   | DroneClientMsg
   | TrainClientMsg
   | CampaignClientMsg
-  | OverclockClientMsg;
+  | OverclockClientMsg
+  | ChatClientMsg;
 
 export type ServerMsg =
   | {
@@ -106,6 +108,8 @@ export type ServerMsg =
       trains: TrainState[];
       /** Stratic Cores collected so far (they never come back). */
       cores: number[];
+      /** The room's last chat lines, oldest first. */
+      chat: ChatLine[];
     }
   | { t: "join"; player: PlayerInfo }
   | { t: "leave"; id: number }
@@ -125,4 +129,5 @@ export type ServerMsg =
   | DroneServerMsg
   | TrainServerMsg
   | CampaignServerMsg
-  | OverclockServerMsg;
+  | OverclockServerMsg
+  | ChatServerMsg;

@@ -48,9 +48,10 @@ test("a paused drone port sends no drone (EN ESPERA); resumed, its load takes of
   expect(flight(out)?.cargo).toEqual(["coal", 30]);
 });
 
-test("only powered production machines can be paused", () => {
+test("only powered production machines and the utility towers can be paused", () => {
   expect([...STANDBY_TYPES].sort() as string[]).toEqual([
-    ...["assembler", "drone_port", "extractor", "gas_collector", "manufacturer", "pump", "refinery", "smelter"],
+    ...["assembler", "drone_port", "extractor", "floodlight", "gas_collector", "manufacturer", "pump"],
+    ...["radar_tower", "refinery", "smelter"],
   ]);
   const { build, say } = droneRig();
   const store = build.machines.add("storage", 6, 0, 0, 0, null);
