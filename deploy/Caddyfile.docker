@@ -1,0 +1,6 @@
+# Caddy inside docker compose (profile "caddy"): HTTPS for $DOMAIN, proxied to the game container.
+# Caddy gets the certificate by itself and passes the WebSocket (/ws) through without extra settings.
+{$DOMAIN:factory.bezenti.com} {
+	encode zstd gzip
+	reverse_proxy estrato:3000
+}

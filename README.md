@@ -36,7 +36,20 @@ Co-op: abre `http://<host>:3000/?room=mi-sala` en varias máquinas/pestañas. Co
 
 ### Desplegar (factory.bezenti.com)
 
-Un solo proceso de Bun sirve el cliente, los modelos, `/api` y el WebSocket; delante va un proxy con HTTPS. En `deploy/` están la unidad de systemd (`estrato.service`: `NODE_ENV=production`, escucha en `127.0.0.1:3000`, `TRUST_PROXY=1`, base de datos en `/opt/estrato/data/estrato.sqlite`) y el sitio para Caddy (`Caddyfile`) o nginx (`nginx.conf`, con las cabeceras de WebSocket). En Cloudflare, `factory` es un registro A hacia la IP del VPS (con proxy o sin él; los WebSockets pasan igual).
+**Con Docker (recomendado).** El `Dockerfile` instala solo las dependencias de ejecución y arranca `bun src/server/index.ts` en producción; las salas guardadas y los reportes viven en el volumen `estrato-data` (`/app/data`), así que sobreviven a cada nueva imagen, y `docker compose stop` guarda todas las salas antes de salir. El contenedor solo escucha en `127.0.0.1:3000` del VPS: delante va el HTTPS.
+
+```bash
+git clone https://github.com/EijunnN/estrato.git /opt/estrato && cd /opt/estrato
+# Si el VPS ya tiene Caddy o nginx: solo el juego, y el proxy del host apunta a 127.0.0.1:3000 (deploy/Caddyfile o deploy/nginx.conf).
+docker compose up -d --build
+# Si no hay nada delante: el juego y un Caddy en el mismo compose (puertos 80/443, certificado automático).
+DOMAIN=factory.bezenti.com docker compose --profile caddy up -d --build
+# Actualizar: traer los cambios y reconstruir (el volumen con las salas se conserva).
+git pull && docker compose up -d --build
+docker compose logs -f estrato
+```
+
+**Sin Docker.** Un solo proceso de Bun sirve el cliente, los modelos, `/api` y el WebSocket; delante va un proxy con HTTPS. En `deploy/` están la unidad de systemd (`estrato.service`: `NODE_ENV=production`, escucha en `127.0.0.1:3000`, `TRUST_PROXY=1`, base de datos en `/opt/estrato/data/estrato.sqlite`) y el sitio para Caddy (`Caddyfile`) o nginx (`nginx.conf`, con las cabeceras de WebSocket). En Cloudflare, `factory` es un registro A hacia la IP del VPS (con proxy o sin él; los WebSockets pasan igual).
 
 ```bash
 git clone https://github.com/EijunnN/estrato.git /opt/estrato && cd /opt/estrato && bun install --production
@@ -50,6 +63,13 @@ El botón **Reportar** (menú principal y pausa) abre un formulario (Error, Idea
 ```bash
 sqlite3 /opt/estrato/data/estrato.sqlite "SELECT id, datetime(created_at/1000,'unixepoch'), kind, room, player, message FROM reports WHERE status = 'new' ORDER BY id DESC"
 sqlite3 /opt/estrato/data/estrato.sqlite "UPDATE reports SET status = 'read' WHERE id <= 42"
+```
+
+Con Docker, la base está dentro del volumen: se consulta desde el contenedor (no hace falta sqlite3) o se copia fuera.
+
+```bash
+docker compose exec estrato bun -e 'import { Database } from "bun:sqlite"; const db = new Database(process.env.ESTRATO_DB); console.table(db.query("SELECT id, datetime(created_at/1000,'"'"'unixepoch'"'"') AS fecha, kind, room, player, message FROM reports WHERE status = '"'"'new'"'"' ORDER BY id DESC").all())'
+docker compose cp estrato:/app/data/estrato.sqlite ./estrato-copia.sqlite
 ```
 
 Parámetros de URL para desarrollo: `quality=low|medium|high`, `pr=1` (pixel ratio máx.), `bloom=0|1`, `aa=0|1`, `shadow=2048`, `grass=8`, `hud=0` (empieza sin HUD).
@@ -271,7 +291,8 @@ src/
     ui/                   hud/, compass/ (brújula), menu/, styles/, dom
     world/                WorldScene + streaming/ terrain/ physics/ rock/ vegetation/ groundcover/ models/ deposits/ grass/ water/ hazards/ (gas tóxico)
 tests/                    codebase (tamaño/estructura), shared/, server/, assets/ (glb), support/
-deploy/                   systemd (estrato.service), Caddyfile y nginx.conf para factory.bezenti.com
+deploy/                   systemd (estrato.service), Caddyfile, Caddyfile.docker y nginx.conf para factory.bezenti.com
+Dockerfile                imagen del servidor (Bun, datos en el volumen /app/data); docker-compose.yml con Caddy opcional
 tools/blender/            generador de modelos y atlas (Python dentro de Blender)
   character/              traje en primera y tercera persona → assets/character/character.glb
   structures/             cimiento (losa y zapatas), rampa, muro, muro con puerta, muro acristalado (y su cristal) y pasarela → assets/structures/structures.glb

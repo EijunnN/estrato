@@ -1,0 +1,39 @@
+# Estrato on a VPS with Docker.
+#   Game only (the VPS already has Caddy or nginx doing HTTPS → 127.0.0.1:3000):  docker compose up -d --build
+#   Game + Caddy here (ports 80/443, automatic certificate for DOMAIN):           docker compose --profile caddy up -d --build
+# Saved rooms and reports stay in the estrato-data volume across rebuilds; `docker compose stop` saves before exiting.
+services:
+  estrato:
+    build: .
+    image: estrato:latest
+    restart: unless-stopped
+    environment:
+      TRUST_PROXY: "1"
+    volumes:
+      - estrato-data:/app/data
+    # Only reachable from the VPS itself: the HTTPS proxy (host or the caddy service) is the way in.
+    ports:
+      - "127.0.0.1:${ESTRATO_PORT:-3000}:3000"
+    stop_grace_period: 30s
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["caddy"]
+    restart: unless-stopped
+    depends_on:
+      - estrato
+    environment:
+      DOMAIN: ${DOMAIN:-factory.bezenti.com}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile.docker:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  estrato-data:
+  caddy-data:
+  caddy-config:
