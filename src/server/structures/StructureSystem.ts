@@ -9,6 +9,7 @@ import {
 } from "../../shared/data/structures";
 import type { ClientMsg, MachineState, ServerMsg, StructureClientMsg } from "../../shared/net/protocol";
 import { machineOnTop, restsOn, snapStructure } from "../../shared/rules/structures";
+import { type Aim, planRow, ZOOP_MAX } from "../../shared/structures/zoop";
 import type { WorldGen } from "../../shared/world/worldgen";
 import type { ServerPlayer } from "../state/players";
 
@@ -28,6 +29,7 @@ export interface StructureDeps {
 export type SavedStructure = [number, StructureType, number, number, number, number];
 
 const finite = (...v: unknown[]) => v.every((n) => typeof n === "number" && Number.isFinite(n));
+const aimOf = (a: Aim) => [a.x, a.y, a.z, a.rot];
 
 /**
  * Foundations, ramps and walls: placed where a player aims, snapped by the same rules as the client's hologram
@@ -41,7 +43,7 @@ export class StructureSystem {
   constructor(private readonly d: StructureDeps) {}
 
   handles(msg: ClientMsg): msg is StructureClientMsg {
-    return msg.t === "structure" || msg.t === "unstructure";
+    return msg.t === "structure" || msg.t === "unstructure" || msg.t === "structure_zoop";
   }
 
   handle(p: ServerPlayer, msg: StructureClientMsg) {
@@ -49,6 +51,8 @@ export class StructureSystem {
     if (msg.t === "structure" && isStructureType(msg.type) && finite(msg.x, msg.y, msg.z, msg.rot))
       result = this.build(p, msg.type, msg.x, msg.y, msg.z, msg.rot);
     else if (msg.t === "unstructure" && finite(msg.id)) result = this.dismantle(p, msg.id);
+    else if (msg.t === "structure_zoop" && isStructureType(msg.type) && Array.isArray(msg.pieces))
+      result = this.buildRow(p, msg.type, msg.pieces);
     this.d.send(p, result === null ? { t: "structured", ok: true } : { t: "structured", ok: false, reason: result });
   }
 
@@ -70,6 +74,33 @@ export class StructureSystem {
     this.all.set(s.id, s);
     this.d.syncInventory(p);
     this.d.broadcast({ t: "structures", list: [s] });
+    return null;
+  }
+
+  /**
+   * Place a whole row (Zoop) in one go: every piece snapped against the ones before it and paid from the inventory, all
+   * of them or none (rules in shared/structures/zoop.ts); null when done, else why not.
+   */
+  buildRow(p: ServerPlayer, type: StructureType, raw: unknown[]): string | null {
+    const aims = raw.filter((a): a is Aim => typeof a === "object" && a !== null && finite(...aimOf(a as Aim)));
+    if (!aims.length || aims.length !== raw.length || aims.length > ZOOP_MAX) return "Fila no válida";
+    const plan = planRow(this.d.world, {
+      ...{ type, aims, from: p.state, structures: this.all.values(), machines: this.d.machines() },
+      ...{ felled: (t: number) => this.d.felled(t), inventory: p.inventory },
+    });
+    if (plan.ok < aims.length) {
+      const bad = plan.pieces[plan.ok]?.at;
+      return bad && !bad.ok ? bad.reason : "Fila no válida";
+    }
+    const item = STRUCTURES[type].item;
+    p.inventory[item] = (p.inventory[item] ?? 0) - aims.length;
+    const list = plan.pieces.map(({ at }) => {
+      const s: StructureState = { id: this.nextId++, type, x: at.x, y: at.y, z: at.z, rot: at.rot };
+      this.all.set(s.id, s);
+      return s;
+    });
+    this.d.syncInventory(p);
+    this.d.broadcast({ t: "structures", list });
     return null;
   }
 

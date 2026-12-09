@@ -90,6 +90,7 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
     s.marks.update(input, dt);
   }
   s.scanner.update(input, dt, !menu.isOpen);
+  s.cores.update(dt, s.player.pos);
   s.machines.update(dt, s.tech);
   camera.getWorldPosition(_o);
   s.smoke.update(dt, _o);

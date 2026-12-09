@@ -67,7 +67,8 @@ export class HudPresenter {
         color: COLORS[f.type],
         tag: ITEMS[RESOURCE_NODES[f.type].item].short.toUpperCase(),
       }));
-    const marks = compassMarks(s.player.pos, s.machines.footprints(), s.marks.active(), deposits);
+    const cores = s.cores.marks(s.player.pos);
+    const marks = compassMarks(s.player.pos, s.machines.footprints(), s.marks.active(), deposits, cores);
     this.compass.update(s.player.pos, s.player.yaw, marks);
     hud.setPlayers(s.self, this.remotes.list(), this.showPlayers, s.room);
 

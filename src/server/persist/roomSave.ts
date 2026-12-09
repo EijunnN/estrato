@@ -7,6 +7,7 @@ import type { BeltSim } from "../belts/BeltSim";
 import type { CampaignSystem } from "../campaign/CampaignSystem";
 import type { SavedMachine } from "../machines/consumers";
 import type { MachineSim } from "../machines/MachineSim";
+import type { OverclockSystem } from "../overclock/OverclockSystem";
 import type { PipeSim } from "../pipes/PipeSim";
 import type { BranchLedger } from "../state/BranchLedger";
 import type { DepositLedger } from "../state/DepositLedger";
@@ -28,14 +29,16 @@ import type { DayClock } from "../world/DayClock";
  * their cargo, v11 paused machines (`standby`) and the zipline slot (gear `hands`), v12 the railway (`rails`, train
  * stations' `trainMode` and `trainLine`, `trains` on the track or at stations with their cargo), v13 typed fluids (`fluid` on
  * tanks, refineries and pipes) and the refining machines, uranium and reactors, v14 90° belts and pipes (`style`) and the
- * manufacturer, v15 the co-op campaign (phase, objectives met, cargo, completed); older saves still load (missing
+ * manufacturer, v15 the co-op campaign (phase, objectives met, cargo, completed), v16 overclocking (Stratic Cores collected:
+ * `cores`, and each machine's `overclock`); older saves still load (missing
  * fields start empty: no belts, pipes, gear or pieces, no research done; plain belts, splitter outputs open to any
  * item, lifts going up; the morning, nothing on the back, empty batteries; no drones flying; nothing paused, empty
  * hands; no track, no trains; pipes and tanks work out their fluid on the first tick; every belt and pipe a curve; the campaign
- * at phase 1, its objectives checked against the room on the first tick).
+ * at phase 1, its objectives checked against the room on the first tick; every core still in the world, no machine
+ * overclocked).
  */
-export const SAVE_VERSION = 15;
-export const LOADABLE_VERSIONS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, SAVE_VERSION];
+export const SAVE_VERSION = 16;
+export const LOADABLE_VERSIONS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, SAVE_VERSION];
 
 /** Everything a room has changed in its world, as saved. Times are relative (ms left). */
 export interface RoomSave {
@@ -77,6 +80,8 @@ export interface RoomSave {
   trains?: unknown[];
   /** The co-op campaign (missing before v15). */
   campaign?: CampaignState;
+  /** Stratic Cores collected (missing before v16). */
+  cores?: number[];
 }
 
 /** The parts of a room that hold saved state. */
@@ -91,6 +96,7 @@ export interface RoomParts {
   gear: GearSystem;
   tech: TechSystem;
   campaign: Pick<CampaignSystem, "save" | "load">;
+  cores: Pick<OverclockSystem, "save" | "load">;
   structures: StructureSystem;
   day: DayClock;
   drones: { list(): DroneState[]; load(list: unknown[]): void };
@@ -122,6 +128,7 @@ export function collectRoom(r: RoomParts, online: Iterable<ServerPlayer>, now: n
     rails: rw.rails,
     trains: rw.trains,
     campaign: r.campaign.save(),
+    cores: r.cores.save(),
   };
 }
 
@@ -137,6 +144,7 @@ export function roomView(r: RoomParts) {
     felled: [...r.trees.felled],
     tech: r.tech.save(),
     campaign: r.campaign.save(),
+    cores: r.cores.save(),
     structures: r.structures.list(),
     day: r.day.time,
     drones: r.drones.list(),
@@ -161,6 +169,7 @@ export function restoreRoom(r: RoomParts, s: RoomSave, now: number) {
   r.gear.restore(s.gear ?? {});
   r.tech.load(s.tech);
   r.campaign.load(s.campaign);
+  r.cores.load(s.cores);
   r.structures.load(s.structures ?? [], s.next.structure ?? 1);
   r.day.load(s.day);
   r.drones.load(Array.isArray(s.drones) ? s.drones : []);

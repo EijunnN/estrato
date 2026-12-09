@@ -1,6 +1,7 @@
 import { ITEMS } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
 import type { MachineState } from "../../shared/net/protocol";
+import { speedMult } from "../../shared/overclock/overclock";
 import { FLUIDS } from "../../shared/refining/fluids";
 import { coverage, type NetworkStats } from "../../shared/rules/network";
 import { cycleOf, fluidShort, missing } from "../../shared/rules/production";
@@ -76,13 +77,13 @@ export function collectorPanel(c: HoloContext, m: MachineState, net: NetworkStat
   label(ui, `DEPÓSITO DE GAS · ${Math.floor(m.water)} / ${def.capacity} L`, 36, 250);
   ui.bar(36, 278, 596, 26, m.water / def.capacity, m.water >= def.capacity - 0.5 ? C.amber : FLUIDS.gas.color);
   ui.text(`${m.water.toFixed(1)} L de gas listo`, 36, 326, { size: 20, bold: true });
-  const lpm = m.working ? Math.round(def.rate * 60 * coverage(net)) : 0;
+  const lpm = m.working ? Math.round(def.rate * 60 * coverage(net) * speedMult(m)) : 0;
   ui.text(`${lpm} L/min`, 632, 326, { size: 18, align: "right", color: C.dim });
   powerBlock(c, m, net, 374);
   rows(
     c,
     [
-      ["Captación a plena potencia", `${def.rate * 60} L/min`],
+      ["Captación a plena potencia", `${def.rate * 60 * speedMult(m)} L/min`],
       ["Enviando por tubería", `${Math.round(pipeFlow(c, m) * 60)} L/min`],
     ],
     480,

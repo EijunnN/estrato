@@ -16,6 +16,7 @@ function expectedNames(): string[] {
   for (let v = 0; v < VARIANTS.rock; v++) names.push(`rock_${v}_lod0`, `rock_${v}_lod1`);
   for (const kind of ["branches", "fern", "tallgrass", "flowers", "mushrooms"] as const)
     for (let v = 0; v < VARIANTS[kind]; v++) names.push(`${kind}_${v}_lod0`);
+  names.push("overclock_core_crystal", "overclock_core_rings");
   return names;
 }
 
@@ -31,4 +32,6 @@ test("vertex-colored models keep their colors, mushrooms keep their glow", async
   for (const name of ["rock_0_lod0", "branches_0_lod0", "fern_0_lod0", "broadleaf_0_lod0_foliage"])
     expect(attrs(name)).toContain("COLOR_0");
   for (let v = 0; v < VARIANTS.mushrooms; v++) expect(attrs(`mushrooms_${v}_lod0`)).toContain("_GLOW");
+  for (const part of ["crystal", "rings"])
+    expect(attrs(`overclock_core_${part}`)).toEqual(expect.arrayContaining(["COLOR_0", "_GLOW"]));
 });

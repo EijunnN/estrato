@@ -1,6 +1,7 @@
 import { WORLD } from "../data/constants";
 import { mulberry32, smoothstep } from "../util/math";
 import { Simplex2 } from "../util/noise";
+import { biomeRocks, biomeSpecies } from "./biomes/biomeFlora";
 import { branchId, treeId, VEG_CHUNK } from "./ids";
 import type { WorldGen } from "./worldgen";
 
@@ -158,7 +159,8 @@ export function generateVegetationChunk(world: WorldGen, cx: number, cz: number)
       if (world.nearDeposit(x, z, species === Species.Bush ? 1 : 3)) continue;
 
       const scale = species === Species.Bush ? 0.7 + r2 * 0.7 : 0.75 + r2 * 0.6;
-      trees.push({ id: treeId(cx, cz, trees.length), x, y: h, z, species, scale, rot: r4 * Math.PI * 2 });
+      const kind = biomeSpecies(world.biomeWeights(x, z), species, (r3 * 9301 + r4 * 49297) % 1); // ids and draws unchanged
+      trees.push({ id: treeId(cx, cz, trees.length), x, y: h, z, species: kind, scale, rot: r4 * Math.PI * 2 });
       if (species !== Species.Bush && r3 < 0.16) {
         const a = rand() * Math.PI * 2;
         const d = 1.6 + rand() * 2.2;
@@ -166,6 +168,7 @@ export function generateVegetationChunk(world: WorldGen, cx: number, cz: number)
       }
     }
   }
+  rocks.push(...biomeRocks(world, cx, cz));
   return { cx, cz, trees, rocks, branches };
 }
 

@@ -2,6 +2,7 @@ import { POWER } from "../../shared/data/constants";
 import { ITEMS } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
 import type { MachineState } from "../../shared/net/protocol";
+import { drawOf } from "../../shared/overclock/overclock";
 import { fuelsFor } from "../../shared/refining/machines";
 import { isBattery, isConsumer, isGenerator, isPole, isSolar } from "../../shared/rules/network";
 import { runConsumer, wantsPower } from "./consumers";
@@ -29,7 +30,7 @@ const sum = <T>(list: T[], f: (x: T) => number) => list.reduce((n, x) => n + f(x
 export function runNetwork(members: MachineState[], dt: number, sun: number, out: PowerOut) {
   const consumers = members.filter(isConsumer);
   const wanting = consumers.filter(wantsPower);
-  const demand = sum(wanting, (m) => MACHINES[m.type].drawKW);
+  const demand = sum(wanting, drawOf); // cores make a machine draw more (overclock.ts)
   const panels = members.filter(isSolar);
   const batteries = members.filter(isBattery);
   const takes = (b: MachineState) => Math.min(POWER.CHARGE_KW, ((POWER.BATTERY_MJ - (b.charge ?? 0)) * 1000) / dt);

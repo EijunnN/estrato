@@ -1,7 +1,7 @@
 import { WORLD } from "../../../shared/data/constants";
 import { LruCache } from "../../../shared/util/lruCache";
 import { clamp, smoothstep } from "../../../shared/util/math";
-import { TOXIC, type WorldGen } from "../../../shared/world/worldgen";
+import { type BiomeWeights, TOXIC, type WorldGen } from "../../../shared/world/worldgen";
 
 /** Each tile covers this many meters a side and is drawn at TILE_PX pixels (2 m per pixel). */
 export const TILE_M = 128;
@@ -15,8 +15,25 @@ type RGB = [number, number, number];
 const DEEP: RGB = [8, 24, 44];
 const SHALLOW: RGB = [24, 74, 104];
 const SHORE: RGB = [96, 186, 214];
-const LOW: RGB = [22, 46, 44];
-const HIGH: RGB = [70, 86, 78];
+/** Land by biome, low to high ground: radar greens (meadow), ochre (arid), pale blue-grey (tundra), dark olive (toxic). */
+const LAND: Array<[RGB, RGB]> = [
+  [
+    [22, 46, 44],
+    [70, 86, 78],
+  ],
+  [
+    [92, 64, 28],
+    [156, 116, 62],
+  ],
+  [
+    [70, 88, 104],
+    [158, 176, 190],
+  ],
+  [
+    [30, 40, 16],
+    [64, 74, 30],
+  ],
+];
 const FOREST: RGB = [28, 92, 50];
 const LINE: RGB = [126, 214, 196];
 const ACID: RGB = [160, 255, 46];
@@ -30,14 +47,16 @@ const key = (tx: number, tz: number) => (tx + 32768) * 65536 + (tz + 32768);
 
 /**
  * The tactical map's ground, drawn from the deterministic world in cached
- * 128 m tiles: water deepening to navy with a pale shoreline; land in dark
- * radar greens with soft hill shading, faint contour lines and greener
- * forests; toxic air hatched in acid green. Only a few new tiles are drawn
+ * 128 m tiles: water deepening to navy with a pale shoreline; land colored by
+ * biome (radar green meadows, ochre badlands, pale blue-grey tundra, dark
+ * olive toxic land) with soft hill shading, faint contour lines and greener
+ * forests; toxic air and toxic land hatched in acid green. Only a few new tiles are drawn
  * per frame (about 3 ms each) so zooming and dragging never stall.
  */
 export class MapTiles {
   private readonly cache = new LruCache<HTMLCanvasElement>(320);
   private budget = 0;
+  private readonly w: BiomeWeights = [1, 0, 0, 0];
   /** Tiles asked for this frame that were not drawn yet. */
   pending = 0;
 
@@ -98,8 +117,14 @@ export class MapTiles {
       const shore = right > sea || down > sea;
       c = shore ? SHORE : mix(SHALLOW, DEEP, clamp((sea - here) / 8, 0, 1));
     } else {
-      c = mix(LOW, HIGH, clamp((here - sea) / 45, 0, 1));
-      c = mix(c, FOREST, 0.55 * smoothstep(0.35, 0.7, this.world.biomes.forest(x, z, here)));
+      const w = this.world.biomeWeights(x, z, this.w);
+      const t = clamp((here - sea) / 45, 0, 1);
+      c = [0, 0, 0];
+      for (let b = 0; b < 4; b++) {
+        const land = mix(LAND[b]![0], LAND[b]![1], t);
+        for (let k = 0; k < 3; k++) c[k]! += land[k]! * w[b]!;
+      }
+      c = mix(c, FOREST, 0.55 * (w[0] + w[2] * 0.4) * smoothstep(0.35, 0.7, this.world.biomes.forest(x, z, here)));
       // Hill shading: light from the north-west.
       const shade = clamp(1 + ((right - here) * -0.7 + (down - here) * -0.7) * 0.35, 0.55, 1.45);
       c = [c[0] * shade, c[1] * shade, c[2] * shade];
@@ -110,7 +135,7 @@ export class MapTiles {
         c = mix(c, LINE, major ? 0.45 : 0.2);
       }
     }
-    const tox = this.world.toxicity(x, z);
+    const tox = Math.max(this.world.toxicity(x, z), this.w[3] > 0.3 && here > sea ? TOXIC.THRESHOLD + 0.01 : 0);
     if (tox > TOXIC.THRESHOLD) {
       // Hatching on global pixel rows, so it runs on across tile borders.
       const hatch = (((Math.floor(x / STEP) + Math.floor(z / STEP)) % 6) + 6) % 6 < 2;

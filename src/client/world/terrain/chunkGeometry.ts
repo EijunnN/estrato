@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { CHUNK_RES, SPACING } from "../streaming/Ground";
+import { CHUNK, CHUNK_RES, SPACING } from "../streaming/Ground";
+import { type BiomeSampler, biomeAttribute } from "./biomeAttribute";
 
 export { GLSL_TERRAIN_MASKS } from "./masks";
 export { createTerrainMaterial } from "./terrainMaterial";
@@ -7,13 +8,14 @@ export { createTerrainMaterial } from "./terrainMaterial";
 /**
  * Builds one terrain chunk mesh at a given level of detail from a height
  * sampler. Adds a skirt (vertical strip below the edges) so seams between
- * chunks of different LOD never show cracks.
+ * chunks of different LOD never show cracks. `biome` gives each vertex its biome weights (`aBiome`).
  */
 export function buildChunkGeometry(
   cx: number,
   cz: number,
   res: number,
   sample: (ix: number, iz: number) => number,
+  biome?: BiomeSampler,
 ): THREE.BufferGeometry {
   const step = CHUNK_RES / res; // grid vertices per quad
   const n = res + 1;
@@ -83,6 +85,7 @@ export function buildChunkGeometry(
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   geo.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+  if (biome) geo.setAttribute("aBiome", biomeAttribute(pos, n * n, ring, cx * CHUNK, cz * CHUNK, CHUNK, biome));
   geo.setIndex(
     vcount > 65535
       ? new THREE.BufferAttribute(new Uint32Array(idx), 1)

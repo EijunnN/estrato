@@ -2,6 +2,7 @@ import { ITEMS, type ItemId } from "../../../../shared/data/items";
 import { MACHINES, STANDBY_TYPES } from "../../../../shared/data/machines";
 import { SMELTING, smeltRecipe } from "../../../../shared/data/production/smelting";
 import type { MachineState } from "../../../../shared/net/protocol";
+import { speedMult } from "../../../../shared/overclock/overclock";
 import { coverage, type NetworkStats } from "../../../../shared/rules/network";
 import { cycleOf } from "../../../../shared/rules/production";
 import { CONFIGURABLE, configClipboard } from "../../../quick/machineConfig";
@@ -55,16 +56,21 @@ const list = (rows: Array<[ItemId, number]>) => rows.map(([item, n]) => `${n} ${
  */
 export function rateLine(m: MachineState, net: NetworkStats): string | null {
   let rows: { ins: Array<[ItemId, number]>; out: [ItemId, number] } | null = null;
-  if (m.type === "extractor") rows = { ins: [], out: [m.ore ?? "ferrite_ore", MACHINES.extractor.rate * 60] };
+  const speed = speedMult(m); // cores (overclock)
+  if (m.type === "extractor") rows = { ins: [], out: [m.ore ?? "ferrite_ore", MACHINES.extractor.rate * 60 * speed] };
   else if (m.type === "smelter") {
     const r = smeltRecipe(m.recipe) ?? SMELTING[0];
-    if (r) rows = { ins: [[r.input, per(r.seconds, r.inCount)]], out: [r.output, per(r.seconds, r.outCount)] };
+    if (r)
+      rows = {
+        ins: [[r.input, per(r.seconds / speed, r.inCount)]],
+        out: [r.output, per(r.seconds / speed, r.outCount)],
+      };
   } else if (m.type === "assembler" || m.type === "manufacturer") {
     const r = cycleOf(m);
     if (r)
       rows = {
-        ins: r.uses.map(([item, n]): [ItemId, number] => [item, per(r.seconds, n)]),
-        out: [r.makes[0], per(r.seconds, r.makes[1])],
+        ins: r.uses.map(([item, n]): [ItemId, number] => [item, per(r.seconds / speed, n)]),
+        out: [r.makes[0], per(r.seconds / speed, r.makes[1])],
       };
   }
   if (!rows) return null;

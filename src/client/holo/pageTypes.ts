@@ -59,6 +59,8 @@ export type HoloAction =
   | { t: "research"; tech: TechId }
   /** Hand the phase cargo over at a nexus, or seal and launch the phase from it. */
   | Exclude<CampaignClientMsg, { t: "scanned" }>
+  /** A Stratic Core into or out of a machine. */
+  | { t: "overclock"; id: number; op: "insert" | "remove" }
   /** A drone port's settings, or its drone put on or taken off its pad. */
   | DroneClientMsg
   /** A train station's mode or line, or its train deployed or taken back. */

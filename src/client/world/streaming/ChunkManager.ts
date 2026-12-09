@@ -130,7 +130,8 @@ export class ChunkManager {
       } else if (c.res === CHUNK_RES) {
         this.ground.dropChunk(cx, cz);
       }
-      const geo = buildChunkGeometry(cx, cz, res, (ix, iz) => this.ground.at(ix, iz));
+      const height = (ix: number, iz: number) => this.ground.at(ix, iz);
+      const geo = buildChunkGeometry(cx, cz, res, height, (x, z, out) => this.world.biomeWeights(x, z, out));
       if (c.mesh) {
         c.mesh.geometry.dispose();
         c.mesh.geometry = geo;

@@ -1,4 +1,6 @@
+import { CoreSites } from "../overclock/coreSites";
 import { LruCache } from "../util/lruCache";
+import { BiomeField, type BiomeWeights } from "./biomes/biomeField";
 import {
   buildRegionDeposits,
   buildStarterDeposits,
@@ -12,6 +14,7 @@ import { ToxicField } from "./toxicity";
 import { pickUraniumAnchor } from "./uranium";
 import { Biomes, generateVegetationChunk, type VegetationChunk } from "./vegetation";
 
+export { BIOME, BIOME_NAMES, BIOMES, type BiomeId, type BiomeWeights } from "./biomes/biomeField";
 export {
   DEPOSIT_BLEND,
   DEPOSIT_PAD_MARGIN,
@@ -29,6 +32,10 @@ export class WorldGen {
   readonly terrain: TerrainField;
   readonly biomes: Biomes;
   readonly toxic: ToxicField;
+  /** Meadow, arid, tundra and toxic land (biomes/biomeField.ts). */
+  readonly biome: BiomeField;
+  /** Where the Stratic Cores float (overclock/coreSites.ts). */
+  readonly cores: CoreSites;
   /** Where the world's guaranteed uranium deposit sits (uranium.ts). */
   readonly uranium: { x: number; z: number };
   private readonly regions = new LruCache<DepositSet>(2048);
@@ -39,8 +46,10 @@ export class WorldGen {
     this.terrain = new TerrainField(seed);
     this.biomes = new Biomes(seed);
     this.toxic = new ToxicField(seed, this.terrain);
+    this.biome = new BiomeField(seed, this.terrain, this.toxic);
     this.uranium = pickUraniumAnchor(seed, this.terrain, this.toxic);
     this.starter = buildStarterDeposits(seed, this.terrain);
+    this.cores = new CoreSites(this);
   }
 
   // ------------------------------------------------------------ height
@@ -70,6 +79,11 @@ export class WorldGen {
   /** How toxic the air is at (x, z), 0..1 (harmful over TOXIC.THRESHOLD; always 0 near the spawn). */
   toxicity(x: number, z: number): number {
     return this.toxic.at(x, z);
+  }
+
+  /** How much of each biome (meadow, arid, tundra, toxic) lies at (x, z); weights sum to 1. */
+  biomeWeights(x: number, z: number, out?: BiomeWeights): BiomeWeights {
+    return this.biome.weights(x, z, out);
   }
 
   // ------------------------------------------------------------ deposits

@@ -1,6 +1,7 @@
 import { ITEMS } from "../../../../shared/data/items";
 import { MACHINES } from "../../../../shared/data/machines";
 import type { Inventory, MachineState } from "../../../../shared/net/protocol";
+import { drawOf } from "../../../../shared/overclock/overclock";
 import { coverage, isGenerator, isPole, type NetworkStats } from "../../../../shared/rules/network";
 import { cycleOf, missing } from "../../../../shared/rules/production";
 import { droneHeader } from "../../../drones/dronePanel";
@@ -125,7 +126,7 @@ export function powerBlock(c: HoloContext, m: MachineState, net: NetworkStats, y
     return;
   }
   ui.text(netLine(net), 36, y + 30, { size: 17 });
-  const kw = `${Math.round(net.usedKW)} / ${net.capacityKW} kW en uso · consume ${MACHINES[m.type].drawKW} kW`;
+  const kw = `${Math.round(net.usedKW)} / ${net.capacityKW} kW en uso · consume ${Math.round(drawOf(m))} kW`;
   ui.text(kw, 36, y + 58, { size: 16, color: C.dim });
 }
 

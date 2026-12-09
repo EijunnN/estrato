@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import type { MachineState } from "../../shared/net/protocol";
+import { drawOf, OVERCLOCKABLE, overclockTag } from "../../shared/overclock/overclock";
 import { faceKey, type ScreenFace, type Tone } from "./machineStatus";
 
 /** Canvas size: the display mesh is 1.4 m × 0.7 m (SCREEN_W / SCREEN_H in tools/blender/machines/smelter.py). */
@@ -9,6 +11,12 @@ const FONT = "ui-monospace, Consolas, monospace";
 const TONE: Record<Tone, string> = { ok: "#3fe486", warn: "#ffb02e", off: "#ff4a3a" };
 const TEXT = "#eafcff";
 const DIM = "#9fd2e0";
+
+/** An overclockable machine's corner of the status band: its draw now (kW) and its speed tag ("200 %") if it has cores. */
+export interface ScreenClock {
+  kw: number;
+  tag: string | null;
+}
 
 /**
  * A machine's built-in status display (the `*_screen` mesh): a small canvas on
@@ -36,12 +44,13 @@ export class MachineScreen {
     this.material = new THREE.MeshBasicMaterial({ map: this.texture, color: "#dddddd", toneMapped: false });
   }
 
-  /** Show `face`; redraws (and re-uploads the texture) only if it differs from what is on screen. */
-  show(face: ScreenFace | null) {
-    const key = face ? faceKey(face) : "";
+  /** Show `face` (and an overclockable machine `m`'s kW and speed tag); redraws (and re-uploads the texture) only if it differs from what is on screen. */
+  show(face: ScreenFace | null, m?: MachineState) {
+    const clock = m && OVERCLOCKABLE.has(m.type) ? { kw: m.working ? drawOf(m) : 0, tag: overclockTag(m) } : undefined;
+    const key = face ? `${faceKey(face)}|${clock ? `${Math.round(clock.kw)}${clock.tag}` : ""}` : "";
     if (!face || key === this.key) return false;
     this.key = key;
-    this.draw(face);
+    this.draw(face, clock);
     this.texture.needsUpdate = true;
     return true;
   }
@@ -51,7 +60,7 @@ export class MachineScreen {
     this.material.dispose();
   }
 
-  private draw(f: ScreenFace) {
+  private draw(f: ScreenFace, clock?: ScreenClock) {
     const c = this.ctx;
     const tone = TONE[f.tone];
     c.fillStyle = "#03121a";
@@ -62,7 +71,8 @@ export class MachineScreen {
     c.fillStyle = tone;
     c.fillRect(0, 0, W, 32);
     c.textBaseline = "middle";
-    this.text(f.status, PAD, 17, 25, "#071016", W - 2 * PAD);
+    const corner = clock ? this.clock(clock) + 8 : 0;
+    this.text(f.status, PAD, 17, 25, "#071016", W - 2 * PAD - corner);
     // Figures and bar.
     const side = f.side ? this.text(f.side, W - PAD, 59, 22, tone, 90, "right") : 0;
     this.text(f.big, PAD, 58, 38, TEXT, W - 2 * PAD - (side ? side + 8 : 0));
@@ -95,6 +105,23 @@ export class MachineScreen {
       const num = this.text(n, x + w, y, 17, TEXT, 48, "right");
       this.text(name, x, y, 17, DIM, w - num - 6);
     });
+  }
+
+  /** The kW figure at the band's right end, and before it a violet-gold speed tag; returns the width used. */
+  private clock(k: ScreenClock): number {
+    const c = this.ctx;
+    let x = W - PAD - this.text(`${Math.round(k.kw)}kW`, W - PAD, 17, 17, "#071016", 64, "right");
+    if (!k.tag) return W - PAD - x;
+    c.font = `bold 16px ${FONT}`;
+    const w = c.measureText(k.tag).width + 10;
+    x -= w + 6;
+    const g = c.createLinearGradient(x, 0, x + w, 0);
+    g.addColorStop(0, "#7a3cff");
+    g.addColorStop(1, "#ffb43a");
+    c.fillStyle = g;
+    c.fillRect(x, 5, w, 23);
+    this.text(k.tag, x + w / 2, 17, 16, "#fff8e6", w, "center");
+    return W - PAD - x;
   }
 
   /** Bold text at most `max` px wide (shrinks to fit); returns the width drawn. */

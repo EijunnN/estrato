@@ -81,7 +81,7 @@ export class Grass {
       Object.assign(shader.uniforms, this.uniforms, { uDeposits: depositUniform, uFloors: floorUniform });
       patchGrassShader(shader);
     };
-    mat.customProgramCacheKey = () => "grass-v2";
+    mat.customProgramCacheKey = () => "grass-v3";
 
     this.mesh = new THREE.Mesh(geo, mat);
     this.mesh.frustumCulled = false;

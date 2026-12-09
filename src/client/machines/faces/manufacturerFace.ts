@@ -1,6 +1,7 @@
 import { ITEMS } from "../../../shared/data/items";
 import { MACHINES } from "../../../shared/data/machines";
 import type { MachineState } from "../../../shared/net/protocol";
+import { speedMult } from "../../../shared/overclock/overclock";
 import { cycleOf, missing, outputFull } from "../../../shared/rules/production";
 import type { MachineLook } from "../MachineView";
 import type { ScreenFace, Tone } from "../machineStatus";
@@ -37,7 +38,7 @@ export function manufacturerFace(m: MachineState, power: number): ScreenFace {
       : m.working
         ? [low ? "warn" : "ok", low ? `ENERGÍA ${Math.round(power * 100)} %` : "FABRICANDO"]
         : ["warn", `FALTA ${ITEMS[lack ?? c.uses[0]![0]].short.toUpperCase()}`];
-  const rate = m.working ? ((60 / c.seconds) * c.makes[1] * power).toFixed(1) : "0";
+  const rate = m.working ? ((60 / c.seconds) * c.makes[1] * power * speedMult(m)).toFixed(1) : "0";
   const bars: Array<[string, number]> = c.uses.map(([item]) => [ITEMS[item].short, step((m.input[item] ?? 0) / cap)]);
   bars.push([`→ ${units(m.output)}`, step(units(m.output) / cap)]);
   return {

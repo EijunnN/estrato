@@ -6,6 +6,7 @@ import type { CampaignState } from "../campaign/phases";
 import type { ItemId } from "../data/items";
 import type { StructureState, StructureType } from "../data/structures";
 import type { TechId, TechState } from "../data/tech";
+import type { OverclockClientMsg, OverclockServerMsg } from "../overclock/msgs";
 import type { BeltState, BuildClientMsg, BuildServerMsg, CableState, MachineState } from "./buildMsgs";
 import type { CampaignClientMsg, CampaignServerMsg } from "./campaignMsgs";
 import type { DroneClientMsg, DroneServerMsg, DroneState } from "./droneMsgs";
@@ -24,6 +25,8 @@ export type { GearState, HealthState } from "./survivalMsgs";
 /** Building pieces: place one where the player aims (the server snaps it like the client), or take one down. */
 export type StructureClientMsg =
   | { t: "structure"; type: StructureType; x: number; y: number; z: number; rot: number }
+  /** A row (Zoop): the aim of each piece in order, placed all at once or not at all (rules/zoop.ts). */
+  | { t: "structure_zoop"; type: StructureType; pieces: Array<{ x: number; y: number; z: number; rot: number }> }
   | { t: "unstructure"; id: number };
 
 export type StructureServerMsg =
@@ -69,7 +72,8 @@ export type ClientMsg =
   | StructureClientMsg
   | DroneClientMsg
   | TrainClientMsg
-  | CampaignClientMsg;
+  | CampaignClientMsg
+  | OverclockClientMsg;
 
 export type ServerMsg =
   | {
@@ -100,6 +104,8 @@ export type ServerMsg =
       drones: DroneState[]; // the drones in the air
       rails: RailState[];
       trains: TrainState[];
+      /** Stratic Cores collected so far (they never come back). */
+      cores: number[];
     }
   | { t: "join"; player: PlayerInfo }
   | { t: "leave"; id: number }
@@ -118,4 +124,5 @@ export type ServerMsg =
   | StructureServerMsg
   | DroneServerMsg
   | TrainServerMsg
-  | CampaignServerMsg;
+  | CampaignServerMsg
+  | OverclockServerMsg;

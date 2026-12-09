@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { mulberry32 } from "../../../shared/util/math";
 import { type BranchSpawn, TRUNK_RADIUS, type VegetationChunk } from "../../../shared/world/vegetation";
+import type { BiomeWeights } from "../../../shared/world/worldgen";
 import type { CylinderCollider } from "../physics/Colliders";
 import { ROCK_SHAPES } from "../rock/RockPools";
 import { TREE_VARIANTS } from "./TreePools";
@@ -35,8 +36,16 @@ function variantOf(x: number, z: number, count: number): number {
 
 export const chunkKey = (cx: number, cz: number) => `${cx},${cz}`;
 
-/** Compute instance matrices, per-tree tints and colliders for one chunk. */
-export function packChunk(c: VegetationChunk): PackedChunk {
+/** Foliage tint per biome (meadow, arid, tundra, toxic): dry olive scrub, dark blue-green pines, sickly yellow-green. */
+const BIOME_TINT = [
+  [1, 1, 1],
+  [1.18, 0.98, 0.58],
+  [0.62, 0.8, 0.78],
+  [0.78, 0.9, 0.42],
+] as const;
+
+/** Compute instance matrices, per-tree tints (by biome too) and colliders for one chunk. */
+export function packChunk(c: VegetationChunk, biome?: (x: number, z: number) => BiomeWeights): PackedChunk {
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const spin = new THREE.Quaternion();
@@ -53,7 +62,10 @@ export function packChunk(c: VegetationChunk): PackedChunk {
     s.set(t.scale, t.scale * (0.9 + rand() * 0.2), t.scale);
     m.compose(p.set(t.x, t.y, t.z), q.setFromAxisAngle(UP, t.rot), s).toArray(treeMats, i * 16);
     const k = 0.85 + rand() * 0.3;
-    tints.set([k * (0.95 + rand() * 0.1), k, k * (0.85 + rand() * 0.2)], i * 3);
+    const tint = [k * (0.95 + rand() * 0.1), k, k * (0.85 + rand() * 0.2)];
+    const w = biome?.(t.x, t.z) ?? [1, 0, 0, 0];
+    for (let ch = 0; ch < 3; ch++) tint[ch]! *= w.reduce((s, v, b) => s + v * BIOME_TINT[b]![ch]!, 0);
+    tints.set(tint, i * 3);
     const r = TRUNK_RADIUS[t.species] * t.scale;
     if (r <= 0) return;
     const trunk = { x: t.x, z: t.z, radius: r, bottom: t.y - 1, top: t.y + 6 * t.scale };

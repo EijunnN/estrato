@@ -51,6 +51,8 @@ export const mapPage: Page = {
   click(id, c) {
     const map = c.map;
     if (id === "map:center") recenter(c);
+    else if (id === "map:panel:layers" || id === "map:panel:colony")
+      map.panel = id === "map:panel:layers" ? "layers" : "colony";
     else if (id.startsWith("map:layer:")) {
       const layer = id.slice(10);
       if (layer === "nets" || layer === "machines" || layer === "deposits" || layer === "players")

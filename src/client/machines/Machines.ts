@@ -125,7 +125,7 @@ export class Machines {
     if (power) this.screensIn = 0.25;
     for (const { state: m, view } of this.placed.values()) {
       view.apply(lookOf(m, research), dt);
-      if (power) view.screen?.show(standbyFace(m, screenFace(m, power.get(m.id) ?? 0, research)));
+      if (power) view.screen?.show(standbyFace(m, screenFace(m, power.get(m.id) ?? 0, research)), m);
     }
   }
 

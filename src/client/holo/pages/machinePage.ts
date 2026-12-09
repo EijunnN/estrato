@@ -1,9 +1,11 @@
 import { ITEMS, isItemId } from "../../../shared/data/items";
 import { MACHINES, type MachineType } from "../../../shared/data/machines";
 import { isFilterRule } from "../../../shared/data/ports";
+import { OVERCLOCKABLE } from "../../../shared/overclock/overclock";
 import { cargoClick } from "../../campaign/cargoPanel";
 import { droneClick, dronePanel } from "../../drones/dronePanel";
 import { manufacturerPanel } from "../../manufacturing/manufacturerPanel";
+import { overclockClick, overclockPanel } from "../../overclock/overclockPanel";
 import { collectorPanel, tankPanel } from "../../refining/fluidPanels";
 import { reactorPanel, refineryPanel } from "../../refining/refineryPanels";
 import { pillarPanel, stationClick, stationPanel } from "../../trains/ui/stationPanel";
@@ -68,7 +70,8 @@ export const machinePage: Page = {
     else if (m.type === "manufacturer") manufacturerPanel(c, m, net);
     else polePanel(c, net);
     drawPreviewFrame(c.ui, `#${m.id}`);
-    c.ui.wrap(ITEMS[MACHINES[m.type].item].description, 922, 130, 320, 24, { size: 16 });
+    if (OVERCLOCKABLE.has(m.type)) overclockPanel(c, m, net);
+    else c.ui.wrap(ITEMS[MACHINES[m.type].item].description, 922, 130, 320, 24, { size: 16 });
     c.ui.button("op:dismantle", "DESMONTAR", 922, 330, 322, 46, true, C.bad);
     const drone = m.hasDrone ? ", su dron" : "";
     const back = MACHINES[m.type].maxLinks > 0 ? `lo que tenga dentro${drone} y sus cables` : "y todo lo que guarde";
@@ -111,6 +114,7 @@ export const machinePage: Page = {
     if (id.startsWith("drone:")) return droneClick(id, m);
     if (id.startsWith("phase:")) return cargoClick(id, m);
     if (id.startsWith("train:")) return stationClick(id, m);
+    if (id.startsWith("oc:")) return overclockClick(id, c.machineById(m), c.inventory.overclock_core ?? 0);
     const control = controlClick(id, m);
     if (control) return control;
     if (!id.startsWith("op:")) return null;

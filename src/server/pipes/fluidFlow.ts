@@ -1,8 +1,9 @@
 import { MACHINES } from "../../shared/data/machines";
 import type { MachineState } from "../../shared/net/protocol";
+import { speedMult } from "../../shared/overclock/overclock";
 import { type FluidKind, fluidOf, fluidRole } from "../../shared/refining/fluids";
 
-/** Fluid leaves a network's sources at most this many times their pumping rate (they can empty a full buffer). */
+/** Fluid leaves a network's sources at most this many times their pumping rate, cores included (they can empty a full buffer). */
 const SURGE = 2;
 /** What a tank takes in or gives out at most (L/s). */
 export const TANK_FLOW = 8;
@@ -53,7 +54,7 @@ export function moveFluid(
   const sinks = members.filter((m) => fluidRole(m.type) === "sink" && fluidOf(m) === kind);
   const buffers = members.filter((m) => fluidRole(m.type) === "buffer" && (m.fluid ?? kind) === kind);
   const ready = sources.reduce((l, m) => l + m.water, 0);
-  const surge = sources.reduce((l, m) => l + MACHINES[m.type].rate * SURGE * dt, 0);
+  const surge = sources.reduce((l, m) => l + MACHINES[m.type].rate * speedMult(m) * SURGE * dt, 0);
   const sinkRoom = (m: MachineState) => MACHINES[m.type].tank - m.water;
   const gave = new Map<MachineState, number>();
   const tankOut = (m: MachineState) => Math.min(m.water, TANK_FLOW * dt) - (gave.get(m) ?? 0);

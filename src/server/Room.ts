@@ -6,6 +6,7 @@ import { WorldGen } from "../shared/world/worldgen";
 import type { CampaignSystem } from "./campaign/CampaignSystem";
 import { nexusSink, roomCampaign } from "./campaign/roomCampaign";
 import { type BuildDeps, BuildSystem } from "./machines/BuildSystem";
+import { OverclockSystem } from "./overclock/OverclockSystem";
 import type { RoomStore } from "./persist/RoomStore";
 import { collectRoom, type RoomParts, restoreRoom, roomView } from "./persist/roomSave";
 import { BranchLedger } from "./state/BranchLedger";
@@ -23,7 +24,8 @@ import { DayClock } from "./world/DayClock";
 const AUTOSAVE = 15;
 
 /**
- * One co-op session over an infinite procedural world (Gather, Build, Gear, Hazard, Tech and Campaign systems, DayClock).
+ * One co-op session over an infinite procedural world (Gather, Build, Gear, Hazard, Tech, Campaign and Overclock
+ * systems, DayClock).
  * The room stores only *changes* to the seed's world, loaded on open and saved every few seconds and on close.
  */
 export class Room {
@@ -40,6 +42,7 @@ export class Room {
   private readonly hazards: HazardSystem;
   private readonly tech: TechSystem;
   private readonly campaign: CampaignSystem;
+  private readonly overclock: OverclockSystem;
   private readonly day = new DayClock();
   private saveIn = AUTOSAVE;
   private readonly ids = new PlayerIds();
@@ -62,10 +65,8 @@ export class Room {
       now: () => this.now(),
       send: (p, m) => this.send(p, m),
       broadcast: (m) => this.broadcast(m),
-      give: (p, item, n) => this.give(p, item, n),
-      fits: (p, items) => this.inventories.fits(p, items),
-      syncInventory: (p) => this.send(p, { t: "inv", inventory: p.inventory }),
-      sun: () => this.day.sun(),
+      ...{ give: (p, item, n) => this.give(p, item, n), fits: (p, items) => this.inventories.fits(p, items) },
+      ...{ syncInventory: (p) => this.send(p, { t: "inv", inventory: p.inventory }), sun: () => this.day.sun() },
     };
     this.tech = new TechSystem(deps, opts.sandbox);
     this.campaign = roomCampaign(deps, this.tech, () => this.build, this.players);
@@ -73,6 +74,7 @@ export class Room {
     this.build = new BuildSystem(deps);
     this.gather = new GatherSystem(this.deposits, this.branches, deps, this.tech);
     this.gear = new GearSystem(this.inventories, deps.send);
+    this.overclock = new OverclockSystem(deps, () => this.build.machines);
     this.hazards = new HazardSystem(this.world, deps.send, () => this.build.machines.all.values());
     const saved = store?.load(name);
     if (saved) restoreRoom(this.parts(), saved, this.now());
@@ -122,11 +124,8 @@ export class Room {
     if (msg.t === "hello") return this.hello(p, msg.name, msg.hue);
     if (msg.t === "ping") return this.send(p, { t: "pong", id: msg.id, time: this.now() });
     if (!p.joined) return;
-    if (this.build.handles(msg)) this.build.handle(p, msg);
-    else if (this.gather.handles(msg)) this.gather.handle(p, msg);
-    else if (this.gear.handles(msg)) this.gear.handle(p, msg);
-    else if (this.tech.handles(msg)) this.tech.handle(p, msg);
-    else if (this.campaign.handles(msg)) this.campaign.handle(p, msg);
+    for (const s of [this.build, this.gather, this.gear, this.tech, this.campaign, this.overclock])
+      if (s.handles(msg)) return s.handle(p, msg as never);
   }
 
   /** Write the room's changes to the store (if it has one). */
@@ -166,8 +165,8 @@ export class Room {
   }
 
   private parts(): RoomParts {
-    const { deposits, branches, inventories, gear, tech, campaign, day } = this;
-    return { deposits, branches, inventories, gear, tech, campaign, day, ...this.build.parts() };
+    const { deposits, branches, inventories, gear, tech, campaign, day, overclock: cores } = this;
+    return { deposits, branches, inventories, gear, tech, campaign, day, cores, ...this.build.parts() };
   }
 
   private tick(dt: number) {

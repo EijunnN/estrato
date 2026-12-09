@@ -1,6 +1,7 @@
 import { POWER } from "../data/constants";
 import { MACHINES } from "../data/machines";
 import type { CableState, MachineState } from "../net/protocol";
+import { drawOf } from "../overclock/overclock";
 
 /**
  * Power networks: every group of machines joined by cables. Generators in a
@@ -86,7 +87,7 @@ export function networkStats(members: MachineState[]): NetworkStats {
     } else if (isPole(m)) s.poles++;
     else if (isConsumer(m)) {
       s.consumers++;
-      if (m.working) s.demandKW += def.drawKW;
+      if (m.working) s.demandKW += drawOf(m); // cores included
     }
   }
   return s;

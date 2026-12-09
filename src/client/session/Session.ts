@@ -120,17 +120,8 @@ export function createSession(d: SessionDeps): Session {
   late.rig = rig;
   late.anim = anim;
 
-  const mining = new MiningSystem(
-    camera,
-    scene.nodes,
-    scene.ground,
-    anim,
-    rig,
-    scene.particles,
-    audio,
-    net,
-    scene.vegetation,
-  );
+  const mineAt = [camera, scene.nodes, scene.ground, anim, rig, scene.particles] as const;
+  const mining = new MiningSystem(...mineAt, audio, net, scene.vegetation);
   const interaction = new Interaction(camera, player, scene.vegetation, anim, audio, net);
   const menu = new HoloMenu(camera, viewModel.projector, audio, d.input, d.gl);
   camera.add(menu.root);
@@ -152,6 +143,7 @@ export function createSession(d: SessionDeps): Session {
   const feeds = { ...mapFeeds(tools, d.remotes), drones: () => drones.marks(), ...tools.railway.feeds() };
   const map = new MapSource(scene.world, feeds, localDiscoveryStore(w.room, scene.world.seed));
   tools.scanner.onReveal = (ids) => map.discovery.reveal(ids);
+  interaction.cores = tools.cores;
   const queue = { jobs: [], elapsed: 0 };
   const jetpack = new Jetpack();
   jetpack.worn = !!w.gear.back;

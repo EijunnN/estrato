@@ -45,7 +45,7 @@ export class Vegetation implements ChunkListener {
 
   constructor(
     private readonly colliders: Colliders,
-    world: WorldGen,
+    private readonly world: WorldGen,
     quality: QualitySettings,
   ) {
     this.trees = new TreePools(this.time);
@@ -68,7 +68,7 @@ export class Vegetation implements ChunkListener {
 
   // ---- ChunkListener ----
   onVegetationLoad(c: VegetationChunk) {
-    const packed = packChunk(c);
+    const packed = packChunk(c, (x, z) => this.world.biomeWeights(x, z));
     for (const col of packed.colliders) this.colliders.add(col, packed.key);
     for (const [id, trunk] of packed.trunks) if (this.felled.has(id)) this.colliders.remove(trunk, packed.key);
     this.chunks.set(packed.key, packed);

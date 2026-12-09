@@ -3,6 +3,7 @@ import { MACHINES } from "../../shared/data/machines";
 import { SMELTING, smeltRecipe } from "../../shared/data/production/smelting";
 import type { TechState } from "../../shared/data/tech";
 import type { CableState, Inventory, MachineState } from "../../shared/net/protocol";
+import { speedMult } from "../../shared/overclock/overclock";
 import { coverage, isGenerator, networkStats, networks } from "../../shared/rules/network";
 import { cycleOf, missing, outputFull } from "../../shared/rules/production";
 import { nexusFace, nexusReady } from "../holo/tech/techText";
@@ -97,7 +98,7 @@ export function screenFace(m: MachineState, power: number, research?: TechState)
           : m.working
             ? running("ACTIVO")
             : ["warn", "ESPERA"];
-    const rate = m.working ? Math.round(def.rate * 60 * power) : 0;
+    const rate = m.working ? Math.round(def.rate * 60 * power * speedMult(m)) : 0;
     const note = low ? `Energía al ${pct(power)}` : `${ITEMS[m.ore ?? "ferrite_ore"].short} en la tolva`;
     return face(state, {
       big: `${stored} / ${def.capacity}`,
@@ -118,7 +119,7 @@ export function screenFace(m: MachineState, power: number, research?: TechState)
           : m.working
             ? running("FUNDIENDO")
             : ["warn", "SIN MENA"];
-    const rate = m.working && r ? Math.round((60 / r.seconds) * r.outCount * power) : 0;
+    const rate = m.working && r ? Math.round((60 / r.seconds) * r.outCount * power * speedMult(m)) : 0;
     const note = low ? `Energía al ${pct(power)} · ${rate} lingotes/min` : `${rate} lingotes/min`;
     return face(state, { big: `IN ${ore} → OUT ${made}`, side: "", bar: m.working ? m.progress : 0, note });
   }
@@ -140,7 +141,7 @@ export function screenFace(m: MachineState, power: number, research?: TechState)
         : m.working
           ? running("ENSAMBLANDO")
           : ["warn", `FALTA ${ITEMS[lack ?? c.uses[0]![0]].short.toUpperCase()}`];
-    const rate = m.working ? Math.round((60 / c.seconds) * c.makes[1] * power) : 0;
+    const rate = m.working ? Math.round((60 / c.seconds) * c.makes[1] * power * speedMult(m)) : 0;
     const rows = c.uses.map(([item]): [string, string] => [ITEMS[item].short, String(m.input[item] ?? 0)]);
     rows.push(["Salida", String(units(m.output))]);
     return face(
@@ -155,7 +156,7 @@ export function screenFace(m: MachineState, power: number, research?: TechState)
       : m.working
         ? running("BOMBEANDO")
         : ["warn", "LLENO"];
-    const rate = m.working ? Math.round(def.rate * 60 * power) : 0;
+    const rate = m.working ? Math.round(def.rate * 60 * power * speedMult(m)) : 0;
     const note = low ? `Energía al ${pct(power)}` : `Depósito ${Math.floor(m.water)} / ${def.capacity} L`;
     return face(state, { big: `${rate} L/min`, side: pct(m.water / def.capacity), bar: m.water / def.capacity, note });
   }

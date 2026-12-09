@@ -1,6 +1,7 @@
 import { ITEMS } from "../../../../shared/data/items";
 import { MACHINES } from "../../../../shared/data/machines";
 import type { MachineState } from "../../../../shared/net/protocol";
+import { speedMult } from "../../../../shared/overclock/overclock";
 import { coverage, type NetworkStats } from "../../../../shared/rules/network";
 import { C } from "../../HoloUI";
 import { label } from "../chrome";
@@ -19,13 +20,13 @@ export function pumpPanel(c: HoloContext, m: MachineState, net: NetworkStats) {
   label(ui, `DEPÓSITO · ${Math.floor(m.water)} / ${def.capacity} L`, 36, 250);
   ui.bar(36, 278, 596, 26, m.water / def.capacity, m.water >= def.capacity - 0.5 ? C.amber : WATER);
   ui.text(`${m.water.toFixed(1)} L de agua lista`, 36, 326, { size: 20, bold: true });
-  const rate = m.working ? Math.round(def.rate * 60 * coverage(net)) : 0;
+  const rate = m.working ? Math.round(def.rate * 60 * coverage(net) * speedMult(m)) : 0;
   ui.text(`${rate} L/min`, 632, 326, { size: 18, align: "right", color: C.dim });
   powerBlock(c, m, net, 374);
   rows(
     c,
     [
-      ["Bombeo a plena potencia", `${def.rate * 60} L/min`],
+      ["Bombeo a plena potencia", `${def.rate * 60 * speedMult(m)} L/min`],
       ["Enviando por tubería", `${Math.round(flowOf(c, m) * 60)} L/min`],
     ],
     480,

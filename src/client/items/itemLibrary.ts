@@ -39,6 +39,7 @@ export const ITEM_MESHES = {
   orbital_module: "item_orbital_module",
   propulsion_core: "item_propulsion_core",
   zipline: "item_zipline",
+  overclock_core: "item_overclock_core",
 } as const satisfies Partial<Record<ItemId, string>>;
 
 const NAMES: Partial<Record<ItemId, string>> = ITEM_MESHES;

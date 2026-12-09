@@ -13,7 +13,7 @@ function saved(v: number, more: object = {}) {
 }
 
 test("the campaign is saved in SQLite (v15) and comes back in the welcome", () => {
-  expect(SAVE_VERSION).toBe(15);
+  expect(SAVE_VERSION).toBeGreaterThanOrEqual(15);
   const store = new RoomStore(":memory:");
   const campaign: CampaignState = {
     ...freshCampaign(),
@@ -28,7 +28,7 @@ test("the campaign is saved in SQLite (v15) and comes back in the welcome", () =
   expect(ana.last("welcome")?.campaign).toEqual(campaign);
   expect(ana.last("comms")?.text).toContain("Fase 3"); // the briefing of the phase in play
   r.room.save();
-  expect(store.load("orbita")).toMatchObject({ v: 15, campaign });
+  expect(store.load("orbita")).toMatchObject({ v: SAVE_VERSION, campaign });
   r.room.dispose();
   store.close();
 });

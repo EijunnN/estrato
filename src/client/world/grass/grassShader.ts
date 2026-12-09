@@ -23,6 +23,9 @@ export function patchGrassShader(shader: THREE.WebGLProgramParametersWithUniform
         varying float vBladeT;
         varying float vRand;
         varying vec3 vWPosG;
+        varying vec4 vBiomeG;
+        uniform sampler2D uBiome;
+        uniform float uBiomeSize;
         ${GLSL_NOISE}
         ${GLSL_TERRAIN_MASKS}
         ${GLSL_DEPOSITS}
@@ -46,7 +49,13 @@ export function patchGrassShader(shader: THREE.WebGLProgramParametersWithUniform
         float apron;
         float mask = grassMask(vec3(base.x, h0, base.y), tn.y) * depositClear(base, apron) * (1.0 - apron * 0.7) * floorClear(base, h0);
         float fade = 1.0 - smoothstep(uRadius * 0.6, uRadius, dist);
-        float bladeH = (0.22 + 0.4 * aOffset.w) * mask * fade * (0.7 + 0.6 * vnoise2(base * 0.15));
+        // Biomes (LocalHeightmap): dry tufts in the badlands, short cold grass on the tundra, thin and stunted on toxic soil.
+        vec4 bw = texture2D(uBiome, (base - uHMOrigin) / uBiomeSize);
+        bw /= max(bw.x + bw.y + bw.z + bw.w, 0.001);
+        vBiomeG = bw;
+        float tufts = mix(1.0, step(0.6, vnoise2(base * 0.33)) * 0.8, bw.y);
+        float biomeH = tufts * (1.0 - bw.z * 0.35) * (1.0 - bw.w * 0.45);
+        float bladeH = (0.22 + 0.4 * aOffset.w) * mask * fade * (0.7 + 0.6 * vnoise2(base * 0.15)) * biomeH;
         vBladeT = uv.y;
         vRand = aOffset.w;
 
@@ -83,6 +92,7 @@ export function patchGrassShader(shader: THREE.WebGLProgramParametersWithUniform
         varying float vBladeT;
         varying float vRand;
         varying vec3 vWPosG;
+        varying vec4 vBiomeG;
         ${GLSL_NOISE}`,
     )
     .replace(
@@ -93,8 +103,10 @@ export function patchGrassShader(shader: THREE.WebGLProgramParametersWithUniform
     .replace(
       "#include <color_fragment>",
       /* glsl */ `#include <color_fragment>
-        vec3 root = vec3(0.15, 0.27, 0.06);
+        vec4 bw = vBiomeG;
+        vec3 root = vec3(0.15, 0.27, 0.06) * bw.x + vec3(0.36, 0.28, 0.12) * bw.y + vec3(0.13, 0.19, 0.15) * bw.z + vec3(0.09, 0.11, 0.04) * bw.w;
         vec3 tip = mix(vec3(0.40, 0.52, 0.14), vec3(0.58, 0.55, 0.20), smoothstep(0.55, 0.8, fbm2(vWPosG.xz * 0.04)));
+        tip = tip * bw.x + vec3(0.74, 0.62, 0.34) * bw.y + vec3(0.46, 0.52, 0.44) * bw.z + vec3(0.36, 0.46, 0.08) * bw.w;
         diffuseColor.rgb = mix(root, tip, vBladeT) * (0.85 + 0.3 * vRand);`,
     )
     .replace(

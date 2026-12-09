@@ -5,6 +5,7 @@ import type { BranchSpawn } from "../../shared/world/vegetation";
 import type { Audio } from "../audio/Audio";
 import type { Input } from "../core/Input";
 import type { NetClient } from "../net/NetClient";
+import type { CoreCrystals } from "../overclock/CoreCrystals";
 import type { PlayerController } from "../player/PlayerController";
 import type { ViewModelAnimator } from "../player/viewmodel/ViewModelAnimator";
 import type { Vegetation } from "../world/vegetation/Vegetation";
@@ -15,12 +16,14 @@ export interface InteractPrompt {
 }
 
 /**
- * "Look at it and press E" interactions. For now: branch piles (fuel). Picks the
- * pile closest to the crosshair within reach, predicts the pickup locally and
+ * "Look at it and press E" interactions: Stratic Cores (the server confirms with `cores`) and branch piles (fuel).
+ * Picks the pile closest to the crosshair within reach, predicts the pickup locally and
  * lets the server confirm (it broadcasts `taken` to everyone).
  */
 export class Interaction {
   prompt: InteractPrompt | null = null;
+  /** The floating cores (set once the session has them). */
+  cores: CoreCrystals | null = null;
   private target: BranchSpawn | null = null;
   private readonly fwd = new THREE.Vector3();
   private readonly to = new THREE.Vector3();
@@ -52,6 +55,17 @@ export class Interaction {
   update(input: Input) {
     this.camera.getWorldDirection(this.fwd);
     const eye = this.camera.position;
+    const core = this.cores?.aimed(eye, this.fwd, this.player.pos);
+    if (core) {
+      if (this.target) this.vegetation.setHighlight(null);
+      this.target = null;
+      this.prompt = { key: "E", label: `Recoger ${ITEMS.overclock_core.name}` };
+      if (!input.pressed("interact")) return;
+      this.cores?.pick(core.id);
+      this.anim.grab();
+      this.audio.pickup();
+      return;
+    }
     let best: BranchSpawn | null = null;
     let bestScore = 0.82; // min cos angle to crosshair
     for (const b of this.vegetation.nearbyBranches) {

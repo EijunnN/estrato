@@ -29,6 +29,7 @@ export type Action =
   | "pick"
   | "copyConfig"
   | "pasteConfig"
+  | "zoop"
   | (typeof SLOTS)[number];
 
 const KEYMAP: Record<string, Action> = {
@@ -55,6 +56,7 @@ const KEYMAP: Record<string, Action> = {
   KeyK: "tech",
   KeyG: "guide",
   KeyX: "dismantle",
+  KeyZ: "zoop",
   KeyL: "light",
   KeyH: "holster",
   ...Object.fromEntries(SLOTS.map((a, i) => [`Digit${i + 1}`, a])),
@@ -88,13 +90,10 @@ export class Input {
     window.addEventListener("mouseup", this.onMouseUp);
     document.addEventListener("mousemove", this.onMouseMove);
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
-    window.addEventListener(
-      "wheel",
-      (e) => {
-        if (this.locked) this.wheel += Math.sign(e.deltaY);
-      },
-      { passive: true },
-    );
+    const wheel = (e: WheelEvent) => {
+      if (this.locked) this.wheel += Math.sign(e.deltaY);
+    };
+    window.addEventListener("wheel", wheel, { passive: true });
     document.addEventListener("pointerlockchange", () => {
       this.locked = document.pointerLockElement === this.canvas;
       if (!this.locked) this.held.clear();

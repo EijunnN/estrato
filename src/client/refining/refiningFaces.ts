@@ -1,6 +1,7 @@
 import { ITEMS } from "../../shared/data/items";
 import { MACHINES, type MachineType } from "../../shared/data/machines";
 import type { MachineState } from "../../shared/net/protocol";
+import { speedMult } from "../../shared/overclock/overclock";
 import { FLUIDS } from "../../shared/refining/fluids";
 import { cycleOf, fluidShort, missing, outputFull } from "../../shared/rules/production";
 import type { MachineLook } from "../machines/MachineView";
@@ -45,7 +46,7 @@ export function refiningFace(m: MachineState, power: number): ScreenFace {
   }
   if (m.type === "gas_collector") {
     const state: [Tone, string] = !m.powered ? ["off", "SIN RED"] : m.working ? run("CAPTANDO") : ["warn", "LLENO"];
-    const lpm = m.working ? Math.round(def.rate * 60 * power) : 0;
+    const lpm = m.working ? Math.round(def.rate * 60 * power * speedMult(m)) : 0;
     const note = low ? `Energía al ${pct(power)}` : `Gas ${Math.floor(m.water)} / ${def.capacity} L`;
     return face(state, {
       big: `${lpm} L/min`,
@@ -83,7 +84,7 @@ export function refiningFace(m: MachineState, power: number): ScreenFace {
       : m.working
         ? run("REFINANDO")
         : ["warn", dry ? `FALTA ${dry}` : `FALTA ${ITEMS[lack ?? c.uses[0]![0]].short.toUpperCase()}`];
-  const lpm = m.working ? Math.round((60 / c.seconds) * c.makes[1] * power) : 0;
+  const lpm = m.working ? Math.round((60 / c.seconds) * c.makes[1] * power * speedMult(m)) : 0;
   const input = c.uses[0]?.[0];
   const rows: ScreenFace["rows"] = [
     [input ? ITEMS[input].short : "—", String(input ? (m.input[input] ?? 0) : 0)],

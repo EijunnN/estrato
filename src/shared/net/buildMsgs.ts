@@ -72,6 +72,7 @@ export interface MachineState {
   trainMode?: TrainMode;
   trainLine?: number;
   trainStatus?: StationStatus;
+  overclock?: 0 | 1 | 2; // Stratic Cores inside (overclock/overclock.ts): 150 % with one, 200 % with two
 }
 
 /** A power cable a player ran between two machines (any of them; together they form networks). */

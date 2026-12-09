@@ -14,6 +14,7 @@ import { MachineSmoke } from "../machines/fx/MachineSmoke";
 import { Machines } from "../machines/Machines";
 import { RemoteGhosts } from "../machines/RemoteGhosts";
 import type { NetClient } from "../net/NetClient";
+import { CoreCrystals } from "../overclock/CoreCrystals";
 import { PipeMode } from "../pipes/PipeMode";
 import { Pipes } from "../pipes/Pipes";
 import type { PlayerController } from "../player/PlayerController";
@@ -48,6 +49,8 @@ export interface Tools {
   marks: Marks;
   scanner: Scanner;
   felling: TreeFelling;
+  /** Stratic Cores floating in the world. */
+  cores: CoreCrystals;
   /** The quick bar (keys 1–8). */
   hotbar: QuickSlots;
 }
@@ -63,6 +66,8 @@ export interface ToolDeps {
   who: (id: number) => PlayerInfo | undefined;
   /** A short HUD message. */
   toast: (text: string, color: string) => void;
+  /** Who we are and the cores already collected (the welcome). */
+  welcome?: { id: number; cores?: number[] };
 }
 
 export function createTools(d: ToolDeps): Tools {
@@ -86,6 +91,11 @@ export function createTools(d: ToolDeps): Tools {
   const marks = new Marks(d.camera, scene.ground, net, audio);
   const scanner = new Scanner(scene.world, d.player.pos, audio, d.toast);
   const felling = new TreeFelling(scene.vegetation, scene.particles, audio);
+  const collected = (mine: boolean) => {
+    if (mine) d.toast("Núcleo Estrático recogido", "#c99cff");
+  };
+  const cores = new CoreCrystals(scene.world, net, scanner, collected, d.welcome?.id ?? -1);
+  cores.collect(d.welcome?.cores ?? []);
   d.stage.add(
     machines.group,
     smoke.group,
@@ -102,13 +112,14 @@ export function createTools(d: ToolDeps): Tools {
     marks.group,
     scanner.group,
     felling.group,
+    cores.group,
   );
   const all = {
     ...{ machines, smoke, machineAudio, ghosts, build, wire, belts, laying, pipes, piping, structures, raising },
     railway,
   };
   const hotbar = new QuickSlots(all, () => stopModes(all));
-  return { ...all, marks, scanner, felling, hotbar };
+  return { ...all, marks, scanner, felling, hotbar, cores };
 }
 
 type Modes = Pick<Tools, "build" | "wire" | "laying" | "piping" | "raising" | "railway">;

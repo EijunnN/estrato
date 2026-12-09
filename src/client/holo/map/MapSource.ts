@@ -60,6 +60,8 @@ export class MapSource {
   readonly tiles: MapTiles;
   readonly discovery: Discovery;
   readonly layers: Record<MapLayer, boolean> = { nets: true, machines: true, deposits: true, players: true };
+  /** The side panel shows the legend and layers, or the colony summary (power and production). */
+  panel: "layers" | "colony" = "layers";
   /** The view stays on the player until the map is dragged; CENTRAR (or Space / C) brings it back. */
   follow = true;
   drag: { moved: number } | null = null;

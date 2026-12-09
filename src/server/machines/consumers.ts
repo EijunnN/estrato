@@ -1,6 +1,7 @@
 import type { ItemId } from "../../shared/data/items";
 import { MACHINES, type MachineType } from "../../shared/data/machines";
 import type { Inventory, MachineState } from "../../shared/net/protocol";
+import { levelOf, OVERCLOCKABLE, speedMult } from "../../shared/overclock/overclock";
 import { canRun, cycleOf } from "../../shared/rules/production";
 
 /** A machine as saved: saves from before smelters and storage (v1) lack their fields. */
@@ -16,9 +17,10 @@ const STATION_DEFAULTS = { trainMode: "load", trainLine: 1, trainStatus: "empty"
 
 /** A machine just placed: empty and off. Extractors saved before coal (no `ore`) drilled ferrite. */
 export function blankMachine(m: SavedMachine): MachineState {
-  return {
+  const out: MachineState = {
     ...(m.type === "drone_port" ? PORT_DEFAULTS : m.type === "train_station" ? STATION_DEFAULTS : {}),
     ...(m.type === "gas_collector" || m.type === "fluid_tank" ? FLUID_DEFAULTS[m.type] : {}),
+    ...(OVERCLOCKABLE.has(m.type) ? { overclock: 0 as const } : {}),
     ore: m.type === "extractor" ? "ferrite_ore" : null,
     stored: 0,
     fuel: {},
@@ -34,6 +36,8 @@ export function blankMachine(m: SavedMachine): MachineState {
     water: 0,
     ...m,
   };
+  if (out.overclock !== undefined) out.overclock = levelOf(out); // no stray value from a save
+  return out;
 }
 
 export const newMachine = (
@@ -63,8 +67,9 @@ export function wantsPower(m: MachineState): boolean {
   return canRun(m); // smelters, assemblers, refineries: a recipe, its ingredients (and fluid), room for what it makes
 }
 
-/** Run a powered consumer for `dt` at `factor` of full speed; true if what players see changed. */
-export function runConsumer(m: MachineState, factor: number, dt: number): boolean {
+/** Run a powered consumer for `dt` at `factor` of full power (cores speed it up); true if what players see changed. */
+export function runConsumer(m: MachineState, power: number, dt: number): boolean {
+  const factor = power * speedMult(m);
   if (m.type === "extractor") {
     const before = Math.floor(m.stored);
     m.stored = Math.min(MACHINES.extractor.capacity, m.stored + MACHINES.extractor.rate * factor * dt);
@@ -102,6 +107,7 @@ export function contents(m: MachineState): Array<[ItemId, number]> {
   const out: Array<[ItemId, number]> = [];
   if (m.stored >= 1 && m.ore) out.push([m.ore, Math.floor(m.stored)]);
   if (m.hasDrone) out.push(["drone", 1]);
+  if (m.overclock) out.push(["overclock_core", m.overclock]);
   for (const inv of [m.fuel, m.input, m.output, m.items])
     for (const [item, n] of Object.entries(inv) as [ItemId, number][]) if (n > 0) out.push([item, n]);
   return out;

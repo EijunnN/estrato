@@ -3,7 +3,7 @@ import { WORLD } from "../../../shared/data/constants";
 import { mulberry32, smoothstep } from "../../../shared/util/math";
 import { Simplex2 } from "../../../shared/util/noise";
 import type { TreeSpawn } from "../../../shared/world/vegetation";
-import { VEG_CHUNK, type WorldGen } from "../../../shared/world/worldgen";
+import { type BiomeWeights, VEG_CHUNK, type WorldGen } from "../../../shared/world/worldgen";
 
 /** Ground plant kinds; each has two Blender variants (model index = kind * 2 + variant). */
 export const COVER_KINDS = ["fern", "tallgrass", "flowers", "mushrooms"] as const;
@@ -26,8 +26,9 @@ const UP = new THREE.Vector3(0, 1, 0);
 /**
  * Deterministic, client-only decoration: where ferns carpet the forest floor,
  * tall grass drifts across meadows, flowers bloom in patches and glowing
- * mushrooms gather at the foot of trees. Purely visual, so the server never
- * needs to know.
+ * mushrooms gather at the foot of trees. By biome: the badlands keep only a few dry
+ * tufts, the tundra a little cold grass and fern, toxic land no flowers at all.
+ * Purely visual, so the server never needs to know.
  */
 export class CoverPlacer {
   private readonly drift: Simplex2;
@@ -38,6 +39,7 @@ export class CoverPlacer {
   private readonly n = new THREE.Vector3();
   private readonly p = new THREE.Vector3();
   private readonly s = new THREE.Vector3();
+  private readonly w: BiomeWeights = [1, 0, 0, 0];
 
   constructor(private readonly world: WorldGen) {
     this.drift = new Simplex2(world.seed ^ 0x51ed27);
@@ -95,10 +97,13 @@ export class CoverPlacer {
     if (dTree < 0.8) return -1; // inside a trunk
     const f = this.world.biomes.forest(x, z, h);
     const open = 1 - Math.min(1, f * 1.5);
+    const [, arid, cold, toxic] = this.world.biomeWeights(x, z, this.w);
+    if (r > 1 - arid * 0.85 - cold * 0.45) return -1; // sparse cover out there
+    const bloom = 1 - Math.min(1, arid * 1.5 + cold * 1.2 + toxic * 4); // no flowers in toxic land
     const chances = [
       [MUSHROOMS, f > 0.4 ? 0.05 * f * (dTree < 3.5 ? 1.8 : 0.25) : 0],
       [FERN, f > 0.2 ? 0.5 * f * (dTree < 7 ? 1 : 0.55) : 0],
-      [FLOWERS, open * smoothstep(0.15, 0.5, this.bloom.noise(x * 0.07, z * 0.07)) * 0.6],
+      [FLOWERS, bloom * open * smoothstep(0.15, 0.5, this.bloom.noise(x * 0.07, z * 0.07)) * 0.6],
       [TALL_GRASS, open * (0.06 + smoothstep(-0.2, 0.45, this.drift.noise(x * 0.04, z * 0.04)) * 0.5) + f * 0.05],
     ] as const;
     let acc = 0;
@@ -110,6 +115,17 @@ export class CoverPlacer {
   }
 
   private tint(kind: number, x: number, z: number, r: number): [number, number, number] {
+    const [, arid, cold, toxic] = this.world.biomeWeights(x, z, this.w);
+    const [a, b, c] = this.plainTint(kind, x, z, r);
+    const g = 1 - arid * 0.15 - toxic * 0.1;
+    return [
+      a * (1 + arid * 0.3 - cold * 0.3),
+      b * g * (1 - cold * 0.1),
+      c * (1 - arid * 0.5 + cold * 0.05 - toxic * 0.5),
+    ];
+  }
+
+  private plainTint(kind: number, x: number, z: number, r: number): [number, number, number] {
     const k = 0.86 + r * 0.28;
     if (kind === FERN) return [k * 0.95, k, k * 0.88];
     if (kind === TALL_GRASS) {

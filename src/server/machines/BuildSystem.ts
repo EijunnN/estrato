@@ -39,6 +39,7 @@ const KINDS = [
   "unpipe",
   "structure",
   "unstructure",
+  "structure_zoop",
   "drone",
 ] as const;
 
@@ -125,7 +126,7 @@ export class BuildSystem {
     else if (msg.t === "pipeSupport" && finite(msg.from, msg.x, msg.z))
       this.piping.support(p, msg.from, msg.x, msg.z, styleOf(msg.style));
     else if (msg.t === "unpipe" && finite(msg.pipe)) this.piping.unpipe(p, msg.pipe);
-    else if (msg.t === "structure" || msg.t === "unstructure") this.structures.handle(p, msg);
+    else if (this.structures.handles(msg)) this.structures.handle(p, msg);
     else if (msg.t === "drone") this.drones.handle(p, msg);
   }
 
