@@ -13,6 +13,7 @@ import { bindHudToggle } from "./ui/hudToggle";
 import { bindMenuNav } from "./ui/menu/nav";
 import { bindPausePanel } from "./ui/menu/pausePanel";
 import { PlayPanel } from "./ui/menu/playPanel";
+import { bindReportPanel } from "./ui/menu/reportPanel";
 import { SavedRooms } from "./ui/menu/savedRooms";
 import { ServerStatus } from "./ui/menu/serverStatus";
 import { bindSettingsPanel } from "./ui/menu/settingsPanel";
@@ -39,6 +40,23 @@ const status = new ServerStatus(
 );
 const panel = new PlayPanel(settings, room, () => status.refresh());
 bindSettingsPanel(settings, level, (s) => game.applySettings(s));
+bindReportPanel(() => {
+  const s = game.session;
+  const p = s?.player.pos;
+  return {
+    player: settings.name || panel.name.value.trim() || "Anónimo",
+    room: s?.room ?? panel.selectedRoom(),
+    context: {
+      ...(p ? { x: p.x, y: p.y, z: p.z } : {}),
+      day: game.world?.day.time,
+      quality: level,
+      screen: `${innerWidth}x${innerHeight}@${devicePixelRatio}`,
+      ua: navigator.userAgent,
+      lang: navigator.language,
+      url: location.pathname + location.search,
+    },
+  };
+});
 status.refresh();
 panel.playButton.addEventListener("click", play);
 window.addEventListener("keydown", (e) => {

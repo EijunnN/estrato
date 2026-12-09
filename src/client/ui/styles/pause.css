@@ -99,3 +99,63 @@ body.no-hud #hud {
 .saved-rooms em.live {
   color: #59e08f;
 }
+
+/* Report dialog (main menu and pause): over everything, typing never reaches the game. */
+#report {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: rgba(5, 7, 10, 0.6);
+  backdrop-filter: blur(4px);
+}
+
+.report-card {
+  display: grid;
+  gap: 10px;
+  width: min(460px, 92vw);
+  padding: 24px 28px;
+  background: rgba(12, 15, 20, 0.97);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.report-card h3 {
+  margin: 0;
+  font: 700 20px var(--display);
+  letter-spacing: 0.18em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.report-card .hint,
+.report-card .error {
+  margin: 0;
+  font-size: 12px;
+}
+
+.report-card .error.ok {
+  color: var(--ok);
+}
+
+#r-msg {
+  min-height: 130px;
+  padding: 11px 12px;
+  font: 500 14px / 1.45 var(--body);
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  outline: none;
+  resize: vertical;
+  user-select: text;
+}
+
+#r-msg:focus {
+  border-color: var(--accent);
+}
+
+.menu-report {
+  align-self: flex-start;
+}

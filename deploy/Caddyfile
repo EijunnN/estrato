@@ -1,0 +1,6 @@
+# Caddy site for the game (append to /etc/caddy/Caddyfile and `systemctl reload caddy`).
+# Caddy gets the certificate by itself and proxies the WebSocket (/ws) without extra settings.
+factory.bezenti.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000
+}

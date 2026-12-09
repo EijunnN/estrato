@@ -1,0 +1,26 @@
+# systemd unit for the game server (copy to /etc/systemd/system/estrato.service).
+# Bun serves the client, the assets, /api and the WebSocket on 127.0.0.1:3000; Caddy (or nginx) in front does HTTPS.
+[Unit]
+Description=Estrato game server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=estrato
+WorkingDirectory=/opt/estrato
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=3000
+Environment=TRUST_PROXY=1
+Environment=ESTRATO_DB=/opt/estrato/data/estrato.sqlite
+# Where bun is installed for the estrato user (which bun).
+ExecStart=/home/estrato/.bun/bin/bun src/server/index.ts
+# SIGTERM saves every room before exiting (server/index.ts).
+KillSignal=SIGTERM
+TimeoutStopSec=30
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

@@ -1,5 +1,6 @@
 import type { RoomStore, SavedRoom } from "../persist/RoomStore";
 import type { RoomManager } from "../RoomManager";
+import { clientIp, reportHandler } from "./report";
 
 /** One row of GET /api/rooms: every open room (with who is online) and every saved one. */
 export interface RoomListing {
@@ -21,6 +22,13 @@ export function roomListing(open: Array<{ room: string; players: number }>, stor
 }
 
 /** The server's JSON routes (index.ts), separate so tests can serve them. */
-export const apiRoutes = (rooms: Pick<RoomManager, "stats">, store: RoomStore | null) => ({
-  "/api/rooms": () => Response.json(roomListing(rooms.stats(), store)),
-});
+export function apiRoutes(rooms: Pick<RoomManager, "stats">, store: RoomStore | null) {
+  const report = reportHandler(store?.reports ?? null);
+  return {
+    "/api/rooms": () => Response.json(roomListing(rooms.stats(), store)),
+    "/api/report": {
+      POST: (req: Request, srv: { requestIP(r: Request): { address: string } | null }) =>
+        report(req, clientIp(req, srv.requestIP(req)?.address)),
+    },
+  };
+}

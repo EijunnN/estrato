@@ -1,6 +1,7 @@
 import { Database } from "bun:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
+import { ReportStore } from "./ReportStore";
 import { LOADABLE_VERSIONS, type RoomSave } from "./roomSave";
 
 /** Where rooms are saved (override with ESTRATO_DB; ":memory:" for tests). */
@@ -32,6 +33,8 @@ interface SavedRow {
  */
 export class RoomStore {
   private readonly db: Database;
+  /** Player reports, in the same file (table `reports`). */
+  readonly reports: ReportStore;
 
   constructor(path = DEFAULT_PATH) {
     if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
@@ -40,6 +43,7 @@ export class RoomStore {
     this.db.exec(
       "CREATE TABLE IF NOT EXISTS rooms (name TEXT PRIMARY KEY, saved_at INTEGER NOT NULL, state TEXT NOT NULL)",
     );
+    this.reports = new ReportStore(this.db);
   }
 
   load(name: string): RoomSave | null {

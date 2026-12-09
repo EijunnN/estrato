@@ -36,11 +36,29 @@ Co-op: abre `http://<host>:3000/?room=mi-sala` en varias máquinas/pestañas. Co
 - **Tipado estricto**: sin `any` ni `as unknown as` (Biome lo bloquea). Mensajes de red y eventos tipados de punta a punta.
 - **GLSL en módulos propios** (`*.glsl.ts`, `*Shader.ts`) separado de la lógica.
 
+### Desplegar (factory.bezenti.com)
+
+Un solo proceso de Bun sirve el cliente, los modelos, `/api` y el WebSocket; delante va un proxy con HTTPS. En `deploy/` están la unidad de systemd (`estrato.service`: `NODE_ENV=production`, escucha en `127.0.0.1:3000`, `TRUST_PROXY=1`, base de datos en `/opt/estrato/data/estrato.sqlite`) y el sitio para Caddy (`Caddyfile`) o nginx (`nginx.conf`, con las cabeceras de WebSocket). En Cloudflare, `factory` es un registro A hacia la IP del VPS (con proxy o sin él; los WebSockets pasan igual).
+
+```bash
+git clone https://github.com/EijunnN/estrato.git /opt/estrato && cd /opt/estrato && bun install --production
+sudo cp deploy/estrato.service /etc/systemd/system/ && sudo systemctl enable --now estrato
+```
+
+### Reportes de los jugadores
+
+El botón **Reportar** (menú principal y pausa) abre un formulario (Error, Idea u Otro, de 10 a 2000 caracteres) que va a `POST /api/report` y se guarda en la tabla `reports` de la misma base SQLite, con el nombre del jugador, la sala y el contexto (posición, hora del día, calidad, pantalla, navegador e idioma). Cada dirección puede mandar 5 cada 10 min y el servidor acepta 300 por hora en total; la IP no se guarda. Se leen directamente de la base:
+
+```bash
+sqlite3 /opt/estrato/data/estrato.sqlite "SELECT id, datetime(created_at/1000,'unixepoch'), kind, room, player, message FROM reports WHERE status = 'new' ORDER BY id DESC"
+sqlite3 /opt/estrato/data/estrato.sqlite "UPDATE reports SET status = 'read' WHERE id <= 42"
+```
+
 Parámetros de URL para desarrollo: `quality=low|medium|high`, `pr=1` (pixel ratio máx.), `bloom=0|1`, `aa=0|1`, `shadow=2048`, `grass=8`, `hud=0` (empieza sin HUD).
 
 ## Controles
 
-WASD moverse · Shift correr · Espacio saltar (en el aire con jetpack: volar) · Ctrl/C agacharse · Clic minar / talar · E recoger ramas / abrir máquina / recoger un objeto de una cinta / subir a un tren (apuntando a la locomotora; E o Espacio para bajar) · Q computadora de muñeca · M mapa táctico · K tecnologías · G guía táctica · T marcar un punto · V escanear yacimientos (mantener V: cambiar entre Ferrita, Carbón, Cobre y Titanio) · F inspeccionar herramienta (junto a un cable con la tirolina en las manos: engancharse) · Clic central cuentagotas · Esc pausa (volumen, sensibilidad, volver al menú) · Shift+C / Shift+V copiar / pegar la configuración de la máquina apuntada · L linterna · H/1 guardar herramienta · Tab jugadores · F2 ocultar / mostrar el HUD (capturas limpias) · F3 rendimiento
+WASD moverse · Shift correr · Espacio saltar (en el aire con jetpack: volar) · Ctrl/C agacharse · Clic minar / talar · E recoger ramas / abrir máquina / recoger un objeto de una cinta / subir a un tren (apuntando a la locomotora; E o Espacio para bajar) · Q computadora de muñeca · M mapa táctico · K tecnologías · G guía táctica · T marcar un punto · V escanear yacimientos (mantener V: cambiar entre Ferrita, Carbón, Cobre y Titanio) · F inspeccionar herramienta (junto a un cable con la tirolina en las manos: engancharse) · Clic central cuentagotas · Esc pausa (volumen, sensibilidad, reportar, volver al menú) · Shift+C / Shift+V copiar / pegar la configuración de la máquina apuntada · L linterna · H/1 guardar herramienta · Tab jugadores · F2 ocultar / mostrar el HUD (capturas limpias) · F3 rendimiento
 
 Construyendo: Clic colocar · R / rueda girar · F invertir el sentido de un elevador de cinta · **T (elevador): Altura 1–4 pisos** · Clic derecho o Q cancelar. Colocando un soporte de cinta o de tubería: **Shift+rueda o RePág / AvPág** cambian su altura (+0 a +10 m en pasos de 2 m) y apuntar a otro soporte apila uno encima. Tendiendo cinta o tubería: **T** cambia entre trazado curvo y **recto a 90°**. Tendiendo cinta: R cambia entre cinta normal y Mk2 si llevas las dos; apuntando a una cinta normal con cintas Mk2, Clic la mejora y E la quita. Con cimientos, rampas y muros: mantener X desmonta la pieza apuntada y **Z (en estructuras): Modo Fila (Zoop)**: clic fija el inicio, la fila sigue la mira y un segundo clic coloca hasta 10 piezas; clic derecho cancela la fila. E recoge un Núcleo Estrático apuntado.
 
@@ -199,7 +217,7 @@ src/
   server/                 Bun.serve + WebSocket pub/sub
     Room, RoomManager     sala co-op autoritativa (solo guarda cambios)
     state/                DepositLedger, BranchLedger, TreeLedger, CraftQueue, Inventories, GatherSystem, players
-    persist/              RoomStore (SQLite) y roomSave (qué se guarda y cómo se restaura)
+    persist/              RoomStore (SQLite), roomSave (qué se guarda y cómo se restaura) y ReportStore (reportes de los jugadores)
     machines/             BuildSystem (construir, vistas previas, marcas, tala), WireSystem (cables y postes), MachineUse (usar y desmontar), routerOps (filtros del divisor inteligente, sentido del elevador), MachineSim + power (prioridades de la red: sol, combustible, baterías) + consumers (extracción, fundición)
     belts/                BeltSim (objetos en las cintas), BeltSystem (tender, soportes, quitar), beltTake (recoger un objeto con E), beltIo (qué da y qué acepta cada máquina), routers (turnos de divisor y unificador)
     pipes/                PipeSim (redes de agua o gas), fluidFlow (fuentes → consumidores, tanques de pulmón), PipeSystem (tender, soportes, quitar)
@@ -242,6 +260,7 @@ src/
     ui/                   hud/, compass/ (brújula), menu/, styles/, dom
     world/                WorldScene + streaming/ terrain/ physics/ rock/ vegetation/ groundcover/ models/ deposits/ grass/ water/ hazards/ (gas tóxico)
 tests/                    codebase (tamaño/estructura), shared/, server/, assets/ (glb), support/
+deploy/                   systemd (estrato.service), Caddyfile y nginx.conf para factory.bezenti.com
 tools/blender/            generador de modelos y atlas (Python dentro de Blender)
   character/              traje en primera y tercera persona → assets/character/character.glb
   structures/             cimiento (losa y zapatas), rampa y muro → assets/structures/structures.glb
