@@ -19,11 +19,11 @@ export interface ScreenFace {
   /** The big figure, and a smaller one at its right. */
   big: string;
   side: string;
-  /** 0..1 bar under the figures. */
-  bar: number;
+  bar: number; // 0..1 bar under the figures
   /** Bottom line, unless there are rows: up to three [short name, count] pairs. */
   note: string;
   rows: Array<[string, string]>;
+  bars?: Array<[string, number]>; // instead of rows: up to four [label, fill 0..1] mini bars (the manufacturer's)
 }
 
 const units = (inv: Inventory) => Object.values(inv).reduce((n, v) => n + (v ?? 0), 0);
@@ -38,7 +38,7 @@ export function duration(seconds: number) {
 
 /** The display's text as one string: the canvas is redrawn only when it changes (the bar in 2 % steps). */
 export const faceKey = (f: ScreenFace) =>
-  [f.tone, f.status, f.big, f.side, Math.round(f.bar * 50), f.note, ...f.rows.flat()].join("|");
+  [f.tone, f.status, f.big, f.side, Math.round(f.bar * 50), f.note, ...[...f.rows, ...(f.bars ?? [])].flat()].join("|");
 
 /** How a machine's state shows on its model: lamps, gauges, glow (a nexus works while the room researches). */
 export function lookOf(m: MachineState, research?: TechState): MachineLook {

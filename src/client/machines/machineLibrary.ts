@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import machinesUrl from "../../../assets/machines/machines.glb" with { type: "file" };
 import type { MachineType } from "../../shared/data/machines";
+import { MANUFACTURING_CABLE_PORTS, MANUFACTURING_PARTS } from "../manufacturing/manufacturingModels";
 import { REFINING_CABLE_PORTS, REFINING_PARTS } from "../refining/refiningModels";
 
 /**
@@ -40,6 +41,7 @@ export const MACHINE_PARTS = {
   train_station: ["train_station_body", "train_station_lamp", "train_station_screen"],
   rail_pillar: ["rail_pillar_body"],
   ...REFINING_PARTS,
+  ...MANUFACTURING_PARTS,
 } as const satisfies Record<MachineType, readonly string[]>;
 /** The cargo drone's meshes (tools/blender/drone_model.py), put together by client/drones/DroneView. */
 export const DRONE_PARTS = ["drone_body", "drone_rotor", "drone_pod", "drone_lights"] as const;
@@ -84,6 +86,7 @@ const SCALE: Record<MachineType, readonly [number, number, number]> = {
   gas_collector: [1, 1, 1],
   refinery: [1, 1, 1],
   reactor: [1, 1, 1],
+  manufacturer: [1, 1, 1],
 };
 const at = (type: MachineType, x: number, y: number, z: number) => {
   const [sx, sy, sz] = SCALE[type];
@@ -161,6 +164,7 @@ export const CABLE_PORTS: Record<MachineType, THREE.Vector3 | null> = {
   train_station: MACHINE_ANCHORS.stationPort,
   rail_pillar: null,
   ...REFINING_CABLE_PORTS,
+  ...MANUFACTURING_CABLE_PORTS,
 };
 
 let loading: Promise<void> | null = null;

@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { MachineType } from "../../shared/data/machines";
 import type { FluidKind } from "../../shared/refining/fluids";
 import { damp } from "../../shared/util/math";
+import { ManufacturingFx } from "../manufacturing/manufacturingFx";
 import { RefiningFx } from "../refining/refiningFx";
 import { Beacon, insulators } from "./fx/beacon";
 import { GAUGE_COLOR, GAUGES, GLOWS, LAMPS, STATUS } from "./fx/lamps";
@@ -46,7 +47,7 @@ export class MachineView {
   private time = Math.random() * 10;
   private tilt = 0.2;
   private readonly beacon: Beacon | null;
-  private readonly fx: RefiningFx | null;
+  private readonly fx: RefiningFx | ManufacturingFx | null;
 
   constructor(
     readonly type: MachineType,
@@ -82,7 +83,8 @@ export class MachineView {
     else if (type === "pump") this.part("pump_rotor").position.copy(MACHINE_ANCHORS.pumpRotor);
     else if (type === "turbine") this.part("turbine_rotor").position.copy(MACHINE_ANCHORS.turbineRotor);
     else if (type === "solar") this.part("solar_panel").position.copy(MACHINE_ANCHORS.solarPanel);
-    this.fx = RefiningFx.for(type, (n) => this.part(n), this.group, override);
+    const part = (n: MachinePart) => this.part(n);
+    this.fx = RefiningFx.for(type, part, this.group, override) ?? ManufacturingFx.for(type, part, override);
     this.apply({ working: false, powered: false, fill: 0, load: 0 }, 1);
   }
 

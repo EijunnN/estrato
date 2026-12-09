@@ -1,9 +1,9 @@
 import { ITEMS, type ItemId } from "../../../../shared/data/items";
 import { MACHINES, STANDBY_TYPES } from "../../../../shared/data/machines";
-import { assembleRecipe } from "../../../../shared/data/production/assembling";
 import { SMELTING, smeltRecipe } from "../../../../shared/data/production/smelting";
 import type { MachineState } from "../../../../shared/net/protocol";
 import { coverage, type NetworkStats } from "../../../../shared/rules/network";
+import { cycleOf } from "../../../../shared/rules/production";
 import { CONFIGURABLE, configClipboard } from "../../../quick/machineConfig";
 import { C, type HoloUI } from "../../HoloUI";
 import type { HoloAction } from "../../pageTypes";
@@ -50,7 +50,7 @@ const per = (seconds: number, n: number) => Math.round((60 / seconds) * n * 10) 
 const list = (rows: Array<[ItemId, number]>) => rows.map(([item, n]) => `${n} ${ITEMS[item].short}`).join(" + ");
 
 /**
- * Nominal rates per minute of an extractor, smelter or assembler: what goes in and what comes out at full power,
+ * Nominal rates per minute of an extractor, smelter, assembler or manufacturer: what goes in and what comes out at full power,
  * and how fast it really runs when its network falls short (or that it is paused).
  */
 export function rateLine(m: MachineState, net: NetworkStats): string | null {
@@ -59,12 +59,12 @@ export function rateLine(m: MachineState, net: NetworkStats): string | null {
   else if (m.type === "smelter") {
     const r = smeltRecipe(m.recipe) ?? SMELTING[0];
     if (r) rows = { ins: [[r.input, per(r.seconds, r.inCount)]], out: [r.output, per(r.seconds, r.outCount)] };
-  } else if (m.type === "assembler") {
-    const r = assembleRecipe(m.recipe);
+  } else if (m.type === "assembler" || m.type === "manufacturer") {
+    const r = cycleOf(m);
     if (r)
       rows = {
-        ins: r.inputs.map((n): [ItemId, number] => [n.item, per(r.seconds, n.count)]),
-        out: [r.output, per(r.seconds, r.outCount)],
+        ins: r.uses.map(([item, n]): [ItemId, number] => [item, per(r.seconds, n)]),
+        out: [r.makes[0], per(r.seconds, r.makes[1])],
       };
   }
   if (!rows) return null;

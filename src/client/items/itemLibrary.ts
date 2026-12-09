@@ -34,6 +34,10 @@ export const ITEM_MESHES = {
   uranium_ore: "item_uranium_ore",
   polymer: "item_polymer",
   fuel_rod: "item_fuel_rod",
+  heavy_frame: "item_heavy_frame",
+  quantum_cpu: "item_quantum_cpu",
+  orbital_module: "item_orbital_module",
+  propulsion_core: "item_propulsion_core",
   zipline: "item_zipline",
 } as const satisfies Partial<Record<ItemId, string>>;
 

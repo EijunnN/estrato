@@ -1,6 +1,7 @@
 import { MACHINES } from "../data/machines";
 import { BELT_ITEM, type BeltTier, type PortOwner, portKindOf } from "../data/ports";
 import type { BeltState, Inventory, MachineState } from "../net/protocol";
+import { NO_SQUARE_ROUTE, type RouteStyle, routePath } from "../routing/route";
 import { type BeltPath, beltPath, type Heightfield, type PortEnd, portWorld } from "./beltCurve";
 import { machineGroundY } from "./placement";
 
@@ -48,7 +49,8 @@ export function portEnd(m: End, port: number, world: Heightfield): PortEnd | nul
  * must be an output and the other an input (either order: the answer says
  * which is which), each port takes one belt, both mouths must face the span,
  * and the belt must not be too short, long or steep. A Mk2 (`tier` 2) is paid
- * in belt2; the `extra` (a support) is always a plain belt. Same rules on client and server.
+ * in belt2; the `extra` (a support) is always a plain belt. `style` "straight": square runs with 90° bends
+ * (routing/), whichever way the mouths face as long as such a route exists. Same rules on client and server.
  */
 export function checkBelt(
   world: Heightfield,
@@ -60,6 +62,7 @@ export function checkBelt(
   inv: Inventory,
   extra = 0,
   tier: BeltTier = 1,
+  style?: RouteStyle,
 ): BeltCheck {
   let path: BeltPath | null = null;
   let cost = 0;
@@ -75,8 +78,9 @@ export function checkBelt(
   const A = portEnd(src, sp, world) as PortEnd;
   const B = portEnd(dst, dp, world) as PortEnd;
   const span = Math.hypot(B.x - A.x, B.z - A.z);
+  const square = style === "straight" ? routePath(A, B, world, style) : null;
   if (span <= BELT.MAX_SPAN * 2) {
-    path = beltPath(A, B, world);
+    path = square ?? beltPath(A, B, world);
     cost = beltCost(path.length);
   }
   if (portTaken(list, src.id, sp)) return fail(`La salida de ${MACHINES[src.type].name} ya tiene cinta`);
@@ -85,8 +89,11 @@ export function checkBelt(
   if (span > BELT.MAX_SPAN) return fail(`Demasiado lejos: ${span.toFixed(0)} m (máx. ${BELT.MAX_SPAN} m)`);
   const ux = (B.x - A.x) / span;
   const uz = (B.z - A.z) / span;
-  if (A.dx * ux + A.dz * uz < -0.1) return fail(`La salida de ${MACHINES[src.type].name} mira hacia otro lado`);
-  if (-(B.dx * ux + B.dz * uz) < -0.1) return fail(`La entrada de ${MACHINES[dst.type].name} mira hacia otro lado`);
+  if (style === "straight") {
+    if (!square) return fail(NO_SQUARE_ROUTE);
+  } else if (A.dx * ux + A.dz * uz < -0.1) return fail(`La salida de ${MACHINES[src.type].name} mira hacia otro lado`);
+  else if (-(B.dx * ux + B.dz * uz) < -0.1)
+    return fail(`La entrada de ${MACHINES[dst.type].name} mira hacia otro lado`);
   if (!path || path.slope > BELT.MAX_SLOPE) return fail("Demasiado empinada: busca un terreno más llano");
   const have = inv[BELT_ITEM[tier]] ?? 0;
   const plain = tier === 1 ? cost + extra : extra;

@@ -3,6 +3,7 @@ import { MACHINES, type MachineType, machineFor } from "../../shared/data/machin
 import { floorTop } from "../../shared/data/structures";
 import type { ClientMsg } from "../../shared/net/protocol";
 import type { TrainClientMsg } from "../../shared/net/trainMsgs";
+import type { RouteStyle } from "../../shared/routing/route";
 import { checkPlacement } from "../../shared/rules/placement";
 import { BeltSim } from "../belts/BeltSim";
 import { BeltSystem } from "../belts/BeltSystem";
@@ -32,6 +33,7 @@ const KINDS = [
   "beltSupport",
   "unbelt",
   "upgradeBelt",
+  "belt_take",
   "pipe",
   "pipeSupport",
   "unpipe",
@@ -43,6 +45,7 @@ const KINDS = [
 export type { BuildDeps } from "./buildDeps";
 export type BuildMsg = Extract<ClientMsg, { t: (typeof KINDS)[number] }>;
 const finite = (...v: unknown[]) => v.every((n) => typeof n === "number" && Number.isFinite(n));
+const styleOf = (s: unknown): RouteStyle => (s === "straight" ? "straight" : "curve");
 
 /**
  * Everything a player builds or changes in the world beyond mining: placing
@@ -111,13 +114,16 @@ export class BuildSystem {
       this.wires.wirePole(p, msg.from, msg.x, msg.z, msg.rot, msg.tower ? "power_tower" : "pole");
     else if (msg.t === "unwire" && finite(msg.cable)) this.wires.unwire(p, msg.cable);
     else if (msg.t === "belt" && finite(msg.a, msg.aPort, msg.b, msg.bPort))
-      this.laying.belt(p, msg.a, msg.aPort, msg.b, msg.bPort, msg.tier === 2 ? 2 : 1);
+      this.laying.belt(p, msg.a, msg.aPort, msg.b, msg.bPort, msg.tier === 2 ? 2 : 1, styleOf(msg.style));
     else if (msg.t === "beltSupport" && finite(msg.from, msg.fromPort, msg.x, msg.z))
-      this.laying.support(p, msg.from, msg.fromPort, msg.x, msg.z, msg.tier === 2 ? 2 : 1);
+      this.laying.support(p, msg.from, msg.fromPort, msg.x, msg.z, msg.tier === 2 ? 2 : 1, styleOf(msg.style));
     else if (msg.t === "unbelt" && finite(msg.belt)) this.laying.unbelt(p, msg.belt);
     else if (msg.t === "upgradeBelt" && finite(msg.belt)) this.laying.upgrade(p, msg.belt);
-    else if (msg.t === "pipe" && finite(msg.a, msg.b)) this.piping.pipe(p, msg.a, msg.b);
-    else if (msg.t === "pipeSupport" && finite(msg.from, msg.x, msg.z)) this.piping.support(p, msg.from, msg.x, msg.z);
+    else if (msg.t === "belt_take" && finite(msg.id))
+      this.laying.take(p, msg.id, finite(msg.itemId) ? msg.itemId : undefined);
+    else if (msg.t === "pipe" && finite(msg.a, msg.b)) this.piping.pipe(p, msg.a, msg.b, styleOf(msg.style));
+    else if (msg.t === "pipeSupport" && finite(msg.from, msg.x, msg.z))
+      this.piping.support(p, msg.from, msg.x, msg.z, styleOf(msg.style));
     else if (msg.t === "unpipe" && finite(msg.pipe)) this.piping.unpipe(p, msg.pipe);
     else if (msg.t === "structure" || msg.t === "unstructure") this.structures.handle(p, msg);
     else if (msg.t === "drone") this.drones.handle(p, msg);

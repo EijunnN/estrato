@@ -1,6 +1,7 @@
 import { MACHINES } from "../../shared/data/machines";
 import type { MachineState, PipeState } from "../../shared/net/protocol";
 import { groupFluid } from "../../shared/refining/fluidNet";
+import type { RouteStyle } from "../../shared/routing/route";
 import { networks } from "../../shared/rules/network";
 import type { MachineSim } from "../machines/MachineSim";
 import { moveFluid } from "./fluidFlow";
@@ -23,8 +24,17 @@ export class PipeSim {
 
   constructor(private readonly machines: MachineSim) {}
 
-  add(a: number, b: number, length: number, cost: number): PipeState {
-    const p: PipeState = { id: this.nextId++, a, b, length, cost, flow: 0, fluid: null };
+  add(a: number, b: number, length: number, cost: number, style?: RouteStyle): PipeState {
+    const p: PipeState = {
+      id: this.nextId++,
+      a,
+      b,
+      length,
+      cost,
+      flow: 0,
+      fluid: null,
+      ...(style === "straight" ? { style } : {}),
+    };
     this.all.set(p.id, p);
     return p;
   }

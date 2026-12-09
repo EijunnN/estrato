@@ -102,7 +102,7 @@ export class Pipes {
     for (const [id, s] of this.waiting) {
       const a = this.machine(s.a);
       const b = this.machine(s.b);
-      const path = a && b ? pipePath(a, b, this.world) : null;
+      const path = a && b ? (pipePath(a, b, this.world, s.style) ?? pipePath(a, b, this.world)) : null;
       if (!path) continue;
       const mesh = new THREE.Mesh(pipeGeometry(path, this.world), this.materials(s));
       mesh.castShadow = mesh.receiveShadow = true;

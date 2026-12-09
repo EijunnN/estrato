@@ -1,12 +1,12 @@
 import type { ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
-import { assembleRecipe } from "../../shared/data/production/assembling";
 import { refineRecipe } from "../../shared/data/production/refining";
 import { smeltingFor } from "../../shared/data/production/smelting";
 import type { BeltState, Inventory, MachineState } from "../../shared/net/protocol";
 import { fuelsFor } from "../../shared/refining/machines";
 import { BELT } from "../../shared/rules/belts";
 import { isGenerator } from "../../shared/rules/network";
+import { cycleOf, MAKERS, perIngredient } from "../../shared/rules/production";
 import { total } from "../machines/consumers";
 import type { ResearchSink } from "../tech/TechSystem";
 
@@ -47,7 +47,7 @@ export function takesKind(m: MachineState, item: ItemId, research?: ResearchSink
     const r = smeltingFor(item);
     return !!r && (m.recipe === null || m.recipe === r.id || total(m.input) === 0);
   }
-  if (m.type === "assembler") return !!assembleRecipe(m.recipe)?.inputs.some((i) => i.item === item);
+  if (m.type === "assembler" || m.type === "manufacturer") return !!cycleOf(m)?.uses.some(([i]) => i === item);
   if (m.type === "refinery") return refineRecipe(m.recipe)?.input === item;
   if (m.type === "drone_port") return m.droneMode !== "receive"; // a sending port loads its drone's cargo
   if (m.type === "train_station") return m.trainMode !== "unload"; // a loading station fills its trains
@@ -59,8 +59,8 @@ export function accept(m: MachineState, item: ItemId, research?: ResearchSink): 
   if (m.type === "nexus") return !!research && takesKind(m, item, research) && research.deliver(item);
   if (!takesKind(m, item)) return false;
   const into = isGenerator(m) ? m.fuel : makes(m) ? m.input : m.items;
-  // An assembler counts each ingredient on its own: a full one never takes the other's room.
-  const held = m.type === "assembler" ? (into[item] ?? 0) : total(into);
+  // Assemblers and manufacturers count each ingredient on its own: a full one never takes another's room.
+  const held = perIngredient(m.type) ? (into[item] ?? 0) : total(into);
   if (held >= MACHINES[m.type].capacity) return false;
   into[item] = (into[item] ?? 0) + 1;
   if (m.type === "smelter") m.recipe = smeltingFor(item)?.id ?? m.recipe;
@@ -82,8 +82,7 @@ export function takeOne(m: MachineState, wanted: (item: ItemId) => boolean): Ite
   return from ? pull(from, wanted) : null;
 }
 
-/** Machines that run a recipe: what comes in waits in `input`, what they make in `output`. */
-const makes = (m: MachineState) => m.type === "smelter" || m.type === "assembler" || m.type === "refinery";
+const makes = (m: MachineState) => MAKERS.has(m.type);
 
 const unloads = (m: MachineState) => m.type === "train_station" && m.trainMode === "unload";
 

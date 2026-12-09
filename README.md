@@ -32,9 +32,9 @@ Parámetros de URL para desarrollo: `quality=low|medium|high`, `pr=1` (pixel rat
 
 ## Controles
 
-WASD moverse · Shift correr · Espacio saltar (en el aire con jetpack: volar) · Ctrl/C agacharse · Clic minar / talar · E recoger ramas / abrir máquina / subir a un tren (apuntando a la locomotora; E o Espacio para bajar) · Q computadora de muñeca · M mapa táctico · K tecnologías · T marcar un punto · V escanear yacimientos (mantener V: cambiar entre Ferrita, Carbón, Cobre y Titanio) · F inspeccionar herramienta (junto a un cable con la tirolina en las manos: engancharse) · Clic central cuentagotas · Shift+C / Shift+V copiar / pegar la configuración de la máquina apuntada · L linterna · H/1 guardar herramienta · Tab jugadores · F3 rendimiento
+WASD moverse · Shift correr · Espacio saltar (en el aire con jetpack: volar) · Ctrl/C agacharse · Clic minar / talar · E recoger ramas / abrir máquina / recoger un objeto de una cinta / subir a un tren (apuntando a la locomotora; E o Espacio para bajar) · Q computadora de muñeca · M mapa táctico · K tecnologías · T marcar un punto · V escanear yacimientos (mantener V: cambiar entre Ferrita, Carbón, Cobre y Titanio) · F inspeccionar herramienta (junto a un cable con la tirolina en las manos: engancharse) · Clic central cuentagotas · Shift+C / Shift+V copiar / pegar la configuración de la máquina apuntada · L linterna · H/1 guardar herramienta · Tab jugadores · F3 rendimiento
 
-Construyendo: Clic colocar · R / rueda girar · F invertir el sentido de un elevador de cinta · Clic derecho o Q cancelar. Tendiendo cinta: R cambia entre cinta normal y Mk2 si llevas las dos; apuntando a una cinta normal con cintas Mk2, Clic la mejora y E la quita. Con cimientos, rampas y muros: mantener X desmonta la pieza apuntada.
+Construyendo: Clic colocar · R / rueda girar · F invertir el sentido de un elevador de cinta · Clic derecho o Q cancelar. Tendiendo cinta o tubería: **T** cambia entre trazado curvo y **recto a 90°**. Tendiendo cinta: R cambia entre cinta normal y Mk2 si llevas las dos; apuntando a una cinta normal con cintas Mk2, Clic la mejora y E la quita. Con cimientos, rampas y muros: mantener X desmonta la pieza apuntada.
 
 ## Ciclo de juego
 
@@ -112,6 +112,13 @@ Construyendo: Clic colocar · R / rueda girar · F invertir el sentido de un ele
     - **Reactor nuclear** (Energía: 16 vigas + 16 polímeros + 12 circuitos + 12 titanio + 6 celdas; radio 4,2 m, 9,2 m de alto): **3 MW** con barras de combustible (3600 MJ cada una, por cinta en su boca −X o a mano, caben 20) y agua de refrigeración (60 L, 4 L/s a plena carga) por su brida +X. Sin agua no arranca: "SIN REFRIGERACIÓN" y 0 kW. Mientras funciona irradia en 18 m, echa una columna de vapor blanco por su torre y su núcleo late en azul Cherenkov, con una luz que de noche tiñe el suelo.
     - **Tecnologías**: **Refinado y Gases** (columna 3; tras Energía a Vapor y Supervivencia Tóxica: 25 titanio + 30 vigas + 20 circuitos + 20 tuberías) desbloquea tanque, colector y refinería; **Energía Nuclear** (columna 4; tras Enlace de Estrato y Refinado: 40 polímeros + 40 titanio + 35 circuitos + 15 celdas) desbloquea la receta de barras y el reactor.
     - La partida guardada pasa a **v13**: el fluido de cada tanque, refinería y tubería. Las partidas v1–v12 siguen cargando (sus tuberías averiguan su fluido al primer paso).
+26. **Manufactura avanzada, trazado a 90° y recogida desde cintas** (`shared/manufacturing/`, `shared/routing/`, `server/manufacturing/`, `client/manufacturing/`).
+    - **Manufacturador** (Extracción: 16 vigas + 12 circuitos + 12 polímeros + 8 titanio + 4 celdas, 9 s; radio 3,8 m, 6,4 m de alto, 240 kW, 1 cable): **3 bocas de entrada** en −X (A, B, C a z −1,6 / 0 / 1,6) y una salida en +X. Elige su receta con E; cada boca solo acepta los ingredientes de esa receta, y cada ingrediente llena su propio hueco (60). Se pausa, copia y pega su receta (Shift+C / Shift+V) y lleva baliza. Su brazo de soldadura barre la bancada y su arco ilumina la nave de noche; su pantalla muestra receta, estado, energía y una barra por ingrediente y por la salida.
+    - **Piezas de nivel 3 y 4**, sin receta a mano (`shared/data/production/manufacturing.ts`): **Bastidor pesado** (3 vigas + 2 titanio + 2 polímeros, 6 s), **Procesador cuántico** (2 circuitos + 1 celda + 2 polímeros, 8 s), **Módulo orbital** (2 bastidores + 4 vigas + 2 circuitos, 12 s) y **Núcleo de propulsión** (2 procesadores + 2 bastidores + 1 barra nuclear, 16 s; requiere Energía Nuclear).
+    - **Tecnología Manufactura Avanzada** (columna 4, fila 0; tras Enlace de Estrato y Refinado: 30 polímeros + 40 titanio + 40 circuitos + 40 vigas) desbloquea el manufacturador.
+    - **Trazado a 90°** (`shared/routing/`): con **T** tendiendo cinta o tubería se cambia entre curva y tramos rectos que salen de cada boca y giran en codos redondeados de 1,75 m, siguiendo el terreno o los cimientos. Longitud, coste, pendiente y movimiento de los objetos son los mismos en cliente y servidor (`straightPath` + `shapePath`). En 90°, un soporte libre se alinea con los ejes de la boca de la que sale (y se pega a su línea a menos de 1,2 m). Si no hay ruta en escuadra: "Sin trazado a 90° entre esas bocas (T: Curvo)".
+    - **Recoger de las cintas**: fuera de los modos de construcción, apuntando a una cinta con carga a menos de 6 m aparece "[E] Recoger <objeto>" (el más cercano a la mira; las máquinas tienen prioridad). El servidor (`belt_take`) comprueba el alcance y que quepa, y lo saca de la cinta y lo da en el mismo paso: nunca se duplica ni se pierde.
+    - La partida guardada pasa a **v14**: el trazado (`style`) de cada cinta y tubería. Las partidas v1–v13 siguen cargando (todo curvo).
 
 ## Mundo
 
@@ -139,6 +146,8 @@ src/
     cables/               catenary (curva de los cables, punto más cercano, rayo contra cable), zipline (velocidades, sentido, siguiente cable en un nudo)
     data/                 constants, items, recipes, machines, tech, structures (registros data-driven); production/ (tablas de fundición, ensamblaje y refino)
     refining/             fluids (agua y gas), fluidNet (qué lleva cada red), machines y catalog (tanque, colector, refinería, reactor), radiation (uranio y reactores)
+    manufacturing/        catalog (manufacturador y piezas de nivel 3 y 4)
+    routing/              route (estilo de trazado, soportes en escuadra), straightPath (tramos rectos con codos a 90°)
     rules/                placement (dónde puede ir cada máquina), wiring (cables), network (redes eléctricas), belts + beltCurve (cintas), pipes (tuberías), structures (encaje de cimientos, rampas y muros)
     util/                 math, noise (simplex), lruCache
     world/                terrain, worldgen, deposits, toxicity (zonas tóxicas), uranium (dónde hay uranio), dayCycle (reloj solar), vegetation, ids
@@ -147,9 +156,10 @@ src/
     state/                DepositLedger, BranchLedger, TreeLedger, CraftQueue, Inventories, GatherSystem, players
     persist/              RoomStore (SQLite) y roomSave (qué se guarda y cómo se restaura)
     machines/             BuildSystem (construir, vistas previas, marcas, tala), WireSystem (cables y postes), MachineUse (usar y desmontar), routerOps (filtros del divisor inteligente, sentido del elevador), MachineSim + power (prioridades de la red: sol, combustible, baterías) + consumers (extracción, fundición)
-    belts/                BeltSim (objetos en las cintas), BeltSystem (tender, soportes, quitar), beltIo (qué da y qué acepta cada máquina), routers (turnos de divisor y unificador)
+    belts/                BeltSim (objetos en las cintas), BeltSystem (tender, soportes, quitar), beltTake (recoger un objeto con E), beltIo (qué da y qué acepta cada máquina), routers (turnos de divisor y unificador)
     pipes/                PipeSim (redes de agua o gas), fluidFlow (fuentes → consumidores, tanques de pulmón), PipeSystem (tender, soportes, quitar)
     refining/             recipeOps (recetas de ensamblador y refinería, vaciar tanque)
+    manufacturing/        manufacturerOps (receta del manufacturador, bloqueo por tecnología)
     survival/             GearSystem (equipar y guardar respirador, jetpack y tirolina), HazardSystem (salud en el gas y la radiación, desmayo y vuelta a la base)
     tech/                 TechSystem (investigación de la sala: activa, entregas a mano y por cinta, desbloqueos, sandbox)
     structures/           StructureSystem (colocar y desmontar cimientos, rampas y muros; guardado compacto)
@@ -176,6 +186,7 @@ src/
     belts/                cintas (malla, banda animada, objetos instanciados) y modo de tendido (BeltMode)
     pipes/                tuberías (malla con bridas, zancos y anillos del color del fluido) y modo de tendido (PipeMode)
     refining/             piezas de los modelos, efectos (rotor, mirilla, núcleo Cherenkov), pantallas y páginas de tanque, colector, refinería y reactor
+    manufacturing/        piezas del modelo, brazo de soldadura con arco, página del manufacturador
     drones/               Drones (interpolación de vuelos y drones en su plataforma), DroneView (rotores, contenedor, luces y halos), droneAudio (zumbido 3D), dronePanel (página del puerto)
     trains/               Railway; track/ (vías con traviesas instanciadas, patas de los pilares, RailMode), cars/ (Trains, TrainView con bogies y faros, trainAudio, Boarding), ui/ (página y pantalla de la estación, mapa)
     character/            traje: piezas de Blender, material del traje, pantalla de muñeca
@@ -185,8 +196,8 @@ tests/                    codebase (tamaño/estructura), shared/, server/, asset
 tools/blender/            generador de modelos y atlas (Python dentro de Blender)
   character/              traje en primera y tercera persona → assets/character/character.glb
   structures/             cimiento (losa y zapatas), rampa y muro → assets/structures/structures.glb
-  machines/               extractor, generador, poste, fundidora, almacén, soporte de cinta, divisor, unificador, ensamblador, bomba de agua, turbina de vapor, soporte de tubería, nexo de investigación, divisor inteligente (smart_splitter.py), elevador de cinta (lift.py), panel solar (solar.py), batería (battery.py) y puerto de drones (drone_port.py), torre de alta tensión (power_tower.py), estación de tren (train_station.py), pilar de vía (rail_pillar.py), tanque de fluido (fluid_tank.py), colector de gas (gas_collector.py), refinería (refinery.py) y reactor nuclear (reactor.py), más las piezas del dron de carga (../drone_model.py) y del tren (../train_model.py: locomotora con faros emisivos y pantógrafo cian, vagón con franja de carga, bogie) → assets/machines/machines.glb
-  items/                  mena, carbón, lingote, troncos, ramas, cable y cinta (models.py); cobre, lingote de cobre, viga, circuito, tubería y cinta Mk2 (metals.py); titanio, lingote de titanio, respirador, celda energética, jetpack, tirolina y dron de carga (survival.py, con drone_model.py); vía y tren (trains.py); mena de uranio, polímero y barra de combustible (refining.py) → assets/items/items.glb
+  machines/               extractor, generador, poste, fundidora, almacén, soporte de cinta, divisor, unificador, ensamblador, bomba de agua, turbina de vapor, soporte de tubería, nexo de investigación, divisor inteligente (smart_splitter.py), elevador de cinta (lift.py), panel solar (solar.py), batería (battery.py) y puerto de drones (drone_port.py), torre de alta tensión (power_tower.py), estación de tren (train_station.py), pilar de vía (rail_pillar.py), tanque de fluido (fluid_tank.py), colector de gas (gas_collector.py), refinería (refinery.py), reactor nuclear (reactor.py) y manufacturador (manufacturer.py), más las piezas del dron de carga (../drone_model.py) y del tren (../train_model.py: locomotora con faros emisivos y pantógrafo cian, vagón con franja de carga, bogie) → assets/machines/machines.glb
+  items/                  mena, carbón, lingote, troncos, ramas, cable y cinta (models.py); cobre, lingote de cobre, viga, circuito, tubería y cinta Mk2 (metals.py); titanio, lingote de titanio, respirador, celda energética, jetpack, tirolina y dron de carga (survival.py, con drone_model.py); vía y tren (trains.py); mena de uranio, polímero y barra de combustible (refining.py); bastidor pesado, procesador cuántico, módulo orbital y núcleo de propulsión (manufacturing.py) → assets/items/items.glb
 ```
 
 ### Regenerar los modelos

@@ -70,7 +70,20 @@ export class MachineScreen {
     c.fillRect(PAD, 80, W - 2 * PAD, 12);
     c.fillStyle = tone;
     c.fillRect(PAD, 80, (W - 2 * PAD) * Math.max(0, Math.min(1, f.bar)), 12);
-    // Bottom: a note, or storage's top items in two columns.
+    // Bottom: mini bars (two columns), a note, or storage's top items in two columns.
+    if (f.bars?.length) {
+      f.bars.forEach(([name, share], i) => {
+        const x = i % 2 === 0 ? PAD : W / 2 + 4;
+        const y = 102 + Math.floor(i / 2) * 16;
+        const w = W / 2 - PAD - 4;
+        this.text(name, x, y, 13, DIM, 52);
+        c.fillStyle = "rgba(255,255,255,0.13)";
+        c.fillRect(x + 56, y - 4, w - 56, 8);
+        c.fillStyle = share < 0.02 ? TONE.warn : tone;
+        c.fillRect(x + 56, y - 4, (w - 56) * Math.max(0, Math.min(1, share)), 8);
+      });
+      return;
+    }
     if (!f.rows.length) {
       this.text(f.note, PAD, 111, 20, DIM, W - 2 * PAD);
       return;

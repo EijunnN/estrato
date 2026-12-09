@@ -27,7 +27,8 @@ export type MachineType =
   | "fluid_tank"
   | "gas_collector"
   | "refinery"
-  | "reactor";
+  | "reactor"
+  | "manufacturer";
 
 /**
  * Belt mouths: where items enter (`in`) or leave (`out`), the lip's center in machine space (m, Y up, before yaw; at

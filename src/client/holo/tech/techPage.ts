@@ -1,4 +1,5 @@
 import { ITEMS } from "../../../shared/data/items";
+import { MANUFACTURING } from "../../../shared/data/production/manufacturing";
 import { REFINING } from "../../../shared/data/production/refining";
 import { TECH_BY_ID, techAvailable, techDone, techNeeds, techUnlocks } from "../../../shared/data/tech";
 import { C } from "../HoloUI";
@@ -53,7 +54,13 @@ function detail(c: HoloContext) {
   y = ui.wrap(t.description, x, y + 32, 322, 22, { size: 15, color: C.text });
   label(ui, t.milestone ? "HITO" : "DESBLOQUEA", x, y + 6);
   if (t.milestone) ui.wrap(t.milestone, x, y + 40, 322, 21, { size: 15, color: C.amber });
-  const refined = REFINING.filter((r) => r.tech === t.id).map((r) => ({ output: r.output, note: " · en refinería" }));
+  const refined = [
+    ...REFINING.filter((r) => r.tech === t.id).map((r) => ({ output: r.output, note: " · en refinería" })),
+    ...MANUFACTURING.filter((r) => (r.tech ?? "manufacturing") === t.id).map((r) => ({
+      output: r.output,
+      note: " · en manufacturador",
+    })),
+  ];
   [...unlocks.map((r) => ({ output: r.output, note: "" })), ...refined].forEach((r, i) => {
     const ry = y + 30 + i * 34;
     ui.itemIcon(r.output, x, ry, 26);

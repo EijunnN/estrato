@@ -1,6 +1,7 @@
 import type { ItemId } from "../../shared/data/items";
 import { DEFAULT_FILTERS, machinePorts } from "../../shared/data/ports";
 import type { BeltState, MachineState } from "../../shared/net/protocol";
+import type { RouteStyle } from "../../shared/routing/route";
 import { BELT, beltSpeed } from "../../shared/rules/belts";
 import type { MachineSim } from "../machines/MachineSim";
 import type { ResearchSink } from "../tech/TechSystem";
@@ -11,7 +12,7 @@ import { Routers } from "./routers";
 export type BeltEnds = Pick<BeltState, "from" | "fromPort" | "to" | "toPort">;
 
 /** A belt as sent and saved: positions to the centimeter. */
-const view = (b: BeltState): BeltState => ({
+export const view = (b: BeltState): BeltState => ({
   ...b,
   items: b.items.map((it) => ({ id: it.id, item: it.item, d: Math.round(it.d * 100) / 100 })),
 });
@@ -54,8 +55,9 @@ export class BeltSim {
     return undefined;
   }
 
-  add(ends: BeltEnds, length: number, cost: number, tier: 1 | 2 = 1): BeltState {
+  add(ends: BeltEnds, length: number, cost: number, tier: 1 | 2 = 1, style?: RouteStyle): BeltState {
     const b: BeltState = { id: this.nextId++, ...ends, length, cost, items: [], ...(tier === 2 ? { tier } : {}) };
+    if (style === "straight") b.style = style;
     this.all.set(b.id, b);
     return view(b);
   }

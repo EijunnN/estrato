@@ -1,6 +1,7 @@
 import type { ItemId } from "../data/items";
-import { MACHINES } from "../data/machines";
+import { MACHINES, type MachineType } from "../data/machines";
 import { assembleRecipe } from "../data/production/assembling";
+import { manufactureRecipe } from "../data/production/manufacturing";
 import { refineRecipe } from "../data/production/refining";
 import { smeltRecipe } from "../data/production/smelting";
 import type { Inventory, MachineState } from "../net/protocol";
@@ -20,6 +21,12 @@ export interface Cycle {
 
 type Producer = Pick<MachineState, "type" | "recipe" | "input" | "output" | "water">;
 
+/** Machines that run a recipe: what comes in waits in `input`, what they make in `output`. */
+export const MAKERS: ReadonlySet<MachineType> = new Set(["smelter", "assembler", "refinery", "manufacturer"] as const);
+
+/** Assemblers and manufacturers keep each ingredient apart: each fills to its capacity, never taking another's room. */
+export const perIngredient = (type: MachineType) => type === "assembler" || type === "manufacturer";
+
 /** The cycle of the recipe `m` runs, if it runs one. */
 export function cycleOf(m: Pick<MachineState, "type" | "recipe">): Cycle | undefined {
   if (m.type === "smelter") {
@@ -35,8 +42,8 @@ export function cycleOf(m: Pick<MachineState, "type" | "recipe">): Cycle | undef
       }
     );
   }
-  if (m.type !== "assembler") return undefined;
-  const r = assembleRecipe(m.recipe);
+  if (m.type !== "assembler" && m.type !== "manufacturer") return undefined;
+  const r = m.type === "assembler" ? assembleRecipe(m.recipe) : manufactureRecipe(m.recipe);
   return (
     r && {
       uses: r.inputs.map((i): [ItemId, number] => [i.item, i.count]),

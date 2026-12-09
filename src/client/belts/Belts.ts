@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { BeltState, MachineState } from "../../shared/net/protocol";
+import { type RouteStyle, routePath } from "../../shared/routing/route";
 import { type BeltPath, beltPath, type Heightfield, type PortEnd } from "../../shared/rules/beltCurve";
 import { beltSpeed, portEnd } from "../../shared/rules/belts";
 import { BeltItems } from "./BeltItems";
@@ -65,7 +66,7 @@ export class Belts {
   readonly group = new THREE.Group();
   readonly laid = new Map<number, Laid>();
   private readonly waiting = new Map<number, BeltState>();
-  private readonly items = new BeltItems();
+  readonly items = new BeltItems();
   /** Per tier: the band's scrolling texture, and [band, metal] materials. */
   private readonly looks = ([1, 2] as const).map((tier) => {
     const map = chevrons(LOOKS[tier]);
@@ -116,11 +117,11 @@ export class Belts {
     }
   }
 
-  /** The curve between two ports, as the server will measure it (null if a machine or port is missing). */
-  pathBetween(a: MachineState, aPort: number, b: MachineState, bPort: number): BeltPath | null {
+  /** The path between two ports (curved, or square with `style` "straight"), as the server measures it (null if a machine or port is missing). */
+  pathBetween(a: MachineState, aPort: number, b: MachineState, bPort: number, style?: RouteStyle): BeltPath | null {
     const A = portEnd(a, aPort, this.world);
     const B = portEnd(b, bPort, this.world);
-    return A && B ? beltPath(A, B, this.world) : null;
+    return A && B ? (routePath(A, B, this.world, style) ?? beltPath(A, B, this.world)) : null;
   }
 
   /** A loose curve from a port to a point on the ground (the end facing back along the span). */
@@ -166,7 +167,7 @@ export class Belts {
     for (const [id, s] of this.waiting) {
       const a = this.machine(s.from);
       const b = this.machine(s.to);
-      const path = a && b ? this.pathBetween(a, s.fromPort, b, s.toPort) : null;
+      const path = a && b ? this.pathBetween(a, s.fromPort, b, s.toPort, s.style) : null;
       if (!path) continue;
       const mesh = new THREE.Mesh(beltGeometry(path, this.world), this.materialsOf(s));
       mesh.castShadow = mesh.receiveShadow = true;

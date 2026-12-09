@@ -43,6 +43,12 @@ export class Interaction {
     });
   }
 
+  /** Something picked up by hand elsewhere (an item off a belt): the grab and its sound. */
+  grab() {
+    this.anim.grab();
+    this.audio.pickup();
+  }
+
   update(input: Input) {
     this.camera.getWorldDirection(this.fwd);
     const eye = this.camera.position;

@@ -69,6 +69,16 @@ export function beltPath(a: PortEnd, b: PortEnd, ground: Heightfield): BeltPath 
     const mix = (key: keyof Vec3) => w[0] * a[key] + w[1] * c1[key] + w[2] * c2[key] + w[3] * b[key];
     points.push({ x: mix("x"), y: mix("y"), z: mix("z") });
   }
+  return shapePath(points, ground);
+}
+
+/**
+ * A path through `points` (first and last: the two lips, kept where they are; the ones between at the height they
+ * would be without the ground), lifted to stay BELT_CLEARANCE over `ground` and smoothed only ever upward, with its
+ * length, slope and tangents. Shared by the curved and the 90° routes (routing/), so both are measured alike.
+ */
+export function shapePath(points: Vec3[], ground: Heightfield): BeltPath {
+  const n = points.length - 1;
   const y = points.map((p, i) => (i === 0 || i === n ? p.y : Math.max(p.y, ground.height(p.x, p.z) + BELT_CLEARANCE)));
   for (let pass = 0; pass < 6; pass++)
     for (let i = 1; i < n; i++) y[i] = Math.max(y[i] ?? 0, ((y[i - 1] ?? 0) + (y[i] ?? 0) + (y[i + 1] ?? 0)) / 3);

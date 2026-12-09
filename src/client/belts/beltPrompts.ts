@@ -1,10 +1,14 @@
 import { MACHINES } from "../../shared/data/machines";
 import { BELT_ITEM, type BeltTier, portKindOf } from "../../shared/data/ports";
 import type { BeltState, Inventory, MachineState } from "../../shared/net/protocol";
+import type { RouteStyle } from "../../shared/routing/route";
 import type { InteractPrompt } from "../systems/Interaction";
 import type { BeltTarget, PortRef } from "./beltTargets";
 
 const name = (m: MachineState) => MACHINES[m.type].name;
+
+/** The T hint while laying belt or pipe: what T switches to. */
+export const routeHint = (style: RouteStyle) => (style === "straight" ? "T: Curvo" : "T: 90°");
 /** "12 cintas" or "12 Mk2", and the R hint when the player carries both kinds. */
 const stock = (inv: Inventory, tier: BeltTier) => {
   const n = inv[BELT_ITEM[tier]] ?? 0;
@@ -40,21 +44,29 @@ export function layPrompt(
   aimed: MachineState | null,
   inv: Inventory,
   tier: BeltTier,
+  style: RouteStyle = "curve",
 ): InteractPrompt {
+  const t = routeHint(style);
   if (!target) {
     const mouth = want === "in" ? "entrada" : "salida";
     if (aimed && aimed.id !== source.machine.id) return { key: "✕", label: `${name(aimed)}: no tiene ${mouth}` };
     if (want === "out")
-      return { key: "⇄", label: `Cinta hasta la entrada de ${name(source.machine)} · apunta a una salida (cian)` };
+      return {
+        key: "⇄",
+        label: `Cinta hasta la entrada de ${name(source.machine)} · apunta a una salida (cian) · ${t}`,
+      };
     const why = (inv.belt ?? 0) > 0 ? "o al suelo para un soporte" : "(sin cintas normales para un soporte)";
-    return { key: "⇄", label: `Cinta desde ${name(source.machine)} · apunta a una entrada (ámbar) ${why}` };
+    return { key: "⇄", label: `Cinta desde ${name(source.machine)} · apunta a una entrada (ámbar) ${why} · ${t}` };
   }
-  if (!target.check.ok) return { key: "✕", label: target.check.reason };
+  if (!target.check.ok) return { key: "✕", label: `${target.check.reason} · ${t}` };
   const kind = tier === 2 ? "Mk2" : "cintas";
   const span = `${target.check.path.length.toFixed(1)} m · ${target.check.cost} de ${stock(inv, tier)}`;
   if (target.kind === "support")
-    return { key: "CLIC", label: `Colocar soporte y seguir · ${span} +1 cinta · Clic der. terminar` };
-  return { key: "CLIC", label: `Conectar con ${name(target.to.machine)} con ${kind} · ${span} · Clic der. terminar` };
+    return { key: "CLIC", label: `Colocar soporte y seguir · ${span} +1 cinta · ${t} · Clic der. terminar` };
+  return {
+    key: "CLIC",
+    label: `Conectar con ${name(target.to.machine)} con ${kind} · ${span} · ${t} · Clic der. terminar`,
+  };
 }
 
 /** An aimed belt: E takes it up; laying Mk2, a click on a plain one upgrades it where it lies. */

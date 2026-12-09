@@ -1,4 +1,5 @@
 import type { FluidKind } from "../refining/fluids";
+import type { RouteStyle } from "../routing/route";
 
 /**
  * A pipe a player laid between machines `a` and `b` (pumps, gas collectors, supports, tanks, turbines, refineries,
@@ -14,13 +15,15 @@ export interface PipeState {
   cost: number;
   flow: number;
   fluid?: FluidKind | null;
+  /** "straight": square runs with 90° bends; left out: a curve. */
+  style?: RouteStyle;
 }
 
 export type PipeClientMsg =
   /** Lay a pipe between two machines that take pipes. */
-  | { t: "pipe"; a: number; b: number }
+  | { t: "pipe"; a: number; b: number; style?: RouteStyle }
   /** Place a pipe support at (x, z) and lay a pipe to it from machine `from`. */
-  | { t: "pipeSupport"; from: number; x: number; z: number }
+  | { t: "pipeSupport"; from: number; x: number; z: number; style?: RouteStyle }
   | { t: "unpipe"; pipe: number };
 
 export type PipeServerMsg =

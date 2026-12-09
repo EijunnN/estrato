@@ -37,13 +37,13 @@ test("tanks, refineries, reactors and gas pipes survive SQLite as v13", () => {
   expect(w.pipes.map((p) => p.fluid)).toEqual(["gas", "gas"]);
   back.room.save();
   const again = store.load("quimica");
-  expect([again?.v, again?.machines.find((x) => x.id === ids.tank.id)?.fluid]).toEqual([13, "gas"]);
+  expect([again?.v, again?.machines.find((x) => x.id === ids.tank.id)?.fluid]).toEqual([SAVE_VERSION, "gas"]);
   back.room.dispose();
   store.close();
 });
 
 test("v1–v12 saves still load: pipes without a fluid work it out", () => {
-  expect(LOADABLE_VERSIONS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+  expect(LOADABLE_VERSIONS.slice(0, 13)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
   const store = new RoomStore(":memory:");
   for (const v of [4, 12]) {
     const { save: s } = save(v);

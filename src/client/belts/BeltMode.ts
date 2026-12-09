@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { BELT_ITEM, type BeltTier } from "../../shared/data/ports";
 import type { Inventory, MachineState } from "../../shared/net/protocol";
+import type { RouteStyle } from "../../shared/routing/route";
 import type { BeltPath } from "../../shared/rules/beltCurve";
 import { BELT, portEnd, portTaken } from "../../shared/rules/belts";
 import type { WorldGen } from "../../shared/world/worldgen";
@@ -41,7 +42,8 @@ const SUPPORT_OUT = 1;
  * places the support, then carries on from it). Green with length and cost
  * when the server will accept it, red with the reason when not. E takes up the
  * belt under the crosshair. R switches between plain and Mk2 belt; laying Mk2,
- * a click on a plain belt upgrades it where it lies. Right click or Q ends it.
+ * a click on a plain belt upgrades it where it lies. T switches between a curve and square runs with 90° bends (a
+ * support then lands square with the mouth). Right click or Q ends it.
  */
 export class BeltMode {
   active = false;
@@ -50,6 +52,8 @@ export class BeltMode {
   private from: { id: number; port: number } | null = null;
   /** The belt being laid: 1 plain, 2 Mk2. */
   tier: BeltTier = 1;
+  /** How the next belt runs: T switches. */
+  style: RouteStyle = "curve";
   private readonly preview: BeltPreview;
   private readonly beacons = new PortHighlights();
   private readonly o = new THREE.Vector3();
@@ -100,6 +104,10 @@ export class BeltMode {
       this.tier = this.tier === 2 ? 1 : 2;
       this.audio.ui("click");
     }
+    if (input.pressed("mark")) {
+      this.style = this.style === "straight" ? "curve" : "straight";
+      this.audio.ui("click");
+    }
     this.camera.getWorldPosition(this.o);
     this.camera.getWorldDirection(this.d);
     const belts = [...this.belts.states()];
@@ -118,7 +126,7 @@ export class BeltMode {
     let target: BeltTarget | null = null;
     const port = aimed && aimed.id !== source.machine.id ? nearestPort(aimed, this.o, this.d, this.world, want) : null;
     if (aimed && port !== null)
-      target = portTarget(this.world, source, { machine: aimed, port }, belts, inv, this.tier);
+      target = portTarget(this.world, source, { machine: aimed, port }, belts, inv, this.tier, this.style);
     else if (!aimed && want === "in" && (inv.belt ?? 0) > 0) {
       const at = groundAim(this.camera, this.ground, p, this.machines.floors, this.o, this.d);
       const { floors } = this.machines;
@@ -131,15 +139,16 @@ export class BeltMode {
         floors,
         felled: this.felled,
         tier: this.tier,
+        style: this.style,
       });
     }
     const path = target?.check.path ?? this.loosePath(source);
     this.preview.show(path, target?.check.ok ?? false, target?.kind === "support" ? target : null, dt);
-    this.prompt = layPrompt(source, want, target, aimed, inv, this.tier);
+    this.prompt = layPrompt(source, want, target, aimed, inv, this.tier, this.style);
     if (!input.pressed("primary") || !target) return;
     this.audio.ui(target.check.ok ? "click" : "error");
     if (!target.check.ok) return;
-    this.net.send(layMsg(source, target, this.tier));
+    this.net.send(layMsg(source, target, this.tier, this.style));
   }
 
   /** The start picked so far, if its machine still stands and its port is still free. */

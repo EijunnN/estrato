@@ -25,13 +25,14 @@ import type { DayClock } from "../world/DayClock";
  * what batteries hold (`charge`), v10 drone ports (`droneMode`, `channel`, `hasDrone`) and the drones in the air with
  * their cargo, v11 paused machines (`standby`) and the zipline slot (gear `hands`), v12 the railway (`rails`, train
  * stations' `trainMode` and `trainLine`, `trains` on the track or at stations with their cargo), v13 typed fluids (`fluid` on
- * tanks, refineries and pipes) and the refining machines, uranium and reactors; older saves still load (missing
+ * tanks, refineries and pipes) and the refining machines, uranium and reactors, v14 90° belts and pipes (`style`) and the
+ * manufacturer; older saves still load (missing
  * fields start empty: no belts, pipes, gear or pieces, no research done; plain belts, splitter outputs open to any
  * item, lifts going up; the morning, nothing on the back, empty batteries; no drones flying; nothing paused, empty
- * hands; no track, no trains; pipes and tanks work out their fluid on the first tick).
+ * hands; no track, no trains; pipes and tanks work out their fluid on the first tick; every belt and pipe a curve).
  */
-export const SAVE_VERSION = 13;
-export const LOADABLE_VERSIONS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, SAVE_VERSION];
+export const SAVE_VERSION = 14;
+export const LOADABLE_VERSIONS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, SAVE_VERSION];
 
 /** Everything a room has changed in its world, as saved. Times are relative (ms left). */
 export interface RoomSave {

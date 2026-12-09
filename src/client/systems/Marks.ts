@@ -37,9 +37,9 @@ export class Marks {
     private readonly audio: Audio,
   ) {}
 
-  /** Check the key; send a ping at the spot under the crosshair. */
-  update(input: Input, dt: number) {
-    if (input.pressed("mark")) {
+  /** Check the key (unless `ping` is off: T switches belt and pipe routing); send a ping at the spot under the crosshair. */
+  update(input: Input, dt: number, ping = true) {
+    if (ping && input.pressed("mark")) {
       this.camera.getWorldPosition(this.o);
       this.camera.getWorldDirection(this.d);
       for (let t = 1; t < RANGE; t += t < 20 ? 0.25 : 1) {

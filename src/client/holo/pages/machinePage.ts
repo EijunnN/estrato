@@ -2,6 +2,7 @@ import { ITEMS, isItemId } from "../../../shared/data/items";
 import { MACHINES, type MachineType } from "../../../shared/data/machines";
 import { isFilterRule } from "../../../shared/data/ports";
 import { droneClick, dronePanel } from "../../drones/dronePanel";
+import { manufacturerPanel } from "../../manufacturing/manufacturerPanel";
 import { collectorPanel, tankPanel } from "../../refining/fluidPanels";
 import { reactorPanel, refineryPanel } from "../../refining/refineryPanels";
 import { pillarPanel, stationClick, stationPanel } from "../../trains/ui/stationPanel";
@@ -63,6 +64,7 @@ export const machinePage: Page = {
     else if (m.type === "gas_collector") collectorPanel(c, m, net);
     else if (m.type === "refinery") refineryPanel(c, m, net);
     else if (m.type === "reactor") reactorPanel(c, m, net);
+    else if (m.type === "manufacturer") manufacturerPanel(c, m, net);
     else polePanel(c, net);
     drawPreviewFrame(c.ui, `#${m.id}`);
     c.ui.wrap(ITEMS[MACHINES[m.type].item].description, 922, 130, 320, 24, { size: 16 });
@@ -81,7 +83,7 @@ export const machinePage: Page = {
     c.ui.wrap(note, 922, 392, 322, 17, { size: 13, color: C.dim });
     cables(c, m);
     // Three or more mouths in compact rows: under the preview if the right column holds cables, else there.
-    if (m.type === "assembler" || m.type === "refinery") portRows(c, m, 652, 434, 250);
+    if (m.type === "assembler" || m.type === "refinery" || m.type === "manufacturer") portRows(c, m, 652, 434, 250);
     else if (MACHINES[m.type].ports.length > 2) portRows(c, m, 922, 448, 322);
     else beltPorts(c, m);
     // Machines with pipes: under the preview (after their belts).

@@ -5,7 +5,9 @@ import type { Inventory, MachineState } from "../../shared/net/protocol";
 import { fluidAround } from "../../shared/refining/fluidNet";
 import { fuelsFor } from "../../shared/refining/machines";
 import { isGenerator } from "../../shared/rules/network";
+import { MAKERS } from "../../shared/rules/production";
 import type { BeltSystem } from "../belts/BeltSystem";
+import { manufacturerRecipe } from "../manufacturing/manufacturerOps";
 import type { PipeRemoval, PipeSystem } from "../pipes/PipeSystem";
 import { assemblerRecipe, drainTank, type RecipeCtx, recipeInputs, refineryRecipe } from "../refining/recipeOps";
 import type { ServerPlayer } from "../state/players";
@@ -82,7 +84,7 @@ export class MachineUse {
       m.stored -= n;
       return n > 0;
     }
-    return (m.type === "smelter" || m.type === "assembler" || m.type === "refinery") && this.drain(p, m.output);
+    return MAKERS.has(m.type) && this.drain(p, m.output);
   }
 
   private fuel(p: ServerPlayer, m: MachineState, item: ItemId): boolean {
@@ -123,6 +125,7 @@ export class MachineUse {
       },
       fail: (reason) => this.fail(p, reason),
     };
+    if (m.type === "manufacturer") return manufacturerRecipe(m, id, ctx);
     return m.type === "refinery" ? refineryRecipe(m, id, ctx) : assemblerRecipe(m, id, ctx);
   }
 

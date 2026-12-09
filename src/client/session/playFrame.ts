@@ -3,6 +3,7 @@ import { MACHINES } from "../../shared/data/machines";
 import type { Input } from "../core/Input";
 import { updateQuickKeys } from "../quick/eyedropper";
 import { zipPrompt } from "../quick/zipFrame";
+import { aimBeltItem, pickPrompt } from "../systems/beltPickup";
 import type { Session } from "./Session";
 import { stopModes } from "./tools";
 
@@ -64,16 +65,24 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
       const board = busy ? null : s.railway.ride.offer(s.railway.trains.aim(_o, _d, USE_REACH + 4), input);
       const m = busy || board ? null : s.machines.aim(_o, _d, USE_REACH + 2);
       const zip = m || board ? null : zipPrompt(s, input, _o, _d);
+      // Machines keep E; past them, an item riding a belt can be picked off it.
+      const pick = m || board || zip || busy ? null : aimBeltItem(s.belts, _o, _d);
       if (aboard) s.interaction.prompt = { key: "E", label: "Bajar del tren · ESPACIO" };
       else if (board) s.interaction.prompt = board;
       else if (m) {
         s.interaction.prompt = { key: "E", label: `Abrir ${MACHINES[m.type].name}` };
         if (input.pressed("interact")) menu.openMachine(m.id);
       } else if (zip) s.interaction.prompt = zip;
-      else s.interaction.update(input);
+      else if (pick) {
+        s.interaction.prompt = pickPrompt(pick);
+        if (input.pressed("interact")) {
+          s.net.send({ t: "belt_take", id: pick.belt, itemId: pick.id });
+          s.interaction.grab();
+        }
+      } else s.interaction.update(input);
       if (!busy) s.mining.update(input);
     }
-    s.marks.update(input, dt);
+    s.marks.update(input, dt, !s.laying.active && !s.piping.active);
   } else {
     s.interaction.prompt = null;
     s.marks.update(input, dt);

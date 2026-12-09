@@ -23,7 +23,8 @@ export type TechId =
   | "high_voltage"
   | "trains"
   | "refining"
-  | "nuclear";
+  | "nuclear"
+  | "manufacturing";
 
 export interface TechDef {
   id: TechId;

@@ -13,6 +13,7 @@ import extractor
 import fluid_tank
 import gas_collector
 import generator
+import manufacturer
 import reactor
 import refinery
 import smelter
@@ -43,6 +44,7 @@ FLUID_TANK = (-40.0, 70.0)  # the refining line, well away from the rest
 GAS_COLLECTOR = (-20.0, 70.0)
 REFINERY = (0.0, 70.0)
 REACTOR = (25.0, 70.0)
+MANUFACTURER = (50.0, 70.0)
 
 
 def scaled(module, x, y, z):
@@ -195,6 +197,13 @@ def render(directory, parts):
     for name in ("reactor_body", "reactor_core", "reactor_lamp", "reactor_screen"):
         place(parts[name], at(qx, 0, qz), mat)
     place(player_marker(), at(qx + 3.2, 0, qz + 3.4), mat)
+    # the manufacturer, its arm turned a little off the fixture
+    mx, mz = MANUFACTURER
+    for name in ("manufacturer_body", "manufacturer_lamp", "manufacturer_screen"):
+        place(parts[name], at(mx, 0, mz), mat)
+    ax_, ay_, az_ = manufacturer.ARM
+    place(parts["manufacturer_arm"], at(mx + ax_, ay_, mz + az_, ry=0.35), mat)
+    place(player_marker(), at(mx - 1.0, 0, mz + 3.6), mat)
     shots = {
         "overview": ((-8.0, 7.0, 24.0), (3.0, 2.0, 6.0), 50, (1600, 1000)),
         "smelter": ((-5.6, 3.6, 17.5), (sx, 2.0, sz), 45, (1200, 1000)),
@@ -248,6 +257,11 @@ def render(directory, parts):
         "reactor": ((qx + 13.0, 6.5, qz + 15.5), (qx, 4.2, qz), 35, (1300, 1200)),
         "reactor_back": ((qx - 13.0, 7.0, qz - 13.0), (qx, 4.2, qz), 35, (1300, 1200)),
         "reactor_windows": ((qx + 2.5, 2.4, qz + 9.0), (qx, 2.3, qz + 2.0), 35, (1200, 900)),
+        "manufacturer": ((mx + 11.0, 6.0, mz + 13.5), (mx, 3.0, mz), 35, (1300, 1100)),
+        "manufacturer_back": ((mx - 11.0, 7.0, mz - 12.0), (mx, 3.0, mz), 35, (1300, 1100)),
+        "manufacturer_inputs": ((mx - 12.0, 3.5, mz + 5.0), (mx - 2.5, 1.6, mz), 35, (1200, 900)),
+        "manufacturer_bay": ((mx + 2.0, 2.2, mz + 7.5), (mx + 1.0, 1.6, mz + 0.8), 35, (1200, 900)),
+        "manufacturer_top": ((mx + 5.0, 13.0, mz + 7.0), (mx, 4.0, mz), 35, (1200, 1000)),
     }
     only = tuple(os.environ.get("PREVIEW_ONLY", "").split(","))  # comma-separated prefixes: render just those shots
     for name, (eye, target, lens, size) in shots.items():
@@ -261,6 +275,7 @@ def render(directory, parts):
         "gas_collector_night": shots["gas_collector"],
         "refinery_night": shots["refinery"],
         "reactor_night": shots["reactor"],
+        "manufacturer_night": shots["manufacturer"],
     }
     night = {name: shot for name, shot in night.items() if not any(only) or name.startswith(only)}
     if night:

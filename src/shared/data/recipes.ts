@@ -1,3 +1,4 @@
+import { MANUFACTURING_RECIPES } from "../manufacturing/catalog";
 import { REFINING_RECIPES } from "../refining/catalog";
 import { TRAIN_RECIPES } from "../trains/catalog";
 import { DRONE_RECIPES } from "./catalog/drones";
@@ -162,14 +163,10 @@ export const RECIPES: Recipe[] = [
   ...DRONE_RECIPES,
   ...TRAIN_RECIPES,
   ...REFINING_RECIPES,
+  ...MANUFACTURING_RECIPES,
   {
-    id: "respirator",
-    tech: "hazmat",
-    category: "gear",
-    output: "respirator",
-    count: 1,
+    ...{ id: "respirator", tech: "hazmat", category: "gear", output: "respirator", count: 1, seconds: 6 },
     inputs: { circuit: 4, steel_beam: 2, coal: 10 },
-    seconds: 6,
   },
   {
     // The research nexus: cheap raw materials, so research can start on the first day.

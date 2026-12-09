@@ -2,6 +2,7 @@ import type { ItemId } from "../data/items";
 import type { MachineType } from "../data/machines";
 import type { BeltTier, FilterRule } from "../data/ports";
 import type { FluidKind } from "../refining/fluids";
+import type { RouteStyle } from "../routing/route";
 import type { StationStatus, TrainMode } from "../trains/trainState";
 import type { DroneMode, DroneStatus } from "./droneMsgs";
 import type { Inventory } from "./protocol";
@@ -12,12 +13,10 @@ export interface MachineState {
   type: MachineType;
   x: number;
   z: number;
-  /** Yaw (radians). */
-  rot: number;
+  rot: number; // yaw (radians)
   /** Set when it stands on a foundation: the slab's top (else it stands on the ground or the water). */
   y?: number;
-  /** Builder's suit hue (accent lights). */
-  hue: number;
+  hue: number; // builder's suit hue (accent lights)
   /** Deposit an extractor drills (null for generators). */
   node: number | null;
   /** Extractor: what it drills, from its deposit (ferrite ore, coal…); null for other machines. */
@@ -111,6 +110,8 @@ export interface BeltState {
   items: BeltItem[];
   /** 2: a titanium Mk2 belt, twice as fast (paid and returned in belt2); 1 or left out: a plain belt. */
   tier?: BeltTier;
+  /** "straight": square runs with 90° bends; left out: a curve. */
+  style?: RouteStyle;
 }
 
 /**
@@ -171,12 +172,14 @@ export type BuildClientMsg =
   | { t: "wirePole"; from: number; x: number; z: number; rot: number; tower?: boolean }
   | { t: "unwire"; cable: number }
   /** Lay a belt between two ports (an output and an input, in either order). */
-  | { t: "belt"; a: number; aPort: number; b: number; bPort: number; tier?: BeltTier }
+  | { t: "belt"; a: number; aPort: number; b: number; bPort: number; tier?: BeltTier; style?: RouteStyle }
   /** Place a belt support at (x, z), turned toward the span, and lay a belt to it from output port `fromPort` of `from`. */
-  | { t: "beltSupport"; from: number; fromPort: number; x: number; z: number; tier?: BeltTier }
+  | { t: "beltSupport"; from: number; fromPort: number; x: number; z: number; tier?: BeltTier; style?: RouteStyle }
   | { t: "unbelt"; belt: number }
   /** Turn a plain belt into a Mk2 where it lies, keeping what rides it (pays belt2, gives the belts back). */
-  | { t: "upgradeBelt"; belt: number };
+  | { t: "upgradeBelt"; belt: number }
+  /** Pick an item off belt `id` by hand (`itemId`: that one; left out: the one nearest its middle). */
+  | { t: "belt_take"; id: number; itemId?: number };
 
 export type BuildServerMsg =
   | { t: "machines"; list: MachineState[] }

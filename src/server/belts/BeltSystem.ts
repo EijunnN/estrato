@@ -2,12 +2,14 @@ import type { ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
 import { BELT_ITEM, type BeltTier, portKindOf } from "../../shared/data/ports";
 import type { BeltState, MachineState } from "../../shared/net/protocol";
+import { type RouteStyle, supportSpot } from "../../shared/routing/route";
 import { BELT, checkBelt, portEnd } from "../../shared/rules/belts";
 import type { BuildDeps } from "../machines/BuildSystem";
 import { contents } from "../machines/consumers";
 import type { MachineSim } from "../machines/MachineSim";
 import type { ServerPlayer } from "../state/players";
 import type { BeltEnds, BeltSim } from "./BeltSim";
+import { takeFromBelt } from "./beltTake";
 
 /** Players reach the ports they lay belt between from this far beyond a full span. */
 const BELT_REACH = BELT.MAX_SPAN + 9;
@@ -36,33 +38,41 @@ export class BeltSystem {
     private readonly place: SupportPlacer,
   ) {}
 
-  belt(p: ServerPlayer, a: number, aPort: number, b: number, bPort: number, tier: BeltTier = 1) {
+  belt(p: ServerPlayer, a: number, aPort: number, b: number, bPort: number, tier: BeltTier = 1, style?: RouteStyle) {
     const ma = this.machines.all.get(a);
     const mb = this.machines.all.get(b);
     if (!ma || !mb) return this.fail(p, "Esa máquina ya no existe");
     if (!this.near(p, ma) || !this.near(p, mb)) return this.fail(p, "Acércate más a las máquinas");
-    const c = checkBelt(this.d.world, ma, aPort, mb, bPort, this.sim.all.values(), p.inventory, 0, tier);
+    const c = checkBelt(this.d.world, ma, aPort, mb, bPort, this.sim.all.values(), p.inventory, 0, tier, style);
     if (!c.ok) return this.fail(p, c.reason);
-    this.lay(p, c, c.path.length, c.cost, tier);
+    this.lay(p, c, c.path.length, c.cost, tier, style);
     const to = this.machines.all.get(c.to);
     this.d.send(p, { t: "belted", ok: true, end: to?.type === "support" ? to.id : undefined });
   }
 
-  /** Place a support at (x, z) facing the span and lay a belt to it from an output: both or neither. */
-  support(p: ServerPlayer, from: number, fromPort: number, x: number, z: number, tier: BeltTier = 1) {
+  /** Place a support at (x, z) facing the span (square with the mouth: 90°) and lay a belt to it from an output: both or neither. */
+  support(
+    p: ServerPlayer,
+    from: number,
+    fromPort: number,
+    aimX: number,
+    aimZ: number,
+    tier: BeltTier = 1,
+    style?: RouteStyle,
+  ) {
     const mf = this.machines.all.get(from);
     if (!mf) return this.fail(p, "Esa máquina ya no existe");
     if (!this.near(p, mf)) return this.fail(p, "Acércate más a la máquina");
     const start = portEnd(mf, fromPort, this.d.world);
     if (!start || portKindOf(mf, fromPort) !== "out") return this.fail(p, "Empieza en una salida");
-    const rot = Math.atan2(x - start.x, z - start.z); // its input (local -Z) faces back along the span
+    const { x, z, rot } = supportSpot(start, aimX, aimZ, style); // its input (local -Z) faces back along the span
     const probe = { id: -1, type: "support" as const, x, z, rot, y: this.d.floorY?.(x, z, p.state.y) };
-    const c = checkBelt(this.d.world, mf, fromPort, probe, 0, this.sim.all.values(), p.inventory, 1, tier);
+    const c = checkBelt(this.d.world, mf, fromPort, probe, 0, this.sim.all.values(), p.inventory, 1, tier, style);
     if (!c.ok) return this.fail(p, c.reason);
     const s = this.place(p, x, z, rot);
     if (typeof s === "string") return this.fail(p, s);
     // Supports never snap, so the belt checked against the probe is the one to lay.
-    this.lay(p, { ...c, to: s.id }, c.path.length, c.cost, tier);
+    this.lay(p, { ...c, to: s.id }, c.path.length, c.cost, tier, style);
     this.d.send(p, { t: "belted", ok: true, end: s.id });
   }
 
@@ -74,6 +84,12 @@ export class BeltSystem {
     if (!this.d.fits(p, r.back)) return this.fail(p, "Inventario lleno: no cabe lo que lleva la cinta");
     r.apply();
     for (const [item, n] of r.back) this.d.give(p, item, n);
+  }
+
+  /** Pick an item off a belt by hand (beltTake.ts). */
+  take(p: ServerPlayer, id: number, itemId?: number) {
+    const why = takeFromBelt(this.sim, this.machines, this.d, p, id, itemId);
+    if (why) this.fail(p, why);
   }
 
   /** A plain belt becomes a Mk2 where it lies, items and all: pays its cost in belt2, gives the plain belts back. */
@@ -125,10 +141,10 @@ export class BeltSystem {
   }
 
   /** Take the belt items and lay the belt (rules already checked). */
-  private lay(p: ServerPlayer, ends: BeltEnds, length: number, cost: number, tier: BeltTier) {
+  private lay(p: ServerPlayer, ends: BeltEnds, length: number, cost: number, tier: BeltTier, style?: RouteStyle) {
     const item = BELT_ITEM[tier];
     p.inventory[item] = (p.inventory[item] ?? 0) - cost;
-    const b = this.sim.add(ends, length, cost, tier);
+    const b = this.sim.add(ends, length, cost, tier, style);
     this.d.syncInventory(p);
     this.d.broadcast({ t: "belts", list: [b] });
   }

@@ -30,6 +30,7 @@ export const netLine = (net: NetworkStats) =>
 const VERBS: Partial<Record<MachineState["type"], string>> = {
   smelter: "FUNDIENDO",
   assembler: "ENSAMBLANDO",
+  manufacturer: "FABRICANDO",
   pump: "BOMBEANDO",
 };
 
@@ -41,12 +42,10 @@ function consumerStatus(m: MachineState, net: NetworkStats, wired: boolean): [st
   if (m.type === "extractor") return ["ALMACÉN LLENO", C.amber];
   if (m.type === "pump") return ["DEPÓSITO LLENO · SIN SALIDA", C.amber];
   const c = cycleOf(m);
-  if (!c) return m.type === "assembler" ? ["SIN RECETA · ELIGE UNA", C.amber] : ["SIN MENA · CÁRGALA", C.amber];
+  const picks = m.type === "assembler" || m.type === "manufacturer";
+  if (!c) return picks ? ["SIN RECETA · ELIGE UNA", C.amber] : ["SIN MENA · CÁRGALA", C.amber];
   const lack = missing(m, c);
-  if (lack)
-    return m.type === "assembler"
-      ? [`FALTA ${ITEMS[lack].short.toUpperCase()}`, C.amber]
-      : ["SIN MENA · CÁRGALA", C.amber];
+  if (lack) return picks ? [`FALTA ${ITEMS[lack].short.toUpperCase()}`, C.amber] : ["SIN MENA · CÁRGALA", C.amber];
   return ["SALIDA LLENA · RECÓGELA", C.amber];
 }
 

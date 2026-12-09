@@ -4,6 +4,7 @@ import { refineRecipe } from "../../shared/data/production/refining";
 import { type TechState, techDone } from "../../shared/data/tech";
 import type { MachineState } from "../../shared/net/protocol";
 import { FLUIDS, type FluidKind } from "../../shared/refining/fluids";
+import { cycleOf } from "../../shared/rules/production";
 
 /** What a recipe change needs of the room and the player. */
 export interface RecipeCtx {
@@ -16,17 +17,14 @@ export interface RecipeCtx {
   fail(reason: string): false;
 }
 
-/** The ingredients an assembler's or refinery's recipe takes (undefined: no recipe picked, or another machine). */
+/** The ingredients an assembler's, manufacturer's or refinery's recipe takes (undefined: none picked, or another machine). */
 export function recipeInputs(m: MachineState): ItemId[] | undefined {
-  if (m.type === "refinery") {
-    const r = refineRecipe(m.recipe);
-    return r && [r.input];
-  }
-  return m.type === "assembler" ? assembleRecipe(m.recipe)?.inputs.map((i) => i.item) : undefined;
+  if (m.type !== "assembler" && m.type !== "manufacturer" && m.type !== "refinery") return undefined;
+  return cycleOf(m)?.uses.map(([item]) => item);
 }
 
 /** Swap the recipe: the old ingredients go back to the player (all of them, or the change is refused). */
-function swap(m: MachineState, recipe: string, ctx: RecipeCtx, what: string): boolean {
+export function swap(m: MachineState, recipe: string, ctx: RecipeCtx, what: string): boolean {
   const back = (Object.entries(m.input) as [ItemId, number][]).filter(([, n]) => n > 0);
   if (!ctx.giveBack(back)) return ctx.fail(`Inventario lleno: vacía antes ${what}`);
   m.input = {};

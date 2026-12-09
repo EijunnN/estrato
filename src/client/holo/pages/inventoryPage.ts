@@ -41,6 +41,8 @@ const DEPLOY: Record<MachineType, string> = {
     "Con cable a la red y tubería de agua o gas. Elige su receta con E y llévale la mena o el carbón por su boca de entrada.",
   reactor:
     "Con agua de refrigeración por tubería y barras de combustible por cinta o a mano. Da 3 MW. Radiactivo: lleva respirador.",
+  manufacturer:
+    "Con cable a la red (240 kW). Elige su receta con E y llévale sus 3 ingredientes por las bocas A, B y C; la pieza sale por +X.",
   power_tower:
     "Colócala desde aquí o, tendiendo cable desde otra torre, con clic en el suelo: entre dos torres el vano llega a 120 m.",
 };

@@ -4,14 +4,16 @@ import { stationFace, stationLook } from "../../trains/ui/stationFace";
 import type { MachineLook } from "../MachineView";
 import type { ScreenFace } from "../machineStatus";
 import { droneFace, droneLook } from "./droneFace";
+import { manufacturerFace, manufacturerLook } from "./manufacturerFace";
 import { powerFace, powerLook } from "./powerFaces";
 
-/** Machines whose lamps and display follow their own rules: solar panels, batteries, drone ports, train stations, refining. */
+/** Machines whose lamps and display follow their own rules: solar, batteries, drone ports, stations, refining, manufacturer. */
 export function specialLook(m: MachineState): MachineLook | null {
   if (m.type === "solar" || m.type === "battery") return powerLook(m);
   if (m.type === "drone_port") return droneLook(m);
   if (m.type === "train_station") return stationLook(m);
   if (REFINING_TYPES.has(m.type)) return refiningLook(m);
+  if (m.type === "manufacturer") return manufacturerLook(m);
   return null;
 }
 
@@ -20,5 +22,6 @@ export function specialFace(m: MachineState, power: number): ScreenFace | null {
   if (m.type === "drone_port") return droneFace(m);
   if (m.type === "train_station") return stationFace(m);
   if (REFINING_TYPES.has(m.type)) return refiningFace(m, power);
+  if (m.type === "manufacturer") return manufacturerFace(m, power);
   return null;
 }

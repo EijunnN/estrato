@@ -1,3 +1,4 @@
+import { MANUFACTURING_MACHINES } from "../manufacturing/catalog";
 import { REFINING_MACHINES } from "../refining/machines";
 import { HALF_PI, type MachineDef, type MachineType, machine, router, SIDES } from "./catalog/machineDef";
 import { POWER } from "./constants";
@@ -150,6 +151,7 @@ export const MACHINES: Record<MachineType, MachineDef> = {
     ],
   }),
   ...REFINING_MACHINES,
+  ...MANUFACTURING_MACHINES,
 };
 
 /** Powered machines a player may pause (EN ESPERA): they then ask for no power, make nothing and send no drone. */
@@ -161,6 +163,7 @@ export const STANDBY_TYPES: ReadonlySet<MachineType> = new Set([
   "drone_port",
   "gas_collector",
   "refinery",
+  "manufacturer",
 ] as const);
 
 /** Machine placed by each machine kit: the one of the same id (belt and pipe supports are placed while laying). */

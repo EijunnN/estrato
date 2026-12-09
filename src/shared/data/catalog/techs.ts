@@ -137,4 +137,14 @@ export const TECHS: TechDef[] = [
     col: 4,
     row: 3,
   },
+  {
+    id: "manufacturing",
+    name: "Manufactura Avanzada",
+    description:
+      "El Manufacturador de 3 entradas: bastidores pesados, procesadores cuánticos, módulos orbitales y núcleos de propulsión, piezas que solo una máquina sabe montar.",
+    requires: ["orbital_link", "refining"],
+    cost: { polymer: 30, titanium_ingot: 40, circuit: 40, steel_beam: 40 },
+    col: 4,
+    row: 0,
+  },
 ];

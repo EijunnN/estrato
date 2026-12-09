@@ -2,7 +2,8 @@ import type { ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
 import type { MachineState, PipeState } from "../../shared/net/protocol";
 import { fluidLookup } from "../../shared/refining/fluidNet";
-import { checkPipe, PIPE } from "../../shared/rules/pipes";
+import type { RouteStyle } from "../../shared/routing/route";
+import { checkPipe, PIPE, pipeSupportSpot } from "../../shared/rules/pipes";
 import type { BuildDeps } from "../machines/BuildSystem";
 import type { MachineSim } from "../machines/MachineSim";
 import type { ServerPlayer } from "../state/players";
@@ -33,30 +34,31 @@ export class PipeSystem {
     private readonly place: PipeSupportPlacer,
   ) {}
 
-  pipe(p: ServerPlayer, a: number, b: number) {
+  pipe(p: ServerPlayer, a: number, b: number, style?: RouteStyle) {
     const ma = this.machines.all.get(a);
     const mb = this.machines.all.get(b);
     if (!ma || !mb) return this.fail(p, "Esa máquina ya no existe");
     if (!this.near(p, ma) || !this.near(p, mb)) return this.fail(p, "Acércate más a las máquinas");
-    const c = checkPipe(this.d.world, ma, mb, this.sim.all.values(), p.inventory, 0, this.fluids());
+    const c = checkPipe(this.d.world, ma, mb, this.sim.all.values(), p.inventory, 0, this.fluids(), style);
     if (!c.ok) return this.fail(p, c.reason);
-    this.lay(p, ma.id, mb.id, c.path.length, c.cost);
+    this.lay(p, ma.id, mb.id, c.path.length, c.cost, style);
     // A line goes on from a support; after a pump or turbine it starts again where it came from (to branch).
     this.d.send(p, { t: "piped", ok: true, end: mb.type === "pipe_support" ? mb.id : ma.id });
   }
 
-  /** Place a support at (x, z) and lay a pipe to it from `from`: both or neither. */
-  support(p: ServerPlayer, from: number, x: number, z: number) {
+  /** Place a support at (x, z) (squared up with `from` for a 90° pipe) and lay a pipe to it from `from`: both or neither. */
+  support(p: ServerPlayer, from: number, aimX: number, aimZ: number, style?: RouteStyle) {
     const mf = this.machines.all.get(from);
     if (!mf) return this.fail(p, "Esa máquina ya no existe");
     if (!this.near(p, mf)) return this.fail(p, "Acércate más a la máquina");
+    const { x, z } = pipeSupportSpot(mf, this.d.world, aimX, aimZ, style);
     const probe = { id: -1, type: "pipe_support" as const, x, z, rot: 0, y: this.d.floorY?.(x, z, p.state.y) };
-    const c = checkPipe(this.d.world, mf, probe, this.sim.all.values(), p.inventory, 1, this.fluids());
+    const c = checkPipe(this.d.world, mf, probe, this.sim.all.values(), p.inventory, 1, this.fluids(), style);
     if (!c.ok) return this.fail(p, c.reason);
     const s = this.place(p, x, z);
     if (typeof s === "string") return this.fail(p, s);
     // Supports never snap, so the pipe checked against the probe is the one to lay.
-    this.lay(p, mf.id, s.id, c.path.length, c.cost);
+    this.lay(p, mf.id, s.id, c.path.length, c.cost, style);
     this.d.send(p, { t: "piped", ok: true, end: s.id });
   }
 
@@ -94,9 +96,9 @@ export class PipeSystem {
   }
 
   /** Take the pipe items and lay the pipe (rules already checked). */
-  private lay(p: ServerPlayer, a: number, b: number, length: number, cost: number) {
+  private lay(p: ServerPlayer, a: number, b: number, length: number, cost: number, style?: RouteStyle) {
     p.inventory.pipe = (p.inventory.pipe ?? 0) - cost;
-    const pipe = this.sim.add(a, b, length, cost);
+    const pipe = this.sim.add(a, b, length, cost, style);
     this.d.syncInventory(p);
     this.d.broadcast({ t: "pipes", list: [pipe] });
   }

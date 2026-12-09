@@ -2,6 +2,7 @@ import type * as THREE from "three";
 import { type BeltTier, machinePorts, portKindOf } from "../../shared/data/ports";
 import type { StructureState } from "../../shared/data/structures";
 import type { BeltState, ClientMsg, Inventory, MachineState } from "../../shared/net/protocol";
+import { type RouteStyle, supportSpot } from "../../shared/routing/route";
 import type { Heightfield, PortEnd } from "../../shared/rules/beltCurve";
 import { type BeltCheck, checkBelt, portEnd, portTaken } from "../../shared/rules/belts";
 import { checkPlacement } from "../../shared/rules/placement";
@@ -69,8 +70,8 @@ export function freePorts(
 export function supportTarget(
   world: WorldGen,
   from: PortRef,
-  x: number,
-  z: number,
+  aimX: number,
+  aimZ: number,
   at: {
     belts: BeltState[];
     inv: Inventory;
@@ -81,14 +82,17 @@ export function supportTarget(
     /** Trees already felled (their spot is free), as the server sees them. */
     felled: (tree: number) => boolean;
     tier: BeltTier;
+    /** "straight": the support lands square with the mouth (routing/route.ts supportSpot), as the server puts it. */
+    style?: RouteStyle;
   },
 ): BeltTarget {
-  const { belts, inv, player, machines, felled, floors, tier } = at;
+  const { belts, inv, player, machines, felled, floors, tier, style } = at;
   const start = portEnd(from.machine, from.port, world);
-  const rot = start ? Math.atan2(x - start.x, z - start.z) : 0;
+  const spot = start ? supportSpot(start, aimX, aimZ, style) : { x: aimX, z: aimZ, rot: 0 };
+  const { x, z, rot } = spot;
   const place = checkPlacement(world, { type: "support", x, z, from: player, machines, felled, structures: floors });
   const probe = { id: -1, type: "support" as const, x, z, rot, y: place.ok ? place.y : undefined };
-  const check = checkBelt(world, from.machine, from.port, probe, 0, belts, inv, 1, tier);
+  const check = checkBelt(world, from.machine, from.port, probe, 0, belts, inv, 1, tier, style);
   if (place.ok || !check.ok) return { kind: "support", x, z, rot, check };
   return { kind: "support", x, z, rot, check: { ok: false, reason: place.reason, path: check.path, cost: check.cost } };
 }
@@ -101,16 +105,17 @@ export function portTarget(
   belts: BeltState[],
   inv: Inventory,
   tier: BeltTier = 1,
+  style?: RouteStyle,
 ): BeltTarget {
-  const check = checkBelt(world, from.machine, from.port, to.machine, to.port, belts, inv, 0, tier);
+  const check = checkBelt(world, from.machine, from.port, to.machine, to.port, belts, inv, 0, tier, style);
   return { kind: "port", to, check };
 }
 
-/** The message that lays a belt of `tier` to `target` (and its support). */
-export function layMsg(from: PortRef, target: BeltTarget, tier: BeltTier): ClientMsg {
+/** The message that lays a belt of `tier` and `style` to `target` (and its support). */
+export function layMsg(from: PortRef, target: BeltTarget, tier: BeltTier, style?: RouteStyle): ClientMsg {
   const src = { from: from.machine.id, fromPort: from.port };
-  if (target.kind === "support") return { t: "beltSupport", ...src, x: target.x, z: target.z, tier };
-  return { t: "belt", a: src.from, aPort: src.fromPort, b: target.to.machine.id, bPort: target.to.port, tier };
+  if (target.kind === "support") return { t: "beltSupport", ...src, x: target.x, z: target.z, tier, style };
+  return { t: "belt", a: src.from, aPort: src.fromPort, b: target.to.machine.id, bPort: target.to.port, tier, style };
 }
 
 /** The port (of `kind`) of a machine within `reach` whose mouth the ray passes closest to, within 0.9 m. */
