@@ -5,13 +5,24 @@ import type { CylinderCollider } from "../world/physics/Colliders";
 /** Where a circle must move to clear a collider, and the way it was pushed. */
 const out = { x: 0, z: 0, nx: 0, nz: 0 };
 
-/** Whether (x, z) is over the collider, shrunk to `share` of its size. */
+/** Whether (x, z) is over the collider, shrunk to `share` of its size (floors: all of it, and a hair more). */
 function over(c: CylinderCollider, x: number, z: number, share: number) {
   const dx = x - c.x;
   const dz = z - c.z;
   const b = c.box;
   if (!b) return Math.hypot(dx, dz) < c.radius * share;
-  return Math.abs(dx * b.cos - dz * b.sin) < b.hx * share && Math.abs(dx * b.sin + dz * b.cos) < b.hz * share;
+  const [hx, hz] = c.full ? [b.hx + 0.02, b.hz + 0.02] : [b.hx * share, b.hz * share];
+  return Math.abs(dx * b.cos - dz * b.sin) < hx && Math.abs(dx * b.sin + dz * b.cos) < hz;
+}
+
+/** The collider's top over (x, z): a ramp's slope there (clamped to its ends), else its flat top. */
+export function topAt(c: CylinderCollider, x: number, z: number): number {
+  const r = c.ramp;
+  const b = c.box;
+  if (!r || !b) return c.top;
+  const lz = (x - c.x) * b.sin + (z - c.z) * b.cos;
+  const t = Math.min(1, Math.max(0, (lz + b.hz) / (2 * b.hz)));
+  return r.low + (r.high - r.low) * t;
 }
 
 /** Fill `out` if a circle (x, z, r) overlaps the collider; false when it is clear. */
@@ -57,7 +68,11 @@ export function overlap(c: CylinderCollider, x: number, z: number, r: number): t
 /** Highest collider top that can be stood on (or stepped onto) at the feet position. */
 export function standingTop(near: Iterable<CylinderCollider>, pos: THREE.Vector3): number {
   let top = -Infinity;
-  for (const c of near) if (over(c, pos.x, pos.z, 0.9) && pos.y >= c.top - 0.45) top = Math.max(top, c.top);
+  for (const c of near) {
+    if (!over(c, pos.x, pos.z, 0.9)) continue;
+    const t = topAt(c, pos.x, pos.z);
+    if (pos.y >= t - 0.45) top = Math.max(top, t);
+  }
   return top;
 }
 
@@ -73,8 +88,15 @@ export function pushOutOfCylinders(
 ) {
   const r = PLAYER.RADIUS;
   for (const c of near) {
-    if (pos.y >= c.top - 0.05 || pos.y + height <= c.bottom) continue;
-    if (c.top - pos.y < 0.45 && vel.y <= 0.1) continue; // step-up handled by standingTop
+    const top = topAt(c, pos.x, pos.z); // up a ramp, only the slope just ahead counts
+    if (pos.y >= top - 0.05 || pos.y + height <= c.bottom) continue;
+    if (c.full && pos.y > c.bottom && over(c, pos.x, pos.z, 1)) {
+      // Inside a floor (one was built where the player stood): climb onto it rather than squeeze out sideways.
+      pos.y = top;
+      vel.y = Math.max(vel.y, 0);
+      continue;
+    }
+    if (top - pos.y < 0.45 && vel.y <= 0.1) continue; // step-up handled by standingTop
     const hit = overlap(c, pos.x, pos.z, r);
     if (!hit) continue;
     const { nx, nz } = hit;

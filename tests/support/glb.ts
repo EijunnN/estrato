@@ -4,6 +4,8 @@ import { expect } from "bun:test";
 export interface GltfJson {
   nodes: { name: string; mesh?: number }[];
   meshes: { name: string; primitives: { attributes: Record<string, number> }[] }[];
+  /** POSITION accessors carry their bounding box. */
+  accessors?: { min?: number[]; max?: number[] }[];
 }
 
 export async function readGlb(path: string): Promise<GltfJson> {
@@ -18,4 +20,12 @@ export async function readGlb(path: string): Promise<GltfJson> {
 export function attributesOf(gltf: GltfJson, name: string): string[] {
   const node = gltf.nodes.find((n) => n.name === name);
   return Object.keys(gltf.meshes[node?.mesh ?? -1]?.primitives[0]?.attributes ?? {});
+}
+
+/** Bounding box [min, max] of the node called `name` (game space: the exporter writes Y up). */
+export function boundsOf(gltf: GltfJson, name: string): [number[], number[]] {
+  const node = gltf.nodes.find((n) => n.name === name);
+  const at = gltf.meshes[node?.mesh ?? -1]?.primitives[0]?.attributes.POSITION ?? -1;
+  const a = gltf.accessors?.[at];
+  return [a?.min ?? [], a?.max ?? []];
 }

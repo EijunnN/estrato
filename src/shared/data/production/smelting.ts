@@ -1,4 +1,4 @@
-import type { ItemId } from "./items";
+import type { ItemId } from "../items";
 
 /** What a smelter can make: one entry per ore, so new metals are just more rows. Pure data. */
 export interface SmeltRecipe {

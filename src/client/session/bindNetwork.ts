@@ -115,6 +115,19 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio, rev
     if (ok) s.piping.piped(end);
     else hud.toast(reason ?? "No se pudo tender la tubería", "#ff6a50");
   });
+  net.on("structures", ({ list }) => {
+    for (const st of list) audio.gear("build", { x: st.x, y: st.y + 1, z: st.z });
+    s.structures.set(list);
+  });
+  net.on("unstructure", ({ id }) => {
+    const st = s.structures.all.get(id);
+    if (st) audio.gear("dismantle", { x: st.x, y: st.y + 1, z: st.z });
+    s.structures.remove(id);
+  });
+  net.on("structured", ({ ok, reason }) => {
+    if (!ok) audio.ui("error");
+    if (!ok) hud.toast(reason ?? "No se pudo construir", "#ff6a50");
+  });
   net.on("chopped", ({ tree, player, hits, felled }) => {
     s.mining.treeHits.set(tree, hits);
     if (!felled) {

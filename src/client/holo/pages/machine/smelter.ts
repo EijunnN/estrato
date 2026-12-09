@@ -1,6 +1,6 @@
 import { ITEMS } from "../../../../shared/data/items";
 import { MACHINES } from "../../../../shared/data/machines";
-import { SMELTING, smeltRecipe } from "../../../../shared/data/smelting";
+import { SMELTING, smeltRecipe } from "../../../../shared/data/production/smelting";
 import type { MachineState } from "../../../../shared/net/protocol";
 import { coverage, type NetworkStats } from "../../../../shared/rules/network";
 import { C } from "../../HoloUI";

@@ -168,3 +168,27 @@ export function generateVegetationChunk(world: WorldGen, cx: number, cz: number)
   }
   return { cx, cz, trees, rocks, branches };
 }
+
+/** True if a standing tree trunk is within `r` of (x, z) (felled ones, by id, no longer count). */
+export function treeInTheWay(
+  world: Pick<WorldGen, "vegetationChunk">,
+  x: number,
+  z: number,
+  r: number,
+  felled?: (id: number) => boolean,
+): boolean {
+  const c0x = Math.floor((x - r - 2) / VEG_CHUNK);
+  const c1x = Math.floor((x + r + 2) / VEG_CHUNK);
+  const c0z = Math.floor((z - r - 2) / VEG_CHUNK);
+  const c1z = Math.floor((z + r + 2) / VEG_CHUNK);
+  for (let cx = c0x; cx <= c1x; cx++) {
+    for (let cz = c0z; cz <= c1z; cz++) {
+      for (const t of world.vegetationChunk(cx, cz).trees) {
+        const trunk = TRUNK_RADIUS[t.species] * t.scale;
+        if (trunk <= 0 || felled?.(t.id)) continue;
+        if (Math.hypot(t.x - x, t.z - z) < r + trunk) return true;
+      }
+    }
+  }
+  return false;
+}

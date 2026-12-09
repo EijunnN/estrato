@@ -1,8 +1,8 @@
-import { ASSEMBLING } from "../../../shared/data/assembling";
 import { ITEMS, type ItemId } from "../../../shared/data/items";
 import { MACHINE_FOR_ITEM, MACHINES } from "../../../shared/data/machines";
 import { portSummary } from "../../../shared/data/ports";
-import { SMELTING } from "../../../shared/data/smelting";
+import { ASSEMBLING } from "../../../shared/data/production/assembling";
+import { SMELTING } from "../../../shared/data/production/smelting";
 
 /** The key figures shown under a blueprint's description: power, rates, storage, mouths. */
 export function stats(id: ItemId): Array<[string, string]> {

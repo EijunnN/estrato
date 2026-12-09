@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { mulberry32 } from "../../../shared/util/math";
 import type { QualitySettings } from "../../render/Quality";
+import { floorUniform } from "../../structures/floorMask";
 import { depositUniform } from "../rock/rockMaterial";
 import type { LocalHeightmap } from "../streaming/LocalHeightmap";
 import { patchGrassShader } from "./grassShader";
@@ -77,10 +78,10 @@ export class Grass {
 
     const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75, side: THREE.DoubleSide });
     mat.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, this.uniforms, { uDeposits: depositUniform });
+      Object.assign(shader.uniforms, this.uniforms, { uDeposits: depositUniform, uFloors: floorUniform });
       patchGrassShader(shader);
     };
-    mat.customProgramCacheKey = () => "grass-v1";
+    mat.customProgramCacheKey = () => "grass-v2";
 
     this.mesh = new THREE.Mesh(geo, mat);
     this.mesh.frustumCulled = false;

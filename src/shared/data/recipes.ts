@@ -17,7 +17,7 @@ export const CATEGORIES: CategoryDef[] = [
   { id: "power", name: "Energía" },
   { id: "logistics", name: "Logística" },
   { id: "gear", name: "Equipo" },
-  { id: "building", name: "Construcción", soon: "Cimientos y muros: próximamente" },
+  { id: "building", name: "Construcción" },
 ];
 
 export type Cost = Partial<Record<ItemId, number>>;
@@ -166,6 +166,16 @@ export const RECIPES: Recipe[] = [
     inputs: { ferrite_ore: 15, branches: 6 },
     seconds: 4,
   },
+  // Building pieces: cheap, so a whole factory floor is a matter of ingots, not of rare parts.
+  ...(["foundation", "ramp", "wall"] as const).map((id) => ({
+    id,
+    tech: "architecture" as const,
+    category: "building" as const,
+    output: id,
+    count: 1,
+    inputs: { ferrite_ingot: id === "wall" ? 3 : 4 },
+    seconds: 1.5,
+  })),
 ];
 
 export const RECIPE_BY_ID = new Map(RECIPES.map((r) => [r.id, r]));

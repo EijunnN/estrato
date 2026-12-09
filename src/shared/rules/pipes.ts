@@ -15,7 +15,7 @@ export const PIPE = {
   MAX_SLOPE: 1.2,
 };
 
-type End = Pick<MachineState, "id" | "type" | "x" | "z" | "rot">;
+type End = Pick<MachineState, "id" | "type" | "x" | "z" | "rot" | "y">;
 
 export type PipeCheck =
   | { ok: true; path: BeltPath; cost: number }

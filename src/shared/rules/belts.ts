@@ -17,7 +17,7 @@ export const BELT = {
   MAX_SLOPE: 0.6,
 };
 
-type End = Pick<MachineState, "id" | "type" | "x" | "z" | "rot">;
+type End = Pick<MachineState, "id" | "type" | "x" | "z" | "rot" | "y">;
 
 export type BeltCheck =
   | { ok: true; from: number; fromPort: number; to: number; toPort: number; path: BeltPath; cost: number }

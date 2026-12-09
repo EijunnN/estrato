@@ -118,6 +118,7 @@ export const kindTag = (d: ItemDef, long = false): string =>
     machine: long ? "KIT DE MÁQUINA" : "KIT",
     part: "PIEZA",
     gear: "EQUIPO",
+    structure: long ? "ESTRUCTURA" : "OBRA",
     resource: long ? "MATERIAL" : "MAT",
   })[d.kind];
 

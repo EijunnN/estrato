@@ -1,6 +1,6 @@
 /**
  * Static vertical colliders: cylinders (trunks, rocks, deposits) or, with `box`,
- * upright boxes turned about Y (machines).
+ * upright boxes turned about Y (machines, walls, foundations and ramps).
  * Bucketed in a uniform grid for O(1) neighborhood queries; grouped by owner
  * (e.g. a streamed chunk) so they can be removed when that owner unloads.
  */
@@ -13,6 +13,10 @@ export interface CylinderCollider {
   bottom: number;
   top: number;
   box?: ColliderBox;
+  /** A floor to walk on (foundation, ramp): stood on right up to its edges, so floors laid side by side join seamlessly. */
+  full?: boolean;
+  /** A ramp: its top rises from `low` at the box's local -Z edge to `high` at +Z (`top` is the high end). */
+  ramp?: { low: number; high: number };
 }
 
 /** A box's half sizes along its own axes and its turn (cos / sin of the yaw, as three.js rotation.y). */

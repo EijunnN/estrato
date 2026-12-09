@@ -121,7 +121,7 @@ test("a sandbox room knows every recipe; research saved with the room comes back
   expect(back.join("A").last("welcome")!.tech).toEqual({ ...research, unlocked: ["logistics", "assembly"], progress });
   back.room.save();
   back.room.dispose();
-  expect(store.load("ciencia")?.v).toBe(6);
+  expect(store.load("ciencia")?.v).toBe(SAVE_VERSION);
   expect(store.load("ciencia")?.tech?.progress).toEqual(progress);
   store.close();
 });

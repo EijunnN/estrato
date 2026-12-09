@@ -1,3 +1,4 @@
+import type { StructureState } from "../../../shared/data/structures";
 import type { BeltState, CableState, MachineState, PipeState, PlayerInfo } from "../../../shared/net/protocol";
 import type { WorldGen } from "../../../shared/world/worldgen";
 import { Discovery, type DiscoveryStore } from "./Discovery";
@@ -40,6 +41,7 @@ export interface MapFeeds {
   belts(): Iterable<BeltState>;
   pipes(): Iterable<PipeState>;
   machines(): Iterable<MachineState>;
+  structures(): Iterable<StructureState>;
 }
 
 const DISCOVER_EVERY = 0.5;

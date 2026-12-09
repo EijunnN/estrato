@@ -1,9 +1,13 @@
 /** Item & resource registry. Data-driven so future ores/parts are just entries (machine kits in catalog/kits.ts). */
 import { KITS } from "./catalog/kits";
+import { STRUCTURE_ITEMS } from "./catalog/structures";
 import { SURVIVAL } from "./catalog/survival";
 
-/** resource: gathered; part: made and used up building; machine: a placeable kit (see machines.ts); gear: worn in a suit slot. */
-export type ItemKind = "resource" | "part" | "machine" | "gear";
+/**
+ * resource: gathered; part: made and used up building; machine: a placeable kit (see machines.ts); gear: worn in a
+ * suit slot; structure: a building piece (foundation, ramp, wall: see structures.ts).
+ */
+export type ItemKind = "resource" | "part" | "machine" | "gear" | "structure";
 /** Where on the suit a gear item is worn. */
 export type GearSlot = "face";
 
@@ -128,6 +132,7 @@ const DEFS = {
   },
   ...SURVIVAL,
   ...KITS,
+  ...STRUCTURE_ITEMS,
 } satisfies Record<string, ItemBody>;
 
 export type ItemId = keyof typeof DEFS;

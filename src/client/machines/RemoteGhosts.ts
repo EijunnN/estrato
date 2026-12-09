@@ -46,7 +46,7 @@ export class RemoteGhosts {
       this.remove(player);
       ghost = undefined;
     }
-    const y = machineGroundY({ type, x: g.x, z: g.z }, this.ground);
+    const y = machineGroundY({ type, x: g.x, z: g.z, y: g.y }, this.ground);
     if (!ghost) {
       const color = new THREE.Color().setHSL(info.hue / 360, 0.9, 0.6);
       const material = createHoloMaterial(color, { opacity: 0.9 });

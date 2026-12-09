@@ -1,5 +1,6 @@
 import type * as THREE from "three";
 import { GLSL_NOISE } from "../../render/glsl";
+import { GLSL_FLOORS } from "../../structures/floorMask";
 import { GLSL_DEPOSITS } from "../deposits/depositMask";
 import { GLSL_HEIGHTMAP } from "../streaming/LocalHeightmap";
 import { GLSL_TERRAIN_MASKS } from "../terrain/masks";
@@ -25,6 +26,7 @@ export function patchGrassShader(shader: THREE.WebGLProgramParametersWithUniform
         ${GLSL_NOISE}
         ${GLSL_TERRAIN_MASKS}
         ${GLSL_DEPOSITS}
+        ${GLSL_FLOORS}
         ${GLSL_HEIGHTMAP}
 `,
     )
@@ -42,7 +44,7 @@ export function patchGrassShader(shader: THREE.WebGLProgramParametersWithUniform
         float hz = terrainHeight(base + vec2(0.0, e)) - terrainHeight(base - vec2(0.0, e));
         vec3 tn = normalize(vec3(-hx, 2.0 * e, -hz));
         float apron;
-        float mask = grassMask(vec3(base.x, h0, base.y), tn.y) * depositClear(base, apron) * (1.0 - apron * 0.7);
+        float mask = grassMask(vec3(base.x, h0, base.y), tn.y) * depositClear(base, apron) * (1.0 - apron * 0.7) * floorClear(base, h0);
         float fade = 1.0 - smoothstep(uRadius * 0.6, uRadius, dist);
         float bladeH = (0.22 + 0.4 * aOffset.w) * mask * fade * (0.7 + 0.6 * vnoise2(base * 0.15));
         vBladeT = uv.y;

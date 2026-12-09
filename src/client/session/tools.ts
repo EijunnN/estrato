@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 import { ITEMS } from "../../shared/data/items";
 import { RECIPE_BY_ID } from "../../shared/data/recipes";
+import { STRUCTURE_FOR_ITEM } from "../../shared/data/structures";
 import { TECH_BY_ID } from "../../shared/data/tech";
 import type { Inventory, PlayerInfo } from "../../shared/net/protocol";
 import type { Audio } from "../audio/Audio";
@@ -17,6 +18,8 @@ import { PipeMode } from "../pipes/PipeMode";
 import { Pipes } from "../pipes/Pipes";
 import type { PlayerController } from "../player/PlayerController";
 import { Scanner } from "../scanner/Scanner";
+import { StructureMode } from "../structures/StructureMode";
+import { Structures } from "../structures/Structures";
 import { BuildMode } from "../systems/BuildMode";
 import { Marks } from "../systems/Marks";
 import { TreeFelling } from "../systems/TreeFelling";
@@ -35,6 +38,8 @@ export interface Tools {
   laying: BeltMode;
   pipes: Pipes;
   piping: PipeMode;
+  structures: Structures;
+  raising: StructureMode;
   marks: Marks;
   scanner: Scanner;
   felling: TreeFelling;
@@ -59,6 +64,20 @@ export function createTools(d: ToolDeps): Tools {
   const smoke = new MachineSmoke(machines);
   const machineAudio = new MachineAudio(audio, machines);
   const ghosts = new RemoteGhosts(scene.ground, d.who);
+  const structures = new Structures(scene.ground, scene.colliders, machines);
+  const veg = scene.vegetation;
+  const raising = new StructureMode(
+    d.camera,
+    scene.world,
+    scene.ground,
+    structures,
+    machines,
+    veg,
+    d.player,
+    net,
+    audio,
+    d.inventory,
+  );
   const build = new BuildMode(
     d.camera,
     scene.world,
@@ -111,14 +130,17 @@ export function createTools(d: ToolDeps): Tools {
     laying.group,
     pipes.group,
     piping.group,
+    structures.group,
+    raising.group,
     marks.group,
     scanner.group,
     felling.group,
   );
-  return { machines, smoke, machineAudio, ghosts, build, wire, belts, laying, pipes, piping, marks, scanner, felling };
+  const all = { machines, smoke, machineAudio, ghosts, build, wire, belts, laying, pipes, piping, structures, raising };
+  return { ...all, marks, scanner, felling };
 }
 
-type Modes = Pick<Tools, "build" | "wire" | "laying" | "piping">;
+type Modes = Pick<Tools, "build" | "wire" | "laying" | "piping" | "raising">;
 
 /** Carry out a wrist-menu action (most go to the server; "place", "wire", "lay" and "pipe" start a mode here). */
 export function holoActionHandler(menu: HoloMenu, net: NetClient, tools: Modes) {
@@ -126,7 +148,8 @@ export function holoActionHandler(menu: HoloMenu, net: NetClient, tools: Modes) 
     if (a.t === "place" || a.t === "wire" || a.t === "lay" || a.t === "pipe") {
       menu.close();
       stopModes(tools);
-      if (a.t === "place") tools.build.start(a.item);
+      if (a.t === "place" && STRUCTURE_FOR_ITEM[a.item]) tools.raising.start(a.item);
+      else if (a.t === "place") tools.build.start(a.item);
       else if (a.t === "wire") tools.wire.start(a.from);
       else if (a.t === "pipe") tools.piping.start(a.from);
       else tools.laying.start(a.from, a.port);
@@ -143,9 +166,10 @@ export function holoActionHandler(menu: HoloMenu, net: NetClient, tools: Modes) 
   };
 }
 
-/** End whichever build, wire, belt or pipe mode is running; true if one was. */
+/** End whichever build, wire, belt, pipe or structure mode is running; true if one was. */
 export function stopModes(t: Modes): boolean {
-  const was = t.build.active || t.wire.active || t.laying.active || t.piping.active;
+  const was = t.build.active || t.wire.active || t.laying.active || t.piping.active || t.raising.active;
+  t.raising.stop();
   t.build.stop();
   t.wire.stop();
   t.laying.stop();

@@ -49,7 +49,7 @@ export class PipeSystem {
     const mf = this.machines.all.get(from);
     if (!mf) return this.fail(p, "Esa máquina ya no existe");
     if (!this.near(p, mf)) return this.fail(p, "Acércate más a la máquina");
-    const probe = { id: -1, type: "pipe_support" as const, x, z, rot: 0 };
+    const probe = { id: -1, type: "pipe_support" as const, x, z, rot: 0, y: this.d.floorY?.(x, z, p.state.y) };
     const c = checkPipe(this.d.world, mf, probe, this.sim.all.values(), p.inventory, 1);
     if (!c.ok) return this.fail(p, c.reason);
     const s = this.place(p, x, z);

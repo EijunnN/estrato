@@ -95,7 +95,15 @@ test("deposits are discovered when walked near or scanned, each once, and rememb
 test("on the map page a short click pings that spot, a drag pans (and stops following), the wheel zooms", () => {
   const world = new WorldGen(5);
   const none = () => [];
-  const feeds = { players: none, pings: none, cables: none, belts: none, pipes: none, machines: none };
+  const feeds = {
+    players: none,
+    pings: none,
+    cables: none,
+    belts: none,
+    pipes: none,
+    machines: none,
+    structures: none,
+  };
   const map = new MapSource(world, feeds, null);
   map.update(0.1, 10, 20);
   const player = { name: "Ana", hue: 0, room: "r", players: 1, x: 10, z: 20, yaw: 0 };

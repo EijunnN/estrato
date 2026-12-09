@@ -1,8 +1,9 @@
 import { WORLD } from "../data/constants";
 import { BUILD_REACH, DEPOSIT_SNAP, MACHINES, type MachineType, SKIRT_DEPTH } from "../data/machines";
-import { VEG_CHUNK } from "../world/ids";
-import { TRUNK_RADIUS } from "../world/vegetation";
+import { floorUnder, pieceTop, type StructureState, toLocal, toWorld } from "../data/structures";
+import { treeInTheWay } from "../world/vegetation";
 import { depositRadius, type WorldGen } from "../world/worldgen";
+import { machineInPiece } from "./structures";
 
 /** A machine already standing (only what placement needs). */
 export interface Footprint {
@@ -10,19 +11,28 @@ export interface Footprint {
   x: number;
   z: number;
   node: number | null;
+  /** Set when it stands on a foundation: the slab's top. */
+  y?: number;
 }
 
+/** `y` is set on a foundation (its top), and `rot` too when the query had one: snapped to 45°. */
 export type Placement =
-  | { ok: true; x: number; z: number; node: number | null }
+  | { ok: true; x: number; z: number; node: number | null; y?: number; rot?: number }
   | { ok: false; x: number; z: number; reason: string };
 
 export interface PlacementQuery {
   type: MachineType;
   x: number;
   z: number;
-  /** Builder position (reach check). */
-  from: { x: number; z: number };
+  /** Builder position (reach check; its height picks the floor when there is no `aimY`). */
+  from: { x: number; z: number; y?: number };
   machines: Iterable<Footprint>;
+  /** Foundations, ramps and walls: a machine may stand on a foundation. */
+  structures?: Iterable<StructureState>;
+  /** Height of the point aimed at, to pick between floors. */
+  aimY?: number;
+  /** The turn a machine is built with: on a foundation it snaps to 45° (and the position to 1 m). */
+  rot?: number;
   /** Trees cut down (by id) no longer block. */
   felled?: (treeId: number) => boolean;
 }
@@ -30,11 +40,12 @@ export interface PlacementQuery {
 /** How deep the water must be under a floating machine's center (m). */
 export const WATER_DEPTH = 0.35;
 
-/** The height a machine stands at: the water's surface for floating ones (pumps), else the ground at its center. */
+/** The height a machine stands at: its foundation's top, the water's surface for floating ones (pumps), else the ground. */
 export function machineGroundY(
-  m: Pick<Footprint, "type" | "x" | "z">,
+  m: Pick<Footprint, "type" | "x" | "z" | "y">,
   ground: { height(x: number, z: number): number },
 ) {
+  if (m.y !== undefined) return m.y;
   return MACHINES[m.type].onWater ? WORLD.SEA_LEVEL : ground.height(m.x, m.z);
 }
 
@@ -64,10 +75,18 @@ export function checkPlacement(world: WorldGen, q: PlacementQuery): Placement {
     if (node === null) return fail("Debe ir sobre un yacimiento");
   }
   if (Math.hypot(x - q.from.x, z - q.from.z) > BUILD_REACH) return fail("Demasiado lejos");
+  const floors = q.structures ? [...q.structures] : [];
+  const floor =
+    def.onDeposit || def.onWater ? null : floorUnder(floors, x, z, q.aimY ?? q.from.y ?? world.height(x, z));
+  if (floor) return onFloor(world, q, floor, floors, x, z);
+  const y = machineGroundY({ type: q.type, x, z }, world);
   for (const m of q.machines) {
     if (node !== null && m.node === node) return fail("Yacimiento ocupado");
-    if (Math.hypot(m.x - x, m.z - z) < def.radius + MACHINES[m.type].radius) return fail("Choca con otra máquina");
+    if (clash(world, m, q.type, x, y, z)) return fail("Choca con otra máquina");
   }
+  for (const s of floors)
+    if (machineInPiece(s, { type: q.type, x, z }, y))
+      return fail(`Choca con un ${s.type === "wall" ? "muro" : "cimiento"}`);
   if (!def.onDeposit) {
     for (const d of near)
       if (Math.hypot(d.x - x, d.z - z) < depositRadius(d) + def.radius) return fail("Encima de un yacimiento");
@@ -89,19 +108,39 @@ export function checkPlacement(world: WorldGen, q: PlacementQuery): Placement {
   return { ok: true, x, z, node };
 }
 
-function treeInTheWay(world: WorldGen, x: number, z: number, r: number, felled?: (id: number) => boolean): boolean {
-  const c0x = Math.floor((x - r - 2) / VEG_CHUNK);
-  const c1x = Math.floor((x + r + 2) / VEG_CHUNK);
-  const c0z = Math.floor((z - r - 2) / VEG_CHUNK);
-  const c1z = Math.floor((z + r + 2) / VEG_CHUNK);
-  for (let cx = c0x; cx <= c1x; cx++) {
-    for (let cz = c0z; cz <= c1z; cz++) {
-      for (const t of world.vegetationChunk(cx, cz).trees) {
-        const trunk = TRUNK_RADIUS[t.species] * t.scale;
-        if (trunk <= 0 || felled?.(t.id)) continue;
-        if (Math.hypot(t.x - x, t.z - z) < r + trunk) return true;
-      }
-    }
-  }
-  return false;
+/** True if machine `m` stands where a new `type` at (x, y, z) would (machines on other floors pass). */
+function clash(world: WorldGen, m: Footprint, type: MachineType, x: number, y: number, z: number) {
+  if (Math.abs(machineGroundY(m, world) - y) >= 3) return false;
+  return Math.hypot(m.x - x, m.z - z) < MACHINES[type].radius + MACHINES[m.type].radius;
+}
+
+/**
+ * A machine on a foundation: no slope, water or tree checks (the slab is flat and clear), on a 1 m grid square to the
+ * slab, turned in 45° steps, and wholly over foundations at the same height (it may span several).
+ */
+function onFloor(
+  world: WorldGen,
+  q: PlacementQuery,
+  floor: StructureState,
+  floors: StructureState[],
+  ax: number,
+  az: number,
+) {
+  const def = MACHINES[q.type];
+  const [lx, lz] = toLocal(floor, ax, az);
+  // A machine built by hand (with a turn) snaps; supports and poles laid along a line stay where they were put.
+  const [x, z] = q.rot === undefined ? [ax, az] : toWorld(floor, Math.round(lx), Math.round(lz));
+  const rot = q.rot === undefined ? undefined : Math.round(q.rot / (Math.PI / 4)) * (Math.PI / 4);
+  const fail = (reason: string): Placement => ({ ok: false, x, z, reason });
+  if (floor.type === "ramp") return fail("No se puede construir sobre una rampa");
+  const y = floor.y;
+  const flush = (px: number, pz: number) =>
+    floors.some((s) => s.type === "foundation" && Math.abs(s.y - y) < 0.05 && pieceTop(s, px, pz) !== null);
+  for (let k = 0; k < 8; k++)
+    if (!flush(x + Math.cos(k * 0.785) * def.radius * 0.8, z + Math.sin(k * 0.785) * def.radius * 0.8))
+      return fail("No cabe en el cimiento");
+  for (const m of q.machines) if (clash(world, m, q.type, x, y, z)) return fail("Choca con otra máquina");
+  for (const s of floors)
+    if (s.type === "wall" && machineInPiece(s, { type: q.type, x, z, y }, y)) return fail("Choca con un muro");
+  return { ok: true, x, z, node: null, y, rot } satisfies Placement;
 }

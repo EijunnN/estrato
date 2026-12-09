@@ -8,7 +8,7 @@ import { type Cost, RECIPES, type Recipe } from "./recipes";
  * `tech` in recipes.ts). Pure data and pure rules; the server owns the state.
  */
 
-export type TechId = "logistics" | "distribution" | "assembly" | "steam" | "hazmat" | "orbital_link";
+export type TechId = "logistics" | "distribution" | "assembly" | "architecture" | "steam" | "hazmat" | "orbital_link";
 
 export interface TechDef {
   id: TechId;
@@ -50,6 +50,15 @@ export const TECHS: TechDef[] = [
     cost: { ferrite_ingot: 50, copper_ingot: 40 },
     col: 1,
     row: 2,
+  },
+  {
+    id: "architecture",
+    name: "Arquitectura industrial",
+    description: "Cimientos, rampas y muros en rejilla de 8 m: suelos planos, varios pisos y naves cerradas.",
+    requires: ["logistics"],
+    cost: { ferrite_ingot: 40, logs: 10 },
+    col: 1,
+    row: 3,
   },
   {
     id: "steam",

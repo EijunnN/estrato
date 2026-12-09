@@ -3,7 +3,7 @@ import { C } from "../HoloUI";
 import type { HoloContext, HoloPointer, Page, PointerResult } from "../pages/context";
 import { MAP_RECT, type MapLayer, type MapSource } from "./MapSource";
 import { TILE_M } from "./MapTiles";
-import { drawDeposits, drawMachines, drawNets, drawPings, drawPlayer } from "./mapLayers";
+import { drawDeposits, drawMachines, drawNets, drawPings, drawPlayer, drawStructures } from "./mapLayers";
 import { drawMapPanel } from "./mapPanel";
 
 /** A press that moves less than this (px) is a click (a ping); more, a drag. */
@@ -29,6 +29,7 @@ export const mapPage: Page = {
     for (const m of map.feeds.machines()) byId.set(m.id, m);
     const on = (l: MapLayer) => map.layers[l];
     if (on("deposits")) drawDeposits(g, map.view, map);
+    if (on("machines")) drawStructures(g, map.view, map);
     if (on("nets")) drawNets(g, map.view, map, byId);
     if (on("machines")) drawMachines(g, map.view, byId);
     if (on("players")) {

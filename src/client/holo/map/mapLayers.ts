@@ -1,5 +1,6 @@
 import { MACHINES } from "../../../shared/data/machines";
 import type { ResourceNodeType } from "../../../shared/data/resources";
+import { pieceHalf, toWorld } from "../../../shared/data/structures";
 import type { MachineState, PlayerInfo } from "../../../shared/net/protocol";
 import { depositRadius } from "../../../shared/world/worldgen";
 import { C } from "../HoloUI";
@@ -49,6 +50,35 @@ export function drawNets(g: G, v: MapView, src: MapSource, byId: Map<number, Mac
   for (const b of src.feeds.belts()) line(b.from, b.to, NET_COLORS.belt, 3, []);
   for (const p of src.feeds.pipes()) line(p.a, p.b, NET_COLORS.pipe, 3, []);
   g.setLineDash([]);
+}
+
+/** Foundations and ramps as faint gray squares (ramps hatched toward their top), walls as light lines: the factory floor. */
+export function drawStructures(g: G, v: MapView, src: MapSource) {
+  for (const s of src.feeds.structures()) {
+    const [hx, hz] = pieceHalf(s.type);
+    g.beginPath();
+    for (const [lx, lz] of [
+      [-hx, -hz],
+      [hx, -hz],
+      [hx, hz],
+      [-hx, hz],
+    ] as const) {
+      const [x, z] = toWorld(s, lx, lz);
+      v.toScreen(x, z, _a);
+      g.lineTo(_a.x, _a.y);
+    }
+    g.closePath();
+    g.fillStyle =
+      s.type === "wall"
+        ? "rgba(214,228,236,0.85)"
+        : s.type === "ramp"
+          ? "rgba(201,178,122,0.22)"
+          : "rgba(154,163,173,0.2)";
+    g.strokeStyle = "rgba(154,163,173,0.35)";
+    g.lineWidth = 1;
+    g.fill();
+    if (s.type !== "wall") g.stroke();
+  }
 }
 
 /** Each machine at its footprint's size, ringed in its state's color, with a two-letter tag when there is room. */

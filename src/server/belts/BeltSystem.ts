@@ -54,7 +54,7 @@ export class BeltSystem {
     const start = portEnd(mf, fromPort, this.d.world);
     if (!start || MACHINES[mf.type].ports[fromPort]?.kind !== "out") return this.fail(p, "Empieza en una salida");
     const rot = Math.atan2(x - start.x, z - start.z); // its input (local -Z) faces back along the span
-    const probe = { id: -1, type: "support" as const, x, z, rot };
+    const probe = { id: -1, type: "support" as const, x, z, rot, y: this.d.floorY?.(x, z, p.state.y) };
     const c = checkBelt(this.d.world, mf, fromPort, probe, 0, this.sim.all.values(), p.inventory, 1);
     if (!c.ok) return this.fail(p, c.reason);
     const s = this.place(p, x, z, rot);

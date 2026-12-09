@@ -43,6 +43,9 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
     } else if (s.piping.active) {
       s.piping.update(input, dt);
       s.interaction.prompt = s.piping.prompt;
+    } else if (s.raising.active) {
+      s.raising.update(input, dt);
+      s.interaction.prompt = s.raising.prompt;
     } else {
       camera.getWorldPosition(_o);
       camera.getWorldDirection(_d);
@@ -65,6 +68,7 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
   s.machineAudio.update(dt, _o);
   s.belts.update(dt);
   s.pipes.update(dt);
+  s.structures.update(s.player.pos);
   s.ghosts.update(dt);
   s.felling.update(dt);
 }

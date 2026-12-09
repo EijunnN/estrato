@@ -9,17 +9,18 @@ import type { DepositLedger } from "../state/DepositLedger";
 import type { Inventories } from "../state/Inventories";
 import type { ServerPlayer } from "../state/players";
 import type { TreeLedger } from "../state/TreeLedger";
+import type { SavedStructure, StructureSystem } from "../structures/StructureSystem";
 import type { GearSystem } from "../survival/GearSystem";
 import type { TechSystem } from "../tech/TechSystem";
 
 /**
  * v2 adds smelter and storage fields to machines, v3 conveyor belts (with what
  * rides them), v4 water pipes and the water in pumps and turbines, v5 the gear each
- * player wears, v6 the room's research; older saves still load (missing fields
- * start empty: no belts, pipes or gear, no research done).
+ * player wears, v6 the room's research, v7 foundations, ramps and walls (and the height of machines on them); older
+ * saves still load (missing fields start empty: no belts, pipes, gear or pieces, no research done).
  */
-export const SAVE_VERSION = 6;
-export const LOADABLE_VERSIONS: readonly number[] = [1, 2, 3, 4, 5, SAVE_VERSION];
+export const SAVE_VERSION = 7;
+export const LOADABLE_VERSIONS: readonly number[] = [1, 2, 3, 4, 5, 6, SAVE_VERSION];
 
 /** Everything a room has changed in its world, as saved. Times are relative (ms left). */
 export interface RoomSave {
@@ -35,7 +36,9 @@ export interface RoomSave {
   belts?: BeltState[];
   /** Missing before v4. */
   pipes?: PipeState[];
-  next: { machine: number; cable: number; belt?: number; pipe?: number };
+  /** Foundations, ramps and walls, compact (missing before v7). */
+  structures?: SavedStructure[];
+  next: { machine: number; cable: number; belt?: number; pipe?: number; structure?: number };
   /** Inventories by player name. */
   players: Record<string, Inventory>;
   /** Gear worn, by player name (missing before v5). */
@@ -55,12 +58,14 @@ export interface RoomParts {
   inventories: Inventories;
   gear: GearSystem;
   tech: TechSystem;
+  structures: StructureSystem;
 }
 
 export function collectRoom(r: RoomParts, online: Iterable<ServerPlayer>, now: number): RoomSave {
   const m = r.machines.save();
   const b = r.belts.save();
   const p = r.pipes.save();
+  const s = r.structures.save();
   return {
     v: SAVE_VERSION,
     deposits: r.deposits.save(),
@@ -70,7 +75,8 @@ export function collectRoom(r: RoomParts, online: Iterable<ServerPlayer>, now: n
     cables: m.cables,
     belts: b.belts,
     pipes: p.pipes,
-    next: { ...m.next, belt: b.next, pipe: p.next },
+    structures: s.structures,
+    next: { ...m.next, belt: b.next, pipe: p.next, structure: s.next },
     players: r.inventories.snapshot(online),
     gear: r.gear.snapshot(online),
     tech: r.tech.save(),
@@ -88,6 +94,7 @@ export function roomView(r: RoomParts) {
     pipes: r.pipes.list(),
     felled: [...r.trees.felled],
     tech: r.tech.save(),
+    structures: r.structures.list(),
   };
 }
 
@@ -107,4 +114,5 @@ export function restoreRoom(r: RoomParts, s: RoomSave, now: number) {
   for (const [name, inv] of Object.entries(s.players)) r.inventories.parked.set(name, { ...inv });
   r.gear.restore(s.gear ?? {});
   r.tech.load(s.tech);
+  r.structures.load(s.structures ?? [], s.next.structure ?? 1);
 }

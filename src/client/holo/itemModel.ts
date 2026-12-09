@@ -1,8 +1,10 @@
 import * as THREE from "three";
 import type { ItemId } from "../../shared/data/items";
 import { MACHINE_FOR_ITEM } from "../../shared/data/machines";
+import { STRUCTURE_FOR_ITEM } from "../../shared/data/structures";
 import { itemGeometry } from "../items/itemLibrary";
 import { MachineView } from "../machines/MachineView";
+import { structureGeometry } from "../structures/structureLibrary";
 
 export interface ItemModel {
   object: THREE.Object3D;
@@ -12,7 +14,7 @@ export interface ItemModel {
 
 /**
  * The 3D model that stands for an item, all in one material: machines from
- * machines.glb, everything else from items.glb (the same models that ride the
+ * machines.glb, building pieces from structures.glb, everything else from items.glb (the same models that ride the
  * belts). Null if the item has no model or items.glb is not loaded yet.
  */
 export function buildItemModel(id: ItemId, material: THREE.Material): ItemModel | null {
@@ -24,7 +26,8 @@ export function buildItemModel(id: ItemId, material: THREE.Material): ItemModel 
     });
     return { object: machine.group, machine };
   }
-  const geo = itemGeometry(id);
+  const piece = STRUCTURE_FOR_ITEM[id];
+  const geo = piece ? structureGeometry(piece) : itemGeometry(id);
   if (!geo) return null;
   const mesh = new THREE.Mesh(geo, material);
   mesh.frustumCulled = false;

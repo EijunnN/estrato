@@ -2,6 +2,8 @@ import * as THREE from "three";
 import { WORLD } from "../../shared/data/constants";
 import { ITEMS, type ItemId } from "../../shared/data/items";
 import { BUILD_REACH, MACHINE_FOR_ITEM } from "../../shared/data/machines";
+import type { StructureState } from "../../shared/data/structures";
+import { surfaceHeight } from "../../shared/data/structures";
 import type { Inventory } from "../../shared/net/protocol";
 import { checkPlacement, machineGroundY } from "../../shared/rules/placement";
 import type { WorldGen } from "../../shared/world/worldgen";
@@ -95,16 +97,15 @@ export class BuildMode {
     this.rot += input.consumeWheel() * (STEP / 3);
     const aim = this.aim();
     const p = checkPlacement(this.world, {
-      type,
-      x: aim.x,
-      z: aim.z,
-      from: this.player.pos,
-      machines: this.machines.footprints(),
-      felled: (id) => this.vegetation.felled.has(id),
+      ...{ type, x: aim.x, z: aim.z, from: this.player.pos, machines: this.machines.footprints() },
+      ...{ felled: (id: number) => this.vegetation.felled.has(id), structures: this.machines.floors },
+      ...{ aimY: aim.y, rot: this.rot },
     });
+    const rot = p.ok && p.rot !== undefined ? p.rot : this.rot;
+    const y = p.ok && p.y !== undefined ? p.y : undefined;
     const g = this.view.group;
-    g.position.set(p.x, machineGroundY({ type, x: p.x, z: p.z }, this.ground) + 0.02, p.z);
-    g.rotation.y = this.rot;
+    g.position.set(p.x, machineGroundY({ type, x: p.x, z: p.z, y }, this.ground) + 0.02, p.z);
+    g.rotation.y = rot;
     this.material.uniforms.uColor!.value.copy(p.ok ? OK : BAD);
     this.material.uniforms.uTime!.value = this.time;
     this.view.apply({ working: p.ok, powered: true, fill: 0, load: 0 }, dt);
@@ -114,44 +115,50 @@ export class BuildMode {
       ? { key: "CLIC", label: `Colocar ${name} · R girar · Clic der. cancelar` }
       : { key: "✕", label: `${p.reason} · Clic der. cancelar` };
     if (input.pressed("primary")) {
-      if (p.ok) this.net.send({ t: "build", item, x: p.x, z: p.z, rot: this.rot });
+      if (p.ok) this.net.send({ t: "build", item, x: aim.x, z: aim.z, rot: this.rot, y: aim.y });
       this.audio.ui(p.ok ? "click" : "error");
     }
     this.sendIn -= dt;
     if (this.sendIn <= 0) {
       this.sendIn = 0.1;
-      this.net.send({ t: "ghost", item, x: p.x, z: p.z, rot: this.rot, ok: p.ok });
+      this.net.send({ t: "ghost", item, x: p.x, z: p.z, rot, ok: p.ok, y });
     }
   }
 
-  private aim(): { x: number; z: number } {
-    return groundAim(this.camera, this.ground, this.player.pos, this.o, this.d);
+  private aim(): { x: number; y: number; z: number } {
+    return groundAim(this.camera, this.ground, this.player.pos, this.machines.floors, this.o, this.d);
   }
 }
 
-/** Ground (or water surface) point under the crosshair, clamped to build reach around `from`. */
+/**
+ * The point under the crosshair on the ground, the water's surface or a foundation / ramp top (never one above the
+ * ray: under an upper floor it finds the floor below), clamped to build reach around `from`.
+ */
 export function groundAim(
   camera: THREE.Camera,
   ground: Ground,
   from: { x: number; z: number },
+  floors: readonly StructureState[] = [],
   o = new THREE.Vector3(),
   d = new THREE.Vector3(),
-): { x: number; z: number } {
+): { x: number; y: number; z: number } {
   camera.getWorldPosition(o);
   camera.getWorldDirection(d);
+  const sea = { height: (x: number, z: number) => Math.max(ground.height(x, z), WORLD.SEA_LEVEL) };
   let x = o.x + d.x * BUILD_REACH;
   let z = o.z + d.z * BUILD_REACH;
-  for (let t = 1.5; t <= BUILD_REACH; t += 0.2) {
+  let y: number | null = null;
+  for (let t = 1.5; t <= BUILD_REACH && y === null; t += 0.2) {
     const px = o.x + d.x * t;
     const pz = o.z + d.z * t;
-    if (o.y + d.y * t > Math.max(ground.height(px, pz), WORLD.SEA_LEVEL)) continue;
-    x = px;
-    z = pz;
-    break;
+    const h = surfaceHeight(sea, floors, px, pz, o.y + d.y * t + 0.3);
+    if (o.y + d.y * t <= h) [x, z, y] = [px, pz, h];
   }
   const dx = x - from.x;
   const dz = z - from.z;
   const len = Math.hypot(dx, dz);
   const max = BUILD_REACH - 0.5;
-  return len > max ? { x: from.x + (dx / len) * max, z: from.z + (dz / len) * max } : { x, z };
+  if (len <= max && y !== null) return { x, y, z };
+  if (len > max) [x, z] = [from.x + (dx / len) * max, from.z + (dz / len) * max];
+  return { x, y: surfaceHeight(sea, floors, x, z, y ?? o.y), z };
 }

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { MACHINES } from "../../shared/data/machines";
+import type { StructureState } from "../../shared/data/structures";
 import type { TechState } from "../../shared/data/tech";
 import type { CableState, MachineState } from "../../shared/net/protocol";
 import { type NetworkStats, networkStats, networks } from "../../shared/rules/network";
@@ -38,6 +39,8 @@ export class Machines {
   readonly group = new THREE.Group();
   readonly placed = new Map<number, Placed>();
   readonly cables = new Map<number, Hung>();
+  /** The foundations, ramps and walls machines may stand on (kept current by Structures), for placement checks. */
+  floors: readonly StructureState[] = [];
   private screensIn = 0;
 
   constructor(

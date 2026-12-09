@@ -145,5 +145,12 @@ function card({ ui, inventory, gear }: HoloContext, item: ItemId) {
     const text = `Clic en una bomba, turbina o soporte y luego en otra; clic en el suelo pone un soporte (1 tubería) y sigue. Cada tubería cubre ${PIPE.METERS_PER_ITEM} m; un tramo llega hasta ${PIPE.MAX_SPAN} m.`;
     ui.wrap(text, 658, 454, 580, 26, { size: 17 });
     ui.button("pipe", n > 0 ? "TENDER TUBERÍA" : "SIN TUBERÍA", 656, 530, 300, 52, n > 0);
+  } else if (def.kind === "structure") {
+    label(ui, "CONSTRUCCIÓN", 656, 420);
+    ui.wrap(BUILD_HELP, 658, 454, 580, 26, { size: 17 });
+    ui.button("place", n > 0 ? "CONSTRUIR" : "SIN PIEZAS", 656, 530, 300, 52, n > 0);
   }
 }
+
+const BUILD_HELP =
+  "Encaja en la rejilla de 8 m de la pieza vecina: junto a un cimiento, en el borde (muros) o encima de un muro (el piso de arriba). R gira, mantén X para desmontar.";

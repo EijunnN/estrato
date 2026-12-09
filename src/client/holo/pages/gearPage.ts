@@ -21,7 +21,7 @@ const KEYS: Array<[string, string]> = [
   ["K", "Tecnologías (investigación)"],
   ["V", "Escanear yacimientos (mantén: cambiar mineral)"],
   ["CLIC + CLIC", "Tender cable, cinta o tubería (desde Q)"],
-  ["R / RUEDA", "Girar al construir"],
+  ["R / RUEDA · X", "Girar al construir · mantén X: desmontar pieza"],
   ["T", "Marcar un punto para todos"],
   ["F", "Inspeccionar herramienta"],
   ["H / 1", "Guardar herramienta"],

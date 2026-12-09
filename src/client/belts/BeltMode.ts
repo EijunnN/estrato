@@ -108,9 +108,17 @@ export class BeltMode {
     const port = aimed && aimed.id !== source.machine.id ? nearestPort(aimed, this.o, this.d, this.world, want) : null;
     if (aimed && port !== null) target = portTarget(this.world, source, { machine: aimed, port }, belts, inv);
     else if (!aimed && want === "in" && (inv.belt ?? 0) > 0) {
-      const at = groundAim(this.camera, this.ground, p, this.o, this.d);
+      const at = groundAim(this.camera, this.ground, p, this.machines.floors, this.o, this.d);
+      const { floors } = this.machines;
       const machines = this.machines.footprints();
-      target = supportTarget(this.world, source, at.x, at.z, { belts, inv, player: p, machines, felled: this.felled });
+      target = supportTarget(this.world, source, at.x, at.z, {
+        belts,
+        inv,
+        player: p,
+        machines,
+        floors,
+        felled: this.felled,
+      });
     }
     const path = target?.check.path ?? this.loosePath(source);
     this.preview.show(path, target?.check.ok ?? false, target?.kind === "support" ? target : null, dt);

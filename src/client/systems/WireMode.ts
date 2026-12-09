@@ -135,14 +135,10 @@ export class WireMode {
     cables: Parameters<typeof checkWire>[2],
     inv: Inventory,
   ): Target {
-    const at = groundAim(this.camera, this.ground, this.player.pos, this.o, this.d);
+    const at = groundAim(this.camera, this.ground, this.player.pos, this.machines.floors, this.o, this.d);
     const place = checkPlacement(this.world, {
-      type: "pole",
-      x: at.x,
-      z: at.z,
-      from: this.player.pos,
-      machines: this.machines.footprints(),
-      felled: this.felled,
+      ...{ type: "pole", x: at.x, z: at.z, from: this.player.pos },
+      ...{ machines: this.machines.footprints(), felled: this.felled, structures: this.machines.floors },
     });
     const check = checkWire(from, { id: -1, type: "pole", x: place.x, z: place.z }, cables, inv);
     this.camera.getWorldPosition(this.o);

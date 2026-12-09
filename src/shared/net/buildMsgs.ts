@@ -10,6 +10,8 @@ export interface MachineState {
   z: number;
   /** Yaw (radians). */
   rot: number;
+  /** Set when it stands on a foundation: the slab's top (else it stands on the ground or the water). */
+  y?: number;
   /** Builder's suit hue (accent lights). */
   hue: number;
   /** Deposit an extractor drills (null for generators). */
@@ -94,10 +96,13 @@ export interface GhostState {
   z: number;
   rot: number;
   ok: boolean;
+  /** On a foundation: the height it would stand at. */
+  y?: number;
 }
 
 export type BuildClientMsg =
-  | { t: "build"; item: ItemId; x: number; z: number; rot: number }
+  /** `y`: height of the point aimed at, to pick between floors. */
+  | { t: "build"; item: ItemId; x: number; z: number; rot: number; y?: number }
   | ({ t: "ghost" } & GhostState)
   | { t: "mark"; x: number; y: number; z: number }
   /** `count`: how many to store or withdraw (all that fits when left out); `recipe`: an assembler's (op "recipe"). */

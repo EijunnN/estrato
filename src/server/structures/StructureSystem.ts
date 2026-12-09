@@ -1,0 +1,103 @@
+import { BUILD_REACH } from "../../shared/data/machines";
+import {
+  isStructureType,
+  quarterTurn,
+  STRUCTURE,
+  STRUCTURES,
+  type StructureState,
+  type StructureType,
+} from "../../shared/data/structures";
+import type { ClientMsg, MachineState, ServerMsg } from "../../shared/net/protocol";
+import type { StructureClientMsg } from "../../shared/net/structureMsgs";
+import { machineOnTop, restsOn, snapStructure } from "../../shared/rules/structures";
+import type { WorldGen } from "../../shared/world/worldgen";
+import type { ServerPlayer } from "../state/players";
+
+export interface StructureDeps {
+  world: WorldGen;
+  send(p: ServerPlayer, msg: ServerMsg): void;
+  broadcast(msg: ServerMsg): void;
+  syncInventory(p: ServerPlayer): void;
+  fits(p: ServerPlayer, items: Array<[StructureType, number]>): boolean;
+  /** Add items (clamped to the cap); returns how many fit. */
+  give(p: ServerPlayer, item: StructureType, count: number): number;
+  machines(): Iterable<MachineState>;
+  felled(tree: number): boolean;
+}
+
+/** A piece as saved: [id, type, x, y, z, quarter turns]. */
+export type SavedStructure = [number, StructureType, number, number, number, number];
+
+const finite = (...v: unknown[]) => v.every((n) => typeof n === "number" && Number.isFinite(n));
+
+/**
+ * Foundations, ramps and walls: placed where a player aims, snapped by the same rules as the client's hologram
+ * (shared/rules/structures.ts), paid with the piece's item; taken down for the item back, unless something stands
+ * on the piece (a machine on a foundation, a wall on its edge, a wall or a floor on a wall).
+ */
+export class StructureSystem {
+  readonly all = new Map<number, StructureState>();
+  private nextId = 1;
+
+  constructor(private readonly d: StructureDeps) {}
+
+  handles(msg: ClientMsg): msg is StructureClientMsg {
+    return msg.t === "structure" || msg.t === "unstructure";
+  }
+
+  handle(p: ServerPlayer, msg: StructureClientMsg) {
+    let result: string | null = "Pieza desconocida";
+    if (msg.t === "structure" && isStructureType(msg.type) && finite(msg.x, msg.y, msg.z, msg.rot))
+      result = this.build(p, msg.type, msg.x, msg.y, msg.z, msg.rot);
+    else if (msg.t === "unstructure" && finite(msg.id)) result = this.dismantle(p, msg.id);
+    this.d.send(p, result === null ? { t: "structured", ok: true } : { t: "structured", ok: false, reason: result });
+  }
+
+  list(): StructureState[] {
+    return [...this.all.values()];
+  }
+
+  /** Place a piece; null when done, else why not. */
+  build(p: ServerPlayer, type: StructureType, x: number, y: number, z: number, rot: number): string | null {
+    const item = STRUCTURES[type].item;
+    if ((p.inventory[item] ?? 0) < 1) return `No te quedan piezas de ${STRUCTURES[type].name.toLowerCase()}`;
+    const at = snapStructure(this.d.world, {
+      ...{ type, x, y, z, rot, from: p.state, structures: this.all.values() },
+      ...{ machines: this.d.machines(), felled: (t: number) => this.d.felled(t) },
+    });
+    if (!at.ok) return at.reason;
+    p.inventory[item] = (p.inventory[item] ?? 0) - 1;
+    const s: StructureState = { id: this.nextId++, type, x: at.x, y: at.y, z: at.z, rot: at.rot };
+    this.all.set(s.id, s);
+    this.d.syncInventory(p);
+    this.d.broadcast({ t: "structures", list: [s] });
+    return null;
+  }
+
+  /** Take a piece down for its item back; null when done, else why not. */
+  dismantle(p: ServerPlayer, id: number): string | null {
+    const s = this.all.get(id);
+    if (!s) return "Esa pieza ya no está";
+    if (Math.hypot(s.x - p.state.x, s.z - p.state.z) > BUILD_REACH + STRUCTURE.GRID / 2) return "Demasiado lejos";
+    for (const m of this.d.machines()) if (machineOnTop(s, m)) return "Hay una máquina encima: desmóntala antes";
+    for (const o of this.all.values())
+      if (restsOn(o, s))
+        return `Hay ${o.type === "ramp" ? "una rampa" : `un ${STRUCTURES[o.type].name.toLowerCase()}`} encima`;
+    if (!this.d.fits(p, [[s.type, 1]])) return "No cabe en el inventario";
+    this.all.delete(id);
+    this.d.give(p, s.type, 1);
+    this.d.broadcast({ t: "unstructure", id });
+    return null;
+  }
+
+  save(): { structures: SavedStructure[]; next: number } {
+    const quarter = (rot: number) => Math.round(quarterTurn(rot) / (Math.PI / 2));
+    return { structures: this.list().map((s) => [s.id, s.type, s.x, s.y, s.z, quarter(s.rot)]), next: this.nextId };
+  }
+
+  load(saved: SavedStructure[], next: number) {
+    for (const [id, type, x, y, z, q] of saved)
+      if (isStructureType(type)) this.all.set(id, { id, type, x, y, z, rot: (q * Math.PI) / 2 });
+    this.nextId = Math.max(next, Math.max(0, ...this.all.keys()) + 1);
+  }
+}

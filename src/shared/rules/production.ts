@@ -1,7 +1,7 @@
-import { assembleRecipe } from "../data/assembling";
 import type { ItemId } from "../data/items";
 import { MACHINES } from "../data/machines";
-import { smeltRecipe } from "../data/smelting";
+import { assembleRecipe } from "../data/production/assembling";
+import { smeltRecipe } from "../data/production/smelting";
 import type { Inventory, MachineState } from "../net/protocol";
 
 /**

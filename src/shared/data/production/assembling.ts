@@ -1,4 +1,4 @@
-import type { ItemId } from "./items";
+import type { ItemId } from "../items";
 
 /** What an assembler can make: two ingredients into one part. The player picks the recipe. Pure data. */
 

@@ -130,12 +130,14 @@ export class PlayerController {
     // --- Ground ---
     const wasGrounded = this.grounded;
     const fallSpeed = -this.vel.y;
-    let ground = this.grid.height(this.pos.x, this.pos.z);
-    ground = Math.max(ground, standingTop(this.near, this.pos));
+    const terrain = this.grid.height(this.pos.x, this.pos.z);
+    const floor = standingTop(this.near, this.pos); // machines, foundations, ramps
+    const ground = Math.max(terrain, floor);
     const snap = wasGrounded && this.vel.y <= 0 ? 0.45 : 0.02; // stick to slopes when walking downhill
     if (this.pos.y <= ground + snap && this.vel.y <= 0.01) {
       this.pos.y = ground;
-      this.grid.normal(this.pos.x, this.pos.z, this.n);
+      if (floor >= terrain) Object.assign(this.n, { x: 0, y: 1, z: 0 });
+      else this.grid.normal(this.pos.x, this.pos.z, this.n);
       if (this.n.y < 0.62) {
         // Too steep: slide down.
         this.grounded = false;

@@ -124,6 +124,7 @@ export function createSession(d: SessionDeps): Session {
   tools.machines.setCables(w.cables);
   tools.belts.set(w.belts);
   tools.pipes.set(w.pipes);
+  tools.structures.set(w.structures ?? []);
   for (const id of w.felled) scene.vegetation.fell(id);
   menu.onAction = holoActionHandler(menu, net, tools);
   const map = new MapSource(scene.world, mapFeeds(tools, d.remotes), localDiscoveryStore(w.room, scene.world.seed));
@@ -155,5 +156,6 @@ function mapFeeds(t: Tools, remotes: RemotePlayers) {
     cables: () => t.machines.cableStates(),
     belts: () => [...t.belts.laid.values()].map((l) => l.state),
     pipes: () => [...t.pipes.laid.values()].map((l) => l.state),
+    structures: () => t.structures.all.values(),
   };
 }

@@ -127,12 +127,14 @@ export class PipeMode {
 
   /** A new support where the crosshair meets the ground, checked like a build and like a pipe. */
   private supportTarget(from: MachineState, list: Parameters<typeof checkPipe>[3], inv: Inventory): Target {
-    const at = groundAim(this.camera, this.ground, this.player.pos);
+    const floors = this.machines.floors;
+    const at = groundAim(this.camera, this.ground, this.player.pos, floors);
     const place = checkPlacement(this.world, {
       ...{ type: "pipe_support", x: at.x, z: at.z, from: this.player.pos },
-      ...{ machines: this.machines.footprints(), felled: this.felled },
+      ...{ machines: this.machines.footprints(), felled: this.felled, structures: floors },
     });
-    const probe = { id: -1, type: "pipe_support" as const, x: place.x, z: place.z, rot: 0 };
+    const y = place.ok ? place.y : undefined;
+    const probe = { id: -1, type: "pipe_support" as const, x: place.x, z: place.z, rot: 0, y };
     const check = checkPipe(this.world, from, probe, list, inv, 1);
     const blocked: PipeCheck = place.ok ? check : { ...check, ok: false, reason: place.reason };
     return { kind: "support", x: place.x, z: place.z, check: blocked };

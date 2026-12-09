@@ -23,7 +23,8 @@ test(`every source file stays under ${MAX_LINES} lines`, async () => {
 test(`no folder holds more than ${MAX_FILES_PER_FOLDER} files (split by feature instead)`, async () => {
   const perFolder = new Map<string, number>();
   for (const path of await sourceFiles()) {
-    const dir = path.slice(0, path.lastIndexOf("/"));
+    const unix = path.replaceAll("\\", "/"); // Glob gives backslashes on Windows
+    const dir = unix.slice(0, unix.lastIndexOf("/"));
     perFolder.set(dir, (perFolder.get(dir) ?? 0) + 1);
   }
   const crowded = [...perFolder].filter(([, n]) => n > MAX_FILES_PER_FOLDER).map(([d, n]) => `${d} (${n})`);

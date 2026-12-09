@@ -1,6 +1,6 @@
-import { ASSEMBLING, assembleRecipe } from "../../../../shared/data/assembling";
 import { ITEMS, type ItemId } from "../../../../shared/data/items";
 import { MACHINES } from "../../../../shared/data/machines";
+import { ASSEMBLING, assembleRecipe } from "../../../../shared/data/production/assembling";
 import type { MachineState } from "../../../../shared/net/protocol";
 import { coverage, type NetworkStats } from "../../../../shared/rules/network";
 import { C } from "../../HoloUI";

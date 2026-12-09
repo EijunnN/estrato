@@ -1,5 +1,6 @@
 import { ITEMS, type ItemId, isItemId } from "../../shared/data/items";
 import { MACHINES, type MachineType, machineFor } from "../../shared/data/machines";
+import { floorTop } from "../../shared/data/structures";
 import type { ClientMsg, MachineState, ServerMsg } from "../../shared/net/protocol";
 import { checkPlacement } from "../../shared/rules/placement";
 import type { WorldGen } from "../../shared/world/worldgen";
@@ -10,6 +11,7 @@ import { PipeSystem } from "../pipes/PipeSystem";
 import { depositOre } from "../state/DepositLedger";
 import type { ServerPlayer } from "../state/players";
 import { TreeLedger } from "../state/TreeLedger";
+import { StructureSystem } from "../structures/StructureSystem";
 import type { TechSystem } from "../tech/TechSystem";
 import { MachineSim } from "./MachineSim";
 import { MachineUse } from "./MachineUse";
@@ -27,6 +29,8 @@ export interface BuildDeps {
   syncInventory(p: ServerPlayer): void;
   /** The room's research, which every nexus feeds (none: nexuses take nothing). */
   research?: Pick<TechSystem, "needs" | "deliver" | "contribute">;
+  /** The top of the foundation a support at (x, z) would stand on (picked by the builder's height), if any. */
+  floorY?(x: number, z: number, level: number): number | undefined;
 }
 
 const KINDS = [
@@ -44,6 +48,8 @@ const KINDS = [
   "pipe",
   "pipeSupport",
   "unpipe",
+  "structure",
+  "unstructure",
 ] as const;
 type BuildMsg = Extract<ClientMsg, { t: (typeof KINDS)[number] }>;
 const finite = (...v: unknown[]) => v.every((n) => typeof n === "number" && Number.isFinite(n));
@@ -59,6 +65,7 @@ export class BuildSystem {
   readonly trees: TreeLedger;
   readonly belts: BeltSim;
   readonly pipes: PipeSim;
+  readonly structures: StructureSystem;
   private readonly wires: WireSystem;
   private readonly laying: BeltSystem;
   private readonly piping: PipeSystem;
@@ -68,6 +75,9 @@ export class BuildSystem {
 
   constructor(private readonly d: BuildDeps) {
     this.trees = new TreeLedger(d.world);
+    const machines = () => this.machines.all.values();
+    this.structures = new StructureSystem({ ...d, machines, felled: (t) => this.trees.felled.has(t) });
+    d.floorY = (x, z, level) => floorTop(this.structures.all.values(), x, z, level);
     this.wires = new WireSystem(this.machines, d, (p, item, x, z, rot) => this.place(p, item, x, z, rot));
     this.belts = new BeltSim(this.machines, d.research);
     this.laying = new BeltSystem(this.belts, this.machines, d, (p, x, z, rot) =>
@@ -86,12 +96,13 @@ export class BuildSystem {
     const id = p.info.id;
     const now = this.d.now();
     if (msg.t === "build" && isItemId(msg.item) && finite(msg.x, msg.z, msg.rot))
-      this.build(p, msg.item, msg.x, msg.z, msg.rot);
+      this.build(p, msg.item, msg.x, msg.z, msg.rot, finite(msg.y) ? msg.y : undefined);
     else if (msg.t === "ghost" && now - (this.lastGhost.get(id) ?? 0) > 50) {
       this.lastGhost.set(id, now);
       const item = machineFor(msg.item) ? msg.item : null;
+      const y = finite(msg.y) ? msg.y : undefined;
       if (item === null || finite(msg.x, msg.z, msg.rot))
-        this.d.broadcast({ t: "ghost", player: id, item, x: msg.x, z: msg.z, rot: msg.rot, ok: !!msg.ok });
+        this.d.broadcast({ t: "ghost", player: id, item, x: msg.x, z: msg.z, rot: msg.rot, ok: !!msg.ok, y });
     } else if (msg.t === "mark" && finite(msg.x, msg.y, msg.z) && now - (this.lastMark.get(id) ?? 0) > 800) {
       this.lastMark.set(id, now);
       this.d.broadcast({ t: "mark", player: id, x: msg.x, y: msg.y, z: msg.z });
@@ -109,6 +120,7 @@ export class BuildSystem {
     else if (msg.t === "pipe" && finite(msg.a, msg.b)) this.piping.pipe(p, msg.a, msg.b);
     else if (msg.t === "pipeSupport" && finite(msg.from, msg.x, msg.z)) this.piping.support(p, msg.from, msg.x, msg.z);
     else if (msg.t === "unpipe" && finite(msg.pipe)) this.piping.unpipe(p, msg.pipe);
+    else if (msg.t === "structure" || msg.t === "unstructure") this.structures.handle(p, msg);
   }
 
   leave(p: ServerPlayer) {
@@ -124,20 +136,27 @@ export class BuildSystem {
     if (flowing.length) this.d.broadcast({ t: "pipes", list: flowing });
   }
 
-  private build(p: ServerPlayer, item: ItemId, x: number, z: number, rot: number) {
-    const m = this.place(p, item, x, z, rot);
+  private build(p: ServerPlayer, item: ItemId, x: number, z: number, rot: number, aimY?: number) {
+    const m = this.place(p, item, x, z, rot, aimY);
     if (typeof m === "string") this.d.send(p, { t: "built", ok: false, reason: m });
     else this.d.send(p, { t: "built", ok: true });
   }
 
   /** Place a machine kit (validated like the client's ghost); returns it, or why not. */
-  private place(p: ServerPlayer, item: ItemId, x: number, z: number, rot: number): MachineState | string {
+  private place(
+    p: ServerPlayer,
+    item: ItemId,
+    x: number,
+    z: number,
+    rot: number,
+    aimY?: number,
+  ): MachineState | string {
     const type = machineFor(item);
-    return type ? this.placeType(p, type, x, z, rot) : "Eso no se puede construir";
+    return type ? this.placeType(p, type, x, z, rot, aimY) : "Eso no se puede construir";
   }
 
   /** Place a machine, paying the item it is built from (a kit; a belt for a support). */
-  private placeType(p: ServerPlayer, type: MachineType, x: number, z: number, rot: number): MachineState | string {
+  private placeType(p: ServerPlayer, type: MachineType, x: number, z: number, rot: number, aimY?: number) {
     const item = MACHINES[type].item;
     if ((p.inventory[item] ?? 0) < 1) return `No tienes ${ITEMS[item].name}`;
     const at = checkPlacement(this.d.world, {
@@ -147,11 +166,13 @@ export class BuildSystem {
       from: p.state,
       machines: this.machines.all.values(),
       felled: (t) => this.trees.felled.has(t),
+      ...{ structures: this.structures.all.values(), aimY, rot: aimY === undefined ? undefined : rot },
     });
     if (!at.ok) return at.reason;
     p.inventory[item] = (p.inventory[item] ?? 0) - 1;
     const ore = at.node === null ? undefined : (depositOre(this.d.world, at.node) ?? undefined);
-    const m = this.machines.add(type, at.x, at.z, rot, p.info.hue, at.node, ore);
+    const m = this.machines.add(type, at.x, at.z, at.rot ?? rot, p.info.hue, at.node, ore);
+    if (at.y !== undefined) m.y = at.y;
     this.d.syncInventory(p);
     this.d.broadcast({ t: "machines", list: [m] });
     return m;

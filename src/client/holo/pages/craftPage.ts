@@ -113,7 +113,9 @@ function detail(c: HoloContext) {
   const def = ITEMS[r.output];
   const x = 922;
   ui.text(def.name.toUpperCase(), x, 122, { size: 26, bold: true });
-  const kind = def.kind === "machine" ? "MÁQUINA" : def.kind === "gear" ? "EQUIPO" : "RECURSO";
+  const kind = { machine: "MÁQUINA", gear: "EQUIPO", structure: "ESTRUCTURA", part: "RECURSO", resource: "RECURSO" }[
+    def.kind
+  ];
   ui.text(`${kind} · ${catName(r.category)}`, x, 150, { size: 13, bold: true, color: C.cyan });
   let y = ui.wrap(def.description, x, 182, 320, 23, { size: 16, color: C.text });
   for (const [k, v] of stats(r.output)) {

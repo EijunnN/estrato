@@ -1,7 +1,7 @@
-import { assembleRecipe } from "../../shared/data/assembling";
 import { ITEMS, type ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
-import { smeltingFor } from "../../shared/data/smelting";
+import { assembleRecipe } from "../../shared/data/production/assembling";
+import { smeltingFor } from "../../shared/data/production/smelting";
 import type { Inventory, MachineState } from "../../shared/net/protocol";
 import { isGenerator } from "../../shared/rules/network";
 import { total } from "../machines/consumers";
