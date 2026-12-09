@@ -163,7 +163,7 @@ export class MachineView {
       this.part("battery_fill").scale.y = fill;
       this.status(look, false);
     } else if (this.type === "storage") this.part("storage_fill").scale.y = fill;
-    else if (this.type === "drone_port")
+    else if (this.type === "drone_port" || this.type === "train_station")
       this.status(look, true); // the beacon blinks unless its drone is busy
     else if (this.type === "power_tower") insulators(this.lamp, look, this.time);
     this.beacon?.set(look, this.time);

@@ -1,0 +1,24 @@
+import type { ItemId } from "../../shared/data/items";
+import type { ServerMsg } from "../../shared/net/protocol";
+import type { WorldGen } from "../../shared/world/worldgen";
+import type { ServerPlayer } from "../state/players";
+import type { TechSystem } from "../tech/TechSystem";
+
+/** What the build systems need of their room: the world, the clock, messaging, inventories, research and sunlight. */
+export interface BuildDeps {
+  world: WorldGen;
+  now(): number;
+  send(p: ServerPlayer, msg: ServerMsg): void;
+  broadcast(msg: ServerMsg): void;
+  /** Add items (clamped to the cap); returns how many fit. */
+  give(p: ServerPlayer, item: ItemId, count: number): number;
+  /** True if all these items would fit in the player's inventory. */
+  fits(p: ServerPlayer, items: Array<[ItemId, number]>): boolean;
+  syncInventory(p: ServerPlayer): void;
+  /** The room's research, which every nexus feeds (none: nexuses take nothing). */
+  research?: Pick<TechSystem, "needs" | "deliver" | "contribute">;
+  /** The top of the foundation a support at (x, z) would stand on (picked by the builder's height), if any. */
+  floorY?(x: number, z: number, level: number): number | undefined;
+  /** Sunlight on the solar panels now, 0..1 (none: always full sun). */
+  sun?(): number;
+}

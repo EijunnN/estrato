@@ -54,15 +54,24 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
     } else if (s.raising.active) {
       s.raising.update(input, dt);
       s.interaction.prompt = s.raising.prompt;
+    } else if (s.railway.mode.active) {
+      s.railway.mode.update(input, dt);
+      s.interaction.prompt = s.railway.mode.prompt;
     } else {
-      const m = s.zipline.riding ? null : s.machines.aim(_o, _d, USE_REACH + 2);
-      const zip = m ? null : zipPrompt(s, input, _o, _d);
-      if (m) {
+      const aboard = s.railway.ride.riding;
+      const busy = s.zipline.riding || aboard;
+      // A locomotive under the crosshair takes E before the station around it.
+      const board = busy ? null : s.railway.ride.offer(s.railway.trains.aim(_o, _d, USE_REACH + 4), input);
+      const m = busy || board ? null : s.machines.aim(_o, _d, USE_REACH + 2);
+      const zip = m || board ? null : zipPrompt(s, input, _o, _d);
+      if (aboard) s.interaction.prompt = { key: "E", label: "Bajar del tren · ESPACIO" };
+      else if (board) s.interaction.prompt = board;
+      else if (m) {
         s.interaction.prompt = { key: "E", label: `Abrir ${MACHINES[m.type].name}` };
         if (input.pressed("interact")) menu.openMachine(m.id);
       } else if (zip) s.interaction.prompt = zip;
       else s.interaction.update(input);
-      if (!s.zipline.riding) s.mining.update(input);
+      if (!busy) s.mining.update(input);
     }
     s.marks.update(input, dt);
   } else {
@@ -75,6 +84,7 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
   s.smoke.update(dt, _o);
   s.machineAudio.update(dt, _o);
   s.drones.update(dt, _o);
+  s.railway.update(dt, _o);
   s.belts.update(dt);
   s.pipes.update(dt);
   s.structures.update(s.player.pos);

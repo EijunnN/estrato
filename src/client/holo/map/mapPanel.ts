@@ -48,6 +48,7 @@ function legend(ui: HoloUI) {
     ["Cable", NET_COLORS.cable, "dash"],
     ["Cinta", NET_COLORS.belt, "line"],
     ["Tubería", NET_COLORS.pipe, "line"],
+    ["Vía férrea", "#d8c28e", "line"],
     ["Gas tóxico", "#a0ff2e", "gas"],
     ["Ferrita", ORE_COLORS.ferrite, "ore"],
     ["Carbón", ORE_COLORS.coal, "ore"],

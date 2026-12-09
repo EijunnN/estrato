@@ -1,4 +1,5 @@
 import type { MachineState } from "../../../shared/net/protocol";
+import { drawTrains } from "../../trains/ui/mapTrains";
 import { C } from "../HoloUI";
 import type { HoloContext, HoloPointer, Page, PointerResult } from "../pages/context";
 import { MAP_RECT, type MapLayer, type MapSource } from "./MapSource";
@@ -33,6 +34,7 @@ export const mapPage: Page = {
     if (on("machines")) drawStructures(g, map.view, map);
     if (on("nets")) drawNets(g, map.view, map, byId);
     if (on("machines")) drawMachines(g, map.view, byId);
+    if (on("nets")) drawTrains(g, map.view, map.feeds, byId, c.time);
     if (on("nets")) drawDrones(g, map.view, map, byId, c.time);
     if (on("players")) {
       drawPings(g, map.view, map, c.time);

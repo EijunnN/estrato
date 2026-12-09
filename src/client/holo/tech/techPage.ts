@@ -66,8 +66,10 @@ function needs(c: HoloContext) {
   const t = TECH_BY_ID[c.sel.tech];
   const done = techDone(tech, t.id);
   label(ui, "MATERIALES · SE ENTREGAN EN UN NEXO", 656, 404);
-  techNeeds(tech, t.id).forEach(([item, need, got], i) => {
-    const ry = 432 + i * 40;
+  const list = techNeeds(tech, t.id);
+  const step = list.length > 3 ? 32 : 40; // four materials still clear the requirements line
+  list.forEach(([item, need, got], i) => {
+    const ry = 432 + i * step;
     const have = done ? need : got;
     ui.itemIcon(item, 656, ry - 2, 28);
     ui.text(ITEMS[item].name, 696, ry + 12, { size: 16 });

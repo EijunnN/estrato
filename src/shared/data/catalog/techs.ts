@@ -65,7 +65,7 @@ export const TECHS: TechDef[] = [
     col: 3,
     row: 2,
     milestone:
-      "Hito de fase: abre la logística de largo alcance. Con la energía solar, desbloquea la Logística Aérea (drones de carga entre puestos lejanos) y, más adelante, los trenes.",
+      "Hito de fase: abre la logística de largo alcance. Con la energía solar desbloquea la Logística Aérea (drones de carga entre puestos lejanos) y, con la Logística avanzada, la Red Ferroviaria (trenes eléctricos de 300 unidades).",
   },
   {
     id: "advanced_logistics",
@@ -95,6 +95,16 @@ export const TECHS: TechDef[] = [
     cost: { power_cell: 15, titanium_ingot: 40, circuit: 30 },
     col: 4,
     row: 2,
+  },
+  {
+    id: "trains",
+    name: "Red Ferroviaria",
+    description:
+      "Vías curvas con pilares y puentes sobre el agua, estaciones de carga y descarga por líneas y el tren eléctrico articulado de 300 unidades, con cabina para viajar a bordo.",
+    requires: ["orbital_link", "advanced_logistics"],
+    cost: { steel_beam: 60, titanium_ingot: 40, circuit: 35, power_cell: 12 },
+    col: 4,
+    row: 1,
   },
   {
     id: "high_voltage",

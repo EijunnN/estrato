@@ -3,6 +3,7 @@ import type { BeltTier, FilterRule } from "../../shared/data/ports";
 import type { TechId } from "../../shared/data/tech";
 import type { DroneClientMsg } from "../../shared/net/droneMsgs";
 import type { MachineOp } from "../../shared/net/protocol";
+import type { TrainClientMsg } from "../../shared/net/trainMsgs";
 import type { Action } from "../core/Input";
 import type { HoloContext } from "./pages/context";
 
@@ -46,6 +47,8 @@ export type HoloAction =
   /** Start laying water pipe (from a pump, turbine or support, or pick the start in the world). */
   | { t: "pipe"; from: number | null }
   | { t: "unpipe"; pipe: number }
+  /** Start laying railway track (from a station or pillar, or pick the start in the world). */
+  | { t: "track"; from: number | null }
   /** Wear a gear item from the inventory, or take off what a slot holds. */
   | { t: "equip"; item: ItemId }
   | { t: "unequip"; slot: GearSlot }
@@ -55,6 +58,8 @@ export type HoloAction =
   | { t: "research"; tech: TechId }
   /** A drone port's settings, or its drone put on or taken off its pad. */
   | DroneClientMsg
+  /** A train station's mode or line, or its train deployed or taken back. */
+  | Extract<TrainClientMsg, { t: "train" }>
   /** Copy a machine's settings to the suit's clipboard, or paste them on it (client side: quick/machineConfig). */
   | { t: "copyConfig"; id: number }
   | { t: "pasteConfig"; id: number }

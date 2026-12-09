@@ -9,7 +9,7 @@ const machine = (id: number, type: "extractor" | "power_tower" | "assembler", x:
   ({ id, type, x, z: 0, rot: 0, hue: 0, node: type === "extractor" ? 1 : null }) as const;
 
 test("paused machines, towers and the zipline in the hands survive SQLite (v11)", () => {
-  expect(SAVE_VERSION).toBe(11);
+  expect(SAVE_VERSION).toBeGreaterThanOrEqual(11);
   const store = new RoomStore(":memory:");
   const machines = [{ ...machine(1, "extractor", 0), standby: true }, machine(2, "power_tower", 40)];
   store.save("pausa", { v: SAVE_VERSION, ...blank, machines, players: { Ana: { zipline: 1 } } });
@@ -26,7 +26,7 @@ test("paused machines, towers and the zipline in the hands survive SQLite (v11)"
   first.room.dispose();
   const saved = store.load("pausa");
   expect([saved?.v, saved?.gear?.Ana, saved?.machines.map((m) => m.standby)]).toEqual([
-    11,
+    SAVE_VERSION,
     { face: null, back: null, hands: "zipline" },
     [true, undefined],
   ]);
@@ -37,7 +37,7 @@ test("paused machines, towers and the zipline in the hands survive SQLite (v11)"
 });
 
 test("saves from v1 to v10 still load: nothing paused, empty hands", () => {
-  expect(LOADABLE_VERSIONS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  expect(LOADABLE_VERSIONS.slice(0, 11)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   const store = new RoomStore(":memory:");
   for (const v of [1, 5, 9, 10]) {
     const worn: Partial<GearState> = { face: "respirator", ...(v >= 9 ? { back: "jetpack" as const } : {}) };

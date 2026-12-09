@@ -47,6 +47,7 @@ export function takesKind(m: MachineState, item: ItemId, research?: ResearchSink
   }
   if (m.type === "assembler") return !!assembleRecipe(m.recipe)?.inputs.some((i) => i.item === item);
   if (m.type === "drone_port") return m.droneMode !== "receive"; // a sending port loads its drone's cargo
+  if (m.type === "train_station") return m.trainMode !== "unload"; // a loading station fills its trains
   return m.type === "storage" || passesOn(m);
 }
 
@@ -73,11 +74,13 @@ export function takeOne(m: MachineState, wanted: (item: ItemId) => boolean): Ite
   const from =
     m.type === "smelter" || m.type === "assembler"
       ? m.output
-      : m.type === "storage" || passesOn(m) || (m.type === "drone_port" && m.droneMode === "receive")
+      : m.type === "storage" || passesOn(m) || (m.type === "drone_port" && m.droneMode === "receive") || unloads(m)
         ? m.items
         : null;
   return from ? pull(from, wanted) : null;
 }
+
+const unloads = (m: MachineState) => m.type === "train_station" && m.trainMode === "unload";
 
 function pull(from: Inventory, wanted: (item: ItemId) => boolean): ItemId | null {
   for (const [item, n] of Object.entries(from) as [ItemId, number][]) {

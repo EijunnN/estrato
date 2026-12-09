@@ -4,7 +4,8 @@
 
 Writes assets/machines/machines.glb (extractor_*, generator_*, pole_*, smelter_*,
 storage_*, support_*, splitter_*, merger_*, assembler_*, pump_*, turbine_*, pipe_support_*, nexus_*, smart_splitter_*
-lift_*, solar_*, battery_*, drone_port_*, power_tower_* and the cargo drone's drone_* meshes; each module documents its origin, animated parts and item ports).
+lift_*, solar_*, battery_*, drone_port_*, power_tower_*, train_station_*, rail_pillar_*, the cargo drone's drone_* meshes and the
+train's train_* meshes (train_model.py); each module documents its origin, animated parts and item ports).
 """
 
 import os
@@ -28,6 +29,7 @@ import nexus  # noqa: E402
 import pipe_support  # noqa: E402
 import pole  # noqa: E402
 import power_tower  # noqa: E402
+import rail_pillar  # noqa: E402
 import pump  # noqa: E402
 import smart_splitter  # noqa: E402
 import smelter  # noqa: E402
@@ -35,6 +37,8 @@ import solar  # noqa: E402
 import splitter  # noqa: E402
 import storage  # noqa: E402
 import support  # noqa: E402
+import train_model  # noqa: E402
+import train_station  # noqa: E402
 import turbine  # noqa: E402
 from common import tris  # noqa: E402
 from kit import export_glb  # noqa: E402
@@ -47,9 +51,10 @@ def main():
     t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     os.makedirs(OUT, exist_ok=True)
-    modules = (extractor, generator, pole, smelter, storage, support, splitter, merger, assembler, pump, turbine, pipe_support, nexus, smart_splitter, lift, solar, battery, drone_port, power_tower)
+    modules = (extractor, generator, pole, smelter, storage, support, splitter, merger, assembler, pump, turbine, pipe_support, nexus, smart_splitter, lift, solar, battery, drone_port, power_tower, train_station, rail_pillar)
     parts = {o.name: o for m in modules for o in m.build_all()}
     parts.update({o.name: o for o in drone_model.build_parts()})
+    parts.update({o.name: o for o in train_model.build_parts()})
     for name, obj in parts.items():
         print(f"  {name:<20} {tris(obj):>6} tris")
     export_glb(os.path.join(OUT, "machines.glb"))

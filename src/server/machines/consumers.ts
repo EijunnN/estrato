@@ -9,11 +9,13 @@ export type SavedMachine = Pick<MachineState, "id" | "type" | "x" | "z" | "rot" 
 
 /** A drone port starts sending on channel 1, with no drone on its pad. */
 const PORT_DEFAULTS = { droneMode: "send", channel: 1, hasDrone: false, droneStatus: "none", recharge: 0 } as const;
+/** A train station starts loading for line 1, with no train. */
+const STATION_DEFAULTS = { trainMode: "load", trainLine: 1, trainStatus: "empty" } as const;
 
 /** A machine just placed: empty and off. Extractors saved before coal (no `ore`) drilled ferrite. */
 export function blankMachine(m: SavedMachine): MachineState {
   return {
-    ...(m.type === "drone_port" ? PORT_DEFAULTS : {}),
+    ...(m.type === "drone_port" ? PORT_DEFAULTS : m.type === "train_station" ? STATION_DEFAULTS : {}),
     ore: m.type === "extractor" ? "ferrite_ore" : null,
     stored: 0,
     fuel: {},
@@ -53,6 +55,7 @@ export function wantsPower(m: MachineState): boolean {
   // A sending port draws while its drone flies or charges on the pad.
   if (m.type === "drone_port")
     return m.droneMode !== "receive" && !!m.hasDrone && (m.droneStatus === "away" || (m.recharge ?? 0) > 0);
+  if (m.type === "train_station") return m.trainStatus === "loading" || m.trainStatus === "unloading";
   return canRun(m); // smelters and assemblers: only with a recipe, its ingredients and room for what it makes
 }
 

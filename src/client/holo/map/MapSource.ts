@@ -2,6 +2,7 @@ import type { StructureState } from "../../../shared/data/structures";
 import type { BeltState, CableState, MachineState, PipeState, PlayerInfo } from "../../../shared/net/protocol";
 import type { WorldGen } from "../../../shared/world/worldgen";
 import type { DroneMark } from "../../drones/Drones";
+import type { RailFeeds } from "../../trains/ui/mapTrains";
 import { Discovery, type DiscoveryStore } from "./Discovery";
 import { MapTiles } from "./MapTiles";
 import { MapView, type Point } from "./mapView";
@@ -35,7 +36,7 @@ export interface MapPing {
 }
 
 /** Where the map reads the live game from. */
-export interface MapFeeds {
+export interface MapFeeds extends RailFeeds {
   players(): Iterable<MapPlayer>;
   pings(): Iterable<MapPing>;
   cables(): Iterable<CableState>;

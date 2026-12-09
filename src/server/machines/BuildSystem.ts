@@ -1,9 +1,9 @@
 import { ITEMS, type ItemId, isItemId } from "../../shared/data/items";
 import { MACHINES, type MachineType, machineFor } from "../../shared/data/machines";
 import { floorTop } from "../../shared/data/structures";
-import type { ClientMsg, ServerMsg } from "../../shared/net/protocol";
+import type { ClientMsg } from "../../shared/net/protocol";
+import type { TrainClientMsg } from "../../shared/net/trainMsgs";
 import { checkPlacement } from "../../shared/rules/placement";
-import type { WorldGen } from "../../shared/world/worldgen";
 import { BeltSim } from "../belts/BeltSim";
 import { BeltSystem } from "../belts/BeltSystem";
 import { DroneSystem } from "../drones/DroneSystem";
@@ -13,28 +13,11 @@ import { depositOre } from "../state/DepositLedger";
 import type { ServerPlayer } from "../state/players";
 import { TreeLedger } from "../state/TreeLedger";
 import { StructureSystem } from "../structures/StructureSystem";
-import type { TechSystem } from "../tech/TechSystem";
+import { Railway } from "../trains/Railway";
+import type { BuildDeps } from "./buildDeps";
 import { MachineSim } from "./MachineSim";
 import { MachineUse } from "./MachineUse";
 import { WireSystem } from "./WireSystem";
-
-export interface BuildDeps {
-  world: WorldGen;
-  now(): number;
-  send(p: ServerPlayer, msg: ServerMsg): void;
-  broadcast(msg: ServerMsg): void;
-  /** Add items (clamped to the cap); returns how many fit. */
-  give(p: ServerPlayer, item: ItemId, count: number): number;
-  /** True if all these items would fit in the player's inventory. */
-  fits(p: ServerPlayer, items: Array<[ItemId, number]>): boolean;
-  syncInventory(p: ServerPlayer): void;
-  /** The room's research, which every nexus feeds (none: nexuses take nothing). */
-  research?: Pick<TechSystem, "needs" | "deliver" | "contribute">;
-  /** The top of the foundation a support at (x, z) would stand on (picked by the builder's height), if any. */
-  floorY?(x: number, z: number, level: number): number | undefined;
-  /** Sunlight on the solar panels now, 0..1 (none: always full sun). */
-  sun?(): number;
-}
 
 const KINDS = [
   "build",
@@ -56,6 +39,8 @@ const KINDS = [
   "unstructure",
   "drone",
 ] as const;
+
+export type { BuildDeps } from "./buildDeps";
 export type BuildMsg = Extract<ClientMsg, { t: (typeof KINDS)[number] }>;
 const finite = (...v: unknown[]) => v.every((n) => typeof n === "number" && Number.isFinite(n));
 
@@ -72,6 +57,7 @@ export class BuildSystem {
   readonly pipes: PipeSim;
   readonly structures: StructureSystem;
   readonly drones: DroneSystem;
+  readonly railway: Railway;
   private readonly wires: WireSystem;
   private readonly laying: BeltSystem;
   private readonly piping: PipeSystem;
@@ -93,14 +79,18 @@ export class BuildSystem {
     this.pipes = new PipeSim(this.machines);
     this.piping = new PipeSystem(this.pipes, this.machines, d, (p, x, z) => this.placeType(p, "pipe_support", x, z, 0));
     this.drones = new DroneSystem(this.machines, d);
-    this.using = new MachineUse(this.machines, this.wires, this.laying, this.piping, d, (id) => this.drones.busy(id));
+    this.railway = new Railway(this.machines, d, (p, x, z, rot) => this.placeType(p, "rail_pillar", x, z, rot));
+    const busy = (id: number) => this.drones.busy(id) ?? this.railway.busy(id);
+    const detach = (id: number) => this.railway.detach(id);
+    this.using = new MachineUse(this.machines, this.wires, this.laying, this.piping, d, busy, detach);
   }
 
-  handles(msg: ClientMsg): msg is BuildMsg {
-    return (KINDS as readonly string[]).includes(msg.t);
+  handles(msg: ClientMsg): msg is BuildMsg | TrainClientMsg {
+    return (KINDS as readonly string[]).includes(msg.t) || this.railway.handles(msg);
   }
 
-  handle(p: ServerPlayer, msg: BuildMsg) {
+  handle(p: ServerPlayer, msg: BuildMsg | TrainClientMsg) {
+    if (this.railway.handles(msg)) return this.railway.handle(p, msg);
     const id = p.info.id;
     const now = this.d.now();
     if (msg.t === "build" && isItemId(msg.item) && finite(msg.x, msg.z, msg.rot))
@@ -133,6 +123,12 @@ export class BuildSystem {
     else if (msg.t === "drone") this.drones.handle(p, msg);
   }
 
+  /** What the room saves of what was built. */
+  parts() {
+    const { trees, machines, belts, pipes, structures, drones, railway } = this;
+    return { trees, machines, belts, pipes, structures, drones, railway };
+  }
+
   leave(p: ServerPlayer) {
     this.d.broadcast({ t: "ghost", player: p.info.id, item: null, x: 0, z: 0, rot: 0, ok: false });
   }
@@ -145,6 +141,7 @@ export class BuildSystem {
     const flowing = this.pipes.tick(dt);
     if (flowing.length) this.d.broadcast({ t: "pipes", list: flowing });
     this.drones.tick(dt);
+    this.railway.tick(dt);
   }
 
   /** `reversed`: a lift set to carry items down. */

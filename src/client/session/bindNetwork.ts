@@ -67,6 +67,7 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio, rev
   });
   net.on("revive", ({ x, z }) => {
     s.zipline.stop();
+    s.railway.ride.stop();
     s.player.spawn(x, z, s.player.yaw);
     revived();
     hud.toast("Perdiste el conocimiento en el gas: has vuelto a la base", "#ff8a50");
@@ -126,6 +127,7 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio, rev
     if (ok) s.piping.piped(end);
     else hud.toast(reason ?? "No se pudo tender la tubería", "#ff6a50");
   });
+  s.railway.bind(net, audio, (text, color) => hud.toast(text, color));
   net.on("structures", ({ list }) => {
     for (const st of list) audio.gear("build", { x: st.x, y: st.y + 1, z: st.z });
     s.structures.set(list);

@@ -2,7 +2,7 @@
 
     blender -b -P tools/blender/items/build.py -- [--preview <dir>]
 
-Writes assets/items/items.glb (item_* meshes, see models.py, metals.py and survival.py): what rides the
+Writes assets/items/items.glb (item_* meshes, see models.py, metals.py, survival.py and trains.py): what rides the
 belts and turns in the wrist computer's hologram.
 """
 
@@ -18,6 +18,7 @@ sys.path[:0] = [HERE, os.path.dirname(HERE)]
 import metals  # noqa: E402
 import models  # noqa: E402
 import survival  # noqa: E402
+import trains  # noqa: E402
 from common import tris  # noqa: E402
 from kit import at, export_glb  # noqa: E402
 
@@ -34,6 +35,7 @@ def preview(directory, parts):
         obj.hide_render = True
         place(obj, at(-1.5 + (i % 6) * 0.6, 0, (i // 6) * 0.6), mat)
     shoot(scene, cam, os.path.join(directory, "items.png"), (0.0, 1.5, 3.4), (0.0, 0.05, 0.3), lens=40, res=(1600, 900))
+    shoot(scene, cam, os.path.join(directory, "items_last.png"), (0.0, 0.9, 3.4), (0.0, 0.05, 1.6), lens=45, res=(1600, 900))  # the last rows
 
 
 def main():
@@ -41,7 +43,7 @@ def main():
     t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     os.makedirs(OUT, exist_ok=True)
-    parts = models.build_all() + metals.build_all() + survival.build_all()
+    parts = models.build_all() + metals.build_all() + survival.build_all() + trains.build_all()
     for obj in parts:
         print(f"  {obj.name:<20} {tris(obj):>6} tris")
     export_glb(os.path.join(OUT, "items.glb"))

@@ -3,6 +3,7 @@ import { MACHINE_FOR_ITEM, MACHINES, type MachineType } from "../../../shared/da
 import { BELT } from "../../../shared/rules/belts";
 import { PIPE } from "../../../shared/rules/pipes";
 import { CABLE } from "../../../shared/rules/wiring";
+import { RAIL } from "../../../shared/trains/railCurve";
 import { C } from "../HoloUI";
 import { drawPreviewFrame, label } from "./chrome";
 import { type HoloContext, heldItems, inventoryItem, kindTag, type Page } from "./context";
@@ -29,6 +30,10 @@ const DEPLOY: Record<MachineType, string> = {
   battery: "Con cable a la red: guarda lo que sobra (paneles de día) y lo devuelve cuando falta, de noche.",
   drone_port:
     "Con cable a la red y un dron instalado (E). En ENVÍO, llévale la carga por cinta; en RECEPCIÓN, saca por cinta lo que llega.",
+  train_station:
+    "Con cable a la red. Une sus dos bocas de vía con raíles (VÍA en el inventario), elige CARGA o DESCARGA y una línea, y despliega un tren con E.",
+  rail_pillar:
+    "Se coloca solo al tender vía: clic en el suelo o el agua para apoyar el tramo y seguir; dos vías por lado hacen un desvío.",
   power_tower:
     "Colócala desde aquí o, tendiendo cable desde otra torre, con clic en el suelo: entre dos torres el vano llega a 120 m.",
 };
@@ -55,6 +60,7 @@ export const inventoryPage: Page = {
     if (id === "lay" && (c.inventory[c.sel.item] ?? 0) > 0)
       return { t: "lay", from: null, port: null, tier: c.sel.item === "belt2" ? 2 : 1 };
     if (id === "pipe" && (c.inventory.pipe ?? 0) > 0) return { t: "pipe", from: null };
+    if (id === "rail" && (c.inventory.rail ?? 0) > 0) return { t: "track", from: null };
     if (id === "equip" && ITEMS[c.sel.item].slot && (c.inventory[c.sel.item] ?? 0) > 0)
       return { t: "equip", item: c.sel.item };
     return null;
@@ -162,6 +168,11 @@ function card({ ui, inventory, gear }: HoloContext, item: ItemId) {
     const text = `Clic en una bomba, turbina o soporte y luego en otra; clic en el suelo pone un soporte (1 tubería) y sigue. Cada tubería cubre ${PIPE.METERS_PER_ITEM} m; un tramo llega hasta ${PIPE.MAX_SPAN} m.`;
     ui.wrap(text, 658, 454, 580, 26, { size: 17 });
     ui.button("pipe", n > 0 ? "TENDER TUBERÍA" : "SIN TUBERÍA", 656, 530, 300, 52, n > 0);
+  } else if (item === "rail") {
+    label(ui, "TENDIDO", 656, 420);
+    const text = `Clic en una boca de vía de una estación o un pilar, luego en otra o en el suelo / el agua (pone un pilar con 1 vía y sigue). Cada vía cubre ${RAIL.METERS_PER_ITEM} m; un tramo va de ${RAIL.MIN_SPAN} a ${RAIL.MAX_SPAN} m, pendiente máx. 20 %. Mantén X sobre una vía para quitarla.`;
+    ui.wrap(text, 658, 454, 580, 26, { size: 17 });
+    ui.button("rail", n > 0 ? "TENDER VÍA" : "SIN VÍAS", 656, 530, 300, 52, n > 0);
   } else if (def.kind === "structure") {
     label(ui, "CONSTRUCCIÓN", 656, 420);
     ui.wrap(BUILD_HELP, 658, 454, 580, 26, { size: 17 });

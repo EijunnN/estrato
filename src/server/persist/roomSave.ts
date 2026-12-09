@@ -1,6 +1,7 @@
 import type { TechState } from "../../shared/data/tech";
 import type { DroneState } from "../../shared/drones/flight";
 import type { BeltState, CableState, GearState, Inventory, PipeState } from "../../shared/net/protocol";
+import type { RailState } from "../../shared/trains/rails";
 import type { BeltSim } from "../belts/BeltSim";
 import type { SavedMachine } from "../machines/consumers";
 import type { MachineSim } from "../machines/MachineSim";
@@ -13,6 +14,7 @@ import type { TreeLedger } from "../state/TreeLedger";
 import type { SavedStructure, StructureSystem } from "../structures/StructureSystem";
 import type { GearSystem } from "../survival/GearSystem";
 import type { TechSystem } from "../tech/TechSystem";
+import type { Railway } from "../trains/Railway";
 import type { DayClock } from "../world/DayClock";
 
 /**
@@ -21,13 +23,14 @@ import type { DayClock } from "../world/DayClock";
  * player wears, v6 the room's research, v7 foundations, ramps and walls (and the height of machines on them), v8
  * belt tiers (Mk2), smart splitter rules and reversed lifts, v9 the solar clock, the jetpack slot (gear `back`) and
  * what batteries hold (`charge`), v10 drone ports (`droneMode`, `channel`, `hasDrone`) and the drones in the air with
- * their cargo, v11 paused machines (`standby`) and the zipline slot (gear `hands`); older saves still load (missing
+ * their cargo, v11 paused machines (`standby`) and the zipline slot (gear `hands`), v12 the railway (`rails`, train
+ * stations' `trainMode` and `trainLine`, `trains` on the track or at stations with their cargo); older saves still load (missing
  * fields start empty: no belts, pipes, gear or pieces, no research done; plain belts, splitter outputs open to any
  * item, lifts going up; the morning, nothing on the back, empty batteries; no drones flying; nothing paused, empty
- * hands).
+ * hands; no track, no trains).
  */
-export const SAVE_VERSION = 11;
-export const LOADABLE_VERSIONS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, SAVE_VERSION];
+export const SAVE_VERSION = 12;
+export const LOADABLE_VERSIONS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, SAVE_VERSION];
 
 /** Everything a room has changed in its world, as saved. Times are relative (ms left). */
 export interface RoomSave {
@@ -45,7 +48,15 @@ export interface RoomSave {
   pipes?: PipeState[];
   /** Foundations, ramps and walls, compact (missing before v7). */
   structures?: SavedStructure[];
-  next: { machine: number; cable: number; belt?: number; pipe?: number; structure?: number };
+  next: {
+    machine: number;
+    cable: number;
+    belt?: number;
+    pipe?: number;
+    structure?: number;
+    rail?: number;
+    train?: number;
+  };
   /** Inventories by player name. */
   players: Record<string, Inventory>;
   /** Gear worn, by player name (missing before v5; no `back` before v9). */
@@ -56,6 +67,9 @@ export interface RoomSave {
   day?: number;
   /** Drones in the air, with their cargo (missing before v10; checked one by one on load). */
   drones?: unknown[];
+  /** Rails and trains (missing before v12; trains checked one by one on load). */
+  rails?: RailState[];
+  trains?: unknown[];
 }
 
 /** The parts of a room that hold saved state. */
@@ -72,6 +86,7 @@ export interface RoomParts {
   structures: StructureSystem;
   day: DayClock;
   drones: { list(): DroneState[]; load(list: unknown[]): void };
+  railway: Pick<Railway, "save" | "load">;
 }
 
 export function collectRoom(r: RoomParts, online: Iterable<ServerPlayer>, now: number): RoomSave {
@@ -79,6 +94,7 @@ export function collectRoom(r: RoomParts, online: Iterable<ServerPlayer>, now: n
   const b = r.belts.save();
   const p = r.pipes.save();
   const s = r.structures.save();
+  const rw = r.railway.save();
   return {
     v: SAVE_VERSION,
     deposits: r.deposits.save(),
@@ -89,12 +105,14 @@ export function collectRoom(r: RoomParts, online: Iterable<ServerPlayer>, now: n
     belts: b.belts,
     pipes: p.pipes,
     structures: s.structures,
-    next: { ...m.next, belt: b.next, pipe: p.next, structure: s.next },
+    next: { ...m.next, belt: b.next, pipe: p.next, structure: s.next, ...rw.next },
     players: r.inventories.snapshot(online),
     gear: r.gear.snapshot(online),
     tech: r.tech.save(),
     day: r.day.time,
     drones: r.drones.list(),
+    rails: rw.rails,
+    trains: rw.trains,
   };
 }
 
@@ -112,6 +130,7 @@ export function roomView(r: RoomParts) {
     structures: r.structures.list(),
     day: r.day.time,
     drones: r.drones.list(),
+    ...(({ rails, trains }) => ({ rails, trains }))(r.railway.save()),
   };
 }
 
@@ -134,4 +153,5 @@ export function restoreRoom(r: RoomParts, s: RoomSave, now: number) {
   r.structures.load(s.structures ?? [], s.next.structure ?? 1);
   r.day.load(s.day);
   r.drones.load(Array.isArray(s.drones) ? s.drones : []);
+  r.railway.load({ rails: s.rails, trains: s.trains, next: s.next });
 }

@@ -4,13 +4,13 @@
  */
 import type { ItemId } from "../data/items";
 import type { StructureState } from "../data/structures";
-import type { TechState } from "../data/tech";
+import type { TechId, TechState } from "../data/tech";
 import type { BeltState, BuildClientMsg, BuildServerMsg, CableState, MachineState } from "./buildMsgs";
 import type { DroneClientMsg, DroneServerMsg, DroneState } from "./droneMsgs";
 import type { PipeClientMsg, PipeServerMsg, PipeState } from "./pipeMsgs";
 import type { StructureClientMsg, StructureServerMsg } from "./structureMsgs";
 import type { GearState, SurvivalClientMsg, SurvivalServerMsg } from "./survivalMsgs";
-import type { TechClientMsg, TechServerMsg } from "./techMsgs";
+import type { RailState, TrainClientMsg, TrainServerMsg, TrainState } from "./trainMsgs";
 
 export * from "./binary";
 
@@ -28,6 +28,15 @@ export interface PlayerInfo {
 }
 
 export type Inventory = Partial<Record<ItemId, number>>;
+
+/** Research: pick the room's active technology (deliveries are a "machine" op on a nexus: `contribute`). */
+export type TechClientMsg = { t: "research"; tech: TechId };
+
+export type TechServerMsg =
+  /** The room's research changed (picked, materials delivered, unlocked). */
+  | { t: "tech"; tech: TechState }
+  /** A technology was completed: `by` delivered the last material (null: a belt did). */
+  | { t: "techUnlocked"; tech: TechId; by: string | null };
 
 /** A player's fabrication queue: recipe ids in order, seconds spent on the first. */
 export interface QueueState {
@@ -47,7 +56,8 @@ export type ClientMsg =
   | SurvivalClientMsg
   | TechClientMsg
   | StructureClientMsg
-  | DroneClientMsg;
+  | DroneClientMsg
+  | TrainClientMsg;
 
 export type ServerMsg =
   | {
@@ -74,6 +84,8 @@ export type ServerMsg =
       structures: StructureState[];
       day: number; // the room's solar clock, 0..1 (dayCycle.ts)
       drones: DroneState[]; // the drones in the air
+      rails: RailState[];
+      trains: TrainState[];
     }
   | { t: "join"; player: PlayerInfo }
   | { t: "leave"; id: number }
@@ -90,4 +102,5 @@ export type ServerMsg =
   | SurvivalServerMsg
   | TechServerMsg
   | StructureServerMsg
-  | DroneServerMsg;
+  | DroneServerMsg
+  | TrainServerMsg;

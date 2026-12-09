@@ -46,11 +46,27 @@ function fakeModes() {
         log.push("wire");
       },
     },
+    railway: {
+      mode: {
+        active: false as boolean,
+        start() {
+          m.railway.mode.active = true;
+          log.push("rail");
+        },
+      },
+    },
   } satisfies QuickModes;
   const stop = () => {
-    const was = !!(m.build.item || m.raising.item || m.laying.active || m.piping.active || m.wire.active);
+    const was = !!(
+      m.build.item ||
+      m.raising.item ||
+      m.laying.active ||
+      m.piping.active ||
+      m.wire.active ||
+      m.railway.mode.active
+    );
     m.build.item = m.raising.item = null;
-    m.laying.active = m.piping.active = m.wire.active = false;
+    m.laying.active = m.piping.active = m.wire.active = m.railway.mode.active = false;
     if (was) log.push("stop");
     return was;
   };
@@ -150,4 +166,15 @@ describe("keys 1–8", () => {
     bar.update(none, inv);
     expect(bar.active).toBe("foundation");
   });
+});
+
+test("rails start laying track from the bar; pressing the key again puts them away", () => {
+  const { m, stop, log } = fakeModes();
+  const bar = new QuickSlots(m, stop);
+  bar.update(none, { rail: 12 });
+  const slot = bar.slots.indexOf("rail") + 1;
+  bar.update(key(slot), { rail: 12 });
+  expect([m.railway.mode.active, bar.active, log]).toEqual([true, "rail", ["rail"]]);
+  bar.update(key(slot), { rail: 12 });
+  expect([m.railway.mode.active, bar.active]).toEqual([false, null]);
 });

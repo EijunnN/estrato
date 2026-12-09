@@ -2,6 +2,8 @@
 
 import os
 
+import bpy
+
 import assembler
 import drone_model
 import solar
@@ -11,6 +13,8 @@ import extractor
 import generator
 import smelter
 import storage
+import train_model
+import train_station
 from kit import M, Part, at, cyl
 from preview import place, setup_scene, shoot, suit_material
 
@@ -27,6 +31,10 @@ SOLAR = (-26.0, 14.0)
 BATTERY = (-21.0, 15.0)
 DRONE_PORT = (30.0, 0.0)
 TOWER = (36.0, -14.0)
+STATION = (0.0, -45.0)
+PILLAR = (22.0, -45.0)
+PILLAR_Y = 6.0  # the pillar stands 6 m above the ground, its leg stretched down to it
+TRAIN = (40.0, -45.0)
 
 
 def scaled(module, x, y, z):
@@ -39,6 +47,30 @@ def player_marker():
     p = Part()
     p.add(cyl(0.18, 0.18, 1.68, at(0, 0.84, 0), segs=12), M["hazard"])
     return p.build("eye_marker", 0)
+
+
+def preview_track(z0, z1):
+    """The game's code-generated rails (same profile as the station's own track) for the previews."""
+    p = Part()
+    train_station.track(p, z0, z1, lo=True)
+    return p.build("preview_track", 0)
+
+
+def place_train(parts, mat, x, y, z_loco, wagons=1):
+    """A locomotive and its wagons coupled behind it (toward -Z) on bogies, rail heads at y."""
+    place(parts["train_loco"], at(x, y, z_loco), mat)
+    place(parts["train_loco_lights"], at(x, y, z_loco), mat)
+    for bz in train_model.LOCO_BOGIES:
+        place(parts["train_bogie"], at(x, y, z_loco + bz), mat)
+    z = z_loco - train_model.LOCO_COUPLER
+    for k in range(wagons):
+        z -= train_model.WAGON_COUPLER
+        place(parts["train_wagon"], at(x, y, z), mat)
+        fill = 0.35 + 0.5 * k  # the gauge scaled along z from its rear end
+        place(parts["train_wagon_fill"], at(x, y, z + train_model.FILL_Z0) @ at(s=(1, 1, fill)) @ at(z=-train_model.FILL_Z0), mat)
+        for bz in train_model.WAGON_BOGIES:
+            place(parts["train_bogie"], at(x, y, z + bz), mat)
+        z -= train_model.WAGON_COUPLER
 
 
 def render(directory, parts):
@@ -114,6 +146,25 @@ def render(directory, parts):
     for name in ("power_tower_body", "power_tower_insulators"):
         place(parts[name], at(TOWER[0], 0, TOWER[1]), mat)
     place(player_marker(), at(TOWER[0] + 2.6, 0, TOWER[1] + 1.5), mat)
+    # the railway: a station with a train in it, a pillar carrying the track 6 m up, a train on open track
+    rx, rz = STATION
+    for name in ("train_station_body", "train_station_lamp", "train_station_screen"):
+        place(parts[name], at(rx, 0, rz), mat)
+    ry = train_station.RAIL_Y
+    for z0, z1 in ((-25.0, -7.5), (7.5, 25.0)):
+        place(preview_track(z0, z1), at(rx, 0, rz), mat)
+    place_train(parts, mat, rx, ry, rz + 3.8, wagons=2)
+    place(player_marker(), at(rx + 3.2, 1.2, rz - 3.0), mat)
+    place(player_marker(), at(rx + 5.2, 0, rz + 4.5), mat)
+    px, pz = PILLAR
+    place(parts["rail_pillar_body"], at(px, PILLAR_Y, pz), mat)
+    place(parts["rail_pillar_leg"], at(px, PILLAR_Y, pz, s=(1, PILLAR_Y, 1)), mat)
+    place(preview_track(-9.0, 9.0), at(px, PILLAR_Y, pz), mat)
+    place(player_marker(), at(px + 1.6, 0, pz + 1.2), mat)
+    wx, wz = TRAIN
+    place(preview_track(-14.0, 14.0), at(wx, 0, wz), mat)
+    place_train(parts, mat, wx, ry, wz + 4.0)
+    place(player_marker(), at(wx + 2.4, 0, wz + 6.5), mat)
     for x, z in ((4.2, 13.5), (4.0, -3.5), (ax + 1.0, az + 4.2), (ux + 3.0, uz + 4.5)):
         place(player_marker(), at(x, 0, z), mat)
     shots = {
@@ -148,9 +199,25 @@ def render(directory, parts):
         "tower": ((TOWER[0] + 14.0, 7.0, TOWER[1] + 16.0), (TOWER[0], 7.5, TOWER[1]), 35, (1000, 1300)),
         "tower_top": ((TOWER[0] + 5.0, 15.0, TOWER[1] + 6.0), (TOWER[0], 14.0, TOWER[1]), 35, (1200, 900)),
         "drone": ((dx + 5.5, 5.2, dz + 9.0), (dx + 3.0, 4.9, dz + 6.0), 35, (1200, 900)),
+        "train_station": ((rx + 13.0, 8.0, rz + 15.0), (rx + 0.8, 2.6, rz), 30, (1400, 1000)),
+        "train_station_outer": ((rx + 12.0, 3.0, rz - 6.0), (rx + 3.5, 1.8, rz), 32, (1300, 900)),
+        "train_station_back": ((rx - 12.0, 6.0, rz - 13.0), (rx + 0.5, 2.8, rz), 30, (1400, 1000)),
+        "train_station_platform": ((rx + 3.2, 2.9, rz - 7.5), (rx + 0.5, 2.6, rz + 2.0), 24, (1300, 900)),
+        "train_pillar": ((px + 8.0, 7.5, pz + 9.0), (px, 4.0, pz), 32, (1000, 1100)),
+        "train_pillar_cap": ((px + 3.0, 5.0, pz + 3.2), (px, 6.0, pz), 30, (1100, 900)),
+        "train_front": ((wx + 6.0, 3.6, wz + 13.5), (wx, 2.0, wz + 3.0), 32, (1300, 900)),
+        "train_rear": ((wx - 7.0, 4.5, wz - 12.5), (wx, 2.0, wz - 3.0), 32, (1300, 900)),
+        "train_side": ((wx + 14.0, 2.6, wz), (wx, 2.0, wz), 28, (1500, 700)),
+        "train_bogie": ((wx + 3.2, 1.1, wz + 9.5), (wx + 0.4, 0.7, wz + 6.5), 30, (1100, 800)),
     }
     only = os.environ.get("PREVIEW_ONLY")  # a prefix: render just those shots
     for name, (eye, target, lens, size) in shots.items():
         if only and not name.startswith(only):
             continue
         shoot(scene, cam, os.path.join(directory, f"{name}.png"), eye, target, lens, size)
+    if not only or "train_night".startswith(only) or only.startswith("train_night"):
+        # night: the sky and the sun dimmed so the emissive parts show
+        scene.world.node_tree.nodes["Background"].inputs[1].default_value = 0.025
+        bpy.data.objects["sun"].data.energy = 0.08
+        shoot(scene, cam, os.path.join(directory, "train_night.png"), (rx + 13.0, 6.0, rz + 15.0), (rx + 0.8, 2.6, rz), 30, (1400, 1000))
+        shoot(scene, cam, os.path.join(directory, "train_night_front.png"), (wx + 6.0, 3.6, wz + 13.5), (wx, 2.0, wz + 3.0), 32, (1300, 900))

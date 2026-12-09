@@ -16,7 +16,7 @@ export const ORE_COLORS: Record<ResourceNodeType, string> = {
   titanium: "#a58cff",
 };
 export const TONES = { ok: C.ok, idle: C.amber, bad: C.bad, passive: "#9fdcf0", research: "#b48cff" };
-const SMALL = new Set(["support", "pipe_support", "pole", "power_tower"]);
+const SMALL = new Set(["support", "pipe_support", "pole", "power_tower", "rail_pillar"]);
 
 type G = CanvasRenderingContext2D;
 const _a: Point = { x: 0, y: 0 };

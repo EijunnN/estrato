@@ -36,10 +36,19 @@ export const MACHINE_PARTS = {
   battery: ["battery_body", "battery_fill", "battery_lamp", "battery_screen"],
   drone_port: ["drone_port_body", "drone_port_lamp", "drone_port_screen"],
   power_tower: ["power_tower_body", "power_tower_insulators"],
+  train_station: ["train_station_body", "train_station_lamp", "train_station_screen"],
+  rail_pillar: ["rail_pillar_body"],
 } as const satisfies Record<MachineType, readonly string[]>;
 /** The cargo drone's meshes (tools/blender/drone_model.py), put together by client/drones/DroneView. */
 export const DRONE_PARTS = ["drone_body", "drone_rotor", "drone_pod", "drone_lights"] as const;
-export type MachinePart = (typeof MACHINE_PARTS)[MachineType][number] | (typeof DRONE_PARTS)[number];
+/** The train (tools/blender/train_model.py) and the pillars' legs (rail_pillar.py), put together by client/trains. */
+export const TRAIN_PARTS = [
+  ...["train_loco", "train_loco_lights", "train_wagon", "train_wagon_fill", "train_bogie", "rail_pillar_leg"],
+] as const;
+export type MachinePart =
+  | (typeof MACHINE_PARTS)[MachineType][number]
+  | (typeof DRONE_PARTS)[number]
+  | (typeof TRAIN_PARTS)[number];
 /** The built-in display meshes (textured by MachineScreen). */
 export const isScreen = (part: MachinePart) => part.endsWith("_screen");
 
@@ -67,6 +76,8 @@ const SCALE: Record<MachineType, readonly [number, number, number]> = {
   battery: [1, 1, 1],
   drone_port: [1, 1, 1],
   power_tower: [1, 1, 1],
+  train_station: [1, 1, 1],
+  rail_pillar: [1, 1, 1],
 };
 const at = (type: MachineType, x: number, y: number, z: number) => {
   const [sx, sy, sz] = SCALE[type];
@@ -116,6 +127,8 @@ export const MACHINE_ANCHORS = {
   dronePortPort: at("drone_port", 0.55, 4.66, -2.8),
   /** power_tower.py PORT (the clamp under the middle insulator string of the top arm). */
   towerPort: at("power_tower", 0, 14.21, 0),
+  /** train_station.py PORT (on the roof, over the platform). */
+  stationPort: at("train_station", 3.7, 6.0, -5.6),
 };
 
 /** Where cables land on each machine (storage and the belt pieces take none). */
@@ -139,6 +152,8 @@ export const CABLE_PORTS: Record<MachineType, THREE.Vector3 | null> = {
   battery: MACHINE_ANCHORS.batteryPort,
   drone_port: MACHINE_ANCHORS.dronePortPort,
   power_tower: MACHINE_ANCHORS.towerPort,
+  train_station: MACHINE_ANCHORS.stationPort,
+  rail_pillar: null,
 };
 
 let loading: Promise<void> | null = null;

@@ -1,5 +1,6 @@
 import { channelColor } from "../../../shared/drones/flight";
 import type { MachineState, PlayerInfo } from "../../../shared/net/protocol";
+import { lineColor } from "../../trains/ui/stationFace";
 
 /** Something the compass points at: where, its color, a short tag and whether it is a ping (drawn bigger). */
 export interface CompassMark {
@@ -7,13 +8,13 @@ export interface CompassMark {
   z: number;
   color: string;
   tag: string;
-  kind: "nexus" | "port" | "ping" | "deposit";
+  kind: "nexus" | "port" | "station" | "ping" | "deposit";
 }
 
-/** Drone ports beyond the nearest few would only clutter the bar. */
+/** Drone ports and train stations beyond the nearest few would only clutter the bar. */
 const PORTS = 6;
 
-/** What the HUD compass shows: nexuses, the nearest drone ports, live pings and freshly scanned deposits. */
+/** What the HUD compass shows: nexuses, the nearest drone ports and train stations, live pings and fresh deposits. */
 export function compassMarks(
   at: { x: number; z: number },
   machines: Iterable<MachineState>,
@@ -28,6 +29,9 @@ export function compassMarks(
       const ch = m.channel ?? 1;
       const tag = `${m.droneMode === "receive" ? "▼" : "▲"}CH${ch}`;
       ports.push({ x: m.x, z: m.z, color: channelColor(ch), tag, kind: "port" });
+    } else if (m.type === "train_station") {
+      const tag = `${m.trainMode === "unload" ? "▼" : "▲"}L${m.trainLine ?? 1}`;
+      ports.push({ x: m.x, z: m.z, color: lineColor(m.trainLine ?? 1), tag, kind: "station" });
     }
   }
   const far = (p: CompassMark) => Math.hypot(p.x - at.x, p.z - at.z);

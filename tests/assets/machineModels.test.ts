@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { DRONE_PARTS, isScreen, MACHINE_PARTS } from "../../src/client/machines/machineLibrary";
+import { DRONE_PARTS, isScreen, MACHINE_PARTS, TRAIN_PARTS } from "../../src/client/machines/machineLibrary";
 import { MACHINES } from "../../src/shared/data/machines";
 import { attributesOf, readGlb } from "../support/glb";
 
@@ -15,9 +15,9 @@ test("machines.glb holds every machine part with the attributes the shaders read
     expect(attributesOf(gltf, name)).toEqual(expect.arrayContaining(["NORMAL", "COLOR_0", "_ROUGH", "_METAL"]));
 });
 
-test("the cargo drone's meshes are in machines.glb with the attributes the shaders read", async () => {
+test("the cargo drone's and the train's meshes are in machines.glb with the attributes the shaders read", async () => {
   const gltf = await readGlb(PATH);
-  for (const name of DRONE_PARTS)
+  for (const name of [...DRONE_PARTS, ...TRAIN_PARTS])
     expect([name, attributesOf(gltf, name)]).toEqual([
       name,
       expect.arrayContaining(["NORMAL", "COLOR_0", "_GLOW", "_ROUGH", "_METAL"]),
@@ -38,6 +38,7 @@ test("every powered or storing machine has a status display with UVs for its can
     "smelter_screen",
     "solar_screen",
     "storage_screen",
+    "train_station_screen",
     "turbine_screen",
   ]);
   for (const name of screens)

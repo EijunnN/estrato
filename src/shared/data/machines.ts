@@ -128,6 +128,18 @@ export const MACHINES: Record<MachineType, MachineDef> = {
       { kind: "out", x: 2.85, y: 0.9, z: 0.6, yaw: HALF_PI },
     ],
   }),
+  // A platform on the track (rails join its two rail ports, RAIL_PORTS in shared/trains/railCurve.ts): in load mode it
+  // takes items by belt and fills the trains of its line; in unload mode it empties them onto its output belt.
+  train_station: machine({
+    ...{ type: "train_station", item: "train_station", name: "Estación de tren", radius: 4.2, height: 6.2 },
+    ...{ drawKW: 150, capacity: 600, maxLinks: 2 },
+    ports: [
+      { kind: "in", x: 4.3, y: 0.9, z: -2.2, yaw: HALF_PI },
+      { kind: "out", x: 4.3, y: 0.9, z: 2.2, yaw: HALF_PI },
+    ],
+  }),
+  // Placed while laying rail (it costs one rail): carries the track on, over land, foundations or water (a bridge).
+  rail_pillar: machine({ type: "rail_pillar", item: "rail", name: "Pilar de vía", radius: 0.65, height: 1.2 }),
   nexus: machine({
     ...{ type: "nexus", item: "nexus", name: "Nexo de investigación", radius: 2.3, height: 4.8 },
     ports: [

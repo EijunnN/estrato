@@ -1,6 +1,7 @@
 import type { ItemId } from "../data/items";
 import type { MachineType } from "../data/machines";
 import type { BeltTier, FilterRule } from "../data/ports";
+import type { StationStatus, TrainMode } from "../trains/trainState";
 import type { DroneMode, DroneStatus } from "./droneMsgs";
 import type { Inventory } from "./protocol";
 
@@ -62,6 +63,10 @@ export interface MachineState {
   recharge?: number;
   /** Paused by a player (machines in STANDBY_TYPES): it asks for no power, makes nothing and sends no drone. */
   standby?: boolean;
+  /** Train station: fills (load) or empties (unload) the trains of its line (1..4); what its train is doing. */
+  trainMode?: TrainMode;
+  trainLine?: number;
+  trainStatus?: StationStatus;
 }
 
 /** A power cable a player ran between two machines (any of them; together they form networks). */

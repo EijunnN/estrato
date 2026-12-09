@@ -142,12 +142,13 @@ export function createSession(d: SessionDeps): Session {
   tools.belts.set(w.belts);
   tools.pipes.set(w.pipes);
   tools.structures.set(w.structures ?? []);
+  tools.railway.load(w.rails ?? [], w.trains ?? []);
   const drones = new Drones(tools.machines, audio, () => scene.day.night);
   d.stage.add(drones.group);
   drones.set(w.drones ?? []);
   for (const id of w.felled) scene.vegetation.fell(id);
   menu.onAction = holoActionHandler(menu, net, tools);
-  const feeds = { ...mapFeeds(tools, d.remotes), drones: () => drones.marks() };
+  const feeds = { ...mapFeeds(tools, d.remotes), drones: () => drones.marks(), ...tools.railway.feeds() };
   const map = new MapSource(scene.world, feeds, localDiscoveryStore(w.room, scene.world.seed));
   tools.scanner.onReveal = (ids) => map.discovery.reveal(ids);
   const queue = { jobs: [], elapsed: 0 };
@@ -161,7 +162,7 @@ export function createSession(d: SessionDeps): Session {
     (x, z) => scene.ground.height(x, z),
   );
   zipline.worn = !!w.gear.hands;
-  player.carry = (dt, p, input) => zipline.step(dt, p, input);
+  player.carry = (dt, p, input) => tools.railway.ride.step(dt, p, input) || zipline.step(dt, p, input);
   const zipFx = new ZipFx(audio, scene.particles);
   const flashlight = new Flashlight(camera, (on) => audio.tone(on ? 1700 : 1100, 0.04, 0.035, "square"));
   const thruster = new Thruster(audio);

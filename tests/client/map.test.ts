@@ -104,6 +104,8 @@ test("on the map page a short click pings that spot, a drag pans (and stops foll
     machines: none,
     structures: none,
     drones: none,
+    rails: none,
+    trains: none,
   };
   const map = new MapSource(world, feeds, null);
   map.update(0.1, 10, 20);

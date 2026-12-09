@@ -25,6 +25,7 @@ import { Structures } from "../structures/Structures";
 import { BuildMode } from "../systems/BuildMode";
 import { Marks } from "../systems/Marks";
 import { TreeFelling } from "../systems/TreeFelling";
+import { Railway } from "../trains/Railway";
 import { WireMode } from "../wires/WireMode";
 import type { WorldScene } from "../world/WorldScene";
 
@@ -40,6 +41,8 @@ export interface Tools {
   laying: BeltMode;
   pipes: Pipes;
   piping: PipeMode;
+  /** The railway: track, trains, laying track and riding. */
+  railway: Railway;
   structures: Structures;
   raising: StructureMode;
   marks: Marks;
@@ -70,57 +73,16 @@ export function createTools(d: ToolDeps): Tools {
   const ghosts = new RemoteGhosts(scene.ground, d.who);
   const structures = new Structures(scene.ground, scene.colliders, machines);
   const veg = scene.vegetation;
-  const raising = new StructureMode(
-    d.camera,
-    scene.world,
-    scene.ground,
-    structures,
-    machines,
-    veg,
-    d.player,
-    net,
-    audio,
-    d.inventory,
-  );
-  const build = new BuildMode(
-    d.camera,
-    scene.world,
-    scene.ground,
-    machines,
-    scene.vegetation,
-    d.player,
-    net,
-    audio,
-    d.inventory,
-  );
+  const eye = [d.camera, scene.world, scene.ground] as const;
+  const raising = new StructureMode(...eye, structures, machines, veg, d.player, net, audio, d.inventory);
+  const build = new BuildMode(...eye, machines, scene.vegetation, d.player, net, audio, d.inventory);
   const felled = (tree: number) => scene.vegetation.felled.has(tree);
   const wire = new WireMode(d.camera, scene.world, scene.ground, machines, d.player, net, audio, d.inventory, felled);
   const belts = new Belts(scene.world, (id) => machines.placed.get(id)?.state);
-  const laying = new BeltMode(
-    d.camera,
-    scene.world,
-    scene.ground,
-    machines,
-    belts,
-    d.player,
-    net,
-    audio,
-    d.inventory,
-    felled,
-  );
+  const laying = new BeltMode(...eye, machines, belts, d.player, net, audio, d.inventory, felled);
   const pipes = new Pipes(scene.world, (id) => machines.placed.get(id)?.state);
-  const piping = new PipeMode(
-    d.camera,
-    scene.world,
-    scene.ground,
-    machines,
-    pipes,
-    d.player,
-    net,
-    audio,
-    d.inventory,
-    felled,
-  );
+  const piping = new PipeMode(...eye, machines, pipes, d.player, net, audio, d.inventory, felled);
+  const railway = new Railway({ ...d, machines, felled });
   const marks = new Marks(d.camera, scene.ground, net, audio);
   const scanner = new Scanner(scene.world, d.player.pos, audio, d.toast);
   const felling = new TreeFelling(scene.vegetation, scene.particles, audio);
@@ -134,21 +96,25 @@ export function createTools(d: ToolDeps): Tools {
     laying.group,
     pipes.group,
     piping.group,
+    railway.group,
     structures.group,
     raising.group,
     marks.group,
     scanner.group,
     felling.group,
   );
-  const all = { machines, smoke, machineAudio, ghosts, build, wire, belts, laying, pipes, piping, structures, raising };
+  const all = {
+    ...{ machines, smoke, machineAudio, ghosts, build, wire, belts, laying, pipes, piping, structures, raising },
+    railway,
+  };
   const hotbar = new QuickSlots(all, () => stopModes(all));
   return { ...all, marks, scanner, felling, hotbar };
 }
 
-type Modes = Pick<Tools, "build" | "wire" | "laying" | "piping" | "raising">;
+type Modes = Pick<Tools, "build" | "wire" | "laying" | "piping" | "raising" | "railway">;
 
 /**
- * Carry out a wrist-menu action (most go to the server; "place", "wire", "lay" and "pipe" start a mode here, and
+ * Carry out a wrist-menu action (most go to the server; "place", "wire", "lay", "pipe" and "track" start a mode here, and
  * copying or pasting a machine's settings is the suit's own clipboard).
  */
 export function holoActionHandler(menu: HoloMenu, net: NetClient, tools: Modes & Pick<Tools, "machines">) {
@@ -158,13 +124,14 @@ export function holoActionHandler(menu: HoloMenu, net: NetClient, tools: Modes &
       if (m) menu.say(...useConfig(a.t === "copyConfig" ? "copy" : "paste", m, (msg) => net.send(msg)));
       return;
     }
-    if (a.t === "place" || a.t === "wire" || a.t === "lay" || a.t === "pipe") {
+    if (a.t === "place" || a.t === "wire" || a.t === "lay" || a.t === "pipe" || a.t === "track") {
       menu.close();
       stopModes(tools);
       if (a.t === "place" && STRUCTURE_FOR_ITEM[a.item]) tools.raising.start(a.item);
       else if (a.t === "place") tools.build.start(a.item);
       else if (a.t === "wire") tools.wire.start(a.from);
       else if (a.t === "pipe") tools.piping.start(a.from);
+      else if (a.t === "track") tools.railway.mode.start(a.from);
       else tools.laying.start(a.from, a.port, a.tier);
       return;
     }
@@ -179,13 +146,15 @@ export function holoActionHandler(menu: HoloMenu, net: NetClient, tools: Modes &
   };
 }
 
-/** End whichever build, wire, belt, pipe or structure mode is running; true if one was. */
+/** End whichever build, wire, belt, pipe, structure or track mode is running; true if one was. */
 export function stopModes(t: Modes): boolean {
-  const was = t.build.active || t.wire.active || t.laying.active || t.piping.active || t.raising.active;
+  const was =
+    t.build.active || t.wire.active || t.laying.active || t.piping.active || t.raising.active || t.railway.mode.active;
   t.raising.stop();
   t.build.stop();
   t.wire.stop();
   t.laying.stop();
   t.piping.stop();
+  t.railway.mode.stop();
   return was;
 }

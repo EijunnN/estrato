@@ -5,7 +5,7 @@ import { smeltingFor } from "../../shared/data/production/smelting";
 import type { Inventory, MachineState } from "../../shared/net/protocol";
 import { isGenerator } from "../../shared/rules/network";
 import type { BeltSystem } from "../belts/BeltSystem";
-import type { PipeSystem } from "../pipes/PipeSystem";
+import type { PipeRemoval, PipeSystem } from "../pipes/PipeSystem";
 import type { ServerPlayer } from "../state/players";
 import type { BuildDeps } from "./BuildSystem";
 import { contents, total } from "./consumers";
@@ -46,6 +46,8 @@ export class MachineUse {
     private readonly d: BuildDeps,
     /** Why a machine cannot be dismantled right now (a drone port whose drone flies), if so. */
     private readonly busy: (id: number) => string | null = () => null,
+    /** Taking up the rails of a station or pillar being dismantled (railway: trains/Railway.ts). */
+    private readonly detach: (id: number) => PipeRemoval = () => ({ back: [], apply: () => {} }),
   ) {}
 
   use(p: ServerPlayer, id: number, op: string, { item, count, recipe, port, rule }: UseArgs) {
@@ -173,13 +175,16 @@ export class MachineUse {
     if (busy) return this.fail(p, busy);
     const belts = this.belts.removal(this.belts.sim.of(m.id), m.id);
     const pipes = this.pipes.removal(this.pipes.sim.of(m.id), m.id);
+    const rails = this.detach(m.id);
     const back: Array<[ItemId, number]> = [[MACHINES[m.type].item, 1], ...contents(m), ...belts.back, ...pipes.back];
+    back.push(...rails.back);
     const cable = this.machines.cablesOf(m.id).reduce((n, c) => n + c.cost, 0);
     if (cable > 0) back.push(["cable", cable]);
     if (!this.d.fits(p, back)) return this.fail(p, "Inventario lleno: no cabe lo que devuelve");
     this.wires.cutAll(m.id);
     belts.apply();
     pipes.apply();
+    rails.apply();
     this.machines.remove(m.id);
     this.d.broadcast({ t: "unmachine", id: m.id });
     for (const [item, n] of back) this.d.give(p, item, n);

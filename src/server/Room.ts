@@ -167,8 +167,7 @@ export class Room {
 
   private parts(): RoomParts {
     const { deposits, branches, inventories, gear, tech, day } = this;
-    const { trees, machines, belts, pipes, structures, drones } = this.build;
-    return { deposits, branches, inventories, gear, tech, day, trees, machines, belts, pipes, structures, drones };
+    return { deposits, branches, inventories, gear, tech, day, ...this.build.parts() };
   }
 
   private tick(dt: number) {

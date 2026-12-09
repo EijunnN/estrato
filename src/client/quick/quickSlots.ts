@@ -4,13 +4,14 @@ import type { Inventory } from "../../shared/net/protocol";
 import { type Action, SLOTS } from "../core/Input";
 import { assignSlots, HOTBAR_SIZE, placeMode, pressSlot, type Slots } from "../ui/hotbar/hotbarSlots";
 
-/** The build modes the bar starts (BuildMode, StructureMode, BeltMode, PipeMode, WireMode). */
+/** The build modes the bar starts (BuildMode, StructureMode, BeltMode, PipeMode, WireMode, RailMode). */
 export interface QuickModes {
   build: { item: ItemId | null; start(item: ItemId): void };
   raising: { item: ItemId | null; start(item: ItemId): void };
   laying: { active: boolean; tier: BeltTier; start(from: null, port: null, tier: BeltTier): void };
   piping: { active: boolean; start(): void };
   wire: { active: boolean; start(): void };
+  railway: { mode: { active: boolean; start(): void } };
 }
 
 /**
@@ -40,6 +41,7 @@ export class QuickSlots {
     if (m.raising.item) return m.raising.item;
     if (m.laying.active) return BELT_ITEM[m.laying.tier];
     if (m.piping.active) return "pipe";
+    if (m.railway.mode.active) return "rail";
     return m.wire.active ? "cable" : null;
   }
 
@@ -67,5 +69,6 @@ export class QuickSlots {
     else if (mode === "belt") m.laying.start(null, null, item === "belt2" ? 2 : 1);
     else if (mode === "pipe") m.piping.start();
     else if (mode === "wire") m.wire.start();
+    else if (mode === "rail") m.railway.mode.start();
   }
 }

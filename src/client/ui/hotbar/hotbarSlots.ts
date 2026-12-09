@@ -7,7 +7,7 @@ import type { Inventory } from "../../../shared/net/protocol";
 export const HOTBAR_SIZE = 8;
 export type Slots = (ItemId | null)[];
 /** How an item goes into the world from the bar: the build mode it starts. */
-export type PlaceMode = "machine" | "structure" | "belt" | "pipe" | "wire";
+export type PlaceMode = "machine" | "structure" | "belt" | "pipe" | "wire" | "rail";
 
 /** The build mode an item starts when picked from the bar, or null if it is not placed (ores, parts, gear). */
 export function placeMode(item: ItemId): PlaceMode | null {
@@ -15,6 +15,7 @@ export function placeMode(item: ItemId): PlaceMode | null {
   if (STRUCTURE_FOR_ITEM[item]) return "structure";
   if (item === "belt" || item === "belt2") return "belt";
   if (item === "pipe") return "pipe";
+  if (item === "rail") return "rail";
   if (item === "cable") return "wire";
   return null;
 }

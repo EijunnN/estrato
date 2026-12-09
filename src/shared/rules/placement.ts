@@ -39,6 +39,8 @@ export interface PlacementQuery {
 
 /** How deep the water must be under a floating machine's center (m). */
 export const WATER_DEPTH = 0.35;
+/** A rail pillar over water stands this far above the sea (its column reaches down to the bed): a railway bridge. */
+export const PILLAR_DECK = 2.5;
 
 /** The height a machine stands at: its foundation's top, the water's surface for floating ones (pumps), else the ground. */
 export function machineGroundY(
@@ -79,7 +81,8 @@ export function checkPlacement(world: WorldGen, q: PlacementQuery): Placement {
   const floor =
     def.onDeposit || def.onWater ? null : floorUnder(floors, x, z, q.aimY ?? q.from.y ?? world.height(x, z));
   if (floor) return onFloor(world, q, floor, floors, x, z);
-  const y = machineGroundY({ type: q.type, x, z }, world);
+  const wet = q.type === "rail_pillar" && world.height(x, z) < WORLD.SEA_LEVEL + 0.2;
+  const y = wet ? WORLD.SEA_LEVEL + PILLAR_DECK : machineGroundY({ type: q.type, x, z }, world);
   for (const m of q.machines) {
     if (node !== null && m.node === node) return fail("Yacimiento ocupado");
     if (clash(world, m, q.type, x, y, z)) return fail("Choca con otra máquina");
@@ -91,6 +94,7 @@ export function checkPlacement(world: WorldGen, q: PlacementQuery): Placement {
     for (const d of near)
       if (Math.hypot(d.x - x, d.z - z) < depositRadius(d) + def.radius) return fail("Encima de un yacimiento");
   }
+  if (wet) return { ok: true, x, z, node, y };
   if (treeInTheWay(world, x, z, def.radius, q.felled)) return fail("Hay un árbol en medio");
   const center = world.height(x, z);
   if (def.onWater)

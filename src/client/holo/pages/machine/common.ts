@@ -4,6 +4,7 @@ import type { Inventory, MachineState } from "../../../../shared/net/protocol";
 import { coverage, isGenerator, isPole, type NetworkStats } from "../../../../shared/rules/network";
 import { cycleOf, missing } from "../../../../shared/rules/production";
 import { droneHeader } from "../../../drones/dronePanel";
+import { stationHeader } from "../../../trains/ui/stationPanel";
 import { C } from "../../HoloUI";
 import { nexusStatus } from "../../tech/nexusPanel";
 import { label } from "../chrome";
@@ -72,6 +73,7 @@ function status(m: MachineState, net: NetworkStats, wired: boolean, flowing: boo
   if (m.type === "storage")
     return units(m.items) >= MACHINES.storage.capacity ? ["ALMACÉN LLENO", C.amber] : ["ALMACÉN COMPARTIDO", C.ok];
   if (m.type === "drone_port") return droneHeader(m);
+  if (m.type === "train_station") return stationHeader(m);
   if (m.type === "solar") return (m.flow ?? 0) > 0 ? ["SOLAR ACTIVO", C.ok] : ["NOCHE · SIN SOL", C.amber];
   if (m.type === "battery") {
     const flow = m.flow ?? 0;

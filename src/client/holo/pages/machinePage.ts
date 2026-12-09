@@ -2,6 +2,7 @@ import { ITEMS, isItemId } from "../../../shared/data/items";
 import { MACHINES } from "../../../shared/data/machines";
 import { isFilterRule } from "../../../shared/data/ports";
 import { droneClick, dronePanel } from "../../drones/dronePanel";
+import { pillarPanel, stationClick, stationPanel } from "../../trains/ui/stationPanel";
 import { C } from "../HoloUI";
 import { nexusPanel } from "../tech/nexusPanel";
 import { drawPreviewFrame } from "./chrome";
@@ -50,6 +51,8 @@ export const machinePage: Page = {
     else if (m.type === "solar") solarPanel(c, m, net);
     else if (m.type === "battery") batteryPanel(c, m, net);
     else if (m.type === "drone_port") dronePanel(c, m);
+    else if (m.type === "train_station") stationPanel(c, m);
+    else if (m.type === "rail_pillar") pillarPanel(c);
     else polePanel(c, net);
     drawPreviewFrame(c.ui, `#${m.id}`);
     c.ui.wrap(ITEMS[MACHINES[m.type].item].description, 922, 130, 320, 24, { size: 16 });
@@ -58,7 +61,12 @@ export const machinePage: Page = {
     const back = MACHINES[m.type].maxLinks > 0 ? `lo que tenga dentro${drone} y sus cables` : "y todo lo que guarde";
     const belts =
       c.beltsOf(m.id).length > 0 ? ", con sus cintas" : c.pipesOf(m.id).length > 0 ? ", con sus tuberías" : "";
-    const one = m.type === "support" ? "1 cinta" : m.type === "pipe_support" ? "1 tubería" : null;
+    const ONE: Partial<Record<string, string>> = {
+      support: "1 cinta",
+      pipe_support: "1 tubería",
+      rail_pillar: "1 vía",
+    };
+    const one = ONE[m.type] ?? null;
     const note = one ? `Devuelve ${one}${belts}.` : `Devuelve el kit, ${back}${belts}.`;
     c.ui.wrap(note, 922, 392, 322, 17, { size: 13, color: C.dim });
     cables(c, m);
@@ -87,6 +95,7 @@ export const machinePage: Page = {
       return null;
     }
     if (id.startsWith("drone:")) return droneClick(id, m);
+    if (id.startsWith("train:")) return stationClick(id, m);
     const control = controlClick(id, m);
     if (control) return control;
     if (!id.startsWith("op:")) return null;

@@ -1,3 +1,4 @@
+import { TRAIN_RECIPES } from "../trains/catalog";
 import { DRONE_RECIPES } from "./catalog/drones";
 import { POWER_RECIPES } from "./catalog/power";
 import type { ItemId } from "./items";
@@ -153,16 +154,12 @@ export const RECIPES: Recipe[] = [
     ...{ output: id, count, inputs, seconds },
   })),
   {
-    id: "pipe",
-    tech: "steam",
-    category: "logistics",
-    output: "pipe",
-    count: 2,
+    ...{ id: "pipe", tech: "steam", category: "logistics", output: "pipe", count: 2, seconds: 2 },
     inputs: { ferrite_ingot: 2, copper_ingot: 1 },
-    seconds: 2,
   },
   ...POWER_RECIPES,
   ...DRONE_RECIPES,
+  ...TRAIN_RECIPES,
   {
     id: "respirator",
     tech: "hazmat",
