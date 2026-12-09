@@ -21,10 +21,13 @@ type G = CanvasRenderingContext2D;
 const _a: Point = { x: 0, y: 0 };
 const _b: Point = { x: 0, y: 0 };
 
-/** Working (green), idle (amber), cut off (red: no power, or a generator or turbine standing still), passive, or a research nexus. */
+/** Working (green), idle (amber: also a solar panel at night or a battery at rest), cut off (red: no power, a generator
+ * or turbine standing still, an empty battery), passive, or a research nexus. */
 export function machineTone(m: MachineState): keyof typeof TONES {
   const def = MACHINES[m.type];
   if (m.type === "nexus") return "research";
+  if (m.type === "solar") return m.working ? "ok" : "idle"; // night is not a fault
+  if (m.type === "battery") return (m.charge ?? 0) <= 0 ? "bad" : m.working ? "ok" : "idle";
   if (def.drawKW <= 0 && def.outputKW <= 0) return "passive";
   if (m.working) return "ok";
   return (def.drawKW > 0 && !m.powered) || def.outputKW > 0 ? "bad" : "idle";

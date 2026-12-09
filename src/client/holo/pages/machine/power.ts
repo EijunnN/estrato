@@ -1,3 +1,4 @@
+import { POWER } from "../../../../shared/data/constants";
 import { ITEMS, type ItemId } from "../../../../shared/data/items";
 import { MACHINES } from "../../../../shared/data/machines";
 import type { MachineState } from "../../../../shared/net/protocol";
@@ -86,9 +87,85 @@ export function polePanel(c: HoloContext, net: NetworkStats) {
       ["Generadores", `${net.generators}`],
       ["Máquinas", `${net.consumers}`],
       ["Postes", `${net.poles}`],
-      ["Producción disponible", `${net.capacityKW} kW`],
+      ["Paneles solares · baterías", `${net.solars} · ${net.batteries}`],
+      ["Producción disponible", `${Math.round(net.capacityKW)} kW`],
       ["En uso", `${Math.round(net.usedKW)} kW`],
+      ["Energía almacenada", net.storeMJ > 0 ? `${net.storedMJ.toFixed(1)} / ${net.storeMJ} MJ` : "—"],
     ],
     326,
+  );
+}
+
+const pct = (share: number) => `${Math.round(Math.max(0, Math.min(1, share)) * 100)} %`;
+
+/** Solar panel: what the sun gives it now, how much of it the network uses, and where it stands in the queue. */
+export function solarPanel(c: HoloContext, m: MachineState, net: NetworkStats) {
+  const { ui } = c;
+  const def = MACHINES.solar;
+  const kw = m.flow ?? 0;
+  label(ui, "PRODUCCIÓN SOLAR", 36, 250);
+  ui.bar(36, 276, 596, 22, kw / def.outputKW, kw > 0 ? ITEMS.solar.color : C.amber);
+  ui.text(`${kw} / ${def.outputKW} kW`, 36, 330, { size: 26, bold: true });
+  ui.text(kw > 0 ? `☀ sol al ${pct(kw / def.outputKW)}` : "☾ noche", 632, 330, {
+    size: 18,
+    align: "right",
+    color: C.dim,
+  });
+  rows(
+    c,
+    [
+      ["En uso", `${Math.round(m.load * def.outputKW)} kW`],
+      ["Red", netLine(net)],
+      [
+        "Baterías de la red",
+        net.storeMJ > 0 ? `${pct(net.storedMJ / net.storeMJ)} · ${net.storedMJ.toFixed(1)} MJ` : "ninguna",
+      ],
+    ],
+    380,
+  );
+  ui.wrap(
+    "Los paneles cubren la demanda antes que generadores y turbinas (ahorran su combustible); lo que sobra carga las baterías de la red.",
+    36,
+    492,
+    596,
+    22,
+    { size: 15, color: C.dim },
+  );
+}
+
+/** Battery: its charge, what goes in or out now and for how long, and the network it backs up. */
+export function batteryPanel(c: HoloContext, m: MachineState, net: NetworkStats) {
+  const { ui } = c;
+  const def = MACHINES.battery;
+  const charge = m.charge ?? 0;
+  const flow = m.flow ?? 0;
+  label(ui, "CARGA", 36, 250);
+  ui.bar(36, 276, 596, 22, charge / def.capacity, ITEMS.battery.color);
+  ui.text(`${pct(charge / def.capacity)} · ${charge.toFixed(1)} / ${def.capacity} MJ`, 36, 330, {
+    size: 24,
+    bold: true,
+  });
+  const rate = flow > 0 ? `+${flow} kW` : `${flow} kW`;
+  ui.text(rate, 632, 330, {
+    size: 22,
+    bold: true,
+    align: "right",
+    color: flow > 0 ? C.ok : flow < 0 ? C.amber : C.dim,
+  });
+  const time =
+    flow > 0
+      ? `llena en ${Math.ceil(((def.capacity - charge) * 1000) / flow / 60)} min`
+      : flow < 0
+        ? `dura ${Math.ceil((charge * 1000) / -flow / 60)} min a este ritmo`
+        : "—";
+  rows(
+    c,
+    [
+      ["Ritmo", flow > 0 ? "cargando con lo que sobra" : flow < 0 ? "sosteniendo la red" : "en reposo"],
+      ["Tiempo", time],
+      ["Máximos", `carga ${POWER.CHARGE_KW} kW · descarga ${POWER.DISCHARGE_KW} kW`],
+      ["Red", netLine(net)],
+    ],
+    380,
   );
 }

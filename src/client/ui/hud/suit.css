@@ -1,0 +1,64 @@
+/* Solar clock chip and jetpack charge, above the health bar. */
+#suit {
+  position: absolute;
+  left: 22px;
+  bottom: 66px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font:
+    600 13px / 1 ui-monospace,
+    monospace;
+  color: #dff;
+}
+
+#suit > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+#clock-icon {
+  color: #ffd27a;
+  font-size: 14px;
+}
+
+#suit.night #clock-icon {
+  color: #b9b6ff;
+}
+
+#suit > #jet {
+  display: none;
+}
+
+#suit.jet > #jet {
+  display: flex;
+}
+
+#jet-bar {
+  width: 96px;
+  height: 7px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+#jet-bar > i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ff7a2a, #ffd27a);
+  transform-origin: left;
+}
+
+#suit.burning #jet-bar > i {
+  background: linear-gradient(90deg, #ff5a1a, #fff1a8);
+  box-shadow: 0 0 8px #ffb04a;
+}
+
+#suit.empty #jet-label {
+  color: #ff6a50;
+}

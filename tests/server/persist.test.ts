@@ -136,25 +136,28 @@ test("the respirator a player wears survives leaving and a save in SQLite (v5); 
   store.save("mascara", { v: SAVE_VERSION, ...blank, players: { Ana: { respirator: 1, coal: 4 } } });
   const first = createRoom("mascara", store);
   const ana = first.join("Ana");
-  expect(ana.last("welcome")?.gear).toEqual({ face: null });
+  expect(ana.last("welcome")?.gear).toEqual({ face: null, back: null });
   first.send(ana, { t: "equip", item: "respirator" });
-  expect([ana.last("gear")?.gear, ana.inventory()]).toEqual([{ face: "respirator" }, { coal: 4 }]);
+  expect([ana.last("gear")?.gear, ana.inventory()]).toEqual([{ face: "respirator", back: null }, { coal: 4 }]);
   first.leave(ana);
   first.room.save();
   first.room.dispose();
-  expect(store.load("mascara")?.gear).toEqual({ Ana: { face: "respirator" } });
+  expect(store.load("mascara")?.gear).toEqual({ Ana: { face: "respirator", back: null } });
   const second = createRoom("mascara", store);
   const back = second.join("Ana");
-  expect([back.last("welcome")?.gear, back.last("welcome")?.inventory]).toEqual([{ face: "respirator" }, { coal: 4 }]);
+  expect([back.last("welcome")?.gear, back.last("welcome")?.inventory]).toEqual([
+    { face: "respirator", back: null },
+    { coal: 4 },
+  ]);
   second.send(back, { t: "unequip", slot: "face" });
   expect(back.inventory()).toEqual({ coal: 4, respirator: 1 });
   second.room.dispose();
   // A v4 save has no gear at all; a made-up item in a saved slot is dropped.
-  store.save("antes", { v: 4, ...blank, players: { Ana: {} }, gear: { Beto: { face: "coal" } } });
+  store.save("antes", { v: 4, ...blank, players: { Ana: {} }, gear: { Beto: { face: "coal", back: null } } });
   const old = createRoom("antes", store);
   expect([old.join("Ana").last("welcome")?.gear, old.join("Beto").last("welcome")?.gear]).toEqual([
-    { face: null },
-    { face: null },
+    { face: null, back: null },
+    { face: null, back: null },
   ]);
   old.room.dispose();
   store.close();

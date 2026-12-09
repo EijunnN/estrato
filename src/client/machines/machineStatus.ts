@@ -6,6 +6,7 @@ import type { CableState, Inventory, MachineState } from "../../shared/net/proto
 import { coverage, isGenerator, networkStats, networks } from "../../shared/rules/network";
 import { cycleOf, missing, outputFull } from "../../shared/rules/production";
 import { nexusFace } from "../holo/tech/techText";
+import { powerFace, powerLook } from "./faces/powerFaces";
 import type { MachineLook } from "./MachineView";
 
 /** Status color of a display's top band: green working, amber waiting / low power / full, red without power or fuel. */
@@ -43,6 +44,7 @@ export const faceKey = (f: ScreenFace) =>
 export function lookOf(m: MachineState, research?: TechState): MachineLook {
   if (m.type === "nexus") return { working: !!research?.active, powered: true, fill: 0, load: 0 };
   if (m.type === "lift") return { working: units(m.items) > 0, powered: true, fill: 0, load: 0, reversed: m.reversed };
+  if (m.type === "solar" || m.type === "battery") return powerLook(m);
   const cap = MACHINES[m.type].capacity;
   const held =
     m.type === "extractor" || m.type === "pump"
@@ -69,6 +71,7 @@ export function networkPower(machines: Iterable<MachineState>, cables: Iterable<
 /** What a machine's display says, read from its state; `power` is its network's coverage 0..1. Poles have none. */
 export function screenFace(m: MachineState, power: number, research?: TechState): ScreenFace | null {
   if (m.type === "nexus") return research ? nexusFace(research) : null;
+  if (m.type === "solar" || m.type === "battery") return powerFace(m);
   const def = MACHINES[m.type];
   const low = m.working && power < 0.99;
   const running = (status: string): [Tone, string] => [low ? "warn" : "ok", status];

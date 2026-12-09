@@ -48,6 +48,10 @@ export interface MachineState {
   filters?: [FilterRule, FilterRule, FilterRule];
   /** Lift: carries items down (in at the top, out at the bottom) instead of up. */
   reversed?: boolean;
+  /** Battery: energy stored (MJ), 0..its capacity. */
+  charge?: number;
+  /** Power through it now (kW): a solar panel's output in this sun; a battery's + charging, − discharging. */
+  flow?: number;
 }
 
 /** A power cable a player ran between two machines (any of them; together they form networks). */

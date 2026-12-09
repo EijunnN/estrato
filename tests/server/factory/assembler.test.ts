@@ -119,3 +119,16 @@ test("dismantling an assembler returns its kit, both ingredients, what it made, 
     belt: belts + cost,
   });
 });
+
+test("the assembler makes power cells from a titanium ingot and two circuits (5 s each)", () => {
+  const { build, p, m, asm, st } = assemblerRig();
+  const gen = m.add("generator", -16, -26, 0, 30, null);
+  gen.fuel.coal = 10;
+  m.addCable(gen.id, asm.id, 4);
+  pick(build, p, asm, "power_cell");
+  expect(asm.recipe).toBe("power_cell");
+  asm.input = { titanium_ingot: 3, circuit: 6 };
+  run(build, 30);
+  expect(st.items).toEqual({ power_cell: 3 });
+  expect(asm.input).toEqual({ titanium_ingot: 0, circuit: 0 });
+});

@@ -17,6 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.dirname(HERE)]
 
 import assembler  # noqa: E402
+import battery  # noqa: E402
 import extractor  # noqa: E402
 import generator  # noqa: E402
 import lift  # noqa: E402
@@ -27,6 +28,7 @@ import pole  # noqa: E402
 import pump  # noqa: E402
 import smart_splitter  # noqa: E402
 import smelter  # noqa: E402
+import solar  # noqa: E402
 import splitter  # noqa: E402
 import storage  # noqa: E402
 import support  # noqa: E402
@@ -42,7 +44,7 @@ def main():
     t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     os.makedirs(OUT, exist_ok=True)
-    modules = (extractor, generator, pole, smelter, storage, support, splitter, merger, assembler, pump, turbine, pipe_support, nexus, smart_splitter, lift)
+    modules = (extractor, generator, pole, smelter, storage, support, splitter, merger, assembler, pump, turbine, pipe_support, nexus, smart_splitter, lift, solar, battery)
     parts = {o.name: o for m in modules for o in m.build_all()}
     for name, obj in parts.items():
         print(f"  {name:<20} {tris(obj):>6} tris")

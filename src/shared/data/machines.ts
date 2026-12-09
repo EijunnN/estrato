@@ -1,4 +1,5 @@
 import { HALF_PI, type MachineDef, type MachineType, machine, router, SIDES } from "./catalog/machineDef";
+import { POWER } from "./constants";
 import type { ItemId } from "./items";
 
 export type { ItemPort, MachineDef, MachineType, PipePort } from "./catalog/machineDef";
@@ -95,6 +96,16 @@ export const MACHINES: Record<MachineType, MachineDef> = {
       { kind: "in", x: 0, y: 0.9, z: -0.95, yaw: Math.PI },
       { kind: "out", x: 0, y: 4.9, z: 0.95, yaw: 0 },
     ],
+  }),
+  // A tilted photovoltaic field: up to outputKW in full sun (sunFactor), free, so it goes first (server/machines/power.ts).
+  solar: machine({
+    ...{ type: "solar", item: "solar", name: "Panel solar", radius: 1.6, height: 2.9 },
+    ...{ outputKW: POWER.SOLAR_KW, maxLinks: 2 },
+  }),
+  // Stores `capacity` MJ: charges from what the network has to spare, discharges when it falls short.
+  battery: machine({
+    ...{ type: "battery", item: "battery", name: "Batería industrial", radius: 1.25, height: 2.7 },
+    ...{ capacity: POWER.BATTERY_MJ, maxLinks: 4 },
   }),
   nexus: machine({
     ...{ type: "nexus", item: "nexus", name: "Nexo de investigación", radius: 2.3, height: 4.8 },

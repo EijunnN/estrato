@@ -23,6 +23,7 @@ export const CHARACTER_PARTS = [
   "tp_thigh",
   "tp_shin",
   "tp_pick",
+  "tp_jetpack",
 ] as const;
 export type CharacterPart = (typeof CHARACTER_PARTS)[number];
 

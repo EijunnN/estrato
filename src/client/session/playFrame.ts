@@ -28,6 +28,7 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
     s.anim.addLook(dx, dy);
     if (input.pressed("inspect") && !s.build.active) s.anim.inspect(); // F turns a lift while building
     if (input.pressed("holster")) s.anim.toggleHolster();
+    if (input.pressed("light")) s.flashlight.toggle();
   }
   s.rig.update(dt, alpha);
   if (!menu.isOpen) {
@@ -71,4 +72,6 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
   s.structures.update(s.player.pos);
   s.ghosts.update(dt);
   s.felling.update(dt);
+  s.flashlight.update(dt);
+  s.thruster.update(dt, s.jetpack.thrusting);
 }

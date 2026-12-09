@@ -43,13 +43,20 @@ export function newPlayer(ws: GameSocket, id: number, height: (x: number, z: num
   return { ws, info, state, ...fresh };
 }
 
-/** What everyone sees of the players in the room: their movement, and whether they wear a respirator. */
+/** Flags the server owns (from gear) and those a client may only claim while wearing it. */
+const GEAR_FLAGS = PlayerFlags.Masked | PlayerFlags.Jetpack | PlayerFlags.Thrusting;
+
+/** What everyone sees of a player's flags: their own movement, with what they wear as the server knows it. */
+export function playerFlags(p: Pick<ServerPlayer, "gear" | "state">): number {
+  const masked = p.gear.face ? PlayerFlags.Masked : 0;
+  const jet = p.gear.back ? PlayerFlags.Jetpack | (p.state.flags & PlayerFlags.Thrusting) : 0;
+  return (p.state.flags & ~GEAR_FLAGS) | masked | jet;
+}
+
+/** What everyone sees of the players in the room: their movement, and what they wear. */
 export function snapshotEntries(players: Iterable<ServerPlayer>): SnapshotEntry[] {
   const out: SnapshotEntry[] = [];
-  for (const p of players) {
-    const masked = p.gear.face ? PlayerFlags.Masked : 0;
-    if (p.joined) out.push({ id: p.info.id, ...p.state, flags: p.state.flags | masked });
-  }
+  for (const p of players) if (p.joined) out.push({ id: p.info.id, ...p.state, flags: playerFlags(p) });
   return out;
 }
 

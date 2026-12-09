@@ -8,11 +8,11 @@ void main() {
   float h = d.y;
   float sunDot = max(dot(d, uSunDir), 0.0);
   vec3 sky = atmosphere(d);
-  vec3 col = sky;
+  vec3 col = sky + stars(d) * uNight * smoothstep(0.0, 0.12, h);
 
   if (h > -0.05) {
-    // Daytime atmosphere veils celestial bodies; more haze near the horizon.
-    float T = mix(0.72, 0.97, smoothstep(-0.02, 0.4, h));
+    // Daytime atmosphere veils celestial bodies; more haze near the horizon (none in the dark night).
+    float T = mix(mix(0.72, 0.97, smoothstep(-0.02, 0.4, h)), 1.0, uNight * 0.9);
     vec3 inscatter = sky * 0.16;
 
     // ---- Distant red planet ----
@@ -40,7 +40,7 @@ void main() {
         float sameSide = step(0.0, dot(uSunDir, uRingN) * dot(-d, uRingN));
         float face = mix(0.35, 1.0, sameSide);
         float fwd = 1.0 + 1.5 * pow(sunDot, 6.0);
-        ringCol = ringAlbedo(rr) * (0.04 + 1.25 * shadow * face * fwd) + inscatter;
+        ringCol = ringAlbedo(rr) * (0.04 + 0.22 * uNight + 1.25 * shadow * face * fwd) + inscatter;
         ringA = clamp(ringA * 1.25, 0.0, 0.97);
       }
     }
@@ -70,7 +70,8 @@ void main() {
       vec3 alb = giantAlbedo(ng);
       // Warm terminator + faint ring-shine on the night side.
       vec3 term = vec3(1.0, 0.55, 0.3) * smoothstep(0.25, 0.0, abs(ndl)) * 0.25 * step(-0.05, ndl);
-      vec3 c = alb * (lit * 1.35 + 0.06) + term;
+      // At night the sun lights it from under the horizon: it glows over the land, the brightest thing in the sky.
+      vec3 c = alb * (lit * 1.35 + 0.06 + uNight * 0.42) + term;
       float fres = pow(1.0 - max(dot(ng, -d), 0.0), 4.0);
       c += vec3(1.0, 0.82, 0.6) * fres * smoothstep(-0.3, 0.4, ndl) * 0.9;
       col = mix(col, c + inscatter, T);
@@ -90,14 +91,14 @@ void main() {
       // Warm light bounced from the giant on the moon's dark side.
       vec3 toGiant = normalize(uGiantPos - uMoonPos);
       vec3 shine = vec3(0.9, 0.6, 0.35) * max(dot(nm, toGiant), 0.0) * 0.14;
-      vec3 c = alb * (lit * 1.5 + 0.02) + alb * shine;
+      vec3 c = alb * (lit * 1.5 + 0.02 + uNight * 0.5) + alb * shine;
       c += vec3(0.4, 0.7, 1.0) * pow(1.0 - max(dot(nm, -d), 0.0), 3.0) * 0.5 * smoothstep(-0.2, 0.3, ndl);
       col = mix(col, c + inscatter, T);
     }
   }
 
   // HDR sun disk (in front of the sky, behind clouds).
-  col += uSunColor * smoothstep(0.9993, 0.9997, sunDot) * 30.0;
+  col += uSunColor * smoothstep(0.9993, 0.9997, sunDot) * 30.0 * smoothstep(-0.03, 0.01, uSunDir.y);
 
   // Clouds: project onto a high plane, two fbm layers drifting (in front of planets).
   if (h > 0.0) {
@@ -105,8 +106,8 @@ void main() {
     float n = fbm2(uv + vec2(uTime * 0.006, uTime * 0.002));
     n = n * 0.75 + fbm2(uv * 2.7 - vec2(uTime * 0.01, 0.0)) * 0.35;
     float cover = smoothstep(0.55, 0.88, n) * smoothstep(0.0, 0.18, h);
-    vec3 cloudLit = mix(vec3(0.78, 0.82, 0.9), vec3(1.25, 1.18, 1.05), pow(sunDot, 4.0));
-    float silver = pow(sunDot, 20.0) * (1.0 - smoothstep(0.6, 0.9, n)) * 2.0;
+    vec3 cloudLit = mix(vec3(0.78, 0.82, 0.9), vec3(1.25, 1.18, 1.05), pow(sunDot, 4.0)) * uCloudLight;
+    float silver = pow(sunDot, 20.0) * (1.0 - smoothstep(0.6, 0.9, n)) * 2.0 * (1.0 - uNight);
     col = mix(col, cloudLit * (0.85 + 0.25 * n) + uSunColor * silver, cover * 0.85);
   }
   gl_FragColor = vec4(col, 1.0);

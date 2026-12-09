@@ -49,11 +49,14 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio, rev
     s.inventory = inventory;
   });
   net.on("gear", ({ gear }) => {
-    const on = gear.face && !s.gear.face;
+    const face = gear.face !== s.gear.face;
+    const on = face ? !!gear.face : !!gear.back;
     s.gear = gear;
+    s.jetpack.worn = !!gear.back;
     audio.ui(on ? "done" : "close");
-    s.menu.say(on ? "Respirador equipado" : "Respirador guardado");
+    s.menu.say(`${face ? "Respirador" : "Jetpack J-4"} ${on ? "equipado" : "guardado"}`);
   });
+  net.on("day", ({ time }) => scene.day.set(time));
   net.on("health", ({ t: _, ...h }) => {
     s.health = h;
   });

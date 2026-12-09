@@ -1,11 +1,12 @@
 import type { GearSlot, ItemId } from "../data/items";
 
-/** What a player wears in each suit slot (more slots later: suit, back…). */
+/** What a player wears in each suit slot: a respirator on the face, a jetpack on the back. */
 export interface GearState {
   face: ItemId | null;
+  back: ItemId | null;
 }
 
-export const emptyGear = (): GearState => ({ face: null });
+export const emptyGear = (): GearState => ({ face: null, back: null });
 
 /** Health and the air around a player, as the server sees them. */
 export interface HealthState {
@@ -23,4 +24,6 @@ export type SurvivalServerMsg =
   | { t: "gear"; gear: GearState }
   | ({ t: "health" } & HealthState)
   /** The player died: they are back at the spawn with full health (inventory kept). */
-  | { t: "revive"; x: number; y: number; z: number };
+  | { t: "revive"; x: number; y: number; z: number }
+  /** The room's solar clock (dayCycle.ts), resent now and then so everyone shares the hour. */
+  | { t: "day"; time: number };

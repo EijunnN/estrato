@@ -35,12 +35,15 @@ export class PlayerController {
   waterDepth = 0;
   /** Set by gameplay (e.g. mining) to block sprint. */
   sprintBlocked = false;
+  /** Runs each fixed step before integrating (the jetpack pushes here). */
+  boost: ((dt: number, p: PlayerController, input: Input) => void) | null = null;
+  /** Where the player wants to go this step (horizontal, length ≤ 1). */
+  readonly wish = new THREE.Vector3();
 
   private coyote = 0;
   private jumpBuffer = 0;
   private lastFoot: 0 | 1 = 1;
   private readonly near = new Set<CylinderCollider>();
-  private readonly wish = new THREE.Vector3();
   private readonly n = { x: 0, y: 1, z: 0 };
 
   constructor(
@@ -119,6 +122,8 @@ export class PlayerController {
       this.jumpBuffer = 0;
       this.events.onJump();
     }
+
+    this.boost?.(dt, this, input);
 
     // --- Integrate ---
     this.vel.y -= PLAYER.GRAVITY * dt;

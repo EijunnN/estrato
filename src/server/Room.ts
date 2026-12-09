@@ -15,14 +15,15 @@ import { GearSystem } from "./survival/GearSystem";
 import { HazardSystem } from "./survival/HazardSystem";
 import { TechSystem } from "./tech/TechSystem";
 import { type GameSocket, type Publisher, parseClientMsg, type RoomOptions } from "./types";
+import { DayClock } from "./world/DayClock";
 
 /** Seconds between autosaves while players are in the room. */
 const AUTOSAVE = 15;
 
 /**
- * One co-op session over an infinite procedural world (GatherSystem, BuildSystem, GearSystem, HazardSystem, TechSystem).
- * The world comes from the seed; the room stores only *changes* (deposits, trees, machines, belts, pipes, inventories,
- * research), loaded on open and saved every few seconds and on close. Relays movement (client-authoritative, checked).
+ * One co-op session over an infinite procedural world (GatherSystem, BuildSystem, GearSystem, HazardSystem, TechSystem,
+ * DayClock). The world comes from the seed; the room stores only *changes* (deposits, trees, machines, belts, pipes,
+ * inventories, research, the hour), loaded on open and saved every few seconds and on close. Relays movement.
  */
 export class Room {
   readonly topic: string;
@@ -37,6 +38,7 @@ export class Room {
   private readonly gear: GearSystem;
   private readonly hazards: HazardSystem;
   private readonly tech: TechSystem;
+  private readonly day = new DayClock();
   private saveIn = AUTOSAVE;
   private readonly ids = new PlayerIds();
   private readonly startedAt = performance.now();
@@ -61,6 +63,7 @@ export class Room {
       give: (p, item, n) => this.give(p, item, n),
       fits: (p, items) => this.inventories.fits(p, items),
       syncInventory: (p) => this.send(p, { t: "inv", inventory: p.inventory }),
+      sun: () => this.day.sun(),
     };
     this.tech = new TechSystem(deps, opts.sandbox);
     deps.research = this.tech;
@@ -146,13 +149,9 @@ export class Room {
     p.joined = true;
     this.send(p, {
       t: "welcome",
-      id: p.info.id,
-      room: this.name,
-      seed: this.seed,
-      time: this.now(),
+      ...{ id: p.info.id, room: this.name, seed: this.seed, time: this.now() },
       players: [...this.players.values()].filter((o) => o.joined && o !== p).map((o) => o.info),
-      inventory: p.inventory,
-      gear: { ...p.gear },
+      ...{ inventory: p.inventory, gear: { ...p.gear } },
       ...roomView(this.parts()),
     });
     this.broadcast({ t: "join", player: p.info });
@@ -167,9 +166,9 @@ export class Room {
   }
 
   private parts(): RoomParts {
-    const { deposits, branches, inventories, gear, tech } = this;
+    const { deposits, branches, inventories, gear, tech, day } = this;
     const { trees, machines, belts, pipes, structures } = this.build;
-    return { deposits, branches, inventories, gear, tech, trees, machines, belts, pipes, structures };
+    return { deposits, branches, inventories, gear, tech, day, trees, machines, belts, pipes, structures };
   }
 
   private tick(dt: number) {
@@ -180,6 +179,7 @@ export class Room {
     this.build.tick(dt);
     this.hazards.tick(this.players.values(), dt);
     this.tech.tick(dt);
+    this.day.tick(dt, (m) => this.broadcast(m));
     this.saveIn -= dt;
     if (this.saveIn <= 0) {
       this.saveIn = AUTOSAVE;

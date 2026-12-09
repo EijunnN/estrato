@@ -61,6 +61,19 @@ vec3 giantAlbedo(vec3 n) {
   return col;
 }
 
+// Faint stars: one per cell of a direction grid, at a random spot in it, some bluer, some warmer, twinkling.
+vec3 stars(vec3 d) {
+  vec3 g = d * 170.0;
+  vec3 cell = floor(g);
+  float h = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+  if (h < 0.965) return vec3(0.0);
+  vec3 spot = vec3(fract(h * 17.0), fract(h * 113.0), fract(h * 271.0)) * 0.6 + 0.2;
+  float r = length(fract(g) - spot);
+  float k = smoothstep(0.16, 0.0, r) * (h - 0.965) / 0.035;
+  float tw = 0.75 + 0.25 * sin(uTime * (1.5 + h * 3.0) + h * 40.0);
+  return mix(vec3(0.7, 0.8, 1.0), vec3(1.0, 0.86, 0.7), fract(h * 7.0)) * k * tw * 1.6;
+}
+
 vec3 atmosphere(vec3 d) {
   float h = d.y;
   float sunDot = max(dot(d, uSunDir), 0.0);

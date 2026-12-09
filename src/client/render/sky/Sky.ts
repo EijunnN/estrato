@@ -24,6 +24,15 @@ function dirAzEl(azDeg: number, elDeg: number) {
 export class Sky {
   readonly mesh: THREE.Mesh;
   readonly uniforms: Record<string, THREE.IUniform>;
+  /** Toward the sun now (DayNight moves it), and toward the gas giant (fixed: the night's light comes from there). */
+  readonly sunNow: THREE.Vector3;
+  readonly giantDir: THREE.Vector3;
+  /** Sky colors DayNight tints with the hour, and the light on the clouds. */
+  readonly zenith = new THREE.Color("#2b63b8");
+  readonly horizon = new THREE.Color("#b5cfe3");
+  readonly ground = new THREE.Color("#5d6a6e");
+  readonly sunColor = new THREE.Color("#fff1d6");
+  readonly cloudLight = new THREE.Color(1, 1, 1);
 
   constructor(sunDir: THREE.Vector3) {
     const sun = sunDir.clone().normalize();
@@ -31,6 +40,8 @@ export class Sky {
 
     // Layout relative to the sun so lighting is always dramatic (partial crescent + lit rim).
     const giantDir = dirAzEl(sunAz + 112, 23);
+    this.giantDir = giantDir;
+    this.sunNow = sun;
     const moonDir = dirAzEl(sunAz + 96.5, 15.5);
     const redDir = dirAzEl(sunAz - 70, 38);
     const giantDist = 1000,
@@ -40,10 +51,12 @@ export class Sky {
     this.uniforms = {
       uSunDir: { value: sun },
       uTime: { value: 0 },
-      uZenith: { value: new THREE.Color("#2b63b8") },
-      uHorizon: { value: new THREE.Color("#b5cfe3") },
-      uGround: { value: new THREE.Color("#5d6a6e") },
-      uSunColor: { value: new THREE.Color("#fff1d6") },
+      uNight: { value: 0 },
+      uCloudLight: { value: this.cloudLight },
+      uZenith: { value: this.zenith },
+      uHorizon: { value: this.horizon },
+      uGround: { value: this.ground },
+      uSunColor: { value: this.sunColor },
       uGiantPos: { value: giantDir.clone().multiplyScalar(giantDist) },
       uGiantR: { value: giantDist * Math.sin(0.3) },
       uRingN: { value: new THREE.Vector3(0.18, 1.0, 0.55).normalize() },

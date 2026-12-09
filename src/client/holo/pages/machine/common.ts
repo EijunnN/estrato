@@ -13,7 +13,15 @@ export const units = (inv: Inventory) => Object.values(inv).reduce((n, v) => n +
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 export const netLine = (net: NetworkStats) =>
-  `${plural(net.generators, "generador", "generadores")} · ${plural(net.consumers, "máquina", "máquinas")} · ${plural(net.poles, "poste", "postes")}`;
+  [
+    plural(net.generators, "generador", "generadores"),
+    net.solars > 0 ? plural(net.solars, "panel", "paneles") : "",
+    net.batteries > 0 ? plural(net.batteries, "batería", "baterías") : "",
+    plural(net.consumers, "máquina", "máquinas"),
+    plural(net.poles, "poste", "postes"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
 const VERBS: Partial<Record<MachineState["type"], string>> = {
   smelter: "FUNDIENDO",
@@ -62,6 +70,16 @@ function status(m: MachineState, net: NetworkStats, wired: boolean, flowing: boo
   }
   if (m.type === "storage")
     return units(m.items) >= MACHINES.storage.capacity ? ["ALMACÉN LLENO", C.amber] : ["ALMACÉN COMPARTIDO", C.ok];
+  if (m.type === "solar") return (m.flow ?? 0) > 0 ? ["SOLAR ACTIVO", C.ok] : ["NOCHE · SIN SOL", C.amber];
+  if (m.type === "battery") {
+    const flow = m.flow ?? 0;
+    if (flow !== 0) return flow > 0 ? [`CARGANDO · +${flow} kW`, C.ok] : [`DESCARGANDO · ${flow} kW`, C.amber];
+    return (m.charge ?? 0) >= MACHINES.battery.capacity
+      ? ["LLENA", C.ok]
+      : m.powered
+        ? ["EN ESPERA", C.ok]
+        : ["VACÍA", C.bad];
+  }
   return consumerStatus(m, net, wired);
 }
 

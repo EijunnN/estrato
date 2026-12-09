@@ -25,6 +25,8 @@ const DEPLOY: Record<MachineType, string> = {
   turbine: "En tierra firme. Necesita agua por tubería y combustible (a mano o por cinta). Arráncala con un generador.",
   pipe_support: "Se coloca solo al tender tubería: clic en el suelo para apoyar el tramo y seguir o ramificar.",
   nexus: "Sin energía. Elige una investigación con K y entrégale sus materiales con E o por sus 2 cintas.",
+  solar: "Al sol y con cable a la red: da hasta 120 kW gratis de día y se usa antes que cualquier generador.",
+  battery: "Con cable a la red: guarda lo que sobra (paneles de día) y lo devuelve cuando falta, de noche.",
 };
 const MAX_FUEL = Math.max(...IDS.map((id) => ITEMS[id].fuelMJ ?? 0));
 
@@ -122,10 +124,13 @@ function card({ ui, inventory, gear }: HoloContext, item: ItemId) {
     ui.wrap(DEPLOY[type], 658, 454, 580, 26, { size: 17 });
     ui.button("place", n > 0 ? "COLOCAR" : "SIN KITS", 656, 530, 300, 52, n > 0);
   } else if (def.slot) {
-    label(ui, "EQUIPO · ROSTRO", 656, 420);
-    const text = gear.face
-      ? `Ya llevas ${ITEMS[gear.face].name}: al equipar este, el otro vuelve al inventario.`
-      : "Filtra el aire de las zonas tóxicas: sin él, el gas te deja inconsciente en segundos.";
+    const worn = gear[def.slot];
+    label(ui, def.slot === "face" ? "EQUIPO · ROSTRO" : "EQUIPO · ESPALDA", 656, 420);
+    const use =
+      def.slot === "face"
+        ? "Filtra el aire de las zonas tóxicas: sin él, el gas te deja inconsciente en segundos."
+        : "Mantén ESPACIO en el aire para subir pisos o cruzar ríos; se recarga al pisar suelo.";
+    const text = worn ? `Ya llevas ${ITEMS[worn].name}: al equipar este, el otro vuelve al inventario.` : use;
     ui.wrap(text, 658, 454, 580, 26, { size: 17 });
     ui.button("equip", "EQUIPAR", 656, 530, 300, 52, n > 0);
   } else if (item === "cable") {

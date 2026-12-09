@@ -3,12 +3,15 @@ import { HEALTH } from "../../shared/data/constants";
 import type { TechState } from "../../shared/data/tech";
 import type { GearState, HealthState, Inventory, PlayerInfo, QueueState, ServerMsg } from "../../shared/net/protocol";
 import type { Audio } from "../audio/Audio";
+import { Thruster } from "../audio/thruster";
 import type { Input } from "../core/Input";
 import { HoloMenu } from "../holo/HoloMenu";
 import { localDiscoveryStore } from "../holo/map/Discovery";
 import { MapSource } from "../holo/map/MapSource";
 import type { NetClient } from "../net/NetClient";
 import { CameraRig } from "../player/CameraRig";
+import { Flashlight } from "../player/Flashlight";
+import { Jetpack } from "../player/Jetpack";
 import { PlayerController } from "../player/PlayerController";
 import { ViewModel } from "../player/viewmodel/ViewModel";
 import { ViewModelAnimator } from "../player/viewmodel/ViewModelAnimator";
@@ -41,6 +44,10 @@ export interface Session extends Tools {
   map: MapSource;
   /** The room's research (K), as the server says. */
   tech: TechState;
+  /** The J-4 (worn when gear.back is), the suit's lamp (L) and the jetpack's roar. */
+  jetpack: Jetpack;
+  flashlight: Flashlight;
+  thruster: Thruster;
 }
 
 export interface SessionDeps {
@@ -130,7 +137,13 @@ export function createSession(d: SessionDeps): Session {
   const map = new MapSource(scene.world, mapFeeds(tools, d.remotes), localDiscoveryStore(w.room, scene.world.seed));
   tools.scanner.onReveal = (ids) => map.discovery.reveal(ids);
   const queue = { jobs: [], elapsed: 0 };
+  const jetpack = new Jetpack();
+  jetpack.worn = !!w.gear.back;
+  player.boost = (dt, p, input) => jetpack.step(dt, p, input);
+  const flashlight = new Flashlight(camera, (on) => audio.tone(on ? 1700 : 1100, 0.04, 0.035, "square"));
+  const thruster = new Thruster(audio);
   return Object.assign(session, {
+    ...{ jetpack, flashlight, thruster },
     ...tools,
     net,
     self,

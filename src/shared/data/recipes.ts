@@ -1,3 +1,4 @@
+import { POWER_RECIPES } from "./catalog/power";
 import type { ItemId } from "./items";
 import type { TechId } from "./tech";
 
@@ -159,6 +160,7 @@ export const RECIPES: Recipe[] = [
     inputs: { ferrite_ingot: 2, copper_ingot: 1 },
     seconds: 2,
   },
+  ...POWER_RECIPES,
   {
     id: "respirator",
     tech: "hazmat",

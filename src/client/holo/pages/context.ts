@@ -44,6 +44,7 @@ export interface HoloContext {
   gear: GearState;
   health: HealthState;
   time: number;
+  day: number; // the room's solar clock, 0..1 (dayCycle.ts)
   player: { name: string; hue: number; room: string; players: number; x: number; z: number; yaw: number };
   machines: () => Iterable<MachineState>;
   machineById: (id: number) => MachineState | undefined;

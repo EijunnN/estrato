@@ -1,4 +1,5 @@
 import type { RecipeCategory } from "../../../shared/data/recipes";
+import { dayClock, sunHeight } from "../../../shared/world/dayCycle";
 import { C, H, type HoloUI, W } from "../HoloUI";
 import type { HoloContext, PageId } from "./context";
 
@@ -35,9 +36,13 @@ export function drawChrome(c: HoloContext, message: { text: string; color: strin
     const size = n > 5 ? 15 : n > 4 ? 17 : 20;
     ui.text(label, x + tw / 2, 48, { size, bold: true, align: "center", color: active ? C.text : C.dim });
   });
-  const d = new Date();
-  const clock = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-  ui.text(clock, W - 40, 42, { size: 24, bold: true, align: "right" });
+  const up = sunHeight(c.day) > 0; // the room's hour, with the sun or the moon
+  ui.text(`${up ? "☀" : "☾"} ${dayClock(c.day)}`, W - 40, 42, {
+    size: 24,
+    bold: true,
+    align: "right",
+    color: up ? C.text : "#b9b6ff",
+  });
   ui.text("[Q] CERRAR", W - 40, 64, { size: 13, align: "right", color: C.dim });
   ui.fill(30, 86, W - 60, 1.5, C.faint);
   ui.fill(30, H - 50, W - 60, 1.5, C.faint);

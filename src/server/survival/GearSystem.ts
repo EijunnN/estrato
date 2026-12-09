@@ -1,4 +1,4 @@
-import { ITEMS, isItemId } from "../../shared/data/items";
+import { type GearSlot, ITEMS, isItemId } from "../../shared/data/items";
 import type { ClientMsg, GearState, ServerMsg } from "../../shared/net/protocol";
 import { emptyGear } from "../../shared/net/survivalMsgs";
 import type { Inventories } from "../state/Inventories";
@@ -7,10 +7,13 @@ import type { ServerPlayer } from "../state/players";
 const KINDS = ["equip", "unequip"] as const;
 type GearMsg = Extract<ClientMsg, { t: (typeof KINDS)[number] }>;
 
+const SLOTS: readonly GearSlot[] = ["face", "back"];
+const isSlot = (s: unknown): s is GearSlot => SLOTS.includes(s as GearSlot);
+
 /**
- * Suit gear: equipping moves a gear item from the inventory into its slot (a
- * worn one goes back), unequipping returns it if it fits. Like inventories,
- * gear is parked under the player's name while they are away and saved with the room.
+ * Suit gear: equipping moves a gear item from the inventory into its own slot (face: respirator, back: jetpack; a
+ * worn one goes back), unequipping returns it if it fits. Like inventories, gear is parked under the player's name
+ * while they are away and saved with the room.
  */
 export class GearSystem {
   readonly parked = new Map<string, GearState>();
@@ -26,7 +29,7 @@ export class GearSystem {
 
   handle(p: ServerPlayer, msg: GearMsg) {
     if (msg.t === "equip") this.equip(p, msg.item);
-    else if (msg.t === "unequip" && msg.slot === "face") this.unequip(p);
+    else if (msg.t === "unequip" && isSlot(msg.slot)) this.unequip(p, msg.slot);
   }
 
   claim(name: string): GearState {
@@ -47,30 +50,34 @@ export class GearSystem {
     return out;
   }
 
-  /** Saved gear: only real gear items, in their own slot. */
+  /** Saved gear: only real gear items, in their own slot (saves before v9 have no back slot). */
   restore(saved: Record<string, Partial<GearState>>) {
     for (const [name, g] of Object.entries(saved)) {
-      const face = isItemId(g.face) && ITEMS[g.face].slot === "face" ? g.face : null;
-      this.parked.set(name, { face });
+      const fit = (slot: GearSlot) => {
+        const item = g[slot];
+        return isItemId(item) && ITEMS[item].slot === slot ? item : null;
+      };
+      this.parked.set(name, { face: fit("face"), back: fit("back") });
     }
   }
 
   private equip(p: ServerPlayer, item: unknown) {
-    if (!isItemId(item) || ITEMS[item].slot !== "face" || (p.inventory[item] ?? 0) < 1) return;
-    const worn = p.gear.face;
+    const slot = isItemId(item) ? ITEMS[item].slot : undefined;
+    if (!isItemId(item) || !slot || (p.inventory[item] ?? 0) < 1) return;
+    const worn = p.gear[slot];
     if (worn === item) return;
     p.inventory[item] = (p.inventory[item] ?? 0) - 1;
     if (!p.inventory[item]) delete p.inventory[item];
     if (worn) this.inventories.give(p, worn, 1);
-    p.gear.face = item;
+    p.gear[slot] = item;
     this.sync(p);
   }
 
-  private unequip(p: ServerPlayer) {
-    const worn = p.gear.face;
+  private unequip(p: ServerPlayer, slot: GearSlot) {
+    const worn = p.gear[slot];
     if (!worn || !this.inventories.fits(p, [[worn, 1]])) return;
     this.inventories.give(p, worn, 1);
-    p.gear.face = null;
+    p.gear[slot] = null;
     this.sync(p);
   }
 

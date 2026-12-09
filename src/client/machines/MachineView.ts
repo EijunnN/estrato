@@ -34,6 +34,8 @@ const LAMPS = new Set<MachinePart>([
   "turbine_lamp",
   "nexus_lamp",
   "lift_lamp",
+  "solar_lamp",
+  "battery_lamp",
 ]);
 /** Parts lit by the fire / melt glow. */
 const GLOWS = new Set<MachinePart>(["generator_fire", "smelter_core"]);
@@ -41,18 +43,15 @@ const GLOWS = new Set<MachinePart>(["generator_fire", "smelter_core"]);
 const GAUGES: Partial<Record<MachinePart, number>> = {
   extractor_fill: MACHINE_ANCHORS.extractorFillY,
   storage_fill: MACHINE_ANCHORS.storageFillY,
+  battery_fill: MACHINE_ANCHORS.batteryFillY,
 };
+const GAUGE_COLOR: Partial<Record<MachineType, string>> = { storage: "#7fd6ff", battery: "#7dffa4" };
 
 /**
- * One machine's meshes with its animated parts: the extractor's auger spins and
- * its clamp bobs; the generator's flywheel turns, its firebox glows with the
- * burn and its coils with the load; the smelter's melt glows through its vents
- * and its exhaust fan spins while it smelts; the assembler's press slams onto
- * its die while it works; the nexus's scanner ring turns while research runs; level gauges show the extractor's
- * ore and the storage's contents; status lamps show working / idle / off.
- * Real machines get a live status display (`screen`, fed by Machines).
- * `override` swaps every surface for one material (build ghosts and wrist-menu
- * holograms), and then there is no display canvas at all.
+ * One machine's meshes with its animated parts: augers, flywheels, fans and rotors spin while it works, fires and
+ * melts glow, the assembler's press slams, the nexus's ring turns, the lift's chain runs, the solar array follows the
+ * sun; level gauges show ore, contents or charge; status lamps show working / idle / off. Real machines get a live
+ * display (`screen`, fed by Machines). `override` swaps every surface for one material (ghosts and holograms).
  */
 export class MachineView {
   readonly group = new THREE.Group();
@@ -68,6 +67,7 @@ export class MachineView {
   private speed = 0;
   private heat = 0;
   private time = Math.random() * 10;
+  private tilt = 0.2;
 
   constructor(
     readonly type: MachineType,
@@ -86,7 +86,7 @@ export class MachineView {
       const gauge = GAUGES[name];
       if (gauge !== undefined) {
         mesh.position.y = gauge;
-        const color = type === "storage" ? "#7fd6ff" : "#ff9a3a";
+        const color = GAUGE_COLOR[type] ?? "#ff9a3a";
         mesh.material = override ?? this.mine(new THREE.MeshStandardMaterial({ color: "#111", emissive: color }));
       }
       this.meshes.set(name, mesh);
@@ -101,6 +101,7 @@ export class MachineView {
     } else if (type === "smelter") this.part("smelter_fan").position.copy(MACHINE_ANCHORS.smelterFan);
     else if (type === "pump") this.part("pump_rotor").position.copy(MACHINE_ANCHORS.pumpRotor);
     else if (type === "turbine") this.part("turbine_rotor").position.copy(MACHINE_ANCHORS.turbineRotor);
+    else if (type === "solar") this.part("solar_panel").position.copy(MACHINE_ANCHORS.solarPanel);
     this.apply({ working: false, powered: false, fill: 0, load: 0 }, 1);
   }
 
@@ -156,6 +157,14 @@ export class MachineView {
       // The bucket chain always runs (no power needed), up or down the way the items go.
       const step = (this.time * 0.9) % MACHINE_ANCHORS.liftPitch;
       this.part("lift_belt").position.y = look.reversed ? -step : step;
+      this.status(look, false);
+    } else if (this.type === "solar") {
+      // The array follows the sun (fill: how much it gets): steep at dawn and dusk, flatter at noon, flat at night.
+      this.tilt = damp(this.tilt, look.fill > 0 ? 0.85 - 0.45 * look.fill : 0.12, 0.6, dt);
+      this.part("solar_panel").rotation.x = this.tilt;
+      this.status(look, false);
+    } else if (this.type === "battery") {
+      this.part("battery_fill").scale.y = fill;
       this.status(look, false);
     } else if (this.type === "storage") this.part("storage_fill").scale.y = fill;
   }

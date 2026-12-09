@@ -13,7 +13,6 @@ const FAR_TRIES = 330;
 /** The air's own drift (m/s), slower than smoke's breeze. */
 const DRIFT_X = 0.25;
 const DRIFT_Z = 0.14;
-const CLEAN_FOG = new THREE.Color("#a9c2d6");
 const SICK_FOG = new THREE.Color("#a6b84a");
 const FOG_DENSITY = 0.0042;
 
@@ -32,6 +31,10 @@ export class ToxicGas {
   private owedFar = 0;
   /** How far inside the gas the camera is, smoothed (0..1). */
   private inside = 0;
+  /** The clean air's fog color (DayNight tints it with the hour), and how lit the gas is (dim at night). */
+  readonly clean = new THREE.Color("#a9c2d6");
+  light = 1;
+  private readonly sick = new THREE.Color();
 
   constructor(
     private readonly world: WorldGen,
@@ -50,7 +53,8 @@ export class ToxicGas {
     const here = smoothstep(TOXIC.THRESHOLD, TOXIC.THRESHOLD + 0.25, this.world.toxicity(eye.x, eye.z));
     this.inside += (here - this.inside) * Math.min(1, dt * 1.2);
     if (!this.fog) return;
-    this.fog.color.lerpColors(CLEAN_FOG, SICK_FOG, this.inside * 0.85);
+    this.sick.copy(SICK_FOG).multiplyScalar(this.light);
+    this.fog.color.lerpColors(this.clean, this.sick, this.inside * 0.85);
     this.fog.density = FOG_DENSITY + this.inside * 0.0095;
   }
 

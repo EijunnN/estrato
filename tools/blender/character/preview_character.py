@@ -16,6 +16,7 @@ def third_person(parts, mat, x):
     spine = hips @ at(0, 0.08, 0)
     place(parts["tp_pelvis"], hips, mat)
     place(parts["tp_torso"], spine, mat)
+    place(parts["tp_jetpack"], spine, mat)
     place(parts["tp_head"], spine @ at(0, 0.62, 0), mat)
     for s in (-1, 1):
         m = MIRROR if s < 0 else Matrix()

@@ -16,7 +16,8 @@ export type TechId =
   | "steam"
   | "hazmat"
   | "orbital_link"
-  | "advanced_logistics";
+  | "advanced_logistics"
+  | "solar_power";
 
 export interface TechDef {
   id: TechId;
@@ -104,6 +105,16 @@ export const TECHS: TechDef[] = [
     cost: { titanium_ingot: 25, circuit: 20, steel_beam: 20 },
     col: 3,
     row: 0,
+  },
+  {
+    id: "solar_power",
+    name: "Energía Solar y Propulsión",
+    description:
+      "Celdas energéticas en el ensamblador, paneles solares, baterías industriales y el jetpack J-4. Energía limpia sin pasar por el vapor.",
+    requires: ["assembly", "hazmat"],
+    cost: { titanium_ingot: 30, circuit: 25, copper_ingot: 40 },
+    col: 3,
+    row: 1,
   },
 ];
 

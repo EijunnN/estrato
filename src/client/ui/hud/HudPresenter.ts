@@ -5,6 +5,7 @@ import type { Renderer } from "../../render/Renderer";
 import type { Session } from "../../session/Session";
 import type { ChunkManager } from "../../world/streaming/ChunkManager";
 import type { HUD } from "./HUD";
+import { SuitHud } from "./SuitHud";
 import { TechHud } from "./TechHud";
 import { VitalsHud } from "./VitalsHud";
 
@@ -17,6 +18,7 @@ export class HudPresenter {
   private wasUnderwater = false;
   readonly vitals = new VitalsHud();
   readonly tech = new TechHud();
+  private readonly suit = new SuitHud();
   private readonly alarm: HazardAlarm;
 
   constructor(
@@ -26,6 +28,8 @@ export class HudPresenter {
     private readonly remotes: RemotePlayers,
     private readonly frameMs: () => number,
     audio: Audio,
+    /** The room's hour, 0..1. */
+    private readonly day: () => number,
   ) {
     this.alarm = new HazardAlarm(audio);
   }
@@ -41,6 +45,7 @@ export class HudPresenter {
     hud.setInventory(s.inventory);
     this.vitals.set(s.health);
     this.tech.set(s.tech);
+    this.suit.set(this.day(), s.gear.back ? s.jetpack.charge : null, s.jetpack.thrusting);
     this.alarm.update(dt, s.health);
     hud.setPlayers(s.self, this.remotes.list(), this.showPlayers, s.room);
 

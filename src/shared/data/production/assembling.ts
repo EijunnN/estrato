@@ -40,6 +40,17 @@ export const ASSEMBLING: AssembleRecipe[] = [
     outCount: 1,
     seconds: 4,
   },
+  {
+    // Titanium's first automated chain: the cell that solar panels, batteries and jetpacks are built from.
+    id: "power_cell",
+    inputs: [
+      { item: "titanium_ingot", count: 1 },
+      { item: "circuit", count: 2 },
+    ],
+    output: "power_cell",
+    outCount: 1,
+    seconds: 5,
+  },
 ];
 
 /** Recipe by id (safe for untrusted strings and saved data). */

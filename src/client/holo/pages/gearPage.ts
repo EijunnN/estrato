@@ -1,4 +1,4 @@
-import { ITEMS } from "../../../shared/data/items";
+import { type GearSlot, ITEMS, type ItemId } from "../../../shared/data/items";
 import { C } from "../HoloUI";
 import { label } from "./chrome";
 import type { HoloContext, Page } from "./context";
@@ -6,15 +6,20 @@ import type { HoloContext, Page } from "./context";
 const SLOTS: Array<[string, string, string]> = [
   ["HERRAMIENTA", "Pico de geólogo", "Extrae mena de los yacimientos y tala árboles."],
   ["MUÑECA", "Computadora R·I·G", "Fabricación, inventario y proyector holográfico; brújula en la pantalla."],
-  ["ESPALDA", "Mochila de celdas", "Alimenta el traje, el proyector y el escáner."],
+];
+/** The slots that take gear: [slot, title, the item it takes, what it does while worn]. */
+const WEAR: Array<[GearSlot, string, ItemId, string]> = [
+  ["face", "ROSTRO / RESPIRADOR", "respirator", "Filtro activo · protección total"],
+  ["back", "ESPALDA / JETPACK", "jetpack", "Propulsor listo · ESPACIO en el aire"],
 ];
 
 const KEYS: Array<[string, string]> = [
   ["WASD", "Moverse"],
-  ["ESPACIO", "Saltar"],
+  ["ESPACIO", "Saltar · en el aire con jetpack: volar"],
   ["SHIFT", "Correr"],
   ["CTRL / C", "Agacharse"],
   ["CLIC", "Picar mena · talar árboles"],
+  ["ESPACIO (AIRE)", "Jetpack: subir o frenar la caída"],
   ["E", "Recoger · abrir máquina"],
   ["Q", "Computadora de muñeca"],
   ["M", "Mapa táctico"],
@@ -24,6 +29,7 @@ const KEYS: Array<[string, string]> = [
   ["R / RUEDA · X", "Girar al construir · mantén X: desmontar pieza"],
   ["T", "Marcar un punto para todos"],
   ["F", "Inspeccionar herramienta"],
+  ["L", "Linterna del traje"],
   ["H / 1", "Guardar herramienta"],
   ["TAB", "Jugadores"],
 ];
@@ -31,15 +37,18 @@ const KEYS: Array<[string, string]> = [
 const FACE_Y = 240;
 const SLOT_H = 78;
 
-/** Equipo: the suit and its slots (the face slot takes a respirator), where the player is, and the controls. */
+/** Equipo: the suit and its slots (a respirator on the face, a jetpack on the back), where the player is, and the controls. */
 export const gearPage: Page = {
   draw(c) {
     suit(c);
     controls(c);
   },
   click(id, c) {
-    if (id === "unequip" && c.gear.face) return { t: "unequip", slot: "face" };
-    if (id === "equip" && (c.inventory.respirator ?? 0) > 0) return { t: "equip", item: "respirator" };
+    const wear = WEAR.find(([slot]) => id === `equip:${slot}` || id === `unequip:${slot}`);
+    if (!wear) return null;
+    const [slot, , item] = wear;
+    if (id.startsWith("unequip") && c.gear[slot]) return { t: "unequip", slot };
+    if (id.startsWith("equip") && (c.inventory[item] ?? 0) > 0) return { t: "equip", item };
     return null;
   },
 };
@@ -58,9 +67,11 @@ function suit(c: HoloContext) {
   const hpColor = health.hp < 35 ? C.bad : health.hp < 100 ? C.amber : C.ok;
   ui.text(`${health.hp} / 100`, 612, 192, { size: 20, bold: true, align: "right", color: hpColor });
   ui.bar(462, 206, 150, 4, health.hp / 100, hpColor);
-  faceSlot(c);
+  WEAR.forEach((w, i) => {
+    gearSlot(c, w, FACE_Y + i * (SLOT_H + 6));
+  });
   SLOTS.forEach(([slot, name, desc], i) => {
-    const y = FACE_Y + (i + 1) * (SLOT_H + 6);
+    const y = FACE_Y + (i + WEAR.length) * (SLOT_H + 6);
     ui.stroke(32, y, 600, SLOT_H, C.faint, 1);
     ui.brackets(32, y, 600, SLOT_H, C.cyan, 10, 1.5);
     ui.text(slot, 52, y + 20, { size: 12, bold: true, color: C.cyan });
@@ -75,36 +86,48 @@ function suit(c: HoloContext) {
   ui.text(`SALA ${player.room.toUpperCase()} · ${player.players} EN LÍNEA`, 36, 660, { size: 14, color: C.dim });
 }
 
-/** ROSTRO / RESPIRADOR: what is worn, and the button to put one on or take it off. */
-function faceSlot({ ui, gear, inventory, time }: HoloContext) {
-  const y = FACE_Y;
-  const worn = gear.face;
-  const spare = inventory.respirator ?? 0;
+/** A slot that takes gear: what is worn, and the button to put one on or take it off. */
+function gearSlot(
+  { ui, gear, inventory, time }: HoloContext,
+  [slot, title, item, active]: (typeof WEAR)[number],
+  y: number,
+) {
+  const worn = gear[slot];
+  const spare = inventory[item] ?? 0;
   const color = worn ? ITEMS[worn].color : C.cyan;
   ui.fill(32, y, 600, SLOT_H, worn ? "rgba(109,255,176,0.08)" : "rgba(79,224,255,0.03)");
   ui.stroke(32, y, 600, SLOT_H, worn ? color : C.faint, worn ? 1.5 : 1);
   ui.brackets(32, y, 600, SLOT_H, color, 10, 1.5);
-  ui.text("ROSTRO / RESPIRADOR", 52, y + 20, { size: 12, bold: true, color });
-  if (worn || spare > 0) ui.itemIcon(worn ?? "respirator", 334, y + 12, 54);
+  ui.text(title, 52, y + 20, { size: 12, bold: true, color });
+  if (worn || spare > 0) ui.itemIcon(worn ?? item, 334, y + 12, 54);
   const name = worn ? ITEMS[worn].name : "— vacío —";
   const desc = worn
-    ? `${Math.sin(time * 4) > -0.7 ? "●" : "○"} Filtro activo · protección total`
+    ? `${Math.sin(time * 4) > -0.7 ? "●" : "○"} ${active}`
     : spare > 0
       ? `${spare} en el inventario · listo`
       : "Fabrícalo en FABRICAR › EQUIPO";
   ui.text(name, 52, y + 44, { size: 20, bold: true, color: worn ? C.text : C.dim });
   ui.text(desc, 52, y + 66, { size: 14, color: worn ? C.ok : C.dim });
-  if (worn) ui.button("unequip", "DESEQUIPAR", 410, y + 18, 206, 44, true);
-  else ui.button("equip", spare > 0 ? "EQUIPAR" : "SIN RESPIRADOR", 410, y + 18, 206, 44, spare > 0);
+  if (worn) ui.button(`unequip:${slot}`, "DESEQUIPAR", 410, y + 18, 206, 44, true);
+  else
+    ui.button(
+      `equip:${slot}`,
+      spare > 0 ? "EQUIPAR" : `SIN ${ITEMS[item].short.toUpperCase()}`,
+      410,
+      y + 18,
+      206,
+      44,
+      spare > 0,
+    );
 }
 
 function controls({ ui }: HoloContext) {
   label(ui, "CONTROLES", 676, 110);
   KEYS.forEach(([key, what], i) => {
-    const y = 130 + i * 33;
-    ui.fill(672, y, 576, 29, i % 2 ? "rgba(79,224,255,0.03)" : "rgba(79,224,255,0.07)");
-    ui.stroke(684, y + 4, 136, 21, C.dim, 1);
-    ui.text(key, 752, y + 15, { size: 13, bold: true, align: "center" });
-    ui.text(what, 836, y + 15, { size: 16 });
+    const y = 128 + i * 29;
+    ui.fill(672, y, 576, 26, i % 2 ? "rgba(79,224,255,0.03)" : "rgba(79,224,255,0.07)");
+    ui.stroke(684, y + 3, 136, 20, C.dim, 1);
+    ui.text(key, 752, y + 13, { size: 12, bold: true, align: "center" });
+    ui.text(what, 836, y + 13, { size: 15 });
   });
 }

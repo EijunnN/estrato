@@ -92,5 +92,30 @@ def tp_head():
     return p.build("tp_head", 0.08)
 
 
+NOZZLES = [(-0.12, 0.1, 0.33), (0.12, 0.1, 0.33)]  # jet exits (spine frame; RemoteAvatar.ts lights flames there)
+
+
+def tp_jetpack():
+    """The J-4 worn over the power pack (spine frame, like tp_torso): a plate carrier, two fuel-cell thrusters with
+    flared nozzles pointing down, glowing rings and a pair of shoulder clamps."""
+    p = Part()
+    p.add(box(0.2, 0.36, 0.05, at(0, 0.34, 0.31), bevel=0.015, segs=2), M["gunmetal"])
+    p.add(box(0.16, 0.22, 0.03, at(0, 0.36, 0.345), bevel=0.01), M["plate"])
+    for k in range(4):
+        p.add(box(0.1, 0.008, 0.01, at(0, 0.28 + k * 0.035, 0.362), bevel=0.002), M["dark"])
+    for x, y, z in NOZZLES:
+        p.add(cyl(0.055, 0.055, 0.32, at(x, 0.34, z), segs=20, bevel=0.012), M["plate"])
+        p.add(sphere(0.055, at(x, 0.5, z, s=(1, 0.6, 1)), 18, 8), M["plate"])
+        for yy in (0.24, 0.42):
+            p.add(cyl(0.058, 0.058, 0.014, at(x, yy, z), segs=20, bevel=0.002), M["gunmetal"])
+        p.add(cyl(0.057, 0.057, 0.01, at(x, 0.31, z), segs=20, bevel=0.0), M["accent"])
+        p.add(lathe([(0.05, y), (0.036, y + 0.05), (0.03, 0.19)], at(x, 0, z), 18), M["steel"])
+        p.add(cyl(0.04, 0.04, 0.006, at(x, y + 0.012, z), segs=18, bevel=0.0), M["amber"])
+    for s in (-1, 1):  # clamps over the shoulders and the side struts
+        p.add(box(0.05, 0.03, 0.14, at(s * 0.1, 0.53, 0.25), bevel=0.008), M["gunmetal"])
+        p.add(box(0.03, 0.26, 0.03, at(s * 0.16, 0.34, 0.3), bevel=0.006), M["steel"])
+    return p.build("tp_jetpack", 0.08)
+
+
 def build_all():
-    return [tp_pelvis(), tp_torso(), tp_head()]
+    return [tp_pelvis(), tp_torso(), tp_head(), tp_jetpack()]

@@ -20,11 +20,13 @@ test("every powered or storing machine has a status display with UVs for its can
   const screens = NAMES.filter(isScreen);
   expect(screens.sort()).toEqual([
     "assembler_screen",
+    "battery_screen",
     "extractor_screen",
     "generator_screen",
     "nexus_screen",
     "pump_screen",
     "smelter_screen",
+    "solar_screen",
     "storage_screen",
     "turbine_screen",
   ]);

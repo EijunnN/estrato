@@ -8,7 +8,7 @@ import type { Page } from "./context";
 import { assemblerPanel } from "./machine/assembler";
 import { beltPorts, portRows, supportPanel } from "./machine/belts";
 import { cables, header } from "./machine/common";
-import { extractorPanel, generatorPanel, polePanel } from "./machine/power";
+import { batteryPanel, extractorPanel, generatorPanel, polePanel, solarPanel } from "./machine/power";
 import { liftPanel, routerPanel, smartPanel } from "./machine/routers";
 import { smelterPanel } from "./machine/smelter";
 import { storagePanel } from "./machine/storage";
@@ -44,6 +44,8 @@ export const machinePage: Page = {
     else if (m.type === "turbine") turbinePanel(c, m, net);
     else if (m.type === "pipe_support") pipeSupportPanel(c, m);
     else if (m.type === "nexus") nexusPanel(c);
+    else if (m.type === "solar") solarPanel(c, m, net);
+    else if (m.type === "battery") batteryPanel(c, m, net);
     else polePanel(c, net);
     drawPreviewFrame(c.ui, `#${m.id}`);
     c.ui.wrap(ITEMS[MACHINES[m.type].item].description, 922, 130, 320, 24, { size: 16 });

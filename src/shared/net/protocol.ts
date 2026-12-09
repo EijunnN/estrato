@@ -1,7 +1,6 @@
 /**
- * Wire protocol.
- *  - Hot path (player state / snapshots): compact binary frames.
- *  - Events (join, mining, inventory…): JSON text frames, low frequency.
+ * Wire protocol. Hot path (player state / snapshots): compact binary frames.
+ * Events (join, mining, inventory…): JSON text frames, low frequency.
  */
 import type { ItemId } from "../data/items";
 import type { StructureState } from "../data/structures";
@@ -27,6 +26,9 @@ export enum PlayerFlags {
   Holstered = 1 << 4,
   /** Wears a respirator (set by the server in snapshots). */
   Masked = 1 << 5,
+  /** Wears a jetpack (server-set); firing it (client-sent, kept only while worn). */
+  Jetpack = 1 << 6,
+  Thrusting = 1 << 7,
 }
 
 export interface PlayerNetState {
@@ -178,6 +180,7 @@ export type ServerMsg =
       /** The room's research. */
       tech: TechState;
       structures: StructureState[];
+      day: number; // the room's solar clock, 0..1 (dayCycle.ts)
     }
   | { t: "join"; player: PlayerInfo }
   | { t: "leave"; id: number }

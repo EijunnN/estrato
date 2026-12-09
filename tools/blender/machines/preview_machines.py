@@ -3,6 +3,7 @@
 import os
 
 import assembler
+import solar
 import pump
 import turbine
 import extractor
@@ -21,6 +22,8 @@ ASSEMBLER = (-17.0, 4.0)
 PUMP = (-18.0, -10.0)
 TURBINE = (-6.0, -12.0)
 NEXUS = (14.0, 8.0)
+SOLAR = (-26.0, 14.0)
+BATTERY = (-21.0, 15.0)
 
 
 def scaled(module, x, y, z):
@@ -87,6 +90,15 @@ def render(directory, parts):
     place(parts["smart_splitter_body"], at(14.0, 0, 24.0), mat)
     for name in ("lift_body", "lift_belt", "lift_lamp"):
         place(parts[name], at(18.0, 0, 24.0), mat)
+    lx, lz = SOLAR
+    for name in ("solar_body", "solar_lamp", "solar_screen"):
+        place(parts[name], at(lx, 0, lz), mat)
+    place(parts["solar_panel"], at(lx + solar.PIVOT[0], solar.PIVOT[1], lz + solar.PIVOT[2], rx=0.6), mat)
+    bx, bz = BATTERY
+    for name in ("battery_body", "battery_lamp", "battery_screen"):
+        place(parts[name], at(bx, 0, bz), mat)
+    place(parts["battery_fill"], at(bx, 0.55, bz, s=(1, 0.7, 1)), mat)
+    place(player_marker(), at(bx + 1.6, 0, bz + 1.2), mat)
     for x, z in ((4.2, 13.5), (4.0, -3.5), (ax + 1.0, az + 4.2), (ux + 3.0, uz + 4.5)):
         place(player_marker(), at(x, 0, z), mat)
     shots = {
@@ -113,6 +125,8 @@ def render(directory, parts):
         "nexus": ((nx + 6.5, 4.2, nz + 8.0), (nx, 2.2, nz), 40, (1100, 1100)),
         "logistics": ((10.0, 4.8, 31.0), (16.5, 2.0, 24.0), 40, (1200, 1000)),
         "lift_window": ((24.0, 3.2, 21.0), (18.0, 2.9, 24.0), 40, (1000, 1100)),
+        "power": ((-23.5, 3.6, 22.5), (-23.5, 1.4, 14.5), 40, (1300, 1000)),
+        "solar_back": ((-30.0, 4.2, 9.0), (lx, 1.6, lz), 40, (1100, 1000)),
         "nexus_side": ((nx - 8.0, 2.2, nz - 3.0), (nx, 1.6, nz), 40, (1100, 900)),
     }
     for name, (eye, target, lens, size) in shots.items():

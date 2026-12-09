@@ -78,3 +78,26 @@ export const HEALTH = {
 } as const;
 
 export const FIXED_DT = 1 / 60;
+
+/** Solar panels and batteries (see server/machines/power.ts). */
+export const POWER = {
+  /** A panel's output in full sun (kW). */
+  SOLAR_KW: 120,
+  /** What a battery holds (MJ), and how fast it takes and gives energy (kW). */
+  BATTERY_MJ: 60,
+  CHARGE_KW: 180,
+  DISCHARGE_KW: 300,
+} as const;
+
+/** The J-4 jetpack (client physics; the server only checks it is worn). */
+export const JETPACK = {
+  /** Upward push while thrusting (m/s², against gravity) and the fastest climb (m/s): a full charge climbs ~12 m,
+   *  three floors of 4 m. */
+  THRUST: 31,
+  MAX_RISE: 2.8,
+  /** Seconds of continuous thrust on a full charge, and seconds to refill it standing on the ground. */
+  BURN_SECONDS: 4.5,
+  REFILL_SECONDS: 2.5,
+  /** Extra air control while thrusting (multiplies the normal air acceleration). */
+  AIR_CONTROL: 3,
+} as const;

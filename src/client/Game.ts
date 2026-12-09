@@ -73,7 +73,8 @@ export class Game {
     this.world = w;
     this.menuCamera = new MenuCamera(this.camera, w.ground, w.lighting.sunDir);
     const frameMs = () => this.loop.frameMs;
-    this.presenter = new HudPresenter(this.hud, this.renderer, w.chunks, this.remotes, frameMs, this.audio);
+    const day = () => w.day.time;
+    this.presenter = new HudPresenter(this.hud, this.renderer, w.chunks, this.remotes, frameMs, this.audio, day);
     this.renderer.gl.compile(this.scene, this.camera);
   }
 
@@ -96,6 +97,7 @@ export class Game {
       toast: (text, color) => this.hud.toast(text, color),
     });
     this.session = session;
+    scene.day.set(welcome.day);
     for (const p of welcome.players) this.remotes.add(p);
     const revived = () => this.presenter?.vitals.revived();
     const unlocked = (tech: TechId, by: string | null) => this.presenter?.tech.unlocked(tech, by);
@@ -158,6 +160,7 @@ export class Game {
     const p = s.player;
     menu.update(dt, {
       ...{ inventory: s.inventory, queue: s.queue, gear: s.gear, health: s.health, map: s.map, tech: s.tech },
+      day: this.world?.day.time ?? 0,
       player: { ...s.self, room: s.room, players: this.remotes.list().length + 1, x: p.pos.x, z: p.pos.z, yaw: p.yaw },
       machines: () => s.machines.footprints(),
       machineById: (id) => s.machines.placed.get(id)?.state,
@@ -187,6 +190,7 @@ export class Game {
     if (p.sprinting) f |= PlayerFlags.Sprinting;
     if (s.mining.active || s.anim.swinging) f |= PlayerFlags.Mining;
     if (s.anim.holstered) f |= PlayerFlags.Holstered;
+    if (s.jetpack.thrusting) f |= PlayerFlags.Thrusting;
     return f;
   }
 }

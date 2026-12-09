@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { WorldGen } from "../../shared/world/worldgen";
+import { DayNight } from "../render/DayNight";
 import { Lighting } from "../render/Lighting";
 import type { QualitySettings } from "../render/Quality";
 import type { Renderer } from "../render/Renderer";
@@ -29,6 +30,8 @@ export class WorldScene {
   readonly ground: Ground;
   readonly colliders = new Colliders();
   readonly lighting: Lighting;
+  /** The room's hour: sun, sky, fog and ambient (set from the server's clock). */
+  readonly day: DayNight;
   readonly vegetation: Vegetation;
   readonly nodes: ResourceNodes;
   readonly particles: Particles;
@@ -64,6 +67,7 @@ export class WorldScene {
     this.nodes = new ResourceNodes(this.colliders);
     this.particles = new Particles(this.ground);
     this.gas = new ToxicGas(this.world, this.ground, fog);
+    this.day = new DayNight(this.lighting, this.sky, scene, this.gas.clean);
     scene.add(
       this.vegetation.group,
       this.chunks.group,
@@ -94,6 +98,8 @@ export class WorldScene {
     this.vegetation.update(dt, eye);
     this.nodes.update(dt, time, eye);
     this.particles.update(dt);
+    this.day.update(dt);
+    this.gas.light = 1 - 0.75 * this.day.night;
     this.gas.update(dt, eye);
     this.sky.update(time, eye);
     this.lighting.update(eye);

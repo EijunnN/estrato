@@ -17,7 +17,9 @@ export type MachineType =
   | "pipe_support"
   | "nexus"
   | "smart_splitter"
-  | "lift";
+  | "lift"
+  | "solar"
+  | "battery";
 
 /**
  * Belt mouths: where items enter (`in`) or leave (`out`), the lip's center in machine space (m, Y up, before yaw; at
@@ -58,7 +60,8 @@ export interface MachineDef {
   outputKW: number;
   /**
    * Internal storage: ore (extractors), fuel items (generators, turbines), input and output each (smelters), all
-   * items (storage), litres of water ready to send (pumps); assemblers hold this much of each ingredient and of what they make.
+   * items (storage), litres of water ready to send (pumps), MJ of energy (batteries); assemblers hold this much of each
+   * ingredient and of what they make.
    */
   capacity: number;
   /** Water a turbine's boiler holds (L). */

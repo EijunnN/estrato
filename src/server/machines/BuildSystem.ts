@@ -31,6 +31,8 @@ export interface BuildDeps {
   research?: Pick<TechSystem, "needs" | "deliver" | "contribute">;
   /** The top of the foundation a support at (x, z) would stand on (picked by the builder's height), if any. */
   floorY?(x: number, z: number, level: number): number | undefined;
+  /** Sunlight on the solar panels now, 0..1 (none: always full sun). */
+  sun?(): number;
 }
 
 const KINDS = [
@@ -62,7 +64,7 @@ const finite = (...v: unknown[]) => v.every((n) => typeof n === "number" && Numb
  * (BeltSystem) and water pipes (PipeSystem), using machines (MachineUse), and felling trees.
  */
 export class BuildSystem {
-  readonly machines = new MachineSim();
+  readonly machines: MachineSim;
   readonly trees: TreeLedger;
   readonly belts: BeltSim;
   readonly pipes: PipeSim;
@@ -75,6 +77,7 @@ export class BuildSystem {
   private readonly lastMark = new Map<number, number>();
 
   constructor(private readonly d: BuildDeps) {
+    this.machines = new MachineSim(() => d.sun?.() ?? 1);
     this.trees = new TreeLedger(d.world);
     const machines = () => this.machines.all.values();
     this.structures = new StructureSystem({ ...d, machines, felled: (t) => this.trees.felled.has(t) });

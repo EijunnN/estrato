@@ -1,0 +1,136 @@
+import { POWER } from "../../shared/data/constants";
+import { ITEMS, type ItemId } from "../../shared/data/items";
+import { MACHINES } from "../../shared/data/machines";
+import type { MachineState } from "../../shared/net/protocol";
+import { isBattery, isConsumer, isGenerator, isSolar } from "../../shared/rules/network";
+import { runConsumer, wantsPower } from "./consumers";
+
+/** What generators and turbines burn, first to last (the cheapest goes first). */
+export const FUELS: ItemId[] = ["branches", "logs", "coal"];
+/** A turbine runs only with at least this much water in its boiler (L). */
+export const MIN_WATER = 0.05;
+
+/** How the simulation tells what changed (to broadcast it) and sets the flags players see. */
+export interface PowerOut {
+  dirty(id: number): void;
+  set<K extends "powered" | "working" | "load">(m: MachineState, key: K, value: MachineState[K]): void;
+}
+
+const sum = <T>(list: T[], f: (x: T) => number) => list.reduce((n, x) => n + f(x), 0);
+
+/**
+ * One power network for `dt` seconds, in order of priority:
+ *  1. solar panels cover the demand first (free: by day they spare the generators' fuel and water);
+ *  2. generators and turbines with fuel (and water) cover the rest;
+ *  3. what is left over charges the batteries with room, up to CHARGE_KW each, shared by how much each can take
+ *     (generators burn for that too, never for nothing);
+ *  4. if the demand is still not met, batteries with charge give up to DISCHARGE_KW each before the machines slow down.
+ */
+export function runNetwork(members: MachineState[], dt: number, sun: number, out: PowerOut) {
+  const consumers = members.filter(isConsumer);
+  const wanting = consumers.filter(wantsPower);
+  const demand = sum(wanting, (m) => MACHINES[m.type].drawKW);
+  const panels = members.filter(isSolar);
+  const batteries = members.filter(isBattery);
+  const takes = (b: MachineState) => Math.min(POWER.CHARGE_KW, ((POWER.BATTERY_MJ - (b.charge ?? 0)) * 1000) / dt);
+  const gives = (b: MachineState) => Math.min(POWER.DISCHARGE_KW, ((b.charge ?? 0) * 1000) / dt);
+  const room = sum(batteries, takes);
+  const stock = sum(batteries, gives);
+
+  const solar = sun * sum(panels, (p) => MACHINES[p.type].outputKW);
+  const gens = members.filter(isGenerator);
+  const fueled = gens.filter((g) => refuel(g, demand + room > solar, out));
+  const capacity = sum(fueled, (g) => MACHINES[g.type].outputKW);
+
+  const solarToDemand = Math.min(solar, demand);
+  const genToDemand = Math.min(capacity, demand - solarToDemand);
+  const fromBatteries = Math.min(stock, demand - solarToDemand - genToDemand);
+  const solarToCharge = Math.min(solar - solarToDemand, room);
+  const genToCharge = Math.min(capacity - genToDemand, room - solarToCharge);
+  const charging = solarToCharge + genToCharge;
+
+  burn(gens, fueled, capacity, genToDemand + genToCharge, dt, out);
+  const solarUsed = solarToDemand + solarToCharge;
+  for (const p of panels) {
+    const def = MACHINES[p.type];
+    const kw = def.outputKW * sun;
+    out.set(p, "load", Math.round((solar > 0 ? (solarUsed * (kw / solar)) / def.outputKW : 0) * 50) / 50);
+    out.set(p, "powered", kw > 0);
+    out.set(p, "working", solarUsed > 0);
+    flow(p, Math.round(kw), out);
+  }
+  for (const b of batteries) {
+    const kw =
+      charging > 0 ? charging * (takes(b) / room) : fromBatteries > 0 ? -fromBatteries * (gives(b) / stock) : 0;
+    const before = Math.round((b.charge ?? 0) * 2);
+    b.charge = Math.min(POWER.BATTERY_MJ, Math.max(0, (b.charge ?? 0) + (kw * dt) / 1000));
+    if (Math.round(b.charge * 2) !== before) out.dirty(b.id);
+    out.set(b, "powered", b.charge > 0);
+    out.set(b, "working", Math.abs(kw) > 0.5);
+    flow(b, Math.round(kw), out);
+  }
+
+  const supplied = solarToDemand + genToDemand + fromBatteries;
+  const available = solar + capacity + stock;
+  const factor = available > 0 ? (demand > 0 ? supplied / demand : 0) : -1;
+  for (const m of consumers) {
+    const working = factor > 0 && wanting.includes(m);
+    out.set(m, "powered", factor >= 0);
+    out.set(m, "working", working);
+    if (working && runConsumer(m, factor, dt)) out.dirty(m.id);
+  }
+  for (const m of members) {
+    if (m.type !== "pole") continue;
+    out.set(m, "powered", available > 0);
+    out.set(m, "working", supplied + charging > 0);
+  }
+}
+
+/** Generators: each burns fuel for its part of what they give, a turbine boils water as it does. */
+function burn(
+  gens: MachineState[],
+  fueled: MachineState[],
+  capacity: number,
+  given: number,
+  dt: number,
+  out: PowerOut,
+) {
+  for (const g of gens) {
+    const def = MACHINES[g.type];
+    const part = fueled.includes(g) && capacity > 0 ? given * (def.outputKW / capacity) : 0;
+    const before = Math.round(g.burn);
+    if (part > 0) g.burn = Math.max(0, g.burn - (part / 1000) * dt);
+    if (Math.round(g.burn) !== before) out.dirty(g.id);
+    const load = part / def.outputKW;
+    // A turbine boils water as it burns: `rate` L/s at full load.
+    if (def.tank > 0 && load > 0) {
+      const was = Math.floor(g.water);
+      g.water = Math.max(0, g.water - def.rate * load * dt);
+      if (Math.floor(g.water) !== was) out.dirty(g.id);
+    }
+    if (Math.abs(load - g.load) > 0.04 || (load === 0) !== (g.load === 0)) out.set(g, "load", load);
+    out.set(g, "powered", fueled.includes(g));
+    out.set(g, "working", part > 0);
+  }
+}
+
+/** A panel's or battery's power now, sent when it changes by a kW or more. */
+function flow(m: MachineState, kw: number, out: PowerOut) {
+  if (m.flow === kw) return;
+  m.flow = kw;
+  out.dirty(m.id);
+}
+
+/** Make sure a generator has something burning if it is needed; true if it can run (fuel, and water for a turbine). */
+function refuel(g: MachineState, needed: boolean, out: PowerOut): boolean {
+  if (MACHINES[g.type].tank > 0 && g.water < MIN_WATER) return false;
+  if (g.burn <= 0 && needed) {
+    const next = FUELS.find((f) => (g.fuel[f] ?? 0) > 0);
+    if (next) {
+      g.fuel[next] = (g.fuel[next] ?? 0) - 1;
+      g.burn = ITEMS[next].fuelMJ ?? 0;
+      out.dirty(g.id);
+    }
+  }
+  return g.burn > 0 || FUELS.some((f) => (g.fuel[f] ?? 0) > 0);
+}

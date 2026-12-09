@@ -1,4 +1,4 @@
-"""Titanium ore and ingot and the R-7 respirator (the toxic-zones milestone), in the same format
+"""Titanium ore and ingot, the R-7 respirator (the toxic-zones milestone), the power cell and the J-4 jetpack, in the same format
 and conventions as models.py (origin at the bottom center, a few hundred triangles each). The
 respirator faces +Z, the way the wrist computer's camera looks at it."""
 
@@ -66,5 +66,46 @@ def respirator():
     return p.build("item_respirator", 0.04, rays=12)
 
 
+CELL_SHELL = mat("#2b3138", rough=0.35, metal=0.8)
+CELL_GLOW = mat("#5cf0d0", glow=1.3, rough=0.2)
+JET_PLATE = mat("#d8d3c6", rough=0.45, metal=0.2)
+JET_ORANGE = mat("#ff9a4a", glow=0.15, rough=0.4, metal=0.3)
+EMBER = mat("#ffb054", glow=1.2, rough=0.4)
+
+
+def power_cell():
+    """A sealed power cell lying along Z: a dark hexagonal canister, a glowing teal core seen through three
+    windows, titanium end caps with contacts."""
+    p = Part()
+    r, length = 0.07, 0.3
+    y = r * 0.87
+    p.add(cyl(r, r, length, at(0, y, 0, rx=math.pi / 2), segs=6, bevel=0.008), CELL_SHELL)
+    for z in (-0.08, 0.0, 0.08):
+        p.add(cyl(r + 0.002, r + 0.002, 0.035, at(0, y, z, rx=math.pi / 2), segs=6, bevel=0.0), CELL_GLOW)
+    for s in (-1, 1):
+        p.add(cyl(r * 0.92, r * 0.92, 0.03, at(0, y, s * (length / 2 + 0.012), rx=math.pi / 2), segs=12, bevel=0.004), INGOT)
+        p.add(cyl(0.02, 0.02, 0.02, at(0, y, s * (length / 2 + 0.03), rx=math.pi / 2), segs=10, bevel=0.003), TITANIUM)
+    return p.build("item_power_cell", 0.04, rays=12)
+
+
+def jetpack():
+    """The J-4 jetpack standing up, its back plate toward -Z: carrier plate, twin thrusters with flared nozzles
+    and orange bands, shoulder straps."""
+    p = Part()
+    p.add(box(0.2, 0.36, 0.05, at(0, 0.22, -0.04), bevel=0.015), SHELL)
+    p.add(box(0.15, 0.2, 0.03, at(0, 0.25, -0.005), bevel=0.01), JET_PLATE)
+    for x in (-0.11, 0.11):
+        p.add(cyl(0.055, 0.055, 0.3, at(x, 0.24, 0.03), segs=18, bevel=0.012), JET_PLATE)
+        p.add(sphere(0.055, at(x, 0.39, 0.03, s=(1, 0.6, 1)), u=16, v=8), JET_PLATE)
+        for yy in (0.14, 0.3):
+            p.add(cyl(0.058, 0.058, 0.02, at(x, yy, 0.03), segs=18, bevel=0.002), JET_ORANGE)
+        p.add(cyl(0.05, 0.034, 0.07, at(x, 0.055, 0.03), segs=16, bevel=0.003), TITANIUM)
+        p.add(cyl(0.04, 0.04, 0.008, at(x, 0.02, 0.03), segs=16, bevel=0.0), EMBER)
+    for s in (-1, 1):
+        p.add(box(0.035, 0.012, 0.16, at(s * 0.08, 0.4, -0.12), bevel=0.003), STRAP)
+        p.add(box(0.035, 0.22, 0.012, at(s * 0.08, 0.26, -0.2), bevel=0.003), STRAP)
+    return p.build("item_jetpack", 0.04, rays=12)
+
+
 def build_all():
-    return [titanium_ore(), titanium_ingot(), respirator()]
+    return [titanium_ore(), titanium_ingot(), respirator(), power_cell(), jetpack()]
