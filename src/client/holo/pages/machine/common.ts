@@ -1,7 +1,7 @@
 import { ITEMS } from "../../../../shared/data/items";
 import { MACHINES } from "../../../../shared/data/machines";
 import type { Inventory, MachineState } from "../../../../shared/net/protocol";
-import { coverage, type NetworkStats } from "../../../../shared/rules/network";
+import { coverage, isGenerator, type NetworkStats } from "../../../../shared/rules/network";
 import { cycleOf, missing } from "../../../../shared/rules/production";
 import { C } from "../../HoloUI";
 import { label } from "../chrome";
@@ -14,12 +14,19 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export const netLine = (net: NetworkStats) =>
   `${plural(net.generators, "generador", "generadores")} · ${plural(net.consumers, "máquina", "máquinas")} · ${plural(net.poles, "poste", "postes")}`;
 
-/** Headline status of a consumer (extractor, smelter, assembler): what it does or what stops it. */
+const VERBS: Partial<Record<MachineState["type"], string>> = {
+  smelter: "FUNDIENDO",
+  assembler: "ENSAMBLANDO",
+  pump: "BOMBEANDO",
+};
+
+/** Headline status of a consumer (extractor, smelter, assembler, pump): what it does or what stops it. */
 function consumerStatus(m: MachineState, net: NetworkStats, wired: boolean): [string, string] {
-  const verb = m.type === "smelter" ? "FUNDIENDO" : m.type === "assembler" ? "ENSAMBLANDO" : "EXTRAYENDO";
+  const verb = VERBS[m.type] ?? "EXTRAYENDO";
   if (m.working) return coverage(net) < 1 ? [`${verb} · POTENCIA BAJA`, C.amber] : [verb, C.ok];
   if (!m.powered) return [wired ? "RED SIN ENERGÍA" : "SIN CABLE", C.bad];
   if (m.type === "extractor") return ["ALMACÉN LLENO", C.amber];
+  if (m.type === "pump") return ["DEPÓSITO LLENO · SIN SALIDA", C.amber];
   const c = cycleOf(m);
   if (!c) return m.type === "assembler" ? ["SIN RECETA · ELIGE UNA", C.amber] : ["SIN MENA · CÁRGALA", C.amber];
   const lack = missing(m, c);
@@ -30,12 +37,16 @@ function consumerStatus(m: MachineState, net: NetworkStats, wired: boolean): [st
   return ["SALIDA LLENA · RECÓGELA", C.amber];
 }
 
-/** `flowing`: items ride its belts (what tells a splitter or merger at work: it holds one only for an instant). */
+/** `flowing`: items ride its belts or water its pipes (what tells a splitter, merger or pipe support at work). */
 function status(m: MachineState, net: NetworkStats, wired: boolean, flowing: boolean): [string, string] {
-  if (m.type === "generator") {
+  if (isGenerator(m)) {
     if (m.working) return ["GENERANDO", C.ok];
-    return m.powered ? ["EN ESPERA · SIN CONSUMO", C.amber] : ["SIN COMBUSTIBLE", C.bad];
+    if (m.powered) return ["EN ESPERA · SIN CONSUMO", C.amber];
+    return MACHINES[m.type].tank > 0 && m.water < 0.05
+      ? ["SIN AGUA · TIENDE TUBERÍA", C.bad]
+      : ["SIN COMBUSTIBLE", C.bad];
   }
+  if (m.type === "pipe_support") return flowing ? ["PASANDO AGUA", C.ok] : ["SOPORTE DE TUBERÍA", C.ok];
   if (m.type === "pole") {
     if (m.working) return ["LÍNEA CON ENERGÍA", C.ok];
     return m.powered ? ["LÍNEA EN ESPERA", C.amber] : ["LÍNEA SIN ENERGÍA", C.bad];
@@ -50,7 +61,8 @@ function status(m: MachineState, net: NetworkStats, wired: boolean, flowing: boo
 
 export function header(c: HoloContext, m: MachineState, net: NetworkStats) {
   const { ui } = c;
-  const flowing = units(m.items) > 0 || c.beltsOf(m.id).some((b) => b.items.length > 0);
+  const flowing =
+    units(m.items) > 0 || c.beltsOf(m.id).some((b) => b.items.length > 0) || c.pipesOf(m.id).some((p) => p.flow > 0);
   const [text, color] = status(m, net, c.cablesOf(m.id).length > 0, flowing);
   ui.text(MACHINES[m.type].name.toUpperCase(), 36, 124, { size: 30, bold: true });
   ui.fill(36, 146, 8, 8, `hsl(${m.hue} 90% 60%)`);

@@ -7,12 +7,15 @@ import type { MiningTarget } from "../../systems/MiningSystem";
 const SHAPES: Partial<Record<ItemId, string>> = {
   cable: "reel",
   belt: "belt",
+  pipe: "pipe",
   branches: "sticks",
   logs: "logs",
   ferrite_ingot: "ingot",
   copper_ingot: "ingot",
   steel_beam: "ingot",
   circuit: "ingot",
+  titanium_ingot: "ingot",
+  respirator: "mask",
 };
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;

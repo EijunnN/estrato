@@ -1,10 +1,11 @@
 import { ITEMS, type ItemId, isItemId } from "../../../shared/data/items";
 import { MACHINE_FOR_ITEM, MACHINES, type MachineType } from "../../../shared/data/machines";
 import { BELT } from "../../../shared/rules/belts";
+import { PIPE } from "../../../shared/rules/pipes";
 import { CABLE } from "../../../shared/rules/wiring";
 import { C } from "../HoloUI";
 import { drawPreviewFrame, label } from "./chrome";
-import { type HoloContext, heldItems, inventoryItem, type Page } from "./context";
+import { type HoloContext, heldItems, inventoryItem, kindTag, type Page } from "./context";
 
 const IDS = Object.keys(ITEMS) as ItemId[];
 const DEPLOY: Record<MachineType, string> = {
@@ -17,6 +18,9 @@ const DEPLOY: Record<MachineType, string> = {
   splitter: "Sin energía. Entrada atrás (ámbar), 3 salidas (cian): gíralo con R y reparte una cinta por turnos.",
   merger: "Sin energía. 3 entradas (ámbar), salida al frente (cian): gíralo con R y junta cintas por turnos.",
   assembler: "Conéctalo con cable, elige su receta con E y llévale los dos ingredientes por sus bocas A y B.",
+  pump: "Flota: colócala sobre agua profunda. Conéctala con cable y tiende tubería hasta tus turbinas.",
+  turbine: "En tierra firme. Necesita agua por tubería y combustible (a mano o por cinta). Arráncala con un generador.",
+  pipe_support: "Se coloca solo al tender tubería: clic en el suelo para apoyar el tramo y seguir o ramificar.",
 };
 const MAX_FUEL = Math.max(...IDS.map((id) => ITEMS[id].fuelMJ ?? 0));
 
@@ -33,6 +37,9 @@ export const inventoryPage: Page = {
     if (id === "place" && (c.inventory[c.sel.item] ?? 0) > 0) return { t: "place", item: c.sel.item };
     if (id === "wire" && (c.inventory.cable ?? 0) > 0) return { t: "wire", from: null };
     if (id === "lay" && (c.inventory.belt ?? 0) > 0) return { t: "lay", from: null, port: null };
+    if (id === "pipe" && (c.inventory.pipe ?? 0) > 0) return { t: "pipe", from: null };
+    if (id === "equip" && ITEMS[c.sel.item].slot && (c.inventory[c.sel.item] ?? 0) > 0)
+      return { t: "equip", item: c.sel.item };
     return null;
   },
 };
@@ -55,7 +62,7 @@ function grid({ ui, sel, inventory }: HoloContext) {
     ui.stroke(x, y, 138, 138, active ? C.cyan : C.faint, active ? 2 : 1);
     if (active) ui.brackets(x - 4, y - 4, 146, 146, C.cyan, 12, 2);
     ui.itemIcon(id, x + 12, y + 14, 56);
-    ui.text(def.kind === "machine" ? "KIT" : def.kind === "part" ? "PIEZA" : "MAT", x + 124, y + 22, {
+    ui.text(kindTag(def), x + 124, y + 22, {
       size: 12,
       bold: true,
       align: "right",
@@ -67,13 +74,13 @@ function grid({ ui, sel, inventory }: HoloContext) {
   });
 }
 
-function card({ ui, inventory }: HoloContext, item: ItemId) {
+function card({ ui, inventory, gear }: HoloContext, item: ItemId) {
   const def = ITEMS[item];
   const n = inventory[item] ?? 0;
   drawPreviewFrame(ui, `${n} / ${def.stackSize}`);
   const x = 922;
   ui.text(def.name.toUpperCase(), x, 122, { size: 26, bold: true });
-  ui.text(def.kind === "machine" ? "KIT DE MÁQUINA" : def.kind === "part" ? "PIEZA" : "MATERIAL", x, 150, {
+  ui.text(kindTag(def, true), x, 150, {
     size: 13,
     bold: true,
     color: C.cyan,
@@ -109,6 +116,13 @@ function card({ ui, inventory }: HoloContext, item: ItemId) {
     label(ui, "DESPLIEGUE", 656, 420);
     ui.wrap(DEPLOY[type], 658, 454, 580, 26, { size: 17 });
     ui.button("place", n > 0 ? "COLOCAR" : "SIN KITS", 656, 530, 300, 52, n > 0);
+  } else if (def.slot) {
+    label(ui, "EQUIPO · ROSTRO", 656, 420);
+    const text = gear.face
+      ? `Ya llevas ${ITEMS[gear.face].name}: al equipar este, el otro vuelve al inventario.`
+      : "Filtra el aire de las zonas tóxicas: sin él, el gas te deja inconsciente en segundos.";
+    ui.wrap(text, 658, 454, 580, 26, { size: 17 });
+    ui.button("equip", "EQUIPAR", 656, 530, 300, 52, n > 0);
   } else if (item === "cable") {
     label(ui, "TENDIDO", 656, 420);
     ui.wrap(
@@ -125,5 +139,10 @@ function card({ ui, inventory }: HoloContext, item: ItemId) {
     const text = `Clic en una boca (cian salida, ámbar entrada) y luego en una del otro color; desde una salida, clic en el suelo pone un soporte y sigue. Cada cinta cubre ${BELT.METERS_PER_ITEM} m; un tramo llega hasta ${BELT.MAX_SPAN} m.`;
     ui.wrap(text, 658, 454, 580, 26, { size: 17 });
     ui.button("lay", n > 0 ? "TENDER CINTA" : "SIN CINTA", 656, 530, 300, 52, n > 0);
+  } else if (item === "pipe") {
+    label(ui, "TENDIDO", 656, 420);
+    const text = `Clic en una bomba, turbina o soporte y luego en otra; clic en el suelo pone un soporte (1 tubería) y sigue. Cada tubería cubre ${PIPE.METERS_PER_ITEM} m; un tramo llega hasta ${PIPE.MAX_SPAN} m.`;
+    ui.wrap(text, 658, 454, 580, 26, { size: 17 });
+    ui.button("pipe", n > 0 ? "TENDER TUBERÍA" : "SIN TUBERÍA", 656, 530, 300, 52, n > 0);
   }
 }

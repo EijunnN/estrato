@@ -24,13 +24,13 @@ const _p = puff();
  * Smoke and sparks from working machines: the generator's dark exhaust (more and
  * bigger the harder it is drawn), the smelter's warm smoke and rising embers, the
  * extractor's mineral dust at the auger, and a spray of hot sparks each time the
- * assembler's press lands. Two fixed pools; each machine emits at its own rate,
+ * assembler's press lands, and the turbine's tall white steam column. Two fixed pools; each machine emits at its own rate,
  * only while working and in range, and its column drifts away on its own when it stops.
  * Placed machines only: build ghosts and holograms never smoke.
  */
 export class MachineSmoke {
   readonly group = new THREE.Group();
-  private readonly smoke = new ParticleCloud(384, "smoke", 0.9);
+  private readonly smoke = new ParticleCloud(512, "smoke", 0.9);
   private readonly sparks = new ParticleCloud(192, "spark", 0, 0.02);
   /** Puffs owed to each machine (fractional emission carried between frames). */
   private readonly owed = new Map<number, number>();
@@ -55,6 +55,7 @@ export class MachineSmoke {
       else if (m.type === "smelter") this.furnace(m, y0, dt * lod);
       else if (m.type === "extractor") this.dust(m, y0, dt * lod);
       else if (m.type === "assembler" && view.struck) this.strike(m, y0);
+      else if (m.type === "turbine") this.steam(m, y0, dt * lod);
     }
     this.smoke.update(dt, WIND_X, WIND_Z);
     this.sparks.update(dt, 0, 0);
@@ -113,6 +114,18 @@ export class MachineSmoke {
       const v = collar ? rnd(0.3, 0.8) : rnd(0.5, 1.1);
       shoot(ca * v, collar ? rnd(0.5, 1.1) : rnd(0.15, 0.5), sa * v, rnd(1.4, 2.4), 0.35, collar ? 1 : rnd(1.3, 1.9));
       tint(r * k, g * k, b * k, 0.75, -0.12, 1.3);
+      this.smoke.emit(_p);
+    }
+  }
+
+  /** Steam from the turbine's stack: big, bright white billows rising fast, more with load. */
+  private steam(m: MachineState, y0: number, dt: number) {
+    const load = Math.max(0.2, m.load);
+    for (let n = this.due(m.id, 5 + 8 * load, dt); n > 0; n--) {
+      place(m, y0, MACHINE_ANCHORS.turbineSteam, 0.25);
+      const w = rnd(0.88, 0.96);
+      shoot(rnd(-0.25, 0.25), rnd(2.6, 3.4) + 1.4 * load, rnd(-0.25, 0.25), rnd(3.5, 5), 0.9 + 0.3 * load, rnd(4, 5.5));
+      tint(w, w, w * 1.01, 0.62, 0.35, 0.45);
       this.smoke.emit(_p);
     }
   }

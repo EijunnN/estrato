@@ -1,6 +1,7 @@
 import { MACHINES } from "../data/machines";
 import type { BeltState, Inventory, MachineState } from "../net/protocol";
 import { type BeltPath, beltPath, type Heightfield, type PortEnd, portWorld } from "./beltCurve";
+import { machineGroundY } from "./placement";
 
 /** Conveyor belts: players lay them by hand from an output port to an input port; items ride them on their own. */
 export const BELT = {
@@ -31,10 +32,10 @@ export function portTaken(belts: Iterable<BeltState>, machine: number, port: num
   return false;
 }
 
-/** A machine's port in the world (null if it has no such port); the machine stands on the ground at its center. */
+/** A machine's port in the world (null if it has no such port); the machine stands at machineGroundY. */
 export function portEnd(m: End, port: number, world: Heightfield): PortEnd | null {
   const p = MACHINES[m.type].ports[port];
-  return p ? portWorld(m, p, world.height(m.x, m.z)) : null;
+  return p ? portWorld(m, p, machineGroundY(m, world)) : null;
 }
 
 /**

@@ -39,6 +39,8 @@ export interface MachineState {
   progress: number;
   /** Storage: what it holds, shared by the whole team. */
   items: Inventory;
+  /** Pump: water (L) pumped and ready to send. Turbine: water in its boiler. */
+  water: number;
 }
 
 /** A power cable a player ran between two machines (any of them; together they form networks). */
@@ -79,7 +81,7 @@ export interface BeltState {
 
 /**
  * What a player does with a machine from its wrist-menu page: take its output
- * (extractor ore, smelter ingots, assembled parts), fuel a generator, load ore
+ * (extractor ore, smelter ingots, assembled parts), fuel a generator or turbine, load ore
  * into a smelter or ingredients into an assembler, pick an assembler's recipe,
  * store or withdraw items in a storage, or dismantle it.
  */

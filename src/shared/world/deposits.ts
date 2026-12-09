@@ -3,6 +3,7 @@ import { RESOURCE_NODES, type ResourceNodeType } from "../data/resources";
 import { mulberry32 } from "../util/math";
 import { REGION_SIZE, regionDepositId } from "./ids";
 import type { FlatZone, TerrainField } from "./terrain";
+import { TOXIC, type ToxicField } from "./toxicity";
 
 export interface ResourceNodeSpawn {
   id: number;
@@ -119,25 +120,38 @@ const nearSpawn = (rx: number, rz: number) => Math.max(Math.abs(rx + 0.5), Math.
 
 /**
  * 0–3 deposits for one region, deterministic from (seed, rx, rz): a mix of
- * ferrite, coal and copper. The regions around the spawn hold at least two
- * deposits, the first coal and the next copper.
+ * ferrite, coal and copper, and titanium wherever the air is toxic. The regions
+ * around the spawn hold at least a coal and a copper deposit on clean air, and
+ * the region holding the toxic field's guaranteed pocket a titanium deposit at
+ * its center.
  */
-export function buildRegionDeposits(seed: number, terrain: TerrainField, rx: number, rz: number): DepositSet {
+export function buildRegionDeposits(
+  seed: number,
+  terrain: TerrainField,
+  toxic: ToxicField,
+  rx: number,
+  rz: number,
+): DepositSet {
   const rand = mulberry32(hash3(seed, rx, rz));
   const nodes: ResourceNodeSpawn[] = [];
   const near = nearSpawn(rx, rz);
   const roll = Math.floor(rand() * 2.6 + rand() * 1.2);
-  const target = near ? Math.max(NEAR_FIRST.length, roll) : roll;
+  const missing = () => (near ? NEAR_FIRST.find((t) => !nodes.some((n) => n.type === t)) : undefined);
+  const { x: ax, z: az } = toxic.anchor;
+  if (Math.floor(ax / REGION_SIZE) === rx && Math.floor(az / REGION_SIZE) === rz) {
+    const n = makeDeposit(terrain, "titanium", regionDepositId(rx, rz, 0), ax, az, rand, nodes);
+    if (n) nodes.push(n);
+  }
   const x0 = rx * REGION_SIZE + REGION_MARGIN;
   const z0 = rz * REGION_SIZE + REGION_MARGIN;
   const span = REGION_SIZE - REGION_MARGIN * 2;
-  for (let i = 0; i < 40 && nodes.length < target; i++) {
+  for (let i = 0; i < 40 && nodes.length < 8 && (nodes.length < roll || missing()); i++) {
     const x = x0 + rand() * span;
     const z = z0 + rand() * span;
     if (Math.abs(x) < SPAWN_ZONE + 25 && Math.abs(z) < SPAWN_ZONE + 25) continue; // starter zone owns that area
     const id = regionDepositId(rx, rz, nodes.length);
-    const first = near ? NEAR_FIRST.find((t) => !nodes.some((n) => n.type === t)) : undefined;
-    const type = first ?? depositType(seed, id);
+    const toxicHere = toxic.at(x, z) > TOXIC.THRESHOLD;
+    const type = toxicHere ? "titanium" : (missing() ?? depositType(seed, id));
     const n = makeDeposit(terrain, type, id, x, z, rand, nodes);
     if (n) nodes.push(n);
   }

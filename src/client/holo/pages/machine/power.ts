@@ -7,8 +7,38 @@ import { label } from "../chrome";
 import type { HoloContext } from "../context";
 import { netLine, powerBlock, rows } from "./common";
 
-/** What generators burn (as on the server, cheapest first). */
-const FUELS: ItemId[] = ["branches", "logs", "coal"];
+/** What generators and turbines burn (as on the server, cheapest first). */
+export const FUELS: ItemId[] = ["branches", "logs", "coal"];
+/** Fuel loaded, in units, and the energy left (MJ) counting what is burning. */
+export const fuelUnits = (m: MachineState) => FUELS.reduce((s, f) => s + (m.fuel[f] ?? 0), 0);
+export const fuelMJ = (m: MachineState) =>
+  m.burn + FUELS.reduce((s, f) => s + (m.fuel[f] ?? 0) * (ITEMS[f].fuelMJ ?? 0), 0);
+
+/** One row per fuel from `y`: icon, name, energy, how full. */
+export function fuelRows(c: HoloContext, m: MachineState, capacity: number, y0: number) {
+  const { ui } = c;
+  FUELS.forEach((f, i) => {
+    const y = y0 + i * 32;
+    ui.itemIcon(f, 36, y - 3, 24);
+    ui.text(ITEMS[f].short, 70, y + 10, { size: 16 });
+    ui.text(`${ITEMS[f].fuelMJ} MJ`, 176, y + 10, { size: 13, color: C.dim });
+    ui.bar(250, y + 4, 300, 10, (m.fuel[f] ?? 0) / capacity, ITEMS[f].color);
+    ui.text(String(m.fuel[f] ?? 0), 632, y + 10, { size: 16, bold: true, align: "right" });
+  });
+}
+
+/** "Cargar desde tu inventario": a button per fuel. */
+export function fuelButtons(c: HoloContext, m: MachineState, capacity: number) {
+  const { ui } = c;
+  label(ui, "CARGAR DESDE TU INVENTARIO", 36, 520);
+  const w = (596 - 2 * 12) / FUELS.length;
+  const room = fuelUnits(m) < capacity;
+  FUELS.forEach((f, i) => {
+    const have = c.inventory[f] ?? 0;
+    const text = `${ITEMS[f].short.toUpperCase()} · ${have}`;
+    ui.button(`op:fuel:${f}`, text, 36 + i * (w + 12), 536, w, 52, have > 0 && room, ITEMS[f].color);
+  });
+}
 
 /** Extractor: its hopper, how fast it drills with the power it gets, and the button to empty it. */
 export function extractorPanel(c: HoloContext, m: MachineState, net: NetworkStats) {
@@ -29,17 +59,9 @@ export function extractorPanel(c: HoloContext, m: MachineState, net: NetworkStat
 export function generatorPanel(c: HoloContext, m: MachineState, net: NetworkStats) {
   const { ui } = c;
   const def = MACHINES.generator;
-  const loaded = FUELS.reduce((s, f) => s + (m.fuel[f] ?? 0), 0);
-  label(ui, `COMBUSTIBLE · ${loaded} / ${def.capacity}`, 36, 250);
-  FUELS.forEach((f, i) => {
-    const y = 274 + i * 32;
-    ui.itemIcon(f, 36, y - 3, 24);
-    ui.text(ITEMS[f].short, 70, y + 10, { size: 16 });
-    ui.text(`${ITEMS[f].fuelMJ} MJ`, 176, y + 10, { size: 13, color: C.dim });
-    ui.bar(250, y + 4, 300, 10, (m.fuel[f] ?? 0) / def.capacity, ITEMS[f].color);
-    ui.text(String(m.fuel[f] ?? 0), 632, y + 10, { size: 16, bold: true, align: "right" });
-  });
-  const totalMJ = m.burn + FUELS.reduce((s, f) => s + (m.fuel[f] ?? 0) * (ITEMS[f].fuelMJ ?? 0), 0);
+  label(ui, `COMBUSTIBLE · ${fuelUnits(m)} / ${def.capacity}`, 36, 250);
+  fuelRows(c, m, def.capacity, 274);
+  const totalMJ = fuelMJ(m);
   const kw = m.load * def.outputKW;
   rows(
     c,
@@ -51,13 +73,7 @@ export function generatorPanel(c: HoloContext, m: MachineState, net: NetworkStat
     ],
     392,
   );
-  label(ui, "CARGAR DESDE TU INVENTARIO", 36, 520);
-  const w = (596 - 2 * 12) / FUELS.length;
-  FUELS.forEach((f, i) => {
-    const have = c.inventory[f] ?? 0;
-    const text = `${ITEMS[f].short.toUpperCase()} · ${have}`;
-    ui.button(`op:fuel:${f}`, text, 36 + i * (w + 12), 536, w, 52, have > 0 && loaded < def.capacity, ITEMS[f].color);
-  });
+  fuelButtons(c, m, def.capacity);
 }
 
 /** Pole: what its network holds and how much of the power is in use. */

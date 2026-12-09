@@ -1,8 +1,11 @@
+import type { Audio } from "../../audio/Audio";
+import { HazardAlarm } from "../../audio/hazardAlarm";
 import type { RemotePlayers } from "../../remote/RemotePlayers";
 import type { Renderer } from "../../render/Renderer";
 import type { Session } from "../../session/Session";
 import type { ChunkManager } from "../../world/streaming/ChunkManager";
 import type { HUD } from "./HUD";
+import { VitalsHud } from "./VitalsHud";
 
 /** Pushes per-frame game state into the DOM HUD (the HUD itself only diffs + renders). */
 export class HudPresenter {
@@ -11,6 +14,8 @@ export class HudPresenter {
   private fpsFrames = 0;
   private fps = 0;
   private wasUnderwater = false;
+  readonly vitals = new VitalsHud();
+  private readonly alarm: HazardAlarm;
 
   constructor(
     private readonly hud: HUD,
@@ -18,7 +23,10 @@ export class HudPresenter {
     private readonly chunks: ChunkManager,
     private readonly remotes: RemotePlayers,
     private readonly frameMs: () => number,
-  ) {}
+    audio: Audio,
+  ) {
+    this.alarm = new HazardAlarm(audio);
+  }
 
   update(s: Session, dt: number, underwater: boolean) {
     const hud = this.hud;
@@ -29,6 +37,8 @@ export class HudPresenter {
     hud.setTarget(s.mining.target);
     hud.setPrompt(s.interaction.prompt);
     hud.setInventory(s.inventory);
+    this.vitals.set(s.health);
+    this.alarm.update(dt, s.health);
     hud.setPlayers(s.self, this.remotes.list(), this.showPlayers, s.room);
 
     this.fpsAcc += dt;

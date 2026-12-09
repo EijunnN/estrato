@@ -5,6 +5,8 @@
  */
 import type { ItemId } from "../data/items";
 import type { BeltState, BuildClientMsg, BuildServerMsg, CableState, MachineState } from "./buildMsgs";
+import type { PipeClientMsg, PipeServerMsg, PipeState } from "./pipeMsgs";
+import type { GearState, SurvivalClientMsg, SurvivalServerMsg } from "./survivalMsgs";
 
 // ---------- Binary ----------
 
@@ -19,6 +21,8 @@ export enum PlayerFlags {
   Sprinting = 1 << 2,
   Mining = 1 << 3,
   Holstered = 1 << 4,
+  /** Wears a respirator (set by the server in snapshots). */
+  Masked = 1 << 5,
 }
 
 export interface PlayerNetState {
@@ -116,6 +120,8 @@ function toView(buf: ArrayBuffer | Uint8Array): DataView {
 // ---------- JSON events ----------
 
 export type { BeltItem, BeltState, CableState, GhostState, MachineOp, MachineState } from "./buildMsgs";
+export type { PipeState } from "./pipeMsgs";
+export type { GearState, HealthState } from "./survivalMsgs";
 
 export interface PlayerInfo {
   id: number;
@@ -139,7 +145,9 @@ export type ClientMsg =
   | { t: "craft"; recipe: string; count: number }
   | { t: "cancel"; slot: number }
   | { t: "ping"; id: number }
-  | BuildClientMsg;
+  | BuildClientMsg
+  | PipeClientMsg
+  | SurvivalClientMsg;
 
 export type ServerMsg =
   | {
@@ -153,9 +161,12 @@ export type ServerMsg =
       /** Branch piles currently taken (all others are available). */
       taken: number[];
       inventory: Inventory;
+      /** What the player wears. */
+      gear: GearState;
       machines: MachineState[];
       cables: CableState[];
       belts: BeltState[];
+      pipes: PipeState[];
       /** Trees cut down so far (they never regrow). */
       felled: number[];
     }
@@ -169,4 +180,6 @@ export type ServerMsg =
   | { t: "queue"; queue: QueueState }
   | { t: "pong"; id: number; time: number }
   | { t: "error"; message: string }
-  | BuildServerMsg;
+  | BuildServerMsg
+  | PipeServerMsg
+  | SurvivalServerMsg;

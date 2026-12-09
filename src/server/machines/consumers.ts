@@ -22,6 +22,7 @@ export function blankMachine(m: SavedMachine): MachineState {
     output: {},
     progress: 0,
     items: {},
+    water: 0,
     ...m,
   };
 }
@@ -43,6 +44,7 @@ export const total = (inv: Inventory) => Object.values(inv).reduce((n, v) => n +
 /** Does this machine ask its network for power right now? (Full or idle machines draw nothing.) */
 export function wantsPower(m: MachineState): boolean {
   if (m.type === "extractor") return m.stored < MACHINES.extractor.capacity;
+  if (m.type === "pump") return m.water < MACHINES.pump.capacity; // pumps idle once their water has nowhere to go
   return canRun(m); // smelters and assemblers: only with a recipe, its ingredients and room for what it makes
 }
 
@@ -52,6 +54,11 @@ export function runConsumer(m: MachineState, factor: number, dt: number): boolea
     const before = Math.floor(m.stored);
     m.stored = Math.min(MACHINES.extractor.capacity, m.stored + MACHINES.extractor.rate * factor * dt);
     return Math.floor(m.stored) !== before;
+  }
+  if (m.type === "pump") {
+    const before = Math.floor(m.water);
+    m.water = Math.min(MACHINES.pump.capacity, m.water + MACHINES.pump.rate * factor * dt);
+    return Math.floor(m.water) !== before;
   }
   const c = cycleOf(m);
   if (!c) return false;

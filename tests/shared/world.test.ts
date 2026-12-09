@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { depositRadius, WorldGen } from "../../src/shared/world/worldgen";
+import { depositRadius, TOXIC, WorldGen } from "../../src/shared/world/worldgen";
 
 describe("infinite world generation", () => {
   test("is deterministic per seed, anywhere (also far from spawn)", () => {
@@ -76,6 +76,44 @@ describe("infinite world generation", () => {
       for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) {
         expect(Math.abs(w.height(n.x + Math.cos(a) * r, n.z + Math.sin(a) * r) - n.y)).toBeLessThan(0.001);
       }
+    }
+  });
+});
+
+describe("toxic zones", () => {
+  const SEEDS = [1, 5, 42, 99, 12345, 0xdeadbeef];
+
+  test("the air is clean within 160 m of the spawn, for any seed", () => {
+    for (const seed of SEEDS) {
+      const w = new WorldGen(seed);
+      for (let r = 0; r <= TOXIC.SAFE_RADIUS; r += 8)
+        for (let a = 0; a < Math.PI * 2; a += 0.15) expect(w.toxicity(Math.cos(a) * r, Math.sin(a) * r)).toBe(0);
+    }
+  });
+
+  test("a toxic zone with titanium lies 200–320 m out; titanium grows only in toxic air", () => {
+    for (const seed of SEEDS) {
+      const w = new WorldGen(seed);
+      const near = w.depositsNear(0, 0, 340);
+      const titanium = near.filter((d) => d.type === "titanium");
+      const pocket = titanium.find((d) => Math.hypot(d.x, d.z) >= 200 && Math.hypot(d.x, d.z) <= 320);
+      expect([seed, !!pocket]).toEqual([seed, true]);
+      for (const d of titanium) expect(w.toxicity(d.x, d.z)).toBeGreaterThan(TOXIC.THRESHOLD);
+      // The regions around the spawn still hold coal and copper on clean air.
+      expect(near.some((d) => d.type === "coal" && w.toxicity(d.x, d.z) <= TOXIC.THRESHOLD)).toBe(true);
+      expect(near.some((d) => d.type === "copper" && w.toxicity(d.x, d.z) <= TOXIC.THRESHOLD)).toBe(true);
+    }
+  });
+
+  test("toxicity is deterministic and stays within 0..1", () => {
+    const a = new WorldGen(77);
+    const b = new WorldGen(77);
+    for (let i = 0; i < 400; i++) {
+      const x = Math.sin(i * 12.9898) * 3000;
+      const z = Math.cos(i * 78.233) * 3000;
+      const t = a.toxicity(x, z);
+      expect(t).toBe(b.toxicity(x, z));
+      expect(t >= 0 && t <= 1).toBe(true);
     }
   });
 });

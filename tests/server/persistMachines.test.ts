@@ -155,3 +155,41 @@ test("an assembler keeps its recipe, both ingredients, what it made and its prog
   back.room.dispose();
   store.close();
 });
+
+test("pipes, a pump's and a turbine's water survive a v4 save in SQLite; v3 saves load with no pipes", () => {
+  const store = new RoomStore(":memory:");
+  const sim = new MachineSim();
+  const pump = sim.add("pump", 0, 0, 0, 30, null);
+  const tur = sim.add("turbine", 20, 0, 0, 30, null);
+  Object.assign(pump, { water: 12.5 });
+  Object.assign(tur, { water: 28, fuel: { coal: 9 } });
+  const pipe = { id: 4, a: pump.id, b: tur.id, length: 21, cost: 11, flow: 1.7 };
+  const m = sim.save();
+  const save = { v: SAVE_VERSION, deposits: [], branches: [], felled: [], players: {}, ...m, belts: [] };
+  store.save("vapor", { ...save, pipes: [pipe], next: { ...m.next, belt: 1, pipe: 5 } });
+  const back = createRoom("vapor", store);
+  const w = back.join("A").last("welcome")!;
+  expect(w.pipes).toEqual([{ ...pipe, flow: 0 }]); // flow is worked out again, not saved
+  expect(w.machines.map((x) => [x.type, x.water])).toEqual([
+    ["pump", 12.5],
+    ["turbine", 28],
+  ]);
+  back.room.save();
+  expect([store.load("vapor")?.v, store.load("vapor")?.pipes?.length, store.load("vapor")?.next.pipe]).toEqual([
+    SAVE_VERSION,
+    1,
+    5,
+  ]);
+  back.room.dispose();
+  // A save from before pipes: no pipes, and its machines hold no water.
+  store.save("viejo", {
+    ...save,
+    v: 3,
+    machines: [{ id: 1, type: "generator", x: 0, z: 0, rot: 0, hue: 30, node: null }],
+  });
+  const older = createRoom("viejo", store);
+  const old = older.join("B").last("welcome")!;
+  expect([old.pipes, old.machines[0]?.water]).toEqual([[], 0]);
+  older.room.dispose();
+  store.close();
+});

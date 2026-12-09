@@ -65,4 +65,16 @@ export const WORLD = {
   SEA_LEVEL: -2,
 } as const;
 
+/** Health and toxic air (the gas itself is in world/toxicity.ts). */
+export const HEALTH = {
+  MAX: 100,
+  /** Toxic air without a respirator: HP/s, from the edge of the gas to its thickest. */
+  DAMAGE_MIN: 16,
+  DAMAGE_MAX: 22,
+  /** Clean or filtered air: HP/s back up to MAX. */
+  REGEN: 8,
+  /** After a revive, stale positions from the client are not harmful for this long (s). */
+  GRACE: 2,
+} as const;
+
 export const FIXED_DT = 1 / 60;

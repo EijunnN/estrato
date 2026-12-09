@@ -28,18 +28,26 @@ const LOOKS: Record<
     irid: "0.06",
     highlight: "vec3(0.45, 1.0, 0.8)",
   },
+  titanium: {
+    // Polished silver with a violet cast: very metallic, a cold, strong reflection.
+    pbr: { roughness: 0.16, metalness: 1.0, envMapIntensity: 1.1 },
+    albedo: "mix(vec3(0.42, 0.4, 0.52), vec3(0.78, 0.76, 0.9), cn)",
+    irid: "0.18",
+    highlight: "vec3(0.75, 0.65, 1.0)",
+  },
 };
 
 /**
  * Deposit crystal material. Ferrite: dark iridescent metal with molten-orange
  * inner veins that glow toward the tips (HDR → bloom). Coal: black glossy
  * anthracite, no glow, only a cool sheen on its edges. Copper: banded green
- * malachite with glints of native copper that flare when mined. Per-crystal
+ * malachite with glints of native copper that flare when mined. Titanium:
+ * silver-violet metal blades with a cold violet glow along the edges and tips. Per-crystal
  * depletion in the vertex shader.
  */
 export function createCrystalMaterial(u: RockUniforms, kind: ResourceNodeType = "ferrite"): THREE.MeshStandardMaterial {
   const look = LOOKS[kind];
-  const glow = { ferrite: FERRITE_VEINS, coal: COAL_SHEEN, copper: COPPER_GLINTS }[kind];
+  const glow = { ferrite: FERRITE_VEINS, coal: COAL_SHEEN, copper: COPPER_GLINTS, titanium: TITANIUM_FROST }[kind];
   const mat = new THREE.MeshStandardMaterial({ color: "#2a2022", ...look.pbr });
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, u);
@@ -113,6 +121,12 @@ const COPPER_GLINTS = /* glsl */ `
           float twinkle = 0.7 + 0.3 * sin(uTime * 3.1 + vObjPos.x * 29.0 + vObjPos.z * 17.0);
           totalEmissiveRadiance += vec3(1.9, 0.75, 0.3) * speck * twinkle * (0.25 + 0.75 * uFill) * (1.0 + 3.0 * uFlash);
           totalEmissiveRadiance += vec3(0.1, 0.75, 0.48) * pow(vTip, 5.0) * 0.35 * (0.4 + 0.6 * uFill);`;
+
+/** Titanium: a cold violet light on the blade edges, stronger at the tips, flaring when mined. */
+const TITANIUM_FROST = /* glsl */ `
+          float edge = pow(fres, 1.5);
+          float shimmer = 0.75 + 0.25 * sin(uTime * 1.7 + vObjPos.y * 11.0);
+          totalEmissiveRadiance += vec3(0.62, 0.5, 1.4) * (edge * 0.35 + pow(vTip, 6.0) * 0.5) * shimmer * (0.4 + 0.6 * uFill) * (1.0 + 3.0 * uFlash);`;
 
 /** Shadow-map material for crystals: same per-crystal depletion as the visible mesh. */
 export function createCrystalDepthMaterial(u: RockUniforms): THREE.MeshDepthMaterial {

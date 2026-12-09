@@ -1,0 +1,108 @@
+import { WORLD } from "../data/constants";
+import { MACHINES } from "../data/machines";
+import type { Inventory, MachineState, PipeState } from "../net/protocol";
+import { type BeltPath, beltPath, type Heightfield, type PortEnd, portWorld } from "./beltCurve";
+import { machineGroundY } from "./placement";
+
+/** Water pipes: laid by hand between pumps, pipe supports and turbines; whatever they join shares its water. */
+export const PIPE = {
+  /** Meters covered by one pipe item. */
+  METERS_PER_ITEM: 2,
+  /** Longest and shortest span between the two ends (m, horizontal). */
+  MAX_SPAN: 32,
+  MIN_SPAN: 1.5,
+  /** Steepest rise allowed (m per horizontal m): pipes climb from a lake's shore that belts could not. */
+  MAX_SLOPE: 1.2,
+};
+
+type End = Pick<MachineState, "id" | "type" | "x" | "z" | "rot">;
+
+export type PipeCheck =
+  | { ok: true; path: BeltPath; cost: number }
+  | { ok: false; reason: string; path: BeltPath | null; cost: number };
+
+export const pipeCost = (meters: number) => Math.max(1, Math.ceil(meters / PIPE.METERS_PER_ITEM));
+
+/** What pipes rest over: the ground, or the water's surface where it is under water. */
+export const overWater = (world: Heightfield): Heightfield => ({
+  height: (x, z) => Math.max(world.height(x, z), WORLD.SEA_LEVEL),
+});
+
+/** Pipes ending on machine `id`. */
+export function pipeLinksOf(id: number, pipes: Iterable<PipeState>): number {
+  let n = 0;
+  for (const p of pipes) if (p.a === id || p.b === id) n++;
+  return n;
+}
+
+/**
+ * Where a pipe joins `m` in the world (null if it takes none): its flange, facing
+ * the way it was modeled, or a support's ring, facing whatever is at `toward`.
+ */
+export function pipeEnd(m: End, world: Heightfield, toward: { x: number; z: number }): PortEnd | null {
+  const port = MACHINES[m.type].pipePort;
+  if (!port) return null;
+  const end = portWorld(m, { kind: "out", ...port, yaw: port.yaw ?? 0 }, machineGroundY(m, world));
+  if (port.yaw !== undefined) return end;
+  const l = Math.hypot(toward.x - end.x, toward.z - end.z) || 1;
+  return { ...end, dx: (toward.x - end.x) / l, dz: (toward.z - end.z) / l };
+}
+
+/** The pipe between two machines, as client and server both draw and measure it (null if one takes no pipe). */
+export function pipePath(a: End, b: End, world: Heightfield): BeltPath | null {
+  const A = pipeEnd(a, world, b);
+  const B = pipeEnd(b, world, a);
+  return A && B ? beltPath(A, B, overWater(world)) : null;
+}
+
+/** A loose pipe from `a` to a point (a support about to be placed there). */
+export function pipeTo(a: End, world: Heightfield, x: number, z: number): BeltPath | null {
+  return pipePath(a, { id: -1, type: "pipe_support", x, z, rot: 0 }, world);
+}
+
+/**
+ * Can a pipe join `a` and `b` with what is in `inv` (keeping `extra` pipe items
+ * for something else, like a support)? Both must take pipes and have a free
+ * link, a flange must face the span, and the pipe must not be too short, long
+ * or steep. Same rules on client and server.
+ */
+export function checkPipe(
+  world: Heightfield,
+  a: End,
+  b: End,
+  pipes: Iterable<PipeState>,
+  inv: Inventory,
+  extra = 0,
+): PipeCheck {
+  let path: BeltPath | null = null;
+  let cost = 0;
+  const fail = (reason: string): PipeCheck => ({ ok: false, reason, path, cost });
+  if (a.id === b.id) return fail("Elige otra máquina");
+  const dry = [a, b].find((m) => !MACHINES[m.type].pipePort);
+  if (dry) return fail(`${MACHINES[dry.type].name}: no lleva tubería`);
+  const A = pipeEnd(a, world, b) as PortEnd;
+  const B = pipeEnd(b, world, a) as PortEnd;
+  const span = Math.hypot(B.x - A.x, B.z - A.z);
+  if (span <= PIPE.MAX_SPAN * 2) {
+    path = beltPath(A, B, overWater(world));
+    cost = pipeCost(path.length);
+  }
+  const list = [...pipes];
+  if (list.some((p) => (p.a === a.id && p.b === b.id) || (p.a === b.id && p.b === a.id)))
+    return fail("Ya están conectados");
+  for (const m of [a, b]) {
+    const max = MACHINES[m.type].pipeLinks;
+    if (pipeLinksOf(m.id, list) >= max)
+      return fail(`${MACHINES[m.type].name}: ya tiene ${max} tubería${max === 1 ? "" : "s"} (máx.)`);
+  }
+  if (span < PIPE.MIN_SPAN) return fail("Demasiado cerca");
+  if (span > PIPE.MAX_SPAN) return fail(`Demasiado lejos: ${span.toFixed(0)} m (máx. ${PIPE.MAX_SPAN} m)`);
+  const ux = (B.x - A.x) / span;
+  const uz = (B.z - A.z) / span;
+  if (A.dx * ux + A.dz * uz < -0.1) return fail(`La brida de ${MACHINES[a.type].name} mira hacia otro lado`);
+  if (-(B.dx * ux + B.dz * uz) < -0.1) return fail(`La brida de ${MACHINES[b.type].name} mira hacia otro lado`);
+  if (!path || path.slope > PIPE.MAX_SLOPE) return fail("Demasiado empinada: busca otro camino");
+  const have = inv.pipe ?? 0;
+  if (have < cost + extra) return fail(`Necesitas ${cost + extra} tuberías (tienes ${have})`);
+  return { ok: true, path, cost };
+}

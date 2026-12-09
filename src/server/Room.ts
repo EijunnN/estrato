@@ -1,6 +1,6 @@
 import { NET } from "../shared/data/constants";
 import type { ItemId } from "../shared/data/items";
-import { decodeClientState, encodeSnapshot, type ServerMsg, type SnapshotEntry } from "../shared/net/protocol";
+import { decodeClientState, encodeSnapshot, type ServerMsg } from "../shared/net/protocol";
 import { roomSeed } from "../shared/util/math";
 import { WorldGen } from "../shared/world/worldgen";
 import { type BuildDeps, BuildSystem } from "./machines/BuildSystem";
@@ -10,7 +10,9 @@ import { BranchLedger } from "./state/BranchLedger";
 import { DepositLedger } from "./state/DepositLedger";
 import { GatherSystem } from "./state/GatherSystem";
 import { Inventories } from "./state/Inventories";
-import { newPlayer, PlayerIds, type ServerPlayer, sanitizeHue, sanitizeName } from "./state/players";
+import { newPlayer, PlayerIds, type ServerPlayer, sanitizeHue, sanitizeName, snapshotEntries } from "./state/players";
+import { GearSystem } from "./survival/GearSystem";
+import { HazardSystem } from "./survival/HazardSystem";
 import { type GameSocket, type Publisher, parseClientMsg } from "./types";
 
 /** Seconds between autosaves while players are in the room. */
@@ -18,7 +20,7 @@ const AUTOSAVE = 15;
 
 /**
  * One co-op session over an infinite procedural world (gathering in GatherSystem,
- * building in BuildSystem). The world itself is
+ * building in BuildSystem, suit gear and toxic air in GearSystem and HazardSystem). The world itself is
  * regenerated on demand from the seed; the room only stores *changes* (mined
  * deposits, collected branches, felled trees, machines, cables, belts,
  * inventories), saved to
@@ -35,6 +37,8 @@ export class Room {
   private readonly build: BuildSystem;
   private readonly gather: GatherSystem;
   private readonly inventories = new Inventories();
+  private readonly gear: GearSystem;
+  private readonly hazards: HazardSystem;
   private saveIn = AUTOSAVE;
   private readonly ids = new PlayerIds();
   private readonly startedAt = performance.now();
@@ -61,6 +65,8 @@ export class Room {
     };
     this.build = new BuildSystem(deps);
     this.gather = new GatherSystem(this.deposits, this.branches, deps);
+    this.gear = new GearSystem(this.inventories, deps.send);
+    this.hazards = new HazardSystem(this.world, deps.send);
     const saved = store?.load(name);
     if (saved) restoreRoom(this.parts(), saved, this.now());
     this.timer = setInterval(() => this.tick(1 / NET.SNAPSHOT_HZ), 1000 / NET.SNAPSHOT_HZ);
@@ -93,6 +99,8 @@ export class Room {
     ws.unsubscribe(this.topic);
     if (!p.joined) return;
     this.inventories.park(p);
+    this.gear.park(p);
+    this.hazards.forget(p.info.id);
     this.build.leave(p);
     this.broadcast({ t: "leave", id: p.info.id });
   }
@@ -116,6 +124,7 @@ export class Room {
     if (!p.joined) return;
     if (this.build.handles(msg)) this.build.handle(p, msg);
     else if (this.gather.handles(msg)) this.gather.handle(p, msg);
+    else if (this.gear.handles(msg)) this.gear.handle(p, msg);
   }
 
   /** Write the room's changes to the store (if it has one). */
@@ -133,6 +142,7 @@ export class Room {
     if (p.joined) return;
     p.info = { id: p.info.id, name: sanitizeName(rawName, p.info.name), hue: sanitizeHue(rawHue) };
     p.inventory = this.inventories.claim(p.info.name);
+    p.gear = this.gear.claim(p.info.name);
     p.joined = true;
     this.send(p, {
       t: "welcome",
@@ -142,6 +152,7 @@ export class Room {
       time: this.now(),
       players: [...this.players.values()].filter((o) => o.joined && o !== p).map((o) => o.info),
       inventory: p.inventory,
+      gear: { ...p.gear },
       ...roomView(this.parts()),
     });
     // Subscribe after the welcome so the joining player doesn't get their own join event.
@@ -157,9 +168,9 @@ export class Room {
   }
 
   private parts(): RoomParts {
-    const { deposits, branches, inventories } = this;
-    const { trees, machines, belts } = this.build;
-    return { deposits, branches, inventories, trees, machines, belts };
+    const { deposits, branches, inventories, gear } = this;
+    const { trees, machines, belts, pipes } = this.build;
+    return { deposits, branches, inventories, gear, trees, machines, belts, pipes };
   }
 
   private tick(dt: number) {
@@ -168,13 +179,13 @@ export class Room {
     if (back.length) this.broadcast({ t: "respawn", ids: back });
     this.gather.tick(this.players.values(), dt);
     this.build.tick(dt);
+    this.hazards.tick(this.players.values(), dt);
     this.saveIn -= dt;
     if (this.saveIn <= 0) {
       this.saveIn = AUTOSAVE;
       this.save();
     }
-    const entries: SnapshotEntry[] = [];
-    for (const p of this.players.values()) if (p.joined) entries.push({ id: p.info.id, ...p.state });
+    const entries = snapshotEntries(this.players.values());
     if (entries.length > 1) this.pub.publish(this.topic, encodeSnapshot(this.now(), entries));
   }
 

@@ -102,3 +102,33 @@ test("the display key ignores bar changes under 2 % (no redraw), and durations r
   expect(a && c && faceKey(a) === faceKey(c)).toBe(false);
   expect([duration(42), duration(720), duration(7500)]).toEqual(["42 s", "12 min", "2 h 5 min"]);
 });
+
+test("the pump's display: litres a minute, its buffer, full with nowhere to send, without power", () => {
+  expect(look("pump", { water: 12.4, working: true, powered: true })).toEqual([
+    "ok",
+    "BOMBEANDO",
+    "120 L/min",
+    "41 %",
+    "Depósito 12 / 30 L",
+  ]);
+  expect(look("pump", { water: 30, powered: true })?.slice(0, 3)).toEqual(["warn", "LLENO", "0 L/min"]);
+  expect(look("pump", {})?.slice(0, 2)).toEqual(["off", "SIN RED"]);
+});
+
+test("the turbine's display: output of 720 kW, its water and fuel, and whether water or fuel is missing", () => {
+  const f = screenFace(
+    machine("turbine", { load: 0.5, working: true, powered: true, water: 22.6, fuel: { coal: 8 } }),
+    1,
+  );
+  expect(f && [f.tone, f.status, f.big, f.rows]).toEqual([
+    "ok",
+    "GENERANDO",
+    "360 / 720 kW",
+    [
+      ["Agua", "22/30 L"],
+      ["Comb.", "8 u"],
+    ],
+  ]);
+  expect(look("turbine", { fuel: { coal: 8 } })?.slice(0, 2)).toEqual(["off", "SIN AGUA"]);
+  expect(look("turbine", { water: 30 })?.slice(0, 2)).toEqual(["off", "SIN COMB."]);
+});

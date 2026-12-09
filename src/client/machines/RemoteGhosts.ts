@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { ItemId } from "../../shared/data/items";
 import { MACHINE_FOR_ITEM, MACHINES } from "../../shared/data/machines";
 import type { GhostState, PlayerInfo } from "../../shared/net/protocol";
+import { machineGroundY } from "../../shared/rules/placement";
 import { damp } from "../../shared/util/math";
 import { createHoloMaterial } from "../holo/holoMaterial";
 import { disposeSprite, textSprite } from "../render/textSprite";
@@ -45,7 +46,7 @@ export class RemoteGhosts {
       this.remove(player);
       ghost = undefined;
     }
-    const y = this.ground.height(g.x, g.z);
+    const y = machineGroundY({ type, x: g.x, z: g.z }, this.ground);
     if (!ghost) {
       const color = new THREE.Color().setHSL(info.hue / 360, 0.9, 0.6);
       const material = createHoloMaterial(color, { opacity: 0.9 });

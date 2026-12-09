@@ -30,6 +30,8 @@ export function networks(ids: Iterable<number>, cables: Iterable<CableState>): n
 
 /** Machines that draw power (each its own `drawKW`): extractors, smelters… */
 export const isConsumer = (m: Pick<MachineState, "type">) => MACHINES[m.type].drawKW > 0;
+/** Machines that make power (each its own `outputKW`): generators and steam turbines. */
+export const isGenerator = (m: Pick<MachineState, "type">) => MACHINES[m.type].outputKW > 0;
 
 /** What a network holds and does, for the wrist-menu pages. */
 export interface NetworkStats {
@@ -52,7 +54,7 @@ export function networkStats(members: MachineState[]): NetworkStats {
   const s: NetworkStats = { generators: 0, consumers: 0, poles: 0, capacityKW: 0, usedKW: 0, demandKW: 0 };
   for (const m of members) {
     const def = MACHINES[m.type];
-    if (m.type === "generator") {
+    if (isGenerator(m)) {
       s.generators++;
       if (m.powered) s.capacityKW += def.outputKW;
       s.usedKW += m.load * def.outputKW;

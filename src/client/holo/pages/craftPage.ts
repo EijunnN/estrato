@@ -97,11 +97,8 @@ function detail(c: HoloContext) {
   const def = ITEMS[r.output];
   const x = 922;
   ui.text(def.name.toUpperCase(), x, 122, { size: 26, bold: true });
-  ui.text(`${def.kind === "machine" ? "MÁQUINA" : "RECURSO"} · ${catName(r.category)}`, x, 150, {
-    size: 13,
-    bold: true,
-    color: C.cyan,
-  });
+  const kind = def.kind === "machine" ? "MÁQUINA" : def.kind === "gear" ? "EQUIPO" : "RECURSO";
+  ui.text(`${kind} · ${catName(r.category)}`, x, 150, { size: 13, bold: true, color: C.cyan });
   let y = ui.wrap(def.description, x, 182, 320, 23, { size: 16, color: C.text });
   for (const [k, v] of stats(r.output)) {
     ui.text(k, x, y + 6, { size: 14, color: C.dim });
@@ -136,18 +133,20 @@ function stats(id: ItemId): Array<[string, string]> {
   if (fuel) return [["Energía al quemar", `${fuel} MJ`]];
   if (!type) return [];
   const m = MACHINES[type];
-  if (type === "generator")
+  if (m.outputKW > 0)
     return [
       ["Potencia", `${m.outputKW} kW`],
       ["Combustible", "Ramas, troncos, carbón"],
-      ["Depósito", `${m.capacity} u.`],
+      m.tank > 0 ? ["Agua", `${m.rate * 60} L/min a plena carga`] : ["Depósito", `${m.capacity} u.`],
     ];
-  if (type === "extractor")
+  if (type === "extractor" || type === "pump") {
+    const pump = type === "pump";
     return [
       ["Consumo", `${m.drawKW} kW`],
-      ["Extracción", `${m.rate * 60} u/min`],
-      ["Almacén interno", `${m.capacity} u.`],
+      pump ? ["Bombeo (sobre agua)", `${m.rate * 60} L/min`] : ["Extracción", `${m.rate * 60} u/min`],
+      pump ? ["Depósito", `${m.capacity} L`] : ["Almacén interno", `${m.capacity} u.`],
     ];
+  }
   if (type === "smelter" || type === "assembler") {
     const r = SMELTING[0];
     const smelts = r ? `${Math.round((60 / r.seconds) * r.outCount)} lingotes/min` : "—";

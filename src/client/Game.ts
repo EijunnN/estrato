@@ -71,7 +71,8 @@ export class Game {
     const w = new WorldScene(this.scene, this.renderer, this.quality, seed);
     this.world = w;
     this.menuCamera = new MenuCamera(this.camera, w.ground, w.lighting.sunDir);
-    this.presenter = new HudPresenter(this.hud, this.renderer, w.chunks, this.remotes, () => this.loop.frameMs);
+    const frameMs = () => this.loop.frameMs;
+    this.presenter = new HudPresenter(this.hud, this.renderer, w.chunks, this.remotes, frameMs, this.audio);
     this.renderer.gl.compile(this.scene, this.camera);
   }
 
@@ -95,7 +96,8 @@ export class Game {
     });
     this.session = session;
     for (const p of welcome.players) this.remotes.add(p);
-    bindSessionNetwork({ session, scene, remotes: this.remotes, hud: this.hud, audio });
+    const revived = () => this.presenter?.vitals.revived();
+    bindSessionNetwork({ session, scene, remotes: this.remotes, hud: this.hud, audio, revived });
 
     const lock = () => this.input.requestLock();
     this.renderer.canvas.addEventListener("click", lock);
@@ -153,13 +155,13 @@ export class Game {
 
     const p = s.player;
     menu.update(dt, {
-      inventory: s.inventory,
-      queue: s.queue,
+      ...{ inventory: s.inventory, queue: s.queue, gear: s.gear, health: s.health },
       player: { ...s.self, room: s.room, players: this.remotes.list().length + 1, x: p.pos.x, z: p.pos.z, yaw: p.yaw },
       machines: () => s.machines.footprints(),
       machineById: (id) => s.machines.placed.get(id)?.state,
       cablesOf: (id) => s.machines.cablesOf(id),
       beltsOf: (id) => s.belts.of(id),
+      pipesOf: (id) => s.pipes.of(id),
       networkOf: (id) => s.machines.networkOf(id),
     });
     s.viewModel.screen.update(dt, { x: p.pos.x, z: p.pos.z, yaw: p.yaw, inventory: s.inventory });

@@ -30,8 +30,24 @@ export function timbreOf(type: MachineType, load: number): Timbre | null {
   if (type === "extractor") return DRILL;
   if (type === "smelter") return FURNACE;
   if (type === "assembler") return SERVO;
+  if (type === "pump") return PUMP;
+  if (type === "turbine") {
+    // Steam turbine: a whine that climbs with load over the boiler's hiss.
+    const base = 96 + 60 * load;
+    return { ...STEAM, base, cutoff: 420 + 500 * load, hum: base * 3, noiseGain: 0.05 + 0.07 * load };
+  }
   return null;
 }
+
+/** Electric motor and the water rushing through the impeller. */
+const PUMP: Timbre = {
+  ...{ wave: "triangle", base: 74, cutoff: 320, drone: 0.08, hum: 148, humGain: 0.02 },
+  ...{ noise: "lowpass", noiseFreq: 520, noiseQ: 0.8, noiseGain: 0.11, pulse: 1.6, depth: 0.25 },
+};
+const STEAM: Timbre = {
+  ...{ wave: "sawtooth", base: 96, cutoff: 420, drone: 0.06, hum: 288, humGain: 0.014 },
+  ...{ noise: "highpass", noiseFreq: 2600, noiseQ: 0.7, noiseGain: 0.05, pulse: 0.22, depth: 0.1 },
+};
 
 const ENGINE: Timbre = {
   ...{ wave: "sawtooth", base: 50, cutoff: 170, drone: 0.16, hum: 100, humGain: 0.035 },

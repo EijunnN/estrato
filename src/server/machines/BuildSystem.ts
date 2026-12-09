@@ -5,6 +5,8 @@ import { checkPlacement } from "../../shared/rules/placement";
 import type { WorldGen } from "../../shared/world/worldgen";
 import { BeltSim } from "../belts/BeltSim";
 import { BeltSystem } from "../belts/BeltSystem";
+import { PipeSim } from "../pipes/PipeSim";
+import { PipeSystem } from "../pipes/PipeSystem";
 import { depositOre } from "../state/DepositLedger";
 import type { ServerPlayer } from "../state/players";
 import { TreeLedger } from "../state/TreeLedger";
@@ -36,6 +38,9 @@ const KINDS = [
   "belt",
   "beltSupport",
   "unbelt",
+  "pipe",
+  "pipeSupport",
+  "unpipe",
 ] as const;
 type BuildMsg = Extract<ClientMsg, { t: (typeof KINDS)[number] }>;
 const finite = (...v: unknown[]) => v.every((n) => typeof n === "number" && Number.isFinite(n));
@@ -44,14 +49,16 @@ const finite = (...v: unknown[]) => v.every((n) => typeof n === "number" && Numb
  * Everything a player builds or changes in the world beyond mining: placing
  * machines (validated with the same rules as the client's ghost), sharing build
  * previews and pings with teammates, wiring (WireSystem), laying belts
- * (BeltSystem), using machines (MachineUse), and felling trees.
+ * (BeltSystem) and water pipes (PipeSystem), using machines (MachineUse), and felling trees.
  */
 export class BuildSystem {
   readonly machines = new MachineSim();
   readonly trees: TreeLedger;
   readonly belts: BeltSim;
+  readonly pipes: PipeSim;
   private readonly wires: WireSystem;
   private readonly laying: BeltSystem;
+  private readonly piping: PipeSystem;
   private readonly using: MachineUse;
   private readonly lastGhost = new Map<number, number>();
   private readonly lastMark = new Map<number, number>();
@@ -63,7 +70,9 @@ export class BuildSystem {
     this.laying = new BeltSystem(this.belts, this.machines, d, (p, x, z, rot) =>
       this.placeType(p, "support", x, z, rot),
     );
-    this.using = new MachineUse(this.machines, this.wires, this.laying, d);
+    this.pipes = new PipeSim(this.machines);
+    this.piping = new PipeSystem(this.pipes, this.machines, d, (p, x, z) => this.placeType(p, "pipe_support", x, z, 0));
+    this.using = new MachineUse(this.machines, this.wires, this.laying, this.piping, d);
   }
 
   handles(msg: ClientMsg): msg is BuildMsg {
@@ -94,6 +103,9 @@ export class BuildSystem {
     else if (msg.t === "beltSupport" && finite(msg.from, msg.fromPort, msg.x, msg.z))
       this.laying.support(p, msg.from, msg.fromPort, msg.x, msg.z);
     else if (msg.t === "unbelt" && finite(msg.belt)) this.laying.unbelt(p, msg.belt);
+    else if (msg.t === "pipe" && finite(msg.a, msg.b)) this.piping.pipe(p, msg.a, msg.b);
+    else if (msg.t === "pipeSupport" && finite(msg.from, msg.x, msg.z)) this.piping.support(p, msg.from, msg.x, msg.z);
+    else if (msg.t === "unpipe" && finite(msg.pipe)) this.piping.unpipe(p, msg.pipe);
   }
 
   leave(p: ServerPlayer) {
@@ -105,6 +117,8 @@ export class BuildSystem {
     if (changed.length) this.d.broadcast({ t: "machines", list: changed });
     const moved = this.belts.tick(dt);
     if (moved.length) this.d.broadcast({ t: "belts", list: moved });
+    const flowing = this.pipes.tick(dt);
+    if (flowing.length) this.d.broadcast({ t: "pipes", list: flowing });
   }
 
   private build(p: ServerPlayer, item: ItemId, x: number, z: number, rot: number) {

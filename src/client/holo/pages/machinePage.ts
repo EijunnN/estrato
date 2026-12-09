@@ -10,6 +10,7 @@ import { extractorPanel, generatorPanel, polePanel } from "./machine/power";
 import { routerPanel } from "./machine/routers";
 import { smelterPanel } from "./machine/smelter";
 import { storagePanel } from "./machine/storage";
+import { pipeBlock, pipeSupportPanel, pumpPanel, turbinePanel } from "./machine/water";
 
 /** Ops that carry an item, and whether the player must have some of it. */
 const ITEM_OPS = { fuel: true, load: true, store: true, withdraw: false } as const;
@@ -35,19 +36,26 @@ export const machinePage: Page = {
     else if (m.type === "support") supportPanel(c, m);
     else if (m.type === "splitter" || m.type === "merger") routerPanel(c, m);
     else if (m.type === "assembler") assemblerPanel(c, m, net);
+    else if (m.type === "pump") pumpPanel(c, m, net);
+    else if (m.type === "turbine") turbinePanel(c, m, net);
+    else if (m.type === "pipe_support") pipeSupportPanel(c, m);
     else polePanel(c, net);
     drawPreviewFrame(c.ui, `#${m.id}`);
     c.ui.wrap(ITEMS[MACHINES[m.type].item].description, 922, 130, 320, 24, { size: 16 });
     c.ui.button("op:dismantle", "DESMONTAR", 922, 330, 322, 46, true, C.bad);
     const back = MACHINES[m.type].maxLinks > 0 ? "lo que tenga dentro y sus cables" : "y todo lo que guarde";
-    const belts = c.beltsOf(m.id).length > 0 ? ", con sus cintas" : "";
-    const note = m.type === "support" ? `Devuelve 1 cinta${belts}.` : `Devuelve el kit, ${back}${belts}.`;
+    const belts =
+      c.beltsOf(m.id).length > 0 ? ", con sus cintas" : c.pipesOf(m.id).length > 0 ? ", con sus tuberías" : "";
+    const one = m.type === "support" ? "1 cinta" : m.type === "pipe_support" ? "1 tubería" : null;
+    const note = one ? `Devuelve ${one}${belts}.` : `Devuelve el kit, ${back}${belts}.`;
     c.ui.wrap(note, 922, 392, 322, 17, { size: 13, color: C.dim });
     cables(c, m);
     // Three or more mouths in compact rows: under the preview if the right column holds cables, else there.
     if (m.type === "assembler") portRows(c, m, 652, 434, 250);
     else if (MACHINES[m.type].ports.length > 2) portRows(c, m, 922, 448, 322);
     else beltPorts(c, m);
+    // Pumps and turbines: their pipe under the preview (after a turbine's fuel belt).
+    if (m.type === "pump" || m.type === "turbine") pipeBlock(c, m, 652, m.type === "pump" ? 434 : 544, 250);
   },
   click(id, c) {
     const m = c.sel.machine;
@@ -57,6 +65,8 @@ export const machinePage: Page = {
     if (id.startsWith("lay:"))
       return (c.inventory.belt ?? 0) > 0 ? { t: "lay", from: m, port: Number(id.slice(4)) } : null;
     if (id.startsWith("unbelt:")) return { t: "unbelt", belt: Number(id.slice(7)) };
+    if (id === "pipe") return (c.inventory.pipe ?? 0) > 0 ? { t: "pipe", from: m } : null;
+    if (id.startsWith("unpipe:")) return { t: "unpipe", pipe: Number(id.slice(7)) };
     if (!id.startsWith("op:")) return null;
     const [, op = "", item] = id.split(":");
     if (op === "take" || op === "dismantle") return { t: "machine", id: m, op };

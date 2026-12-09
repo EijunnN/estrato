@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { MACHINES, type MachineType } from "../../shared/data/machines";
 import type { CableState, MachineState } from "../../shared/net/protocol";
 import { type NetworkStats, networkStats, networks } from "../../shared/rules/network";
+import { machineGroundY } from "../../shared/rules/placement";
 import { createSuitMaterial } from "../character/suitMaterial";
 import type { ResourceNodes } from "../world/deposits/ResourceNodes";
 import type { Colliders } from "../world/physics/Colliders";
@@ -35,6 +36,9 @@ const PORTS: Record<MachineType, THREE.Vector3 | null> = {
   splitter: null,
   merger: null,
   assembler: MACHINE_ANCHORS.assemblerPort,
+  pump: MACHINE_ANCHORS.pumpPort,
+  turbine: MACHINE_ANCHORS.turbinePort,
+  pipe_support: null,
 };
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
@@ -149,7 +153,7 @@ export class Machines {
     for (const { state: m } of this.placed.values()) {
       const def = MACHINES[m.type];
       const r = Math.max(def.radius * 0.8, 0.7);
-      const y0 = this.ground.height(m.x, m.z);
+      const y0 = machineGroundY(m, this.ground);
       for (let t = 0; t <= bestT; t += 0.15) {
         const x = o.x + d.x * t - m.x;
         const z = o.z + d.z * t - m.z;
@@ -167,7 +171,7 @@ export class Machines {
   private create(m: MachineState): Placed {
     const body = createSuitMaterial(m.hue, false);
     const view = new MachineView(m.type, body);
-    view.group.position.set(m.x, this.ground.height(m.x, m.z), m.z);
+    view.group.position.set(m.x, machineGroundY(m, this.ground), m.z);
     view.group.rotation.y = m.rot;
     this.group.add(view.group);
     this.colliders.add(machineCollider(m, view.group.position.y), `machine:${m.id}`);

@@ -37,11 +37,12 @@ export class ResourceNodeView {
     this.radius = depositRadius(spawn);
 
     // Ferrite: rusty crust with glowing veins. Coal: dark slate, no glow (its sheen is on the blocks).
-    // Copper: near-black basalt threaded with faint malachite-green veins.
+    // Copper: near-black basalt threaded with faint malachite-green veins. Titanium: dark slate with violet veins.
     const look = {
       ferrite: { base: new THREE.Color("#4d3c33"), veins: 1.4 },
       coal: { base: new THREE.Color("#565b63"), veins: 0 },
       copper: { base: new THREE.Color("#33383a"), veins: 0.75, veinColor: new THREE.Color("#1c9e70") },
+      titanium: { base: new THREE.Color("#3a3946"), veins: 0.9, veinColor: new THREE.Color("#a58cff") },
     }[spawn.type];
     const crust = new THREE.Mesh(crustGeo, createRockMaterial(look, this.uniforms));
     crust.receiveShadow = true;

@@ -1,5 +1,6 @@
 import type * as THREE from "three";
-import type { Inventory, PlayerInfo, QueueState, ServerMsg } from "../../shared/net/protocol";
+import { HEALTH } from "../../shared/data/constants";
+import type { GearState, HealthState, Inventory, PlayerInfo, QueueState, ServerMsg } from "../../shared/net/protocol";
 import type { Audio } from "../audio/Audio";
 import type { Input } from "../core/Input";
 import { HoloMenu } from "../holo/HoloMenu";
@@ -27,6 +28,9 @@ export interface Session extends Tools {
   mining: MiningSystem;
   interaction: Interaction;
   inventory: Inventory;
+  /** What the player wears, and their health and air, as the server says. */
+  gear: GearState;
+  health: HealthState;
   queue: QueueState;
   menu: HoloMenu;
 }
@@ -103,11 +107,13 @@ export function createSession(d: SessionDeps): Session {
   const menu = new HoloMenu(camera, viewModel.projector, audio, d.input, d.gl);
   camera.add(menu.root);
   const self = { id: w.id, name: d.name, hue: d.hue };
-  const session = { inventory: w.inventory };
+  const health: HealthState = { hp: HEALTH.MAX, toxic: false, filtered: false };
+  const session = { inventory: w.inventory, gear: w.gear, health };
   const tools = createTools({ ...d, player, inventory: () => session.inventory });
   tools.machines.set(w.machines);
   tools.machines.setCables(w.cables);
   tools.belts.set(w.belts);
+  tools.pipes.set(w.pipes);
   for (const id of w.felled) scene.vegetation.fell(id);
   menu.onAction = holoActionHandler(menu, net, tools);
   const queue = { jobs: [], elapsed: 0 };

@@ -3,6 +3,8 @@
 import os
 
 import assembler
+import pump
+import turbine
 import extractor
 import generator
 import smelter
@@ -16,6 +18,8 @@ POLE = (-7.0, 0.0)
 SMELTER = (0.0, 10.0)
 STORAGE = (8.5, 11.0)
 ASSEMBLER = (-17.0, 4.0)
+PUMP = (-18.0, -10.0)
+TURBINE = (-6.0, -12.0)
 
 
 def scaled(module, x, y, z):
@@ -65,7 +69,17 @@ def render(directory, parts):
     for name in ("assembler_body", "assembler_lamp", "assembler_screen"):
         place(parts[name], at(ax, 0, az), mat)
     place(parts["assembler_press"], at(ax, -0.15, az), mat)  # mid-strike
-    for x, z in ((4.2, 13.5), (4.0, -3.5), (ax + 1.0, az + 4.2)):
+    px, pz = PUMP
+    for name in ("pump_body", "pump_lamp", "pump_screen"):
+        place(parts[name], at(px, 0, pz), mat)
+    place(parts["pump_rotor"], at(px + pump.ROTOR[0], pump.ROTOR[1], pz + pump.ROTOR[2]), mat)
+    ux, uz = TURBINE
+    for name in ("turbine_body", "turbine_lamp", "turbine_screen"):
+        place(parts[name], at(ux, 0, uz), mat)
+    place(parts["turbine_rotor"], at(ux + turbine.ROTOR[0], turbine.ROTOR[1], uz + turbine.ROTOR[2]), mat)
+    for x, z in ((-12.5, -11.2), (-12.5, -6.0)):
+        place(parts["pipe_support_body"], at(x, 0, z), mat)
+    for x, z in ((4.2, 13.5), (4.0, -3.5), (ax + 1.0, az + 4.2), (ux + 3.0, uz + 4.5)):
         place(player_marker(), at(x, 0, z), mat)
     shots = {
         "overview": ((-8.0, 7.0, 24.0), (3.0, 2.0, 6.0), 50, (1600, 1000)),
@@ -83,6 +97,10 @@ def render(directory, parts):
         "assembler": ((ax + 7.5, 4.2, az + 9.0), (ax, 2.2, az), 40, (1300, 1000)),
         "assembler_inputs": ((ax - 9.0, 2.6, az - 4.0), (ax - 2.0, 1.4, az), 40, (1200, 900)),
         "assembler_screen": ((ax - 1.0, 1.75, az + 5.0), (ax - 0.95, 1.75, az), 45, (1000, 800)),
+        "pump": ((px + 6.0, 3.4, pz + 7.0), (px, 1.2, pz), 40, (1200, 1000)),
+        "turbine": ((ux + 9.0, 5.5, uz + 10.0), (ux, 3.0, uz), 40, (1200, 1100)),
+        "turbine_back": ((ux - 10.0, 4.5, uz - 6.0), (ux - 1.0, 2.6, uz - 1.0), 40, (1200, 1000)),
+        "pipe_supports": ((-9.0, 2.2, -4.0), (-12.5, 1.0, -8.6), 40, (1000, 900)),
         "routers_side": ((-12.5, 2.4, 9.5), (-6.0, 0.9, 15.0), 40, (1200, 900)),
     }
     for name, (eye, target, lens, size) in shots.items():

@@ -2,7 +2,7 @@ import type { ItemId } from "./items";
 
 /** Fabrication recipes, grouped into the wrist computer's categories. Pure data. */
 
-export type RecipeCategory = "extraction" | "power" | "logistics" | "building";
+export type RecipeCategory = "extraction" | "power" | "logistics" | "gear" | "building";
 
 export interface CategoryDef {
   id: RecipeCategory;
@@ -15,6 +15,7 @@ export const CATEGORIES: CategoryDef[] = [
   { id: "extraction", name: "Extracción" },
   { id: "power", name: "Energía" },
   { id: "logistics", name: "Logística" },
+  { id: "gear", name: "Equipo" },
   { id: "building", name: "Construcción", locked: "Cimientos y muros: próximamente" },
 ];
 
@@ -81,6 +82,22 @@ export const RECIPES: Recipe[] = [
     seconds: 3,
   },
   {
+    id: "pump",
+    category: "power",
+    output: "pump",
+    count: 1,
+    inputs: { steel_beam: 4, copper_ingot: 10, circuit: 2 },
+    seconds: 5,
+  },
+  {
+    id: "turbine",
+    category: "power",
+    output: "turbine",
+    count: 1,
+    inputs: { steel_beam: 10, circuit: 6, copper_ingot: 15 },
+    seconds: 8,
+  },
+  {
     id: "storage",
     category: "logistics",
     output: "storage",
@@ -111,6 +128,22 @@ export const RECIPES: Recipe[] = [
     count: 1,
     inputs: { ferrite_ingot: 6, belt: 2 },
     seconds: 3,
+  },
+  {
+    id: "pipe",
+    category: "logistics",
+    output: "pipe",
+    count: 2,
+    inputs: { ferrite_ingot: 2, copper_ingot: 1 },
+    seconds: 2,
+  },
+  {
+    id: "respirator",
+    category: "gear",
+    output: "respirator",
+    count: 1,
+    inputs: { circuit: 4, steel_beam: 2, coal: 10 },
+    seconds: 6,
   },
 ];
 

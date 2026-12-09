@@ -26,6 +26,9 @@ export const MACHINE_PARTS = {
   splitter: ["splitter_body"],
   merger: ["merger_body"],
   assembler: ["assembler_body", "assembler_press", "assembler_lamp", "assembler_screen"],
+  pump: ["pump_body", "pump_rotor", "pump_lamp", "pump_screen"],
+  turbine: ["turbine_body", "turbine_rotor", "turbine_lamp", "turbine_screen"],
+  pipe_support: ["pipe_support_body"],
 } as const satisfies Record<MachineType, readonly string[]>;
 export type MachinePart = (typeof MACHINE_PARTS)[MachineType][number];
 /** The built-in display meshes (textured by MachineScreen). */
@@ -45,6 +48,9 @@ const SCALE: Record<MachineType, readonly [number, number, number]> = {
   splitter: [1, 1, 1],
   merger: [1, 1, 1],
   assembler: [1, 1, 1],
+  pump: [1, 1, 1],
+  turbine: [1, 1, 1],
+  pipe_support: [1, 1, 1],
 };
 const at = (type: MachineType, x: number, y: number, z: number) => {
   const [sx, sy, sz] = SCALE[type];
@@ -75,6 +81,13 @@ export const MACHINE_ANCHORS = {
   extractorRim: 1.95 * SCALE.extractor[0],
   /** assembler.py: the die under the press (ROOF + 0.17). */
   assemblerDie: at("assembler", 0, 3.71, 0),
+  /** pump.py PORT and ROTOR (the impeller fan on the motor, spins around Y). */
+  pumpPort: at("pump", -1.2, 3.05, -0.9),
+  pumpRotor: at("pump", 0, 2.62, -0.45),
+  /** turbine.py PORT, ROTOR (the coupling between turbine and alternator, spins around X) and STEAM (stack lip). */
+  turbinePort: at("turbine", 2.6, 3.62, 1.8),
+  turbineRotor: at("turbine", 1.25, 1.55, 0.6),
+  turbineSteam: at("turbine", -1.2, 7.15, -1.55),
 };
 
 let loading: Promise<void> | null = null;

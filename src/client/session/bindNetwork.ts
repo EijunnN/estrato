@@ -11,10 +11,12 @@ interface NetDeps {
   remotes: RemotePlayers;
   hud: HUD;
   audio: Audio;
+  /** The player blacked out in the gas and woke up at the spawn. */
+  revived: () => void;
 }
 
 /** Route server events of a session into world, remote players, inventory and HUD. */
-export function bindSessionNetwork({ session: s, scene, remotes, hud, audio }: NetDeps) {
+export function bindSessionNetwork({ session: s, scene, remotes, hud, audio, revived }: NetDeps) {
   const net = s.net;
   net.on("join", ({ player }) => {
     remotes.add(player);
@@ -42,6 +44,20 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio }: N
       } else audio.pickup();
     }
     s.inventory = inventory;
+  });
+  net.on("gear", ({ gear }) => {
+    const on = gear.face && !s.gear.face;
+    s.gear = gear;
+    audio.ui(on ? "done" : "close");
+    s.menu.say(on ? "Respirador equipado" : "Respirador guardado");
+  });
+  net.on("health", ({ t: _, ...h }) => {
+    s.health = h;
+  });
+  net.on("revive", ({ x, z }) => {
+    s.player.spawn(x, z, s.player.yaw);
+    revived();
+    hud.toast("Perdiste el conocimiento en el gas: has vuelto a la base", "#ff8a50");
   });
   net.on("queue", ({ queue }) => {
     s.queue = queue;
@@ -79,6 +95,14 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio }: N
     else audio.ui("error");
     if (ok) s.laying.laid(end);
     else hud.toast(reason ?? "No se pudo tender la cinta", "#ff6a50");
+  });
+  net.on("pipes", ({ list }) => s.pipes.set(list));
+  net.on("unpipe", ({ ids }) => s.pipes.remove(ids));
+  net.on("piped", ({ ok, reason, end }) => {
+    if (ok) audio.gear("link");
+    else audio.ui("error");
+    if (ok) s.piping.piped(end);
+    else hud.toast(reason ?? "No se pudo tender la tubería", "#ff6a50");
   });
   net.on("chopped", ({ tree, player, hits, felled }) => {
     s.mining.treeHits.set(tree, hits);

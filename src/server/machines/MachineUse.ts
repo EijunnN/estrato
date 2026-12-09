@@ -3,7 +3,9 @@ import { ITEMS, type ItemId, isItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
 import { smeltingFor } from "../../shared/data/smelting";
 import type { Inventory, MachineState } from "../../shared/net/protocol";
+import { isGenerator } from "../../shared/rules/network";
 import type { BeltSystem } from "../belts/BeltSystem";
+import type { PipeSystem } from "../pipes/PipeSystem";
 import type { ServerPlayer } from "../state/players";
 import type { BuildDeps } from "./BuildSystem";
 import { contents, total } from "./consumers";
@@ -26,7 +28,7 @@ interface UseArgs {
 
 /**
  * What players do with a placed machine from its wrist-menu page: take its
- * output, fuel a generator, load ore into a smelter or ingredients into an
+ * output, fuel a generator or turbine, load ore into a smelter or ingredients into an
  * assembler, pick an assembler's recipe, store and withdraw items in a shared
  * storage, or dismantle it. Every item id and amount comes from the network, so
  * each is checked; nothing is ever lost when an inventory is full.
@@ -36,6 +38,7 @@ export class MachineUse {
     private readonly machines: MachineSim,
     private readonly wires: WireSystem,
     private readonly belts: BeltSystem,
+    private readonly pipes: PipeSystem,
     private readonly d: BuildDeps,
   ) {}
 
@@ -66,8 +69,8 @@ export class MachineUse {
   }
 
   private fuel(p: ServerPlayer, m: MachineState, item: ItemId): boolean {
-    if (m.type !== "generator" || !ITEMS[item].fuelMJ) return false;
-    return this.move(p, m.fuel, item, MACHINES.generator.capacity - this.machines.fuelCount(m)) > 0;
+    if (!isGenerator(m) || !ITEMS[item].fuelMJ) return false;
+    return this.move(p, m.fuel, item, MACHINES[m.type].capacity - this.machines.fuelCount(m)) > 0;
   }
 
   /** Ore into a smelter; what is loaded picks the recipe (one ore at a time). */
@@ -144,16 +147,18 @@ export class MachineUse {
 
   /**
    * Back into the kit: the machine, whatever it held, its cables, its belts with
-   * what rides them (and supports they leave bare) go to the player (all of it, or nothing).
+   * what rides them and its pipes (and supports they leave bare) go to the player (all of it, or nothing).
    */
   private dismantle(p: ServerPlayer, m: MachineState) {
     const belts = this.belts.removal(this.belts.sim.of(m.id), m.id);
-    const back: Array<[ItemId, number]> = [[MACHINES[m.type].item, 1], ...contents(m), ...belts.back];
+    const pipes = this.pipes.removal(this.pipes.sim.of(m.id), m.id);
+    const back: Array<[ItemId, number]> = [[MACHINES[m.type].item, 1], ...contents(m), ...belts.back, ...pipes.back];
     const cable = this.machines.cablesOf(m.id).reduce((n, c) => n + c.cost, 0);
     if (cable > 0) back.push(["cable", cable]);
     if (!this.d.fits(p, back)) return this.fail(p, "Inventario lleno: no cabe lo que devuelve");
     this.wires.cutAll(m.id);
     belts.apply();
+    pipes.apply();
     this.machines.remove(m.id);
     this.d.broadcast({ t: "unmachine", id: m.id });
     for (const [item, n] of back) this.d.give(p, item, n);

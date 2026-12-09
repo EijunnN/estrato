@@ -72,6 +72,7 @@ M = {
     "ceramic": mat("#e9e4d8", rough=0.25, metal=0.0),
     "white": mat("#ffffff", rough=0.4),  # recolored in game (beacons, fill gauges)
     "ember": mat("#ff7a26", glow=1.0, rough=0.6),
+    "water": mat("#3d9ae6", glow=0.6, rough=0.3, metal=0.3),  # water flanges and bands
 }
 
 

@@ -21,6 +21,10 @@ export const ITEM_MESHES = {
   copper_ingot: "item_copper_ingot",
   steel_beam: "item_steel_beam",
   circuit: "item_circuit",
+  pipe: "item_pipe",
+  titanium_ore: "item_titanium_ore",
+  titanium_ingot: "item_titanium_ingot",
+  respirator: "item_respirator",
 } as const satisfies Partial<Record<ItemId, string>>;
 
 const NAMES: Partial<Record<ItemId, string>> = ITEM_MESHES;

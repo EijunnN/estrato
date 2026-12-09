@@ -28,6 +28,8 @@ const LAMPS = new Set<MachinePart>([
   "pole_lamp",
   "smelter_lamp",
   "assembler_lamp",
+  "pump_lamp",
+  "turbine_lamp",
 ]);
 /** Parts lit by the fire / melt glow. */
 const GLOWS = new Set<MachinePart>(["generator_fire", "smelter_core"]);
@@ -93,6 +95,8 @@ export class MachineView {
           new THREE.MeshStandardMaterial({ color: "#111", emissive: "#4fd8ff" }),
         );
     } else if (type === "smelter") this.part("smelter_fan").position.copy(MACHINE_ANCHORS.smelterFan);
+    else if (type === "pump") this.part("pump_rotor").position.copy(MACHINE_ANCHORS.pumpRotor);
+    else if (type === "turbine") this.part("turbine_rotor").position.copy(MACHINE_ANCHORS.turbineRotor);
     this.apply({ working: false, powered: false, fill: 0, load: 0 }, 1);
   }
 
@@ -133,6 +137,12 @@ export class MachineView {
       this.struck = this.speed > 0.4 && last < 0.15 && phase >= 0.15;
       const down = phase < 0.15 ? phase / 0.15 : Math.max(0, 1 - (phase - 0.15) / 0.6);
       this.part("assembler_press").position.y = -MACHINE_ANCHORS.assemblerStroke * down * down * this.speed;
+      this.status(look, false);
+    } else if (this.type === "pump") {
+      this.part("pump_rotor").rotation.y = this.spin * 11;
+      this.status(look, false);
+    } else if (this.type === "turbine") {
+      this.part("turbine_rotor").rotation.x = this.spin * (8 + 10 * look.load);
       this.status(look, false);
     } else if (this.type === "storage") this.part("storage_fill").scale.y = fill;
   }

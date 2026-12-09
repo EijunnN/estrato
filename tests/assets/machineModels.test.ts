@@ -22,8 +22,10 @@ test("every powered or storing machine has a status display with UVs for its can
     "assembler_screen",
     "extractor_screen",
     "generator_screen",
+    "pump_screen",
     "smelter_screen",
     "storage_screen",
+    "turbine_screen",
   ]);
   for (const name of screens)
     expect([name, attributesOf(gltf, name)]).toEqual([name, expect.arrayContaining(["TEXCOORD_0"])]);
@@ -44,5 +46,18 @@ test("item ports in machines.ts sit on the mouths modeled in the Blender scripts
       const ports = def.ports.filter((p) => p.kind === kind).map((p) => [p.x, p.y, p.z]);
       expect([def.type, kind, ports]).toEqual([def.type, kind, modeledPorts(script, kind)]);
     }
+  }
+});
+
+test("pipe ports in machines.ts sit on the flanges and hubs modeled in the Blender scripts", async () => {
+  for (const def of Object.values(MACHINES)) {
+    const script = await Bun.file(`tools/blender/machines/${def.type}.py`).text();
+    const modeled =
+      script
+        .match(/^PIPE_PORT = \(([^)]*)\)/m)?.[1]
+        ?.split(",")
+        .map(Number) ?? null;
+    const port = def.pipePort && [def.pipePort.x, def.pipePort.y, def.pipePort.z];
+    expect([def.type, port]).toEqual([def.type, modeled]);
   }
 });

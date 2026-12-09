@@ -1,10 +1,14 @@
-/** Item & resource registry. Data-driven so future ores/parts are just entries. */
+/** Item & resource registry. Data-driven so future ores/parts are just entries (machine kits in catalog/kits.ts). */
+import { KITS } from "./catalog/kits";
+import { SURVIVAL } from "./catalog/survival";
 
-/** resource: gathered; part: made and used up building; machine: a placeable kit (see machines.ts). */
-export type ItemKind = "resource" | "part" | "machine";
+/** resource: gathered; part: made and used up building; machine: a placeable kit (see machines.ts); gear: worn in a suit slot. */
+export type ItemKind = "resource" | "part" | "machine" | "gear";
+/** Where on the suit a gear item is worn. */
+export type GearSlot = "face";
 
 /** An item as written in the table below (its id is its key). */
-interface ItemBody {
+export interface ItemBody {
   name: string;
   /** Short label for tight UI (wrist screen, slots). */
   short: string;
@@ -15,6 +19,8 @@ interface ItemBody {
   color: string;
   /** Energy released when burned (MJ per unit). Undefined = not a fuel. */
   fuelMJ?: number;
+  /** Gear: the suit slot it goes in. */
+  slot?: GearSlot;
 }
 
 const DEFS = {
@@ -102,31 +108,6 @@ const DEFS = {
     stackSize: 100,
     color: "#e8b04a",
   },
-  extractor: {
-    name: "Extractor",
-    short: "Extractor",
-    description:
-      "Perforadora automática. Se ancla sobre un yacimiento (ferrita, carbón o cobre) y extrae su mineral mientras tenga energía.",
-    kind: "machine",
-    stackSize: 10,
-    color: "#ffb43a",
-  },
-  generator: {
-    name: "Generador de combustión",
-    short: "Generador",
-    description: "Quema ramas, troncos o carbón y alimenta a las máquinas que conectes con cable.",
-    kind: "machine",
-    stackSize: 10,
-    color: "#ff6a3a",
-  },
-  pole: {
-    name: "Poste eléctrico",
-    short: "Poste",
-    description: "Mástil de ferrita con aisladores. Lleva la energía lejos tramo a tramo: hasta 4 cables por poste.",
-    kind: "machine",
-    stackSize: 50,
-    color: "#7fd6ff",
-  },
   belt: {
     name: "Cinta transportadora",
     short: "Cinta",
@@ -136,48 +117,17 @@ const DEFS = {
     stackSize: 200,
     color: "#d9a441",
   },
-  smelter: {
-    name: "Fundidora",
-    short: "Fundidora",
-    description: "Horno eléctrico. Funde mena de ferrita o de cobre en lingotes mientras su red tenga energía.",
-    kind: "machine",
-    stackSize: 10,
-    color: "#ff8f4a",
-  },
-  storage: {
-    name: "Almacén",
-    short: "Almacén",
-    description: "Contenedor blindado compartido: lo que guarda cualquiera lo puede retirar el resto del equipo.",
-    kind: "machine",
-    stackSize: 10,
-    color: "#9fb8cc",
-  },
-  splitter: {
-    name: "Divisor",
-    short: "Divisor",
+  pipe: {
+    name: "Tubería",
+    short: "Tubería",
     description:
-      "Reparte una cinta de entrada entre hasta 3 salidas, por turnos; salta las que están llenas o sin cinta.",
-    kind: "machine",
-    stackSize: 20,
-    color: "#5fe6ff",
+      "Tramo de 2 m de tubo de acero con bridas. Lleva el agua de una bomba a las turbinas; en tierra se apoya en soportes.",
+    kind: "part",
+    stackSize: 200,
+    color: "#4da6e8",
   },
-  merger: {
-    name: "Unificador",
-    short: "Unificador",
-    description: "Junta hasta 3 cintas de entrada en una sola salida, por turnos, sin dar prioridad a ninguna.",
-    kind: "machine",
-    stackSize: 20,
-    color: "#ffb347",
-  },
-  assembler: {
-    name: "Ensamblador",
-    short: "Ensamblador",
-    description:
-      "Taller eléctrico de 2 entradas: elige una receta y une dos ingredientes en una pieza (vigas, circuitos).",
-    kind: "machine",
-    stackSize: 10,
-    color: "#6ec8ff",
-  },
+  ...SURVIVAL,
+  ...KITS,
 } satisfies Record<string, ItemBody>;
 
 export type ItemId = keyof typeof DEFS;

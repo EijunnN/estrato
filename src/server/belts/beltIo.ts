@@ -3,6 +3,7 @@ import { ITEMS, type ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
 import { smeltingFor } from "../../shared/data/smelting";
 import type { Inventory, MachineState } from "../../shared/net/protocol";
+import { isGenerator } from "../../shared/rules/network";
 import { total } from "../machines/consumers";
 
 /**
@@ -15,7 +16,7 @@ export const passesOn = (m: MachineState) => m.type === "support" || m.type === 
 
 /** Could `m` ever take `item` through an input (however full it is now)? */
 export function takesKind(m: MachineState, item: ItemId): boolean {
-  if (m.type === "generator") return !!ITEMS[item].fuelMJ;
+  if (isGenerator(m)) return !!ITEMS[item].fuelMJ; // generators and turbines take fuel
   if (m.type === "smelter") {
     const r = smeltingFor(item);
     return !!r && (m.recipe === null || m.recipe === r.id || total(m.input) === 0);
@@ -27,7 +28,7 @@ export function takesKind(m: MachineState, item: ItemId): boolean {
 /** Put one `item` into `m` through an input if there is room; true if it went in. */
 export function accept(m: MachineState, item: ItemId): boolean {
   if (!takesKind(m, item)) return false;
-  const into = m.type === "generator" ? m.fuel : m.type === "smelter" || m.type === "assembler" ? m.input : m.items;
+  const into = isGenerator(m) ? m.fuel : m.type === "smelter" || m.type === "assembler" ? m.input : m.items;
   // An assembler counts each ingredient on its own: a full one never takes the other's room.
   const held = m.type === "assembler" ? (into[item] ?? 0) : total(into);
   if (held >= MACHINES[m.type].capacity) return false;

@@ -1,12 +1,15 @@
-import { ITEMS, type ItemId } from "../../../shared/data/items";
+import { type GearSlot, ITEMS, type ItemDef, type ItemId } from "../../../shared/data/items";
 import { MACHINES } from "../../../shared/data/machines";
 import { type Cost, QUEUE_MAX, RECIPES, type Recipe, type RecipeCategory } from "../../../shared/data/recipes";
 import type {
   BeltState,
   CableState,
+  GearState,
+  HealthState,
   Inventory,
   MachineOp,
   MachineState,
+  PipeState,
   QueueState,
 } from "../../../shared/net/protocol";
 import type { NetworkStats } from "../../../shared/rules/network";
@@ -32,12 +35,15 @@ export interface HoloContext {
   sel: Selection;
   inventory: Inventory;
   queue: QueueState;
+  gear: GearState;
+  health: HealthState;
   time: number;
   player: { name: string; hue: number; room: string; players: number; x: number; z: number; yaw: number };
   machines: () => Iterable<MachineState>;
   machineById: (id: number) => MachineState | undefined;
   cablesOf: (id: number) => CableState[];
   beltsOf: (id: number) => BeltState[];
+  pipesOf: (id: number) => PipeState[];
   networkOf: (id: number) => { members: MachineState[]; stats: NetworkStats };
 }
 
@@ -53,12 +59,27 @@ export type HoloAction =
   /** Start laying belt (from a machine's output port, or pick the start in the world). */
   | { t: "lay"; from: number | null; port: number | null }
   | { t: "unbelt"; belt: number }
+  /** Start laying water pipe (from a pump, turbine or support, or pick the start in the world). */
+  | { t: "pipe"; from: number | null }
+  | { t: "unpipe"; pipe: number }
+  /** Wear a gear item from the inventory, or take off what a slot holds. */
+  | { t: "equip"; item: ItemId }
+  | { t: "unequip"; slot: GearSlot }
   | null;
 
 export interface Page {
   draw(c: HoloContext): void;
   click(id: string, c: HoloContext): HoloAction;
 }
+
+/** Short tag of an item's kind (grid corners) and its long name (cards). */
+export const kindTag = (d: ItemDef, long = false): string =>
+  ({
+    machine: long ? "KIT DE MÁQUINA" : "KIT",
+    part: "PIEZA",
+    gear: "EQUIPO",
+    resource: long ? "MATERIAL" : "MAT",
+  })[d.kind];
 
 /** Items the player carries (count > 0), in registry order. */
 export const heldItems = (inv: Inventory): ItemId[] =>

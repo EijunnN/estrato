@@ -1,7 +1,8 @@
-"""Copper ore and ingot, steel beam and circuit board: the items of the copper and
-assembler milestone, in the same format and conventions as models.py (origin at
+"""Copper ore and ingot, steel beam and circuit board (the items of the copper and
+assembler milestone) and the water pipe, in the same format and conventions as models.py (origin at
 the bottom center, long side along +Z, a few hundred triangles each)."""
 
+import math
 import random
 
 from kit import Part, at, box, cyl, hull, mat
@@ -19,6 +20,8 @@ BOARD = mat("#178a4e", rough=0.55, metal=0.05)
 TRACE = mat("#e6b84a", glow=0.15, rough=0.3, metal=1.0)
 CHIP = mat("#15171b", rough=0.3, metal=0.4)
 LED = mat("#4ad98b", glow=1.4, rough=0.2)
+PIPE = mat("#a3acb7", rough=0.3, metal=0.95)
+WATER = mat("#4da6e8", glow=0.5, rough=0.3, metal=0.3)
 
 
 def copper_ore():
@@ -82,5 +85,16 @@ def circuit():
     return p.build("item_circuit", 0.04, rays=12)
 
 
+def pipe():
+    """A length of steel pipe lying along +Z, a flange at each end and a blue band in the middle."""
+    p = Part()
+    r, length = 0.055, 0.42
+    p.add(cyl(r, r, length, at(0, r + 0.02, 0, rx=math.pi / 2), segs=16, bevel=0.003), PIPE)
+    for z in (-length / 2, length / 2):
+        p.add(cyl(r + 0.02, r + 0.02, 0.03, at(0, r + 0.02, z, rx=math.pi / 2), segs=16, bevel=0.004), PIPE)
+    p.add(cyl(r + 0.005, r + 0.005, 0.05, at(0, r + 0.02, 0, rx=math.pi / 2), segs=16, bevel=0.0), WATER)
+    return p.build("item_pipe", 0.04, rays=12)
+
+
 def build_all():
-    return [copper_ore(), copper_ingot(), steel_beam(), circuit()]
+    return [copper_ore(), copper_ingot(), steel_beam(), circuit(), pipe()]

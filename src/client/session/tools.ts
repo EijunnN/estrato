@@ -12,6 +12,8 @@ import { MachineSmoke } from "../machines/fx/MachineSmoke";
 import { Machines } from "../machines/Machines";
 import { RemoteGhosts } from "../machines/RemoteGhosts";
 import type { NetClient } from "../net/NetClient";
+import { PipeMode } from "../pipes/PipeMode";
+import { Pipes } from "../pipes/Pipes";
 import type { PlayerController } from "../player/PlayerController";
 import { Scanner } from "../scanner/Scanner";
 import { BuildMode } from "../systems/BuildMode";
@@ -20,7 +22,7 @@ import { TreeFelling } from "../systems/TreeFelling";
 import { WireMode } from "../systems/WireMode";
 import type { WorldScene } from "../world/WorldScene";
 
-/** What players build and leave in the world: machines (with their smoke and sound), build previews, cables, belts, pings, scanner pulses, felled trees. */
+/** What players build and leave in the world: machines (with their smoke and sound), build previews, cables, belts, water pipes, pings, scanner pulses, felled trees. */
 export interface Tools {
   machines: Machines;
   smoke: MachineSmoke;
@@ -30,6 +32,8 @@ export interface Tools {
   wire: WireMode;
   belts: Belts;
   laying: BeltMode;
+  pipes: Pipes;
+  piping: PipeMode;
   marks: Marks;
   scanner: Scanner;
   felling: TreeFelling;
@@ -80,6 +84,19 @@ export function createTools(d: ToolDeps): Tools {
     d.inventory,
     felled,
   );
+  const pipes = new Pipes(scene.world, (id) => machines.placed.get(id)?.state);
+  const piping = new PipeMode(
+    d.camera,
+    scene.world,
+    scene.ground,
+    machines,
+    pipes,
+    d.player,
+    net,
+    audio,
+    d.inventory,
+    felled,
+  );
   const marks = new Marks(d.camera, scene.ground, net, audio);
   const scanner = new Scanner(scene.world, d.player.pos, audio, d.toast);
   const felling = new TreeFelling(scene.vegetation, scene.particles, audio);
@@ -91,21 +108,26 @@ export function createTools(d: ToolDeps): Tools {
     wire.group,
     belts.group,
     laying.group,
+    pipes.group,
+    piping.group,
     marks.group,
     scanner.group,
     felling.group,
   );
-  return { machines, smoke, machineAudio, ghosts, build, wire, belts, laying, marks, scanner, felling };
+  return { machines, smoke, machineAudio, ghosts, build, wire, belts, laying, pipes, piping, marks, scanner, felling };
 }
 
-/** Carry out a wrist-menu action (most go to the server; "place", "wire" and "lay" start a mode here). */
-export function holoActionHandler(menu: HoloMenu, net: NetClient, tools: Pick<Tools, "build" | "wire" | "laying">) {
+type Modes = Pick<Tools, "build" | "wire" | "laying" | "piping">;
+
+/** Carry out a wrist-menu action (most go to the server; "place", "wire", "lay" and "pipe" start a mode here). */
+export function holoActionHandler(menu: HoloMenu, net: NetClient, tools: Modes) {
   return (a: NonNullable<HoloAction>) => {
-    if (a.t === "place" || a.t === "wire" || a.t === "lay") {
+    if (a.t === "place" || a.t === "wire" || a.t === "lay" || a.t === "pipe") {
       menu.close();
       stopModes(tools);
       if (a.t === "place") tools.build.start(a.item);
       else if (a.t === "wire") tools.wire.start(a.from);
+      else if (a.t === "pipe") tools.piping.start(a.from);
       else tools.laying.start(a.from, a.port);
       return;
     }
@@ -119,11 +141,12 @@ export function holoActionHandler(menu: HoloMenu, net: NetClient, tools: Pick<To
   };
 }
 
-/** End whichever build, wire or belt mode is running; true if one was. */
-export function stopModes(t: Pick<Tools, "build" | "wire" | "laying">): boolean {
-  const was = t.build.active || t.wire.active || t.laying.active;
+/** End whichever build, wire, belt or pipe mode is running; true if one was. */
+export function stopModes(t: Modes): boolean {
+  const was = t.build.active || t.wire.active || t.laying.active || t.piping.active;
   t.build.stop();
   t.wire.stop();
   t.laying.stop();
+  t.piping.stop();
   return was;
 }

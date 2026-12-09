@@ -27,11 +27,22 @@ export interface PlacementQuery {
   felled?: (treeId: number) => boolean;
 }
 
+/** How deep the water must be under a floating machine's center (m). */
+export const WATER_DEPTH = 0.35;
+
+/** The height a machine stands at: the water's surface for floating ones (pumps), else the ground at its center. */
+export function machineGroundY(
+  m: Pick<Footprint, "type" | "x" | "z">,
+  ground: { height(x: number, z: number): number },
+) {
+  return MACHINES[m.type].onWater ? WORLD.SEA_LEVEL : ground.height(m.x, m.z);
+}
+
 /**
  * Where a machine may stand: extractors snap onto the center of a free deposit;
- * everything must be on dry land not so steep that the buried skirt shows, within reach, clear of other
- * machines, deposit crusts (generators) and tree trunks. Shared so the build
- * ghost shows exactly what the server will accept.
+ * pumps float on water at least WATER_DEPTH deep; everything else must be on dry land not so steep
+ * that the buried skirt shows. All within reach, clear of other machines,
+ * deposit crusts and tree trunks. Shared so the build ghost shows exactly what the server will accept.
  */
 export function checkPlacement(world: WorldGen, q: PlacementQuery): Placement {
   const def = MACHINES[q.type];
@@ -61,8 +72,11 @@ export function checkPlacement(world: WorldGen, q: PlacementQuery): Placement {
     for (const d of near)
       if (Math.hypot(d.x - x, d.z - z) < depositRadius(d) + def.radius) return fail("Encima de un yacimiento");
   }
-  // The machine stands at its center's height; its buried skirt must reach the ground all around.
+  if (treeInTheWay(world, x, z, def.radius, q.felled)) return fail("Hay un árbol en medio");
   const center = world.height(x, z);
+  if (def.onWater)
+    return center <= WORLD.SEA_LEVEL - WATER_DEPTH ? { ok: true, x, z, node } : fail("Debe ir en el agua");
+  // The machine stands at its center's height; its buried skirt must reach the ground all around.
   let lo = center;
   let hi = center;
   for (let k = 0; k < 8; k++) {
@@ -72,7 +86,6 @@ export function checkPlacement(world: WorldGen, q: PlacementQuery): Placement {
   }
   if (lo < WORLD.SEA_LEVEL + 0.2) return fail("No se puede construir en el agua");
   if (hi - lo > def.radius * 0.9 || center - lo > SKIRT_DEPTH) return fail("Terreno demasiado inclinado");
-  if (treeInTheWay(world, x, z, def.radius, q.felled)) return fail("Hay un árbol en medio");
   return { ok: true, x, z, node };
 }
 

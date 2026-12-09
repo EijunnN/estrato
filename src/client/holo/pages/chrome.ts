@@ -88,6 +88,19 @@ export function glyph(ui: HoloUI, cat: RecipeCategory, x: number, y: number, col
       g.lineTo(x + 12, y + dy);
       g.lineTo(x + 6, y + dy - 5);
     }
+  } else if (cat === "gear") {
+    // A respirator: the mask, a filter on each side and the visor.
+    g.moveTo(x - 9, y - 6);
+    g.quadraticCurveTo(x, y - 16, x + 9, y - 6);
+    g.lineTo(x + 6, y + 10);
+    g.quadraticCurveTo(x, y + 14, x - 6, y + 10);
+    g.closePath();
+    g.moveTo(x - 9, y + 6);
+    g.arc(x - 12, y + 6, 3.5, 0, Math.PI * 2);
+    g.moveTo(x + 15.5, y + 6);
+    g.arc(x + 12, y + 6, 3.5, 0, Math.PI * 2);
+    g.moveTo(x - 5, y - 4);
+    g.lineTo(x + 5, y - 4);
   } else {
     g.rect(x - 12, y - 2, 11, 11);
     g.rect(x + 1, y - 2, 11, 11);

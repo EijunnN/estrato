@@ -7,6 +7,8 @@ const LOOK = {
   in: { color: "#ff9f2e" },
   out: { color: "#4fe0ff" },
 } as const;
+/** The water flange's arrow and label. */
+const WATER = "#38b6ff";
 /** How far an arrow drifts along the flow each pulse (m) and pulses per second. */
 const DRIFT = 0.8;
 const RATE = 0.9;
@@ -29,6 +31,8 @@ interface Marker {
  * amber arrows point into inputs ("ENTRADA"), cyan arrows out of outputs
  * ("SALIDA"), drifting along the flow, numbered when there are several of a
  * kind, with a summary over machines with more than two ("1 ENTRADA · 3 SALIDAS").
+ * A blue "AGUA" arrow shows which way a pump's or turbine's water flange faces
+ * (out of the pump, into the turbine: the way the water goes).
  * Children of the hologram, so they turn with it; their own colors, drawn on
  * top, so they read on green or red.
  */
@@ -41,8 +45,10 @@ export class PortMarkers {
   constructor(type: MachineType) {
     const def = MACHINES[type];
     def.ports.forEach((port, i) => {
-      this.add(port, portName(type, i));
+      this.add(port, portName(type, i), LOOK[port.kind].color);
     });
+    const pipe = def.pipePort;
+    if (pipe?.yaw !== undefined) this.add({ ...pipe, yaw: pipe.yaw, kind: def.tank > 0 ? "in" : "out" }, "AGUA", WATER);
     if (def.ports.length > 2) {
       const summary = textSprite(portSummary(type).toUpperCase(), "#e8f6ff", 0.55);
       summary.position.y = def.height + 1.1;
@@ -65,13 +71,12 @@ export class PortMarkers {
     for (const s of this.labels) disposeSprite(s);
   }
 
-  private add(port: ItemPort, name: string) {
-    const look = LOOK[port.kind];
+  private add(port: ItemPort, name: string, color: string) {
     const mouth = new THREE.Vector3(port.x, port.y, port.z);
     const out = new THREE.Vector3(Math.sin(port.yaw), 0, Math.cos(port.yaw));
     const flow = port.kind === "in" ? out.clone().negate() : out;
     const material = new THREE.MeshBasicMaterial({
-      color: look.color,
+      color,
       transparent: true,
       depthTest: false,
       toneMapped: false,
@@ -86,7 +91,7 @@ export class PortMarkers {
     // Inputs: the arrow comes from outside toward the lip; outputs: it leaves from the lip.
     const from = mouth.clone().addScaledVector(out, port.kind === "in" ? 1.0 + DRIFT : 0.9);
     this.markers.push({ arrow, material, from, flow });
-    const label = textSprite(name, look.color, 0.5);
+    const label = textSprite(name, color, 0.5);
     label.position.copy(mouth).addScaledVector(out, 1.4);
     label.position.y += 1.3;
     this.labels.push(label);

@@ -1,8 +1,9 @@
 import * as THREE from "three";
+import { WORLD } from "../../shared/data/constants";
 import { ITEMS, type ItemId } from "../../shared/data/items";
 import { BUILD_REACH, MACHINE_FOR_ITEM } from "../../shared/data/machines";
 import type { Inventory } from "../../shared/net/protocol";
-import { checkPlacement } from "../../shared/rules/placement";
+import { checkPlacement, machineGroundY } from "../../shared/rules/placement";
 import type { WorldGen } from "../../shared/world/worldgen";
 import type { Audio } from "../audio/Audio";
 import type { Input } from "../core/Input";
@@ -102,7 +103,7 @@ export class BuildMode {
       felled: (id) => this.vegetation.felled.has(id),
     });
     const g = this.view.group;
-    g.position.set(p.x, this.ground.height(p.x, p.z) + 0.02, p.z);
+    g.position.set(p.x, machineGroundY({ type, x: p.x, z: p.z }, this.ground) + 0.02, p.z);
     g.rotation.y = this.rot;
     this.material.uniforms.uColor!.value.copy(p.ok ? OK : BAD);
     this.material.uniforms.uTime!.value = this.time;
@@ -128,7 +129,7 @@ export class BuildMode {
   }
 }
 
-/** Ground point under the crosshair, clamped to build reach around `from`. */
+/** Ground (or water surface) point under the crosshair, clamped to build reach around `from`. */
 export function groundAim(
   camera: THREE.Camera,
   ground: Ground,
@@ -143,7 +144,7 @@ export function groundAim(
   for (let t = 1.5; t <= BUILD_REACH; t += 0.2) {
     const px = o.x + d.x * t;
     const pz = o.z + d.z * t;
-    if (o.y + d.y * t > ground.height(px, pz)) continue;
+    if (o.y + d.y * t > Math.max(ground.height(px, pz), WORLD.SEA_LEVEL)) continue;
     x = px;
     z = pz;
     break;

@@ -129,3 +129,33 @@ test("smelters and storage keep what they hold through a save, and v1 saves stil
   v1.room.dispose();
   store.close();
 });
+
+test("the respirator a player wears survives leaving and a save in SQLite (v5); older saves load with nothing worn", () => {
+  const store = new RoomStore(":memory:");
+  const blank = { deposits: [], branches: [], felled: [], machines: [], cables: [], next: { machine: 1, cable: 1 } };
+  store.save("mascara", { v: SAVE_VERSION, ...blank, players: { Ana: { respirator: 1, coal: 4 } } });
+  const first = createRoom("mascara", store);
+  const ana = first.join("Ana");
+  expect(ana.last("welcome")?.gear).toEqual({ face: null });
+  first.send(ana, { t: "equip", item: "respirator" });
+  expect([ana.last("gear")?.gear, ana.inventory()]).toEqual([{ face: "respirator" }, { coal: 4 }]);
+  first.leave(ana);
+  first.room.save();
+  first.room.dispose();
+  expect(store.load("mascara")?.gear).toEqual({ Ana: { face: "respirator" } });
+  const second = createRoom("mascara", store);
+  const back = second.join("Ana");
+  expect([back.last("welcome")?.gear, back.last("welcome")?.inventory]).toEqual([{ face: "respirator" }, { coal: 4 }]);
+  second.send(back, { t: "unequip", slot: "face" });
+  expect(back.inventory()).toEqual({ coal: 4, respirator: 1 });
+  second.room.dispose();
+  // A v4 save has no gear at all; a made-up item in a saved slot is dropped.
+  store.save("antes", { v: 4, ...blank, players: { Ana: {} }, gear: { Beto: { face: "coal" } } });
+  const old = createRoom("antes", store);
+  expect([old.join("Ana").last("welcome")?.gear, old.join("Beto").last("welcome")?.gear]).toEqual([
+    { face: null },
+    { face: null },
+  ]);
+  old.room.dispose();
+  store.close();
+});

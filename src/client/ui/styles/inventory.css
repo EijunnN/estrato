@@ -141,3 +141,27 @@
   border-block: 3px solid #8a929c;
   background: repeating-linear-gradient(90deg, #1c1e23 0 3px, var(--c) 3px 5px, #1c1e23 5px 8px);
 }
+
+/* Water pipe: a steel tube with a flange at each end and a blue band */
+.pipe {
+  width: 28px;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 2px;
+  background:
+    linear-gradient(90deg, #6f7884 0 3px, transparent 3px calc(100% - 3px), #6f7884 0),
+    linear-gradient(90deg, transparent 0 11px, var(--c) 11px 17px, transparent 17px),
+    linear-gradient(180deg, #e4e9ef 0 2px, #9aa3ae 2px 70%, #5d6670);
+}
+
+.mask {
+  width: 26px;
+  height: 22px;
+  border-radius: 45% 45% 50% 50% / 40% 40% 60% 60%;
+  background:
+    radial-gradient(circle at 50% 78%, #555 0 3px, transparent 3.5px),
+    linear-gradient(180deg, transparent 0 4px, var(--c) 4px 9px, #2a2d31 9px);
+  box-shadow:
+    -9px 6px 0 -4px #5a5f3c,
+    9px 6px 0 -4px #5a5f3c;
+}

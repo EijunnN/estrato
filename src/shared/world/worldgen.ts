@@ -8,6 +8,7 @@ import {
 } from "./deposits";
 import { decodeKey, REGION_SIZE, vegChunkKey } from "./ids";
 import { applyFlat, TerrainField } from "./terrain";
+import { ToxicField } from "./toxicity";
 import { Biomes, generateVegetationChunk, type VegetationChunk } from "./vegetation";
 
 export {
@@ -17,6 +18,7 @@ export {
   type ResourceNodeSpawn,
 } from "./deposits";
 export { REGION_SIZE, VEG_CHUNK } from "./ids";
+export { TOXIC } from "./toxicity";
 
 /**
  * The infinite, deterministic world. Shared by server and client: any coordinate
@@ -25,6 +27,7 @@ export { REGION_SIZE, VEG_CHUNK } from "./ids";
 export class WorldGen {
   readonly terrain: TerrainField;
   readonly biomes: Biomes;
+  readonly toxic: ToxicField;
   private readonly regions = new LruCache<DepositSet>(2048);
   private readonly vegetation = new LruCache<VegetationChunk>(1024);
   private readonly starter: DepositSet;
@@ -32,6 +35,7 @@ export class WorldGen {
   constructor(readonly seed: number) {
     this.terrain = new TerrainField(seed);
     this.biomes = new Biomes(seed);
+    this.toxic = new ToxicField(seed, this.terrain);
     this.starter = buildStarterDeposits(seed, this.terrain);
   }
 
@@ -57,6 +61,11 @@ export class WorldGen {
     out[1] = (2 * e) / len;
     out[2] = -hz / len;
     return out;
+  }
+
+  /** How toxic the air is at (x, z), 0..1 (harmful over TOXIC.THRESHOLD; always 0 near the spawn). */
+  toxicity(x: number, z: number): number {
+    return this.toxic.at(x, z);
   }
 
   // ------------------------------------------------------------ deposits
@@ -106,6 +115,6 @@ export class WorldGen {
 
   // ------------------------------------------------------------ internals
   private region(rx: number, rz: number): DepositSet {
-    return this.regions.get(rx * 65536 + rz, () => buildRegionDeposits(this.seed, this.terrain, rx, rz));
+    return this.regions.get(rx * 65536 + rz, () => buildRegionDeposits(this.seed, this.terrain, this.toxic, rx, rz));
   }
 }

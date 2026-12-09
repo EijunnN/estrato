@@ -2,7 +2,7 @@ import { ITEMS, type ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
 import { SMELTING, smeltRecipe } from "../../shared/data/smelting";
 import type { CableState, Inventory, MachineState } from "../../shared/net/protocol";
-import { coverage, networkStats, networks } from "../../shared/rules/network";
+import { coverage, isGenerator, networkStats, networks } from "../../shared/rules/network";
 import { cycleOf, missing, outputFull } from "../../shared/rules/production";
 import type { MachineLook } from "./MachineView";
 
@@ -40,7 +40,12 @@ export const faceKey = (f: ScreenFace) =>
 /** How a machine's state shows on its model: lamps, gauges, glow. */
 export function lookOf(m: MachineState): MachineLook {
   const cap = MACHINES[m.type].capacity;
-  const held = m.type === "extractor" ? m.stored : units(m.type === "storage" ? m.items : m.fuel);
+  const held =
+    m.type === "extractor" || m.type === "pump"
+      ? m.type === "pump"
+        ? m.water
+        : m.stored
+      : units(m.type === "storage" ? m.items : m.fuel);
   return { working: m.working, powered: m.powered, fill: cap <= 0 ? 0 : held / cap, load: m.load };
 }
 
@@ -134,18 +139,36 @@ export function screenFace(m: MachineState, power: number): ScreenFace | null {
       rows,
     );
   }
-  if (m.type === "generator") {
+  if (m.type === "pump") {
+    const state: [Tone, string] = !m.powered
+      ? ["off", "SIN RED"]
+      : m.working
+        ? running("BOMBEANDO")
+        : ["warn", "LLENO"];
+    const rate = m.working ? Math.round(def.rate * 60 * power) : 0;
+    const note = low ? `Energía al ${pct(power)}` : `Depósito ${Math.floor(m.water)} / ${def.capacity} L`;
+    return face(state, { big: `${rate} L/min`, side: pct(m.water / def.capacity), bar: m.water / def.capacity, note });
+  }
+  if (isGenerator(m)) {
     const kw = Math.round(m.load * def.outputKW);
     const left = units(m.fuel);
     const mj =
       m.burn + (Object.keys(m.fuel) as ItemId[]).reduce((n, id) => n + (m.fuel[id] ?? 0) * (ITEMS[id].fuelMJ ?? 0), 0);
+    const dry = def.tank > 0 && m.water < 0.05;
     const state: [Tone, string] = !m.powered
-      ? ["off", "SIN COMB."]
+      ? ["off", dry ? "SIN AGUA" : "SIN COMB."]
       : m.working
         ? ["ok", "GENERANDO"]
         : ["warn", "ESPERA"];
     const note = `Comb. ${left} u · ${kw > 0 ? duration((mj * 1000) / kw) : `${Math.round(mj)} MJ`}`;
-    return face(state, { big: `${kw} / ${def.outputKW} kW`, side: "", bar: m.load, note });
+    const rows: ScreenFace["rows"] =
+      def.tank > 0
+        ? [
+            ["Agua", `${Math.floor(m.water)}/${def.tank} L`],
+            ["Comb.", `${left} u`],
+          ]
+        : [];
+    return face(state, { big: `${kw} / ${def.outputKW} kW`, side: "", bar: m.load, note }, rows);
   }
   if (m.type === "storage") {
     const n = units(m.items);

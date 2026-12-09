@@ -7,6 +7,7 @@ import { Sky } from "../render/sky/Sky";
 import { Particles } from "../systems/Particles";
 import { ResourceNodes } from "./deposits/ResourceNodes";
 import { Grass } from "./grass/Grass";
+import { ToxicGas } from "./hazards/ToxicGas";
 import { Colliders } from "./physics/Colliders";
 import { depositUniform } from "./rock/rockMaterial";
 import { ChunkManager } from "./streaming/ChunkManager";
@@ -20,7 +21,7 @@ const DEPOSIT_RANGE = 330;
 
 /**
  * The deterministic world for one seed: environment (sky, light, fog), streamed
- * terrain, vegetation, deposits, grass, water and particles. Knows nothing
+ * terrain, vegetation, deposits, grass, water, toxic gas and particles. Knows nothing
  * about players or networking; it just follows a focus point (the camera).
  */
 export class WorldScene {
@@ -36,6 +37,7 @@ export class WorldScene {
   private readonly heightmap: LocalHeightmap;
   private readonly grass: Grass;
   private readonly water: Water;
+  private readonly gas: ToxicGas;
   private frameCount = 0;
   private depositTimer = 0;
 
@@ -48,7 +50,8 @@ export class WorldScene {
     scene.add(this.sky.mesh);
     scene.environment = this.sky.bakeEnvironment(renderer.gl);
     scene.environmentIntensity = 0.55;
-    scene.fog = new THREE.FogExp2(new THREE.Color("#a9c2d6"), 0.0042);
+    const fog = new THREE.FogExp2(new THREE.Color("#a9c2d6"), 0.0042);
+    scene.fog = fog;
 
     this.vegetation = new Vegetation(this.colliders, this.world, quality);
     const viewRadius = quality.level === "low" ? 5 : quality.level === "medium" ? 6 : 7;
@@ -60,6 +63,7 @@ export class WorldScene {
     this.water = new Water(this.heightmap);
     this.nodes = new ResourceNodes(this.colliders);
     this.particles = new Particles(this.ground);
+    this.gas = new ToxicGas(this.world, this.ground, fog);
     scene.add(
       this.vegetation.group,
       this.chunks.group,
@@ -67,6 +71,7 @@ export class WorldScene {
       this.water.mesh,
       this.nodes.group,
       this.particles.group,
+      this.gas.group,
     );
 
     this.chunks.preload(0, 0);
@@ -89,6 +94,7 @@ export class WorldScene {
     this.vegetation.update(dt, eye);
     this.nodes.update(dt, time, eye);
     this.particles.update(dt);
+    this.gas.update(dt, eye);
     this.sky.update(time, eye);
     this.lighting.update(eye);
   }

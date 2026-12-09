@@ -1,0 +1,110 @@
+import type { ItemId } from "../../shared/data/items";
+import { MACHINES } from "../../shared/data/machines";
+import type { MachineState, PipeState } from "../../shared/net/protocol";
+import { checkPipe, PIPE } from "../../shared/rules/pipes";
+import type { BuildDeps } from "../machines/BuildSystem";
+import type { MachineSim } from "../machines/MachineSim";
+import type { ServerPlayer } from "../state/players";
+import type { PipeSim } from "./PipeSim";
+
+/** Players reach the machines they pipe between from this far beyond a full span. */
+const PIPE_REACH = PIPE.MAX_SPAN + 9;
+
+/** Places a pipe support for a player, or says why not. */
+export type PipeSupportPlacer = (p: ServerPlayer, x: number, z: number) => MachineState | string;
+
+/** Removing some pipes: what goes back to the player, and doing it. */
+export interface PipeRemoval {
+  back: Array<[ItemId, number]>;
+  apply(): void;
+}
+
+/**
+ * Laying water pipes by hand (one pipe item per started 2 m), placing a pipe
+ * support at the end of a new span to carry on or branch, and taking pipes up:
+ * their pipe items go back to the player, and so does a support left with no pipe.
+ */
+export class PipeSystem {
+  constructor(
+    readonly sim: PipeSim,
+    private readonly machines: MachineSim,
+    private readonly d: BuildDeps,
+    private readonly place: PipeSupportPlacer,
+  ) {}
+
+  pipe(p: ServerPlayer, a: number, b: number) {
+    const ma = this.machines.all.get(a);
+    const mb = this.machines.all.get(b);
+    if (!ma || !mb) return this.fail(p, "Esa máquina ya no existe");
+    if (!this.near(p, ma) || !this.near(p, mb)) return this.fail(p, "Acércate más a las máquinas");
+    const c = checkPipe(this.d.world, ma, mb, this.sim.all.values(), p.inventory);
+    if (!c.ok) return this.fail(p, c.reason);
+    this.lay(p, ma.id, mb.id, c.path.length, c.cost);
+    // A line goes on from a support; after a pump or turbine it starts again where it came from (to branch).
+    this.d.send(p, { t: "piped", ok: true, end: mb.type === "pipe_support" ? mb.id : ma.id });
+  }
+
+  /** Place a support at (x, z) and lay a pipe to it from `from`: both or neither. */
+  support(p: ServerPlayer, from: number, x: number, z: number) {
+    const mf = this.machines.all.get(from);
+    if (!mf) return this.fail(p, "Esa máquina ya no existe");
+    if (!this.near(p, mf)) return this.fail(p, "Acércate más a la máquina");
+    const probe = { id: -1, type: "pipe_support" as const, x, z, rot: 0 };
+    const c = checkPipe(this.d.world, mf, probe, this.sim.all.values(), p.inventory, 1);
+    if (!c.ok) return this.fail(p, c.reason);
+    const s = this.place(p, x, z);
+    if (typeof s === "string") return this.fail(p, s);
+    // Supports never snap, so the pipe checked against the probe is the one to lay.
+    this.lay(p, mf.id, s.id, c.path.length, c.cost);
+    this.d.send(p, { t: "piped", ok: true, end: s.id });
+  }
+
+  unpipe(p: ServerPlayer, id: number) {
+    const pipe = this.sim.all.get(id);
+    const ends = pipe ? [this.machines.all.get(pipe.a), this.machines.all.get(pipe.b)] : [];
+    if (!pipe || !ends.some((m) => m && this.near(p, m))) return;
+    const r = this.removal([pipe]);
+    if (!this.d.fits(p, r.back)) return this.fail(p, "Inventario lleno: no caben las tuberías");
+    r.apply();
+    for (const [item, n] of r.back) this.d.give(p, item, n);
+  }
+
+  /**
+   * Taking up `pipes` (`keep`: a machine being dismantled, not counted as a bare
+   * support): their pipe items, and every support left with no pipe.
+   */
+  removal(pipes: PipeState[], keep?: number): PipeRemoval {
+    const ids = new Set(pipes.map((p) => p.id));
+    const bare = [...new Set(pipes.flatMap((p) => [p.a, p.b]))]
+      .map((id) => this.machines.all.get(id))
+      .filter((m): m is MachineState => !!m && m.id !== keep && m.type === "pipe_support")
+      .filter((m) => this.sim.of(m.id).every((p) => ids.has(p.id)));
+    const items = pipes.reduce((n, p) => n + p.cost, 0) + bare.length;
+    const back: Array<[ItemId, number]> = items > 0 ? [["pipe", items]] : [];
+    const apply = () => {
+      for (const p of pipes) this.sim.remove(p.id);
+      if (pipes.length) this.d.broadcast({ t: "unpipe", ids: [...ids] });
+      for (const s of bare) {
+        this.machines.remove(s.id);
+        this.d.broadcast({ t: "unmachine", id: s.id });
+      }
+    };
+    return { back, apply };
+  }
+
+  /** Take the pipe items and lay the pipe (rules already checked). */
+  private lay(p: ServerPlayer, a: number, b: number, length: number, cost: number) {
+    p.inventory.pipe = (p.inventory.pipe ?? 0) - cost;
+    const pipe = this.sim.add(a, b, length, cost);
+    this.d.syncInventory(p);
+    this.d.broadcast({ t: "pipes", list: [pipe] });
+  }
+
+  private near(p: ServerPlayer, m: MachineState) {
+    return Math.hypot(p.state.x - m.x, p.state.z - m.z) <= PIPE_REACH + MACHINES[m.type].radius;
+  }
+
+  private fail(p: ServerPlayer, reason: string) {
+    this.d.send(p, { t: "piped", ok: false, reason });
+  }
+}

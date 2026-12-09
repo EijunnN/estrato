@@ -1,5 +1,13 @@
-import { NET } from "../../shared/data/constants";
-import type { Inventory, PlayerInfo, PlayerNetState } from "../../shared/net/protocol";
+import { HEALTH, NET } from "../../shared/data/constants";
+import {
+  type GearState,
+  type Inventory,
+  PlayerFlags,
+  type PlayerInfo,
+  type PlayerNetState,
+  type SnapshotEntry,
+} from "../../shared/net/protocol";
+import { emptyGear } from "../../shared/net/survivalMsgs";
 import type { GameSocket } from "../types";
 import { CraftQueue } from "./CraftQueue";
 
@@ -11,6 +19,10 @@ export interface ServerPlayer {
   lastMineAt: number;
   inventory: Inventory;
   queue: CraftQueue;
+  /** What they wear (see GearSystem). */
+  gear: GearState;
+  /** Health 0..100 (see HazardSystem). */
+  hp: number;
 }
 
 /** A freshly connected player standing near the world origin (named once they say hello). */
@@ -20,7 +32,25 @@ export function newPlayer(ws: GameSocket, id: number, height: (x: number, z: num
   const z = Math.sin(a) * 3;
   const state = { x, y: height(x, z), z, yaw: 0, pitch: 0, flags: 0 };
   const info = { id, name: `Pionero ${id}`, hue: 30 };
-  return { ws, info, state, joined: false, lastMineAt: 0, inventory: {}, queue: new CraftQueue() };
+  const fresh = {
+    joined: false,
+    lastMineAt: 0,
+    inventory: {},
+    queue: new CraftQueue(),
+    gear: emptyGear(),
+    hp: HEALTH.MAX,
+  };
+  return { ws, info, state, ...fresh };
+}
+
+/** What everyone sees of the players in the room: their movement, and whether they wear a respirator. */
+export function snapshotEntries(players: Iterable<ServerPlayer>): SnapshotEntry[] {
+  const out: SnapshotEntry[] = [];
+  for (const p of players) {
+    const masked = p.gear.face ? PlayerFlags.Masked : 0;
+    if (p.joined) out.push({ id: p.info.id, ...p.state, flags: p.state.flags | masked });
+  }
+  return out;
 }
 
 /** Display name: letters/digits/space/_-. only, trimmed to the max length. */

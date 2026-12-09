@@ -11,7 +11,7 @@ const _d = new THREE.Vector3();
 
 /**
  * One frame of the local player's input → systems: the wrist menu (Q) takes the
- * mouse while open; build, wire and belt modes take clicks while active; otherwise looking at
+ * mouse while open; build, wire, belt and pipe modes take clicks while active; otherwise looking at
  * a machine offers E to open it, and the pick mines deposits and fells trees.
  */
 export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: number, alpha: number) {
@@ -37,6 +37,9 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
     } else if (s.laying.active) {
       s.laying.update(input, dt);
       s.interaction.prompt = s.laying.prompt;
+    } else if (s.piping.active) {
+      s.piping.update(input, dt);
+      s.interaction.prompt = s.piping.prompt;
     } else {
       camera.getWorldPosition(_o);
       camera.getWorldDirection(_d);
@@ -58,6 +61,7 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
   s.smoke.update(dt, _o);
   s.machineAudio.update(dt, _o);
   s.belts.update(dt);
+  s.pipes.update(dt);
   s.ghosts.update(dt);
   s.felling.update(dt);
 }

@@ -1,0 +1,160 @@
+/* Health bar, toxic-air vignette and alert, revive flash. */
+#vitals {
+  position: absolute;
+  left: 22px;
+  bottom: 26px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 11px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font:
+    600 13px / 1 ui-monospace,
+    monospace;
+  color: #dff;
+  opacity: 0.55;
+  transition: opacity 0.4s;
+}
+
+#vitals.hurt {
+  opacity: 1;
+}
+
+#vitals-icon {
+  color: #6dffb0;
+  font-size: 15px;
+}
+
+#vitals-bar {
+  width: 150px;
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+#vitals-bar > i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #3fd47e, #8dffb8);
+  transform-origin: left;
+  transition: transform 0.2s;
+}
+
+#vitals.low #vitals-bar > i {
+  background: linear-gradient(90deg, #ff3b30, #ff8a50);
+}
+
+#vitals.low #vitals-icon {
+  color: #ff5a40;
+  animation: vitals-beat 0.6s infinite;
+}
+
+#vitals-hp {
+  min-width: 26px;
+  text-align: right;
+}
+
+#toxic-vignette {
+  position: absolute;
+  inset: 0;
+  --k: 0;
+  background:
+    radial-gradient(ellipse at 50% 50%, transparent 28%, rgba(150, 215, 30, 0.5) 62%, rgba(28, 50, 0, 0.94)),
+    rgba(140, 190, 20, 0.1);
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+
+#toxic-vignette.on {
+  animation: toxic-pulse calc(1.6s - var(--k) * 0.9s) ease-in-out infinite;
+}
+
+#hazard {
+  position: absolute;
+  left: 50%;
+  top: 16%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border-radius: 8px;
+  font:
+    700 15px / 1 ui-monospace,
+    monospace;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+/* With the wrist menu open the alert drops below it (the quiet one hides). */
+#hud.holo #hazard {
+  top: auto;
+  bottom: 96px;
+}
+
+#hud.holo #hazard.safe {
+  opacity: 0;
+}
+
+#hazard.danger {
+  opacity: 1;
+  color: #fff3c4;
+  background: rgba(120, 20, 10, 0.72);
+  border: 1px solid #ff6a3a;
+  animation: hazard-blink 0.9s steps(2, jump-none) infinite;
+}
+
+#hazard.safe {
+  opacity: 0.8;
+  font-size: 12px;
+  color: #6dffb0;
+  background: rgba(10, 50, 30, 0.5);
+  border: 1px solid rgba(109, 255, 176, 0.35);
+}
+
+#revive-flash {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+}
+
+#revive-flash.on {
+  animation: revive 2.4s ease-out;
+}
+
+@keyframes toxic-pulse {
+  0%,
+  100% {
+    opacity: calc(0.45 + var(--k) * 0.35);
+  }
+  50% {
+    opacity: calc(0.75 + var(--k) * 0.25);
+  }
+}
+
+@keyframes hazard-blink {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes vitals-beat {
+  50% {
+    transform: scale(1.3);
+  }
+}
+
+@keyframes revive {
+  0% {
+    opacity: 1;
+  }
+  40% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
