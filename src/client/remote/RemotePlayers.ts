@@ -55,6 +55,12 @@ export class RemotePlayers {
     return [...this.remotes.values()].map((r) => r.info);
   }
 
+  /** Where each visible remote player stands and faces (for the map). */
+  *placed() {
+    for (const r of this.remotes.values())
+      if (r.avatar.root.visible) yield { info: r.info, x: r.pos.x, z: r.pos.z, yaw: r.avatar.root.rotation.y };
+  }
+
   positions(out: THREE.Vector3[]) {
     for (const r of this.remotes.values()) if (r.avatar.root.visible) out.push(r.pos);
     return out;

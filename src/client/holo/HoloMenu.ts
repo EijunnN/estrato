@@ -7,7 +7,7 @@ import { HoloPreview } from "./HoloPreview";
 import { H, HoloUI, W } from "./HoloUI";
 import { createCursorMaterial, createPanelMaterial } from "./holoMaterial";
 import { ItemIcons } from "./ItemIcons";
-import { drawChrome, PREVIEW, tabClick } from "./pages/chrome";
+import { drawChrome, tabClick } from "./pages/chrome";
 import {
   type HoloAction,
   type HoloContext,
@@ -66,17 +66,8 @@ export class HoloMenu {
     this.panel.position.copy(CENTER);
     this.panel.rotation.x = 0.06;
     this.panel.renderOrder = 10;
-    this.panel.add(this.preview.group, this.cursor);
-    this.preview.group.position.set(
-      (PREVIEW.x + PREVIEW.w / 2) / W - 0.5,
-      0.5 - (PREVIEW.y + PREVIEW.h - 36) / H,
-      0.03,
-    );
-    this.preview.group.position.multiply(new THREE.Vector3(PW, PH, 1));
-    this.preview.group.rotation.x = 0.32;
-    this.preview.group.traverse((o) => {
-      o.renderOrder = 11;
-    });
+    this.panel.add(this.cursor);
+    this.preview.mount(this.panel, PW, PH);
     this.cursor.renderOrder = 12;
     this.root.add(this.panel, this.beam.mesh);
     this.root.visible = false;
@@ -90,6 +81,14 @@ export class HoloMenu {
       this.redrawIn = 0;
       this.audio.ui("open");
     }
+  }
+
+  /** Open straight on a page (M: the map), or close if it is already showing it. */
+  togglePage(page: PageId) {
+    if (this.isOpen && this.sel.page === page) return this.close();
+    this.sel.page = page;
+    this.redrawIn = 0;
+    if (!this.isOpen) this.toggle();
   }
 
   /** Open on a machine's page (E on a machine). */
@@ -132,14 +131,14 @@ export class HoloMenu {
     this.root.visible = this.openT > 0.01;
     if (!this.root.visible) return;
     const c: HoloContext = { ...data, ui: this.ui, sel: this.sel, time: this.time };
-    if (this.isOpen) this.interact(c);
+    if (this.isOpen) this.interact(c, dt);
     this.redrawIn -= dt;
     if (this.redrawIn <= 0) this.redraw(c);
     const open = Math.min(1, this.openT * 1.05);
     this.panelMat.uniforms.uOpen!.value = open;
     this.panelMat.uniforms.uTime!.value = this.time;
     this.panel.scale.set(0.75 + 0.25 * open, 1, 1);
-    this.preview.group.visible = this.sel.page !== "gear" && open > 0.6 && this.preview.showing;
+    this.preview.group.visible = open > 0.6 && this.preview.showing;
     this.preview.update(dt);
     this.cursor.visible = this.isOpen;
     this.cursor.position.set((this.cur.x / W - 0.5) * PW, (0.5 - this.cur.y / H) * PH, 0.004);
@@ -147,10 +146,21 @@ export class HoloMenu {
     this.beam.set(this.camera.worldToLocal(this.lens), this.panel, PW * 0.84, PH, open, this.time);
   }
 
-  private interact(c: HoloContext) {
-    const [dx, dy] = this.input.consumePointer();
-    this.cur.x = THREE.MathUtils.clamp(this.cur.x + dx * CURSOR_SPEED, 0, W);
-    this.cur.y = THREE.MathUtils.clamp(this.cur.y + dy * CURSOR_SPEED, 0, H);
+  private interact(c: HoloContext, dt: number) {
+    const [mx, my] = this.input.consumePointer();
+    const [dx, dy] = [mx * CURSOR_SPEED, my * CURSOR_SPEED];
+    const { input } = this;
+    const got = PAGES[this.sel.page].pointer?.(c, {
+      ...{ x: this.cur.x, y: this.cur.y, dx, dy, dt, hover: this.ui.hover },
+      ...{ down: input.down("primary"), pressed: input.pressed("primary"), wheel: input.consumeWheel() },
+      key: (a) => input.pressed(a),
+    });
+    if (got?.redraw) this.redrawIn = 0;
+    if (got?.action) this.onAction(got.action);
+    if (!got?.capture) {
+      this.cur.x = THREE.MathUtils.clamp(this.cur.x + dx, 0, W);
+      this.cur.y = THREE.MathUtils.clamp(this.cur.y + dy, 0, H);
+    }
     const hover = this.ui.hit(this.cur.x, this.cur.y);
     if (hover !== this.ui.hover) {
       this.ui.hover = hover;
@@ -161,12 +171,9 @@ export class HoloMenu {
     this.audio.ui("click");
     this.redrawIn = 0;
     const tab = tabClick(hover);
-    if (tab) {
-      this.sel.page = tab;
-      return;
-    }
-    const action = PAGES[this.sel.page].click(hover, c);
-    if (action) this.onAction(action);
+    const action = tab ? null : PAGES[this.sel.page].click(hover, c);
+    if (tab) this.sel.page = tab;
+    else if (action) this.onAction(action);
     else if (hover.startsWith("make:")) {
       this.audio.ui("error");
       this.say("Materiales insuficientes o cola llena", "#ff6a50");
@@ -175,10 +182,9 @@ export class HoloMenu {
 
   private redraw(c: HoloContext) {
     this.redrawIn = 0.1;
-    const ui = this.ui;
-    ui.begin();
+    this.ui.begin();
     if (this.message && this.time > this.message.until) this.message = null;
-    drawChrome(c, this.message);
+    drawChrome(c, this.message, PAGES[this.sel.page].hint);
     PAGES[this.sel.page].draw(c);
     this.preview.show(previewItem(this.sel, c));
     this.texture.needsUpdate = true;

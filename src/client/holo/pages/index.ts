@@ -1,3 +1,4 @@
+import { mapPage } from "../map/mapPage";
 import type { Page, PageId, Selection } from "./context";
 import { craftPage } from "./craftPage";
 import { gearPage } from "./gearPage";
@@ -9,6 +10,7 @@ export const PAGES: Record<PageId, Page> = {
   craft: craftPage,
   inventory: inventoryPage,
   gear: gearPage,
+  map: mapPage,
   machine: machinePage,
 };
 

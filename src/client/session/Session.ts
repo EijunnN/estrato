@@ -4,11 +4,14 @@ import type { GearState, HealthState, Inventory, PlayerInfo, QueueState, ServerM
 import type { Audio } from "../audio/Audio";
 import type { Input } from "../core/Input";
 import { HoloMenu } from "../holo/HoloMenu";
+import { localDiscoveryStore } from "../holo/map/Discovery";
+import { MapSource } from "../holo/map/MapSource";
 import type { NetClient } from "../net/NetClient";
 import { CameraRig } from "../player/CameraRig";
 import { PlayerController } from "../player/PlayerController";
 import { ViewModel } from "../player/viewmodel/ViewModel";
 import { ViewModelAnimator } from "../player/viewmodel/ViewModelAnimator";
+import type { RemotePlayers } from "../remote/RemotePlayers";
 import { Interaction } from "../systems/Interaction";
 import { MiningSystem } from "../systems/MiningSystem";
 import type { WorldScene } from "../world/WorldScene";
@@ -33,6 +36,8 @@ export interface Session extends Tools {
   health: HealthState;
   queue: QueueState;
   menu: HoloMenu;
+  /** The tactical map (M). */
+  map: MapSource;
 }
 
 export interface SessionDeps {
@@ -50,6 +55,8 @@ export interface SessionDeps {
   /** A short HUD message. */
   toast: (text: string, color: string) => void;
   welcome: Welcome;
+  /** Other players (the map shows them). */
+  remotes: RemotePlayers;
   name: string;
   hue: number;
   fov: number;
@@ -116,6 +123,8 @@ export function createSession(d: SessionDeps): Session {
   tools.pipes.set(w.pipes);
   for (const id of w.felled) scene.vegetation.fell(id);
   menu.onAction = holoActionHandler(menu, net, tools);
+  const map = new MapSource(scene.world, mapFeeds(tools, d.remotes), localDiscoveryStore(w.room, scene.world.seed));
+  tools.scanner.onReveal = (ids) => map.discovery.reveal(ids);
   const queue = { jobs: [], elapsed: 0 };
   return Object.assign(session, {
     ...tools,
@@ -130,5 +139,18 @@ export function createSession(d: SessionDeps): Session {
     interaction,
     queue,
     menu,
+    map,
   });
+}
+
+/** What the map reads from the live game. */
+function mapFeeds(t: Tools, remotes: RemotePlayers) {
+  return {
+    players: () => remotes.placed(),
+    pings: () => t.marks.active(),
+    machines: () => t.machines.footprints(),
+    cables: () => t.machines.cableStates(),
+    belts: () => [...t.belts.laid.values()].map((l) => l.state),
+    pipes: () => [...t.pipes.laid.values()].map((l) => l.state),
+  };
 }

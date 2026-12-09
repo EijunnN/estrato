@@ -6,6 +6,7 @@ const TABS: Array<[PageId, string]> = [
   ["craft", "FABRICAR"],
   ["inventory", "INVENTARIO"],
   ["gear", "EQUIPO"],
+  ["map", "MAPA"],
   ["machine", "MÁQUINA"],
 ];
 
@@ -13,7 +14,7 @@ const TABS: Array<[PageId, string]> = [
 export const PREVIEW = { x: 652, y: 104, w: 250, h: 280 };
 
 /** The frame around every page: header with tabs and clock, footer with hints and the last message. */
-export function drawChrome(c: HoloContext, message: { text: string; color: string } | null) {
+export function drawChrome(c: HoloContext, message: { text: string; color: string } | null, hint?: string) {
   const { ui } = c;
   ui.fill(0, 0, W, H, "rgba(3,22,34,0.3)");
   ui.brackets(10, 10, W - 20, H - 20, C.cyan, 28, 3);
@@ -22,13 +23,15 @@ export function drawChrome(c: HoloContext, message: { text: string; color: strin
   ui.text("TERMINAL DE CAMPO · v2.4", 140, 42, { size: 13, color: C.dim });
   ui.text(`OPERADOR ${c.player.name.toUpperCase()}`, 140, 60, { size: 13, color: `hsl(${c.player.hue} 90% 66%)` });
   const tabs = TABS.filter(([id]) => id !== "machine" || c.sel.machine !== null);
+  const tw = tabs.length > 4 ? 146 : 168;
   tabs.forEach(([id, label], i) => {
-    const x = (tabs.length > 3 ? 360 : 430) + i * 180;
+    const x = (tabs.length > 4 ? 330 : 400) + i * (tw + 10);
     const active = c.sel.page === id;
-    const hot = ui.region(`tab:${id}`, x, 24, 170, 48);
-    ui.fill(x, 24, 170, 48, active ? "rgba(79,224,255,0.22)" : hot ? "rgba(79,224,255,0.12)" : "rgba(79,224,255,0.04)");
-    if (active) ui.fill(x, 68, 170, 4, C.cyan);
-    ui.text(label, x + 85, 48, { size: 20, bold: true, align: "center", color: active ? C.text : C.dim });
+    const hot = ui.region(`tab:${id}`, x, 24, tw, 48);
+    ui.fill(x, 24, tw, 48, active ? "rgba(79,224,255,0.22)" : hot ? "rgba(79,224,255,0.12)" : "rgba(79,224,255,0.04)");
+    if (active) ui.fill(x, 68, tw, 4, C.cyan);
+    const size = tabs.length > 4 ? 17 : 20;
+    ui.text(label, x + tw / 2, 48, { size, bold: true, align: "center", color: active ? C.text : C.dim });
   });
   const d = new Date();
   const clock = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -36,7 +39,8 @@ export function drawChrome(c: HoloContext, message: { text: string; color: strin
   ui.text("[Q] CERRAR", W - 40, 64, { size: 13, align: "right", color: C.dim });
   ui.fill(30, 86, W - 60, 1.5, C.faint);
   ui.fill(30, H - 50, W - 60, 1.5, C.faint);
-  ui.text("CLIC seleccionar · / buscar · WASD sigue moviendo · Q cerrar", 38, H - 28, { size: 14, color: C.dim });
+  const help = hint ?? "CLIC seleccionar · / buscar · WASD sigue moviendo · Q cerrar";
+  ui.text(help, 38, H - 28, { size: 14, color: C.dim });
   if (message) ui.text(message.text, W - 40, H - 28, { size: 16, bold: true, align: "right", color: message.color });
 }
 

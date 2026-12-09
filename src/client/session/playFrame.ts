@@ -19,6 +19,8 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
   if (input.pressed("menu")) {
     if (!stopModes(s)) menu.toggle();
   }
+  if (input.pressed("map") && !stopModes(s)) menu.togglePage("map");
+  s.map.update(dt, s.player.pos.x, s.player.pos.z);
   if (!menu.isOpen) {
     const [dx, dy] = input.consumeLook();
     s.player.look(dx, dy);

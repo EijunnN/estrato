@@ -30,15 +30,18 @@ export function createPanelMaterial(map: THREE.Texture): THREE.ShaderMaterial {
         float front = uOpen * 1.15;
         float g = hash(vec2(floor(uv.y * 70.0), floor(uTime * 30.0)));
         uv.x += (g - 0.5) * 0.06 * (1.0 - uOpen) * step(0.72, g);
-        vec3 col = texture2D(uMap, uv).rgb;
+        vec4 tex = texture2D(uMap, uv);
+        vec3 col = tex.rgb;
         float scan = 0.84 + 0.16 * sin(uv.y * 950.0 - uTime * 9.0);
         float band = 0.9 + 0.1 * smoothstep(0.0, 0.02, abs(fract(uv.y * 1.3 - uTime * 0.25) - 0.5));
         float flick = 0.95 + 0.05 * sin(uTime * 41.0) * sin(uTime * 13.0);
         col *= scan * band * flick;
         col += vec3(0.25, 0.85, 1.0) * exp(-abs(uv.y - front) * 70.0) * (1.0 - uOpen * 0.8);
         float shown = 1.0 - smoothstep(front - 0.02, front, uv.y);
-        // light on top of a smoked-glass backing: out = col + dst * (1 - alpha)
-        gl_FragColor = vec4(col * shown * 1.15, 0.8 * shown);
+        // light on top of a smoked-glass backing: out = col + dst * (1 - alpha); fully opaque
+        // canvas areas (the map's terrain) hide the world behind almost completely
+        float back = 0.8 + 0.17 * smoothstep(0.9, 1.0, tex.a);
+        gl_FragColor = vec4(col * shown * 1.15, back * shown);
       }`,
     blending: THREE.CustomBlending,
     blendSrc: THREE.OneFactor,

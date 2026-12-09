@@ -7,6 +7,7 @@ import { disposeSprite, textSprite } from "../render/textSprite";
 import type { Ground } from "../world/streaming/Ground";
 
 interface Mark {
+  who: PlayerInfo;
   root: THREE.Group;
   beam: THREE.MeshBasicMaterial;
   ring: THREE.Mesh;
@@ -68,6 +69,12 @@ export class Marks {
     }
   }
 
+  /** Pings still showing, for the map: where, whose, and how much of their life is left (0..1). */
+  *active() {
+    for (const m of this.marks)
+      yield { who: m.who, x: m.root.position.x, z: m.root.position.z, left: 1 - m.age / LIFE };
+  }
+
   /** A ping arrived (ours included). */
   show(who: PlayerInfo, x: number, y: number, z: number) {
     const color = new THREE.Color().setHSL(who.hue / 360, 0.95, 0.6);
@@ -83,7 +90,7 @@ export class Marks {
     root.position.set(x, y, z);
     root.add(new THREE.Mesh(beamGeo, beam), ring, label);
     this.group.add(root);
-    this.marks.push({ root, beam, ring, label, age: 0 });
+    this.marks.push({ who, root, beam, ring, label, age: 0 });
     this.audio.ui("mark");
   }
 }

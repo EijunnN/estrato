@@ -17,6 +17,7 @@ const KEYS: Array<[string, string]> = [
   ["CLIC", "Picar mena · talar árboles"],
   ["E", "Recoger · abrir máquina"],
   ["Q", "Computadora de muñeca"],
+  ["M", "Mapa táctico"],
   ["V", "Escanear yacimientos (mantén: cambiar mineral)"],
   ["CLIC + CLIC", "Tender cable, cinta o tubería (desde Q)"],
   ["R / RUEDA", "Girar al construir"],
@@ -99,10 +100,10 @@ function faceSlot({ ui, gear, inventory, time }: HoloContext) {
 function controls({ ui }: HoloContext) {
   label(ui, "CONTROLES", 676, 110);
   KEYS.forEach(([key, what], i) => {
-    const y = 134 + i * 37;
-    ui.fill(672, y, 576, 32, i % 2 ? "rgba(79,224,255,0.03)" : "rgba(79,224,255,0.07)");
-    ui.stroke(684, y + 4, 136, 24, C.dim, 1);
-    ui.text(key, 752, y + 16, { size: 13, bold: true, align: "center" });
-    ui.text(what, 836, y + 16, { size: 16 });
+    const y = 132 + i * 35;
+    ui.fill(672, y, 576, 30, i % 2 ? "rgba(79,224,255,0.03)" : "rgba(79,224,255,0.07)");
+    ui.stroke(684, y + 4, 136, 22, C.dim, 1);
+    ui.text(key, 752, y + 15, { size: 13, bold: true, align: "center" });
+    ui.text(what, 836, y + 15, { size: 16 });
   });
 }

@@ -3,6 +3,11 @@ export class LruCache<V> {
   private readonly map = new Map<number, V>();
   constructor(private readonly cap: number) {}
 
+  /** The cached value, if any, without making one (nor refreshing its age). */
+  peek(k: number): V | undefined {
+    return this.map.get(k);
+  }
+
   get(k: number, make: () => V): V {
     const hit = this.map.get(k);
     if (hit !== undefined) {

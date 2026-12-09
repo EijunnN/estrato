@@ -91,7 +91,7 @@ export class Game {
     const fov = this.settings.fov;
     const gl = this.renderer.gl;
     const session = createSession({
-      ...{ camera, scene, audio, net, input, stage, gl, who, welcome, name, hue, fov },
+      ...{ camera, scene, audio, net, input, stage, gl, who, welcome, name, hue, fov, remotes: this.remotes },
       toast: (text, color) => this.hud.toast(text, color),
     });
     this.session = session;
@@ -115,8 +115,8 @@ export class Game {
     this.session.player.pitch = pitch;
   }
 
-  /** Debug/automation hook: open the wrist menu on a page ("craft" | "inventory" | "gear"). */
-  debugMenu(page: "craft" | "inventory" | "gear", x?: number, y?: number) {
+  /** Debug/automation hook: open the wrist menu on a page. */
+  debugMenu(page: "craft" | "inventory" | "gear" | "map", x?: number, y?: number) {
     this.session?.menu.pin(page, x, y);
   }
 
@@ -155,7 +155,7 @@ export class Game {
 
     const p = s.player;
     menu.update(dt, {
-      ...{ inventory: s.inventory, queue: s.queue, gear: s.gear, health: s.health },
+      ...{ inventory: s.inventory, queue: s.queue, gear: s.gear, health: s.health, map: s.map },
       player: { ...s.self, room: s.room, players: this.remotes.list().length + 1, x: p.pos.x, z: p.pos.z, yaw: p.yaw },
       machines: () => s.machines.footprints(),
       machineById: (id) => s.machines.placed.get(id)?.state,

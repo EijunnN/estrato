@@ -1,8 +1,10 @@
 import * as THREE from "three";
 import type { ItemId } from "../../shared/data/items";
 import type { MachineView } from "../machines/MachineView";
+import { H, W } from "./HoloUI";
 import { createHoloMaterial } from "./holoMaterial";
 import { buildItemModel, fitModel } from "./itemModel";
+import { PREVIEW } from "./pages/chrome";
 
 /**
  * The wrist menu's rotating 3D hologram of the selected item: machines from
@@ -28,6 +30,18 @@ export class HoloPreview {
     );
     disc.rotation.x = -Math.PI / 2;
     this.group.add(this.turntable, this.ring, disc);
+  }
+
+  /** Stand on the menu panel (`pw` × `ph` m) over the pages' preview area, tilted toward the eye. */
+  mount(panel: THREE.Object3D, pw: number, ph: number) {
+    const x = (PREVIEW.x + PREVIEW.w / 2) / W - 0.5;
+    const y = 0.5 - (PREVIEW.y + PREVIEW.h - 36) / H;
+    this.group.position.set(x * pw, y * ph, 0.03);
+    this.group.rotation.x = 0.32;
+    this.group.traverse((o) => {
+      o.renderOrder = 11;
+    });
+    panel.add(this.group);
   }
 
   /** Something to show (false while the page has no item: hide the whole projector). */

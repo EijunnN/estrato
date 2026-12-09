@@ -13,9 +13,11 @@ import type {
   QueueState,
 } from "../../../shared/net/protocol";
 import type { NetworkStats } from "../../../shared/rules/network";
+import type { Action } from "../../core/Input";
 import type { HoloUI } from "../HoloUI";
+import type { MapSource } from "../map/MapSource";
 
-export type PageId = "craft" | "inventory" | "gear" | "machine";
+export type PageId = "craft" | "inventory" | "gear" | "map" | "machine";
 
 /** What the player has selected in the wrist menu (survives closing it). */
 export interface Selection {
@@ -45,6 +47,31 @@ export interface HoloContext {
   beltsOf: (id: number) => BeltState[];
   pipesOf: (id: number) => PipeState[];
   networkOf: (id: number) => { members: MachineState[]; stats: NetworkStats };
+  /** The tactical map's state and live feeds. */
+  map: MapSource;
+}
+
+/** The menu's cursor and mouse this frame, for pages that drag, zoom or use keys (the map). */
+export interface HoloPointer {
+  x: number;
+  y: number;
+  /** Mouse movement this frame, in canvas pixels. */
+  dx: number;
+  dy: number;
+  down: boolean;
+  pressed: boolean;
+  /** Wheel steps (+ = down / out). */
+  wheel: number;
+  hover: string | null;
+  dt: number;
+  key: (a: Action) => boolean;
+}
+
+/** `capture`: the page took the mouse movement (the cursor stays put). */
+export interface PointerResult {
+  redraw?: boolean;
+  capture?: boolean;
+  action?: HoloAction;
 }
 
 /** What a click asks the menu to do beyond changing the selection. */
@@ -65,11 +92,17 @@ export type HoloAction =
   /** Wear a gear item from the inventory, or take off what a slot holds. */
   | { t: "equip"; item: ItemId }
   | { t: "unequip"; slot: GearSlot }
+  /** Ping a spot for everyone (from the map). */
+  | { t: "mark"; x: number; y: number; z: number }
   | null;
 
 export interface Page {
   draw(c: HoloContext): void;
   click(id: string, c: HoloContext): HoloAction;
+  /** Every frame while open, before clicks. */
+  pointer?(c: HoloContext, p: HoloPointer): PointerResult;
+  /** The footer's hint, in place of the default one. */
+  hint?: string;
 }
 
 /** Short tag of an item's kind (grid corners) and its long name (cards). */
@@ -93,6 +126,7 @@ export function inventoryItem(sel: Selection, inv: Inventory): ItemId | null {
 
 /** Item previewed as a hologram on the current page (null: none, e.g. an empty inventory). */
 export function previewItem(sel: Selection, c: Pick<HoloContext, "machineById" | "inventory">): ItemId | null {
+  if (sel.page === "gear" || sel.page === "map") return null;
   if (sel.page === "inventory") return inventoryItem(sel, c.inventory);
   const m = sel.page === "machine" && sel.machine !== null ? c.machineById(sel.machine) : undefined;
   if (m) return MACHINES[m.type].item;

@@ -63,6 +63,8 @@ export class Scanner {
   readonly group = new THREE.Group();
   /** What V looks for. */
   type: ResourceNodeType = "ferrite";
+  /** Deposits a sweep found (the map reveals them). */
+  onReveal: (ids: number[]) => void = () => {};
   private found: Found[] = [];
   private readonly wave = new THREE.Mesh(waveGeo, glow(COLORS.ferrite));
   private age = LIFE;
@@ -137,6 +139,7 @@ export class Scanner {
       return;
     }
     for (const { d, dist } of hits) this.found.push(this.marker(d, dist));
+    this.onReveal(hits.map((h) => h.d.id));
   }
 
   private marker(d: ResourceNodeSpawn, dist: number): Found {
