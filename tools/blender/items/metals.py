@@ -1,5 +1,5 @@
 """Copper ore and ingot, steel beam and circuit board (the items of the copper and
-assembler milestone) and the water pipe, in the same format and conventions as models.py (origin at
+assembler milestone), the water pipe and the Mk2 belt roll, in the same format and conventions as models.py (origin at
 the bottom center, long side along +Z, a few hundred triangles each)."""
 
 import math
@@ -22,6 +22,10 @@ CHIP = mat("#15171b", rough=0.3, metal=0.4)
 LED = mat("#4ad98b", glow=1.4, rough=0.2)
 PIPE = mat("#a3acb7", rough=0.3, metal=0.95)
 WATER = mat("#4da6e8", glow=0.5, rough=0.3, metal=0.3)
+TITANIUM = mat("#c9d3dc", rough=0.22, metal=1.0)
+BAND = mat("#16191f", rough=0.6, metal=0.1)
+NEON = mat("#6ce8ff", glow=1.2, rough=0.25)
+VIOLET = mat("#b48cff", glow=1.0, rough=0.25)
 
 
 def copper_ore():
@@ -96,5 +100,23 @@ def pipe():
     return p.build("item_pipe", 0.04, rays=12)
 
 
+def belt2():
+    """A roll of Mk2 belt: dark band between titanium flanges, its loose end run out flat with cyan and violet chevrons."""
+    p = Part()
+    r = 0.12
+    p.add(cyl(r, r, 0.3, at(0, r, -0.06, rz=math.pi / 2), segs=20, bevel=0.006), BAND)
+    for x in (-0.158, 0.158):
+        p.add(cyl(r + 0.012, r + 0.012, 0.016, at(x, r, -0.06, rz=math.pi / 2), segs=20, bevel=0.003), TITANIUM)
+        p.add(cyl(r * 0.5, r * 0.5, 0.02, at(x * 1.04, r, -0.06, rz=math.pi / 2), segs=14, bevel=0.0), NEON)
+    p.add(box(0.3, 0.014, 0.3, at(0, 0.007, 0.08), bevel=0.003), BAND)
+    for s in (-1, 1):  # titanium rails along the flat end
+        p.add(box(0.02, 0.02, 0.3, at(s * 0.155, 0.01, 0.08), bevel=0.003), TITANIUM)
+    for i in range(3):
+        z = 0.08 + i * 0.07
+        for s in (-1, 1):
+            p.add(box(0.12, 0.004, 0.02, at(s * 0.05, 0.016, z, ry=s * 0.6), bevel=0.0), NEON if i % 2 == 0 else VIOLET)
+    return p.build("item_belt2", 0.04, rays=12)
+
+
 def build_all():
-    return [copper_ore(), copper_ingot(), steel_beam(), circuit(), pipe()]
+    return [copper_ore(), copper_ingot(), steel_beam(), circuit(), pipe(), belt2()]

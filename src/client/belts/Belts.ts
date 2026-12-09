@@ -1,29 +1,44 @@
 import * as THREE from "three";
 import type { BeltState, MachineState } from "../../shared/net/protocol";
 import { type BeltPath, beltPath, type Heightfield, type PortEnd } from "../../shared/rules/beltCurve";
-import { BELT, portEnd } from "../../shared/rules/belts";
+import { beltSpeed, portEnd } from "../../shared/rules/belts";
 import { BeltItems } from "./BeltItems";
 import { beltGeometry, TILE } from "./beltGeometry";
 
-/** The band's texture: dark rubber with amber chevrons pointing the way it runs (+v). */
-function chevrons(): THREE.CanvasTexture {
+/** Plain belts: rubber with amber chevrons. Mk2: a darker band with a cyan and a violet chevron. */
+const LOOKS = {
+  1: { band: "#1c1e23", ribs: "#2a2d33", chevrons: ["rgba(217,164,65,0.75)"], rails: "#59606b" },
+  2: {
+    band: "#111318",
+    ribs: "#1c2029",
+    chevrons: ["rgba(108,232,255,0.9)", "rgba(184,140,255,0.85)"],
+    rails: "#c9d3dc",
+  },
+} as const;
+
+/** The band's texture: its chevrons point the way it runs (+v). */
+function chevrons(look: (typeof LOOKS)[1 | 2]): THREE.CanvasTexture {
   const c = document.createElement("canvas");
   c.width = 64;
   c.height = 128;
   const g = c.getContext("2d");
   if (g) {
-    g.fillStyle = "#1c1e23";
+    g.fillStyle = look.band;
     g.fillRect(0, 0, 64, 128);
-    g.fillStyle = "#2a2d33";
+    g.fillStyle = look.ribs;
     for (let y = 0; y < 128; y += 8) g.fillRect(0, y, 64, 2);
-    g.strokeStyle = "rgba(217,164,65,0.75)";
     g.lineWidth = 7;
-    g.beginPath();
-    // Tip at the top of the canvas: textures upload flipped (flipY), so the top is +v, the way the belt runs.
-    g.moveTo(10, 88);
-    g.lineTo(32, 40);
-    g.lineTo(54, 88);
-    g.stroke();
+    const n = look.chevrons.length;
+    look.chevrons.forEach((color, i) => {
+      // Tip toward the top of the canvas: textures upload flipped (flipY), so the top is +v, the way the belt runs.
+      const y = 88 - (n === 1 ? 0 : 64 * i - 22);
+      g.strokeStyle = color;
+      g.beginPath();
+      g.moveTo(10, y);
+      g.lineTo(32, y - 48 / n);
+      g.lineTo(54, y);
+      g.stroke();
+    });
   }
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -51,11 +66,13 @@ export class Belts {
   readonly laid = new Map<number, Laid>();
   private readonly waiting = new Map<number, BeltState>();
   private readonly items = new BeltItems();
-  private readonly texture = chevrons();
-  private readonly materials = [
-    new THREE.MeshStandardMaterial({ map: this.texture, roughness: 0.85 }),
-    new THREE.MeshStandardMaterial({ color: "#59606b", roughness: 0.45, metalness: 0.6 }),
-  ];
+  /** Per tier: the band's scrolling texture, and [band, metal] materials. */
+  private readonly looks = ([1, 2] as const).map((tier) => {
+    const map = chevrons(LOOKS[tier]);
+    const band = new THREE.MeshStandardMaterial({ map, roughness: tier === 2 ? 0.6 : 0.85 });
+    const metal = new THREE.MeshStandardMaterial({ color: LOOKS[tier].rails, roughness: 0.4, metalness: 0.7 });
+    return { tier, map, materials: [band, metal] };
+  });
 
   constructor(
     private readonly world: Heightfield,
@@ -78,6 +95,7 @@ export class Belts {
   set(list: BeltState[]) {
     for (const s of list) {
       const known = this.laid.get(s.id);
+      if (known && (known.state.tier ?? 1) !== (s.tier ?? 1)) known.mesh.material = this.materialsOf(s); // upgraded
       if (known) known.state = s;
       else this.waiting.set(s.id, s);
       this.items.sync(s.id, s.items);
@@ -113,10 +131,10 @@ export class Belts {
 
   update(dt: number) {
     this.hangWaiting();
-    this.texture.offset.y -= (BELT.SPEED * dt) / TILE;
+    for (const look of this.looks) look.map.offset.y -= (beltSpeed(look.tier) * dt) / TILE;
     this.items.update(dt, (id) => {
       const b = this.laid.get(id);
-      return b && { path: b.path, length: b.state.length };
+      return b && { path: b.path, length: b.state.length, speed: beltSpeed(b.state.tier) };
     });
   }
 
@@ -140,13 +158,17 @@ export class Belts {
     return best;
   }
 
+  private materialsOf(s: BeltState): THREE.Material[] {
+    return (this.looks[(s.tier ?? 1) - 1] ?? this.looks[0])?.materials ?? [];
+  }
+
   private hangWaiting() {
     for (const [id, s] of this.waiting) {
       const a = this.machine(s.from);
       const b = this.machine(s.to);
       const path = a && b ? this.pathBetween(a, s.fromPort, b, s.toPort) : null;
       if (!path) continue;
-      const mesh = new THREE.Mesh(beltGeometry(path, this.world), this.materials);
+      const mesh = new THREE.Mesh(beltGeometry(path, this.world), this.materialsOf(s));
       mesh.castShadow = mesh.receiveShadow = true;
       this.group.add(mesh);
       this.laid.set(id, { state: s, path, mesh });

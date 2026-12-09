@@ -1,4 +1,5 @@
 import { MACHINES } from "../data/machines";
+import { BELT_ITEM, type BeltTier, type PortOwner, portKindOf } from "../data/ports";
 import type { BeltState, Inventory, MachineState } from "../net/protocol";
 import { type BeltPath, beltPath, type Heightfield, type PortEnd, portWorld } from "./beltCurve";
 import { machineGroundY } from "./placement";
@@ -10,14 +11,17 @@ export const BELT = {
   /** Longest and shortest span between the two ports (m, horizontal). */
   MAX_SPAN: 28,
   MIN_SPAN: 1.5,
-  /** Item speed (m/s) and the closest two items ride (m). */
+  /** Item speed on a plain belt (m/s; Mk2 doubles it) and the closest two items ride (m). */
   SPEED: 1.5,
   ITEM_SPACING: 0.75,
   /** Steepest rise allowed (m per horizontal m, about 31°). */
   MAX_SLOPE: 0.6,
 };
 
-type End = Pick<MachineState, "id" | "type" | "x" | "z" | "rot" | "y">;
+type End = Pick<MachineState, "id" | "type" | "x" | "z" | "rot" | "y"> & PortOwner;
+
+/** How fast items ride a belt of `tier` (m/s): 1.5 on a plain one, 3 on a Mk2. */
+export const beltSpeed = (tier: BeltTier = 1) => (tier === 2 ? BELT.SPEED * 2 : BELT.SPEED);
 
 export type BeltCheck =
   | { ok: true; from: number; fromPort: number; to: number; toPort: number; path: BeltPath; cost: number }
@@ -43,7 +47,8 @@ export function portEnd(m: End, port: number, world: Heightfield): PortEnd | nul
  * `inv` (keeping `extra` belt items for something else, like a support)? One
  * must be an output and the other an input (either order: the answer says
  * which is which), each port takes one belt, both mouths must face the span,
- * and the belt must not be too short, long or steep. Same rules on client and server.
+ * and the belt must not be too short, long or steep. A Mk2 (`tier` 2) is paid
+ * in belt2; the `extra` (a support) is always a plain belt. Same rules on client and server.
  */
 export function checkBelt(
   world: Heightfield,
@@ -54,6 +59,7 @@ export function checkBelt(
   belts: Iterable<BeltState>,
   inv: Inventory,
   extra = 0,
+  tier: BeltTier = 1,
 ): BeltCheck {
   let path: BeltPath | null = null;
   let cost = 0;
@@ -62,9 +68,9 @@ export function checkBelt(
   const pb = MACHINES[b.type].ports[bPort];
   if (!pa || !pb) return fail("Esa máquina no tiene esa boca");
   if (a.id === b.id) return fail("Elige otra máquina");
-  if (pa.kind === pb.kind)
-    return fail(pa.kind === "out" ? "Une una salida con una entrada" : "Une una entrada con una salida");
-  const [src, sp, dst, dp] = pa.kind === "out" ? [a, aPort, b, bPort] : [b, bPort, a, aPort];
+  const [ka, kb] = [portKindOf(a, aPort), portKindOf(b, bPort)];
+  if (ka === kb) return fail(ka === "out" ? "Une una salida con una entrada" : "Une una entrada con una salida");
+  const [src, sp, dst, dp] = ka === "out" ? [a, aPort, b, bPort] : [b, bPort, a, aPort];
   const list = [...belts];
   const A = portEnd(src, sp, world) as PortEnd;
   const B = portEnd(dst, dp, world) as PortEnd;
@@ -82,7 +88,10 @@ export function checkBelt(
   if (A.dx * ux + A.dz * uz < -0.1) return fail(`La salida de ${MACHINES[src.type].name} mira hacia otro lado`);
   if (-(B.dx * ux + B.dz * uz) < -0.1) return fail(`La entrada de ${MACHINES[dst.type].name} mira hacia otro lado`);
   if (!path || path.slope > BELT.MAX_SLOPE) return fail("Demasiado empinada: busca un terreno más llano");
-  const have = inv.belt ?? 0;
-  if (have < cost + extra) return fail(`Necesitas ${cost + extra} cintas (tienes ${have})`);
+  const have = inv[BELT_ITEM[tier]] ?? 0;
+  const plain = tier === 1 ? cost + extra : extra;
+  if (tier === 2 && have < cost) return fail(`Necesitas ${cost} cintas Mk2 (tienes ${have})`);
+  if ((inv.belt ?? 0) < plain)
+    return fail(tier === 1 ? `Necesitas ${plain} cintas (tienes ${have})` : "Necesitas 1 cinta normal para el soporte");
   return { ok: true, from: src.id, fromPort: sp, to: dst.id, toPort: dp, path, cost };
 }

@@ -1,100 +1,9 @@
+import { HALF_PI, type MachineDef, type MachineType, machine, router, SIDES } from "./catalog/machineDef";
 import type { ItemId } from "./items";
 
+export type { ItemPort, MachineDef, MachineType, PipePort } from "./catalog/machineDef";
+
 /** Placeable machines: footprint, power and storage. Pure data shared by client and server. */
-
-export type MachineType =
-  | "extractor"
-  | "generator"
-  | "pole"
-  | "smelter"
-  | "storage"
-  | "support"
-  | "splitter"
-  | "merger"
-  | "assembler"
-  | "pump"
-  | "turbine"
-  | "pipe_support"
-  | "nexus";
-
-/**
- * Belt mouths: where items enter (`in`) or leave (`out`), the lip's center in machine space (m, Y up, before yaw; at
- * belt height, 0.9 m) and the way it faces (`yaw`, 0 = +Z, π/2 = +X), as IN_PORT(S) / OUT_PORT(S) in its Blender script.
- */
-export interface ItemPort {
-  kind: "in" | "out";
-  x: number;
-  y: number;
-  z: number;
-  yaw: number;
-}
-
-/**
- * Where a water pipe joins a machine (machine space, like an ItemPort): the
- * flange's center and the way it faces, or no `yaw` for a pipe support's ring,
- * which takes pipes from any side. Separate from the item ports: belts and pipes never mix.
- */
-export interface PipePort {
-  x: number;
-  y: number;
-  z: number;
-  yaw?: number;
-}
-
-const HALF_PI = Math.PI / 2;
-
-export interface MachineDef {
-  type: MachineType;
-  /** Inventory item consumed when placed (and returned when dismantled). */
-  item: ItemId;
-  name: string;
-  /** Footprint radius (m) for placement overlap and collision. */
-  radius: number;
-  height: number;
-  /** Power drawn while working (kW); generators produce instead. */
-  drawKW: number;
-  outputKW: number;
-  /**
-   * Internal storage: ore (extractors), fuel items (generators, turbines), input and output each (smelters), all
-   * items (storage), litres of water ready to send (pumps); assemblers hold this much of each ingredient and of what they make.
-   */
-  capacity: number;
-  /** Water a turbine's boiler holds (L). */
-  tank: number;
-  /** Ore per second while powered (extractors), water (L/s) pumped (pumps), water boiled at full load (turbines). */
-  rate: number;
-  /** Must sit centered on a free ore deposit. */
-  onDeposit: boolean;
-  /** Floats on a lake or the sea (pumps), level at the water's surface. */
-  onWater: boolean;
-  /** Water pipes that can end on it (0 = takes no pipe), and where they join. */
-  pipeLinks: number;
-  pipePort: PipePort | null;
-  /** Cables that can end on it (0 = needs no power). */
-  maxLinks: number;
-  /** Item mouths for conveyor belts. */
-  ports: ItemPort[];
-}
-
-/** Splitter and merger mouths: the lip of each side of a 2.4 m box (back -Z, front +Z, ±X). */
-const SIDES = {
-  back: { x: 0, y: 0.9, z: -1.2, yaw: Math.PI },
-  front: { x: 0, y: 0.9, z: 1.2, yaw: 0 },
-  px: { x: 1.2, y: 0.9, z: 0, yaw: HALF_PI },
-  nx: { x: -1.2, y: 0.9, z: 0, yaw: -HALF_PI },
-};
-
-type Required = Pick<MachineDef, "type" | "item" | "name" | "radius" | "height">;
-/** A machine that needs no power, holds nothing and takes no belt unless `d` says otherwise. */
-const machine = (d: Required & Partial<MachineDef>): MachineDef => ({
-  ...{ drawKW: 0, outputKW: 0, capacity: 0, tank: 0, rate: 0, onDeposit: false, onWater: false },
-  ...{ maxLinks: 0, ports: [], pipeLinks: 0, pipePort: null },
-  ...d,
-});
-
-/** Splitter / merger: belt pieces that need no power, holding one item, served in turn (server/belts/routers.ts). */
-const router = (type: "splitter" | "merger", name: string, ports: ItemPort[]): MachineDef =>
-  machine({ type, item: type, name, radius: 1.35, height: 1.9, capacity: 1, ports });
 
 export const MACHINES: Record<MachineType, MachineDef> = {
   extractor: machine({
@@ -170,6 +79,22 @@ export const MACHINES: Record<MachineType, MachineDef> = {
   pipe_support: machine({
     ...{ type: "pipe_support", item: "pipe", name: "Soporte de tubería", radius: 0.45, height: 1.5 },
     ...{ pipeLinks: 4, pipePort: { x: 0, y: 1.2, z: 0 } },
+  }),
+  // A splitter whose three outputs each follow a rule (any item, one item, the overflow, or nothing): routers.ts.
+  smart_splitter: router("smart_splitter", "Divisor inteligente", [
+    { kind: "in", ...SIDES.back },
+    { kind: "out", ...SIDES.front },
+    { kind: "out", ...SIDES.px },
+    { kind: "out", ...SIDES.nx },
+  ]),
+  // One floor up (4 m between mouths): items go in at the bottom (-Z) and out at the top (+Z), or the other way
+  // round when reversed (portKindOf in ports.ts). Holds two, passing them on like a support.
+  lift: machine({
+    ...{ type: "lift", item: "lift", name: "Elevador de cinta", radius: 1.1, height: 5.5, capacity: 2 },
+    ports: [
+      { kind: "in", x: 0, y: 0.9, z: -0.95, yaw: Math.PI },
+      { kind: "out", x: 0, y: 4.9, z: 0.95, yaw: 0 },
+    ],
   }),
   nexus: machine({
     ...{ type: "nexus", item: "nexus", name: "Nexo de investigación", radius: 2.3, height: 4.8 },

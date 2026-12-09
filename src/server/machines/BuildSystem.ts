@@ -1,7 +1,7 @@
 import { ITEMS, type ItemId, isItemId } from "../../shared/data/items";
 import { MACHINES, type MachineType, machineFor } from "../../shared/data/machines";
 import { floorTop } from "../../shared/data/structures";
-import type { ClientMsg, MachineState, ServerMsg } from "../../shared/net/protocol";
+import type { ClientMsg, ServerMsg } from "../../shared/net/protocol";
 import { checkPlacement } from "../../shared/rules/placement";
 import type { WorldGen } from "../../shared/world/worldgen";
 import { BeltSim } from "../belts/BeltSim";
@@ -45,6 +45,7 @@ const KINDS = [
   "belt",
   "beltSupport",
   "unbelt",
+  "upgradeBelt",
   "pipe",
   "pipeSupport",
   "unpipe",
@@ -96,7 +97,7 @@ export class BuildSystem {
     const id = p.info.id;
     const now = this.d.now();
     if (msg.t === "build" && isItemId(msg.item) && finite(msg.x, msg.z, msg.rot))
-      this.build(p, msg.item, msg.x, msg.z, msg.rot, finite(msg.y) ? msg.y : undefined);
+      this.build(p, msg.item, msg.x, msg.z, msg.rot, finite(msg.y) ? msg.y : undefined, msg.reversed === true);
     else if (msg.t === "ghost" && now - (this.lastGhost.get(id) ?? 0) > 50) {
       this.lastGhost.set(id, now);
       const item = machineFor(msg.item) ? msg.item : null;
@@ -113,10 +114,11 @@ export class BuildSystem {
       this.wires.wirePole(p, msg.from, msg.x, msg.z, msg.rot);
     else if (msg.t === "unwire" && finite(msg.cable)) this.wires.unwire(p, msg.cable);
     else if (msg.t === "belt" && finite(msg.a, msg.aPort, msg.b, msg.bPort))
-      this.laying.belt(p, msg.a, msg.aPort, msg.b, msg.bPort);
+      this.laying.belt(p, msg.a, msg.aPort, msg.b, msg.bPort, msg.tier === 2 ? 2 : 1);
     else if (msg.t === "beltSupport" && finite(msg.from, msg.fromPort, msg.x, msg.z))
-      this.laying.support(p, msg.from, msg.fromPort, msg.x, msg.z);
+      this.laying.support(p, msg.from, msg.fromPort, msg.x, msg.z, msg.tier === 2 ? 2 : 1);
     else if (msg.t === "unbelt" && finite(msg.belt)) this.laying.unbelt(p, msg.belt);
+    else if (msg.t === "upgradeBelt" && finite(msg.belt)) this.laying.upgrade(p, msg.belt);
     else if (msg.t === "pipe" && finite(msg.a, msg.b)) this.piping.pipe(p, msg.a, msg.b);
     else if (msg.t === "pipeSupport" && finite(msg.from, msg.x, msg.z)) this.piping.support(p, msg.from, msg.x, msg.z);
     else if (msg.t === "unpipe" && finite(msg.pipe)) this.piping.unpipe(p, msg.pipe);
@@ -136,27 +138,21 @@ export class BuildSystem {
     if (flowing.length) this.d.broadcast({ t: "pipes", list: flowing });
   }
 
-  private build(p: ServerPlayer, item: ItemId, x: number, z: number, rot: number, aimY?: number) {
-    const m = this.place(p, item, x, z, rot, aimY);
+  /** `reversed`: a lift set to carry items down. */
+  private build(p: ServerPlayer, item: ItemId, x: number, z: number, rot: number, aimY?: number, reversed = false) {
+    const m = this.place(p, item, x, z, rot, aimY, reversed);
     if (typeof m === "string") this.d.send(p, { t: "built", ok: false, reason: m });
     else this.d.send(p, { t: "built", ok: true });
   }
 
   /** Place a machine kit (validated like the client's ghost); returns it, or why not. */
-  private place(
-    p: ServerPlayer,
-    item: ItemId,
-    x: number,
-    z: number,
-    rot: number,
-    aimY?: number,
-  ): MachineState | string {
+  private place(p: ServerPlayer, item: ItemId, x: number, z: number, rot: number, aimY?: number, reversed = false) {
     const type = machineFor(item);
-    return type ? this.placeType(p, type, x, z, rot, aimY) : "Eso no se puede construir";
+    return type ? this.placeType(p, type, x, z, rot, aimY, reversed) : "Eso no se puede construir";
   }
 
   /** Place a machine, paying the item it is built from (a kit; a belt for a support). */
-  private placeType(p: ServerPlayer, type: MachineType, x: number, z: number, rot: number, aimY?: number) {
+  private placeType(p: ServerPlayer, type: MachineType, x: number, z: number, rot: number, aimY?: number, rev = false) {
     const item = MACHINES[type].item;
     if ((p.inventory[item] ?? 0) < 1) return `No tienes ${ITEMS[item].name}`;
     const at = checkPlacement(this.d.world, {
@@ -173,6 +169,7 @@ export class BuildSystem {
     const ore = at.node === null ? undefined : (depositOre(this.d.world, at.node) ?? undefined);
     const m = this.machines.add(type, at.x, at.z, at.rot ?? rot, p.info.hue, at.node, ore);
     if (at.y !== undefined) m.y = at.y;
+    if (rev && type === "lift") m.reversed = true;
     this.d.syncInventory(p);
     this.d.broadcast({ t: "machines", list: [m] });
     return m;

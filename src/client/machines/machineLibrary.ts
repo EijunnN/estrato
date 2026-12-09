@@ -30,6 +30,8 @@ export const MACHINE_PARTS = {
   turbine: ["turbine_body", "turbine_rotor", "turbine_lamp", "turbine_screen"],
   pipe_support: ["pipe_support_body"],
   nexus: ["nexus_body", "nexus_ring", "nexus_lamp", "nexus_screen"],
+  smart_splitter: ["smart_splitter_body"],
+  lift: ["lift_body", "lift_belt", "lift_lamp"],
 } as const satisfies Record<MachineType, readonly string[]>;
 export type MachinePart = (typeof MACHINE_PARTS)[MachineType][number];
 /** The built-in display meshes (textured by MachineScreen). */
@@ -53,6 +55,8 @@ const SCALE: Record<MachineType, readonly [number, number, number]> = {
   turbine: [1, 1, 1],
   pipe_support: [1, 1, 1],
   nexus: [1, 1, 1],
+  smart_splitter: [1, 1, 1],
+  lift: [1, 1, 1],
 };
 const at = (type: MachineType, x: number, y: number, z: number) => {
   const [sx, sy, sz] = SCALE[type];
@@ -90,6 +94,8 @@ export const MACHINE_ANCHORS = {
   turbinePort: at("turbine", 2.6, 3.62, 1.8),
   turbineRotor: at("turbine", 1.25, 1.55, 0.6),
   turbineSteam: at("turbine", -1.2, 7.15, -1.55),
+  /** lift.py BELT_PITCH: the bucket chain slides by up to one pitch, then wraps (seamless). */
+  liftPitch: 0.3,
 };
 
 /** Where cables land on each machine (storage and the belt pieces take none). */
@@ -107,6 +113,8 @@ export const CABLE_PORTS: Record<MachineType, THREE.Vector3 | null> = {
   turbine: MACHINE_ANCHORS.turbinePort,
   pipe_support: null,
   nexus: null,
+  smart_splitter: null,
+  lift: null,
 };
 
 let loading: Promise<void> | null = null;

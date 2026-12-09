@@ -12,6 +12,7 @@ import {
 import { FIRST_SELECTION } from "../../src/client/holo/pages/index";
 import { techPage } from "../../src/client/holo/tech/techPage";
 import { MACHINES } from "../../src/shared/data/machines";
+import { STRUCTURE } from "../../src/shared/data/structures";
 import { freshTech, type TechState } from "../../src/shared/data/tech";
 import type { QueueState } from "../../src/shared/net/protocol";
 
@@ -34,9 +35,12 @@ test("the inventory page only lists items held and falls back to the first one w
   expect(previewItem(sel, { inventory: {}, machineById: () => undefined })).toBeNull(); // empty: no hologram
 });
 
-test("every item mouth sits at belt height, clear of grass", () => {
+test("every item mouth sits at belt height, clear of grass (a lift's top one a floor higher)", () => {
   for (const def of Object.values(MACHINES))
-    for (const p of def.ports) expect([def.type, p.y]).toEqual([def.type, 0.9]);
+    for (const p of def.ports) {
+      const floor = def.type === "lift" && p.y > 2 ? STRUCTURE.FLOOR : 0;
+      expect([def.type, p.y - floor]).toEqual([def.type, expect.closeTo(0.9, 9)]);
+    }
 });
 
 test("the tech page picks nodes and starts what is available; locked blueprints cannot be queued and say why", () => {

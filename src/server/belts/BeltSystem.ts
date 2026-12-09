@@ -1,5 +1,6 @@
 import type { ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
+import { BELT_ITEM, type BeltTier, portKindOf } from "../../shared/data/ports";
 import type { BeltState, MachineState } from "../../shared/net/protocol";
 import { BELT, checkBelt, portEnd } from "../../shared/rules/belts";
 import type { BuildDeps } from "../machines/BuildSystem";
@@ -21,10 +22,11 @@ export interface BeltRemoval {
 }
 
 /**
- * Laying conveyor belts by hand (paying one belt item per started 2 m),
- * placing a support at the end of a new span to keep going, and taking belts
- * up: their belt items and whatever rides them go back to the player, and a
- * support left with no belt goes back into the inventory too.
+ * Laying conveyor belts by hand (paying one belt item per started 2 m: belt2
+ * for a Mk2), placing a support at the end of a new span to keep going (a plain
+ * belt, whatever the tier), turning a plain belt into a Mk2 where it lies, and
+ * taking belts up: their belt items and whatever rides them go back to the
+ * player, and a support left with no belt goes back into the inventory too.
  */
 export class BeltSystem {
   constructor(
@@ -34,33 +36,33 @@ export class BeltSystem {
     private readonly place: SupportPlacer,
   ) {}
 
-  belt(p: ServerPlayer, a: number, aPort: number, b: number, bPort: number) {
+  belt(p: ServerPlayer, a: number, aPort: number, b: number, bPort: number, tier: BeltTier = 1) {
     const ma = this.machines.all.get(a);
     const mb = this.machines.all.get(b);
     if (!ma || !mb) return this.fail(p, "Esa máquina ya no existe");
     if (!this.near(p, ma) || !this.near(p, mb)) return this.fail(p, "Acércate más a las máquinas");
-    const c = checkBelt(this.d.world, ma, aPort, mb, bPort, this.sim.all.values(), p.inventory);
+    const c = checkBelt(this.d.world, ma, aPort, mb, bPort, this.sim.all.values(), p.inventory, 0, tier);
     if (!c.ok) return this.fail(p, c.reason);
-    this.lay(p, c, c.path.length, c.cost);
+    this.lay(p, c, c.path.length, c.cost, tier);
     const to = this.machines.all.get(c.to);
     this.d.send(p, { t: "belted", ok: true, end: to?.type === "support" ? to.id : undefined });
   }
 
   /** Place a support at (x, z) facing the span and lay a belt to it from an output: both or neither. */
-  support(p: ServerPlayer, from: number, fromPort: number, x: number, z: number) {
+  support(p: ServerPlayer, from: number, fromPort: number, x: number, z: number, tier: BeltTier = 1) {
     const mf = this.machines.all.get(from);
     if (!mf) return this.fail(p, "Esa máquina ya no existe");
     if (!this.near(p, mf)) return this.fail(p, "Acércate más a la máquina");
     const start = portEnd(mf, fromPort, this.d.world);
-    if (!start || MACHINES[mf.type].ports[fromPort]?.kind !== "out") return this.fail(p, "Empieza en una salida");
+    if (!start || portKindOf(mf, fromPort) !== "out") return this.fail(p, "Empieza en una salida");
     const rot = Math.atan2(x - start.x, z - start.z); // its input (local -Z) faces back along the span
     const probe = { id: -1, type: "support" as const, x, z, rot, y: this.d.floorY?.(x, z, p.state.y) };
-    const c = checkBelt(this.d.world, mf, fromPort, probe, 0, this.sim.all.values(), p.inventory, 1);
+    const c = checkBelt(this.d.world, mf, fromPort, probe, 0, this.sim.all.values(), p.inventory, 1, tier);
     if (!c.ok) return this.fail(p, c.reason);
     const s = this.place(p, x, z, rot);
     if (typeof s === "string") return this.fail(p, s);
     // Supports never snap, so the belt checked against the probe is the one to lay.
-    this.lay(p, { ...c, to: s.id }, c.path.length, c.cost);
+    this.lay(p, { ...c, to: s.id }, c.path.length, c.cost, tier);
     this.d.send(p, { t: "belted", ok: true, end: s.id });
   }
 
@@ -74,6 +76,26 @@ export class BeltSystem {
     for (const [item, n] of r.back) this.d.give(p, item, n);
   }
 
+  /** A plain belt becomes a Mk2 where it lies, items and all: pays its cost in belt2, gives the plain belts back. */
+  upgrade(p: ServerPlayer, id: number) {
+    const b = this.sim.all.get(id);
+    const ends = b ? [this.machines.all.get(b.from), this.machines.all.get(b.to)] : [];
+    if (!b || !ends.some((m) => m && this.near(p, m))) return;
+    if (b.tier === 2) return this.fail(p, "Esa cinta ya es Mk2");
+    const have = p.inventory.belt2 ?? 0;
+    if (have < b.cost) return this.fail(p, `Necesitas ${b.cost} cintas Mk2 (tienes ${have})`);
+    p.inventory.belt2 = have - b.cost;
+    if (!this.d.fits(p, [["belt", b.cost]])) {
+      p.inventory.belt2 = have;
+      return this.fail(p, "Inventario lleno: no caben las cintas normales que devuelve");
+    }
+    this.d.give(p, "belt", b.cost);
+    this.d.syncInventory(p);
+    const up = this.sim.setTier(b.id, 2);
+    if (up) this.d.broadcast({ t: "belts", list: [up] });
+    this.d.send(p, { t: "belted", ok: true });
+  }
+
   /**
    * Taking up `belts` (`keep`: a machine being dismantled, not counted as a bare
    * support): their belt items, what rides them, and every support left with no belt.
@@ -81,7 +103,10 @@ export class BeltSystem {
   removal(belts: BeltState[], keep?: number): BeltRemoval {
     const ids = new Set(belts.map((b) => b.id));
     const back: Array<[ItemId, number]> = [];
-    if (belts.length) back.push(["belt", belts.reduce((n, b) => n + b.cost, 0)]);
+    for (const tier of [1, 2] as const) {
+      const n = belts.filter((b) => (b.tier ?? 1) === tier).reduce((sum, b) => sum + b.cost, 0);
+      if (n > 0) back.push([BELT_ITEM[tier], n]);
+    }
     for (const b of belts) for (const it of b.items) back.push([it.item, 1]);
     const bare = [...new Set(belts.flatMap((b) => [b.from, b.to]))]
       .map((id) => this.machines.all.get(id))
@@ -100,9 +125,10 @@ export class BeltSystem {
   }
 
   /** Take the belt items and lay the belt (rules already checked). */
-  private lay(p: ServerPlayer, ends: BeltEnds, length: number, cost: number) {
-    p.inventory.belt = (p.inventory.belt ?? 0) - cost;
-    const b = this.sim.add(ends, length, cost);
+  private lay(p: ServerPlayer, ends: BeltEnds, length: number, cost: number, tier: BeltTier) {
+    const item = BELT_ITEM[tier];
+    p.inventory[item] = (p.inventory[item] ?? 0) - cost;
+    const b = this.sim.add(ends, length, cost, tier);
     this.d.syncInventory(p);
     this.d.broadcast({ t: "belts", list: [b] });
   }

@@ -64,8 +64,8 @@ export class BeltItems {
     this.shown.delete(belt);
   }
 
-  /** Move items along and draw them; `belts` maps a belt id to its path and its length on the server. */
-  update(dt: number, belts: (id: number) => { path: BeltPath; length: number } | undefined) {
+  /** Move items along and draw them; `belts` maps a belt id to its path, its length on the server and its speed. */
+  update(dt: number, belts: (id: number) => { path: BeltPath; length: number; speed: number } | undefined) {
     const counts = new Map<ItemId, number>();
     for (const [id, list] of this.shown) {
       const b = belts(id);
@@ -73,11 +73,11 @@ export class BeltItems {
       let limit = b.length;
       let ahead = Number.POSITIVE_INFINITY;
       for (const s of list) {
-        s.target = Math.min(s.target + BELT.SPEED * dt, limit);
+        s.target = Math.min(s.target + b.speed * dt, limit);
         // Ride at belt speed (a little faster to catch up) up to the target. Ahead of it: wait, never
         // slide back (unless far off, then jump). Short of the one ahead: stop there, again never back.
         const was = s.d;
-        if (s.d < s.target) s.d = Math.min(s.d + BELT.SPEED * CATCH_UP * dt, s.target);
+        if (s.d < s.target) s.d = Math.min(s.d + b.speed * CATCH_UP * dt, s.target);
         else if (s.d - s.target > SNAP) s.d = s.target;
         const room = Math.min(ahead - BELT.ITEM_SPACING * 0.95, b.length);
         if (s.d > room) s.d = s.d < was ? room : Math.max(room, was); // (after a jump back, keep the gap)

@@ -1,0 +1,99 @@
+import type { ItemId } from "../items";
+
+/** The shape of a machine definition and the helpers machines.ts builds them with. */
+
+export type MachineType =
+  | "extractor"
+  | "generator"
+  | "pole"
+  | "smelter"
+  | "storage"
+  | "support"
+  | "splitter"
+  | "merger"
+  | "assembler"
+  | "pump"
+  | "turbine"
+  | "pipe_support"
+  | "nexus"
+  | "smart_splitter"
+  | "lift";
+
+/**
+ * Belt mouths: where items enter (`in`) or leave (`out`), the lip's center in machine space (m, Y up, before yaw; at
+ * belt height, 0.9 m) and the way it faces (`yaw`, 0 = +Z, π/2 = +X), as IN_PORT(S) / OUT_PORT(S) in its Blender script.
+ */
+export interface ItemPort {
+  kind: "in" | "out";
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+}
+
+/**
+ * Where a water pipe joins a machine (machine space, like an ItemPort): the
+ * flange's center and the way it faces, or no `yaw` for a pipe support's ring,
+ * which takes pipes from any side. Separate from the item ports: belts and pipes never mix.
+ */
+export interface PipePort {
+  x: number;
+  y: number;
+  z: number;
+  yaw?: number;
+}
+
+export const HALF_PI = Math.PI / 2;
+
+export interface MachineDef {
+  type: MachineType;
+  /** Inventory item consumed when placed (and returned when dismantled). */
+  item: ItemId;
+  name: string;
+  /** Footprint radius (m) for placement overlap and collision. */
+  radius: number;
+  height: number;
+  /** Power drawn while working (kW); generators produce instead. */
+  drawKW: number;
+  outputKW: number;
+  /**
+   * Internal storage: ore (extractors), fuel items (generators, turbines), input and output each (smelters), all
+   * items (storage), litres of water ready to send (pumps); assemblers hold this much of each ingredient and of what they make.
+   */
+  capacity: number;
+  /** Water a turbine's boiler holds (L). */
+  tank: number;
+  /** Ore per second while powered (extractors), water (L/s) pumped (pumps), water boiled at full load (turbines). */
+  rate: number;
+  /** Must sit centered on a free ore deposit. */
+  onDeposit: boolean;
+  /** Floats on a lake or the sea (pumps), level at the water's surface. */
+  onWater: boolean;
+  /** Water pipes that can end on it (0 = takes no pipe), and where they join. */
+  pipeLinks: number;
+  pipePort: PipePort | null;
+  /** Cables that can end on it (0 = needs no power). */
+  maxLinks: number;
+  /** Item mouths for conveyor belts. */
+  ports: ItemPort[];
+}
+
+/** Splitter and merger mouths: the lip of each side of a 2.4 m box (back -Z, front +Z, ±X). */
+export const SIDES = {
+  back: { x: 0, y: 0.9, z: -1.2, yaw: Math.PI },
+  front: { x: 0, y: 0.9, z: 1.2, yaw: 0 },
+  px: { x: 1.2, y: 0.9, z: 0, yaw: HALF_PI },
+  nx: { x: -1.2, y: 0.9, z: 0, yaw: -HALF_PI },
+};
+
+type Required = Pick<MachineDef, "type" | "item" | "name" | "radius" | "height">;
+/** A machine that needs no power, holds nothing and takes no belt unless `d` says otherwise. */
+export const machine = (d: Required & Partial<MachineDef>): MachineDef => ({
+  ...{ drawKW: 0, outputKW: 0, capacity: 0, tank: 0, rate: 0, onDeposit: false, onWater: false },
+  ...{ maxLinks: 0, ports: [], pipeLinks: 0, pipePort: null },
+  ...d,
+});
+
+/** Splitters and mergers: belt pieces that need no power, holding one item, served in turn (server/belts/routers.ts). */
+export const router = (type: "splitter" | "merger" | "smart_splitter", name: string, ports: ItemPort[]): MachineDef =>
+  machine({ type, item: type, name, radius: 1.35, height: 1.9, capacity: 1, ports });

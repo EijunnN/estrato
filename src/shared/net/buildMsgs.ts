@@ -1,5 +1,6 @@
 import type { ItemId } from "../data/items";
 import type { MachineType } from "../data/machines";
+import type { BeltTier, FilterRule } from "../data/ports";
 import type { Inventory } from "./protocol";
 
 /** A placed machine as the server sees it (sent whole whenever it changes). */
@@ -43,6 +44,10 @@ export interface MachineState {
   items: Inventory;
   /** Pump: water (L) pumped and ready to send. Turbine: water in its boiler. */
   water: number;
+  /** Smart splitter: the rule of each output (ports 1, 2, 3); all "any" when left out. */
+  filters?: [FilterRule, FilterRule, FilterRule];
+  /** Lift: carries items down (in at the top, out at the bottom) instead of up. */
+  reversed?: boolean;
 }
 
 /** A power cable a player ran between two machines (any of them; together they form networks). */
@@ -79,6 +84,8 @@ export interface BeltState {
   length: number;
   cost: number;
   items: BeltItem[];
+  /** 2: a titanium Mk2 belt, twice as fast (paid and returned in belt2); 1 or left out: a plain belt. */
+  tier?: BeltTier;
 }
 
 /**
@@ -87,7 +94,19 @@ export interface BeltState {
  * into a smelter or ingredients into an assembler, pick an assembler's recipe,
  * store or withdraw items in a storage, or dismantle it.
  */
-export type MachineOp = "take" | "fuel" | "load" | "recipe" | "store" | "withdraw" | "dismantle" | "contribute";
+export type MachineOp =
+  | "take"
+  | "fuel"
+  | "load"
+  | "recipe"
+  | "store"
+  | "withdraw"
+  | "dismantle"
+  | "contribute"
+  /** Smart splitter: set output `port` (0..2) to `rule`. */
+  | "filter"
+  /** Lift: swap which mouth takes items in (only with no belt on it). */
+  | "reverse";
 
 /** A teammate's build preview (null item = they left build mode). */
 export interface GhostState {
@@ -102,11 +121,20 @@ export interface GhostState {
 
 export type BuildClientMsg =
   /** `y`: height of the point aimed at, to pick between floors. */
-  | { t: "build"; item: ItemId; x: number; z: number; rot: number; y?: number }
+  | { t: "build"; item: ItemId; x: number; z: number; rot: number; y?: number; reversed?: boolean }
   | ({ t: "ghost" } & GhostState)
   | { t: "mark"; x: number; y: number; z: number }
   /** `count`: how many to store or withdraw (all that fits when left out); `recipe`: an assembler's (op "recipe"). */
-  | { t: "machine"; id: number; op: MachineOp; item?: ItemId; count?: number; recipe?: string }
+  | {
+      t: "machine";
+      id: number;
+      op: MachineOp;
+      item?: ItemId;
+      count?: number;
+      recipe?: string;
+      port?: number;
+      rule?: FilterRule;
+    }
   | { t: "chop"; tree: number }
   /** Run a cable from machine `a` to machine `b`. */
   | { t: "wire"; a: number; b: number }
@@ -114,10 +142,12 @@ export type BuildClientMsg =
   | { t: "wirePole"; from: number; x: number; z: number; rot: number }
   | { t: "unwire"; cable: number }
   /** Lay a belt between two ports (an output and an input, in either order). */
-  | { t: "belt"; a: number; aPort: number; b: number; bPort: number }
+  | { t: "belt"; a: number; aPort: number; b: number; bPort: number; tier?: BeltTier }
   /** Place a belt support at (x, z), turned toward the span, and lay a belt to it from output port `fromPort` of `from`. */
-  | { t: "beltSupport"; from: number; fromPort: number; x: number; z: number }
-  | { t: "unbelt"; belt: number };
+  | { t: "beltSupport"; from: number; fromPort: number; x: number; z: number; tier?: BeltTier }
+  | { t: "unbelt"; belt: number }
+  /** Turn a plain belt into a Mk2 where it lies, keeping what rides it (pays belt2, gives the belts back). */
+  | { t: "upgradeBelt"; belt: number };
 
 export type BuildServerMsg =
   | { t: "machines"; list: MachineState[] }

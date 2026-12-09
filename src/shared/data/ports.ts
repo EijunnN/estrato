@@ -1,14 +1,41 @@
-import { MACHINES, type MachineType } from "./machines";
+import { type ItemId, isItemId } from "./items";
+import { type ItemPort, MACHINES, type MachineType } from "./machines";
 
 /**
- * How players read a machine's belt mouths: "ENTRADA" / "SALIDA", numbered when
- * the machine has several of a kind ("SALIDA 2"), the side each is on, and a
- * one-line summary ("1 entrada · 3 salidas").
+ * How a machine's belt mouths work and read: which way each one carries items now (a reversed lift swaps them),
+ * "ENTRADA" / "SALIDA", numbered when the machine has several of a kind ("SALIDA 2"), the side each is on, and a
+ * one-line summary ("1 entrada · 3 salidas"). Also the belt tiers and the smart splitter's output rules.
  */
 
+/** 1: a plain belt (1.5 m/s); 2: a titanium Mk2 belt (3 m/s). */
+export type BeltTier = 1 | 2;
+export const BELT_ITEM: Record<BeltTier, "belt" | "belt2"> = { 1: "belt", 2: "belt2" };
+
+/** A smart splitter output takes any item, only one item, the overflow no other output takes, or nothing. */
+export type FilterRule = "any" | "overflow" | "none" | ItemId;
+export type Filters = [FilterRule, FilterRule, FilterRule];
+export const DEFAULT_FILTERS: Readonly<Filters> = ["any", "any", "any"];
+export const isFilterRule = (v: unknown): v is FilterRule =>
+  v === "any" || v === "overflow" || v === "none" || isItemId(v);
+
+/** What the port helpers need of a machine: its type and, for a lift, which way it runs. */
+export type PortOwner = { type: MachineType; reversed?: boolean };
+const owner = (m: PortOwner | MachineType): PortOwner => (typeof m === "string" ? { type: m } : m);
+const flipped = (m: PortOwner) => m.type === "lift" && !!m.reversed;
+
+/** A machine's mouths as they work now: a reversed lift takes items in at the top and gives them out at the bottom. */
+export function machinePorts(m: PortOwner | MachineType): ItemPort[] {
+  const o = owner(m);
+  const ports = MACHINES[o.type].ports;
+  return flipped(o) ? ports.map((p) => ({ ...p, kind: p.kind === "in" ? "out" : "in" })) : ports;
+}
+
+/** Whether port `port` of `m` takes items in or gives them out (undefined if it has no such port). */
+export const portKindOf = (m: PortOwner | MachineType, port: number) => machinePorts(m)[port]?.kind;
+
 /** "ENTRADA", "SALIDA", or "SALIDA 2" when there are several outputs (numbered in port order). */
-export function portName(type: MachineType, index: number): string {
-  const ports = MACHINES[type].ports;
+export function portName(m: PortOwner | MachineType, index: number): string {
+  const ports = machinePorts(m);
   const kind = ports[index]?.kind ?? "in";
   const same = ports.filter((p) => p.kind === kind);
   const name = kind === "in" ? "ENTRADA" : "SALIDA";
@@ -17,12 +44,13 @@ export function portName(type: MachineType, index: number): string {
 
 /**
  * The side a port is on, as the machine faces (its front is +Z, so +X is its
- * left); "derecha, delante" when another port shares that side.
+ * left); "derecha, delante" when another port shares that side; "arriba" / "abajo" on a lift.
  */
-export function portSide(type: MachineType, index: number): string {
-  const ports = MACHINES[type].ports;
+export function portSide(m: PortOwner | MachineType, index: number): string {
+  const ports = machinePorts(m);
   const port = ports[index];
   if (!port) return "";
+  if (owner(m).type === "lift") return port.y > 2 ? "arriba" : "abajo";
   const k = Math.round(port.yaw / (Math.PI / 2));
   const side = k === 0 ? "frente" : k === 1 ? "izquierda" : k === -1 ? "derecha" : "atrás";
   if (ports.filter((p) => p.yaw === port.yaw).length < 2) return side;
@@ -30,8 +58,8 @@ export function portSide(type: MachineType, index: number): string {
 }
 
 /** "1 entrada · 3 salidas". */
-export function portSummary(type: MachineType): string {
-  const n = (kind: "in" | "out") => MACHINES[type].ports.filter((p) => p.kind === kind).length;
+export function portSummary(m: PortOwner | MachineType): string {
+  const n = (kind: "in" | "out") => machinePorts(m).filter((p) => p.kind === kind).length;
   const word = (count: number, one: string) => `${count} ${one}${count === 1 ? "" : "s"}`;
   return `${word(n("in"), "entrada")} · ${word(n("out"), "salida")}`;
 }

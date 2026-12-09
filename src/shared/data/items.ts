@@ -1,5 +1,6 @@
 /** Item & resource registry. Data-driven so future ores/parts are just entries (machine kits in catalog/kits.ts). */
 import { KITS } from "./catalog/kits";
+import { LOGISTICS_ITEMS } from "./catalog/logistics";
 import { STRUCTURE_ITEMS } from "./catalog/structures";
 import { SURVIVAL } from "./catalog/survival";
 
@@ -132,6 +133,7 @@ const DEFS = {
   },
   ...SURVIVAL,
   ...KITS,
+  ...LOGISTICS_ITEMS,
   ...STRUCTURE_ITEMS,
 } satisfies Record<string, ItemBody>;
 

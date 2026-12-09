@@ -1,5 +1,6 @@
 import { type GearSlot, ITEMS, type ItemDef, type ItemId } from "../../../shared/data/items";
 import { MACHINES } from "../../../shared/data/machines";
+import type { BeltTier, FilterRule } from "../../../shared/data/ports";
 import { type Cost, QUEUE_MAX, RECIPES, type Recipe, type RecipeCategory } from "../../../shared/data/recipes";
 import { recipeUnlocked, TECH_BY_ID, type TechId, type TechState, techUnlocks } from "../../../shared/data/tech";
 import type {
@@ -83,13 +84,13 @@ export interface PointerResult {
 export type HoloAction =
   | { t: "craft"; recipe: string; count: number }
   | { t: "cancel"; slot: number }
-  | { t: "machine"; id: number; op: MachineOp; item?: ItemId; recipe?: string }
+  | { t: "machine"; id: number; op: MachineOp; item?: ItemId; recipe?: string; port?: number; rule?: FilterRule }
   | { t: "place"; item: ItemId }
   /** Start running cable (from a machine, or pick both ends in the world). */
   | { t: "wire"; from: number | null }
   | { t: "unwire"; cable: number }
   /** Start laying belt (from a machine's output port, or pick the start in the world). */
-  | { t: "lay"; from: number | null; port: number | null }
+  | { t: "lay"; from: number | null; port: number | null; tier?: BeltTier }
   | { t: "unbelt"; belt: number }
   /** Start laying water pipe (from a pump, turbine or support, or pick the start in the world). */
   | { t: "pipe"; from: number | null }

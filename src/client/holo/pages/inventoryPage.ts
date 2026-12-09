@@ -17,6 +17,9 @@ const DEPLOY: Record<MachineType, string> = {
   support: "Se coloca solo al tender cinta: clic en el suelo para apoyar el tramo y seguir.",
   splitter: "Sin energía. Entrada atrás (ámbar), 3 salidas (cian): gíralo con R y reparte una cinta por turnos.",
   merger: "Sin energía. 3 entradas (ámbar), salida al frente (cian): gíralo con R y junta cintas por turnos.",
+  smart_splitter:
+    "Sin energía. Como el divisor, pero con una regla por salida: ábrelo con E para elegir qué deja pasar.",
+  lift: "Sube un piso (4 m): entrada abajo, salida arriba. Pulsa F al colocarlo, o E después sin cintas, para invertirlo.",
   assembler: "Conéctalo con cable, elige su receta con E y llévale los dos ingredientes por sus bocas A y B.",
   pump: "Flota: colócala sobre agua profunda. Conéctala con cable y tiende tubería hasta tus turbinas.",
   turbine: "En tierra firme. Necesita agua por tubería y combustible (a mano o por cinta). Arráncala con un generador.",
@@ -37,7 +40,8 @@ export const inventoryPage: Page = {
     if (isItemId(item)) c.sel.item = item;
     if (id === "place" && (c.inventory[c.sel.item] ?? 0) > 0) return { t: "place", item: c.sel.item };
     if (id === "wire" && (c.inventory.cable ?? 0) > 0) return { t: "wire", from: null };
-    if (id === "lay" && (c.inventory.belt ?? 0) > 0) return { t: "lay", from: null, port: null };
+    if (id === "lay" && (c.inventory[c.sel.item] ?? 0) > 0)
+      return { t: "lay", from: null, port: null, tier: c.sel.item === "belt2" ? 2 : 1 };
     if (id === "pipe" && (c.inventory.pipe ?? 0) > 0) return { t: "pipe", from: null };
     if (id === "equip" && ITEMS[c.sel.item].slot && (c.inventory[c.sel.item] ?? 0) > 0)
       return { t: "equip", item: c.sel.item };
@@ -135,9 +139,10 @@ function card({ ui, inventory, gear }: HoloContext, item: ItemId) {
       { size: 17 },
     );
     ui.button("wire", n > 0 ? "TENDER CABLE" : "SIN CABLE", 656, 530, 300, 52, n > 0);
-  } else if (item === "belt") {
+  } else if (item === "belt" || item === "belt2") {
     label(ui, "TENDIDO", 656, 420);
-    const text = `Clic en una boca (cian salida, ámbar entrada) y luego en una del otro color; desde una salida, clic en el suelo pone un soporte y sigue. Cada cinta cubre ${BELT.METERS_PER_ITEM} m; un tramo llega hasta ${BELT.MAX_SPAN} m.`;
+    const mk2 = item === "belt2" ? " Mk2: el doble de rápida; clic en una cinta normal la mejora sin vaciarla." : "";
+    const text = `Clic en una boca (cian salida, ámbar entrada) y luego en una del otro color; desde una salida, clic en el suelo pone un soporte (1 cinta normal) y sigue. Cada cinta cubre ${BELT.METERS_PER_ITEM} m; un tramo llega hasta ${BELT.MAX_SPAN} m.${mk2}`;
     ui.wrap(text, 658, 454, 580, 26, { size: 17 });
     ui.button("lay", n > 0 ? "TENDER CINTA" : "SIN CINTA", 656, 530, 300, 52, n > 0);
   } else if (item === "pipe") {

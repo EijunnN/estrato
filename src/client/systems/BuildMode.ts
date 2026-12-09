@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { WORLD } from "../../shared/data/constants";
 import { ITEMS, type ItemId } from "../../shared/data/items";
-import { BUILD_REACH, MACHINE_FOR_ITEM } from "../../shared/data/machines";
+import { BUILD_REACH, MACHINE_FOR_ITEM, type MachineType } from "../../shared/data/machines";
 import type { StructureState } from "../../shared/data/structures";
 import { surfaceHeight } from "../../shared/data/structures";
 import type { Inventory } from "../../shared/net/protocol";
@@ -37,6 +37,8 @@ export class BuildMode {
   private ports: PortMarkers | null = null;
   private readonly material = createHoloMaterial(OK, { opacity: 0.85 });
   private rot = 0;
+  /** A lift being placed to carry items down (F turns it). */
+  private reversed = false;
   private sendIn = 0;
   private time = 0;
   private readonly o = new THREE.Vector3();
@@ -63,9 +65,9 @@ export class BuildMode {
     if (!type) return;
     this.stop();
     this.item = item;
+    this.reversed = false;
     this.view = new MachineView(type, this.material, this.material);
-    this.ports = new PortMarkers(type);
-    this.view.group.add(this.ports.group);
+    this.markPorts(type);
     this.group.add(this.view.group);
     this.sendIn = 0;
   }
@@ -94,6 +96,11 @@ export class BuildMode {
     }
     this.time += dt;
     if (input.pressed("rotate")) this.rot += STEP;
+    if (type === "lift" && input.pressed("inspect")) {
+      this.reversed = !this.reversed;
+      this.markPorts(type);
+      this.audio.ui("click");
+    }
     this.rot += input.consumeWheel() * (STEP / 3);
     const aim = this.aim();
     const p = checkPlacement(this.world, {
@@ -108,14 +115,17 @@ export class BuildMode {
     g.rotation.y = rot;
     this.material.uniforms.uColor!.value.copy(p.ok ? OK : BAD);
     this.material.uniforms.uTime!.value = this.time;
-    this.view.apply({ working: p.ok, powered: true, fill: 0, load: 0 }, dt);
+    this.view.apply({ working: p.ok, powered: true, fill: 0, load: 0, reversed: this.reversed }, dt);
     this.ports?.update(dt);
     const name = ITEMS[item].name;
+    const turn =
+      type === "lift" ? ` · F ${this.reversed ? "subir" : "bajar"} (ahora ${this.reversed ? "baja" : "sube"})` : "";
     this.prompt = p.ok
-      ? { key: "CLIC", label: `Colocar ${name} · R girar · Clic der. cancelar` }
+      ? { key: "CLIC", label: `Colocar ${name} · R girar${turn} · Clic der. cancelar` }
       : { key: "✕", label: `${p.reason} · Clic der. cancelar` };
     if (input.pressed("primary")) {
-      if (p.ok) this.net.send({ t: "build", item, x: aim.x, z: aim.z, rot: this.rot, y: aim.y });
+      const reversed = type === "lift" && this.reversed ? true : undefined;
+      if (p.ok) this.net.send({ t: "build", item, x: aim.x, z: aim.z, rot: this.rot, y: aim.y, reversed });
       this.audio.ui(p.ok ? "click" : "error");
     }
     this.sendIn -= dt;
@@ -123,6 +133,14 @@ export class BuildMode {
       this.sendIn = 0.1;
       this.net.send({ t: "ghost", item, x: p.x, z: p.z, rot, ok: p.ok, y });
     }
+  }
+
+  /** Arrows and labels on the hologram's mouths, as they will work (a reversed lift's swapped). */
+  private markPorts(type: MachineType) {
+    this.ports?.dispose();
+    if (this.ports) this.view?.group.remove(this.ports.group);
+    this.ports = new PortMarkers(type, this.reversed);
+    this.view?.group.add(this.ports.group);
   }
 
   private aim(): { x: number; y: number; z: number } {

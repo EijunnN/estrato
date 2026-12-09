@@ -3,7 +3,8 @@
     blender -b -P tools/blender/machines/build.py -- [--preview <dir>]
 
 Writes assets/machines/machines.glb (extractor_*, generator_*, pole_*, smelter_*,
-storage_*, support_*, splitter_*, merger_*, assembler_*, pump_*, turbine_*, pipe_support_* and nexus_* meshes; each module documents its origin, animated parts and item ports).
+storage_*, support_*, splitter_*, merger_*, assembler_*, pump_*, turbine_*, pipe_support_*, nexus_*, smart_splitter_*
+and lift_* meshes; each module documents its origin, animated parts and item ports).
 """
 
 import os
@@ -18,11 +19,13 @@ sys.path[:0] = [HERE, os.path.dirname(HERE)]
 import assembler  # noqa: E402
 import extractor  # noqa: E402
 import generator  # noqa: E402
+import lift  # noqa: E402
 import merger  # noqa: E402
 import nexus  # noqa: E402
 import pipe_support  # noqa: E402
 import pole  # noqa: E402
 import pump  # noqa: E402
+import smart_splitter  # noqa: E402
 import smelter  # noqa: E402
 import splitter  # noqa: E402
 import storage  # noqa: E402
@@ -39,7 +42,7 @@ def main():
     t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     os.makedirs(OUT, exist_ok=True)
-    modules = (extractor, generator, pole, smelter, storage, support, splitter, merger, assembler, pump, turbine, pipe_support, nexus)
+    modules = (extractor, generator, pole, smelter, storage, support, splitter, merger, assembler, pump, turbine, pipe_support, nexus, smart_splitter, lift)
     parts = {o.name: o for m in modules for o in m.build_all()}
     for name, obj in parts.items():
         print(f"  {name:<20} {tris(obj):>6} tris")

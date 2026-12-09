@@ -1,5 +1,5 @@
 import type * as THREE from "three";
-import { MACHINES } from "../../shared/data/machines";
+import { type BeltTier, machinePorts, portKindOf } from "../../shared/data/ports";
 import type { StructureState } from "../../shared/data/structures";
 import type { BeltState, ClientMsg, Inventory, MachineState } from "../../shared/net/protocol";
 import type { Heightfield, PortEnd } from "../../shared/rules/beltCurve";
@@ -7,8 +7,8 @@ import { type BeltCheck, checkBelt, portEnd, portTaken } from "../../shared/rule
 import { checkPlacement } from "../../shared/rules/placement";
 import type { WorldGen } from "../../shared/world/worldgen";
 
-/** Whether a port takes items in or gives them out. */
-export const portKind = (r: PortRef) => MACHINES[r.machine.type].ports[r.port]?.kind ?? "out";
+/** Whether a port takes items in or gives them out (a reversed lift's are swapped). */
+export const portKind = (r: PortRef) => portKindOf(r.machine, r.port) ?? "out";
 
 /** One port of a placed machine. */
 export interface PortRef {
@@ -31,7 +31,7 @@ export function nearestPort(
 ): number | null {
   let best: number | null = null;
   let bestD = Number.POSITIVE_INFINITY;
-  MACHINES[m.type].ports.forEach((p, i) => {
+  machinePorts(m).forEach((p, i) => {
     const e = portEnd(m, i, world);
     if (!e || (kind && p.kind !== kind)) return;
     const t = Math.max(0, (e.x - o.x) * d.x + (e.y - o.y) * d.y + (e.z - o.z) * d.z);
@@ -57,7 +57,7 @@ export function freePorts(
   const out: Array<PortEnd & { kind: "in" | "out" }> = [];
   for (const m of machines) {
     if (Math.hypot(m.x - x, m.z - z) > range) continue;
-    MACHINES[m.type].ports.forEach((p, i) => {
+    machinePorts(m).forEach((p, i) => {
       const e = portEnd(m, i, world);
       if (e && (!kind || p.kind === kind) && !portTaken(belts, m.id, i)) out.push({ ...e, kind: p.kind });
     });
@@ -80,14 +80,15 @@ export function supportTarget(
     floors: readonly StructureState[];
     /** Trees already felled (their spot is free), as the server sees them. */
     felled: (tree: number) => boolean;
+    tier: BeltTier;
   },
 ): BeltTarget {
-  const { belts, inv, player, machines, felled, floors } = at;
+  const { belts, inv, player, machines, felled, floors, tier } = at;
   const start = portEnd(from.machine, from.port, world);
   const rot = start ? Math.atan2(x - start.x, z - start.z) : 0;
   const place = checkPlacement(world, { type: "support", x, z, from: player, machines, felled, structures: floors });
   const probe = { id: -1, type: "support" as const, x, z, rot, y: place.ok ? place.y : undefined };
-  const check = checkBelt(world, from.machine, from.port, probe, 0, belts, inv, 1);
+  const check = checkBelt(world, from.machine, from.port, probe, 0, belts, inv, 1, tier);
   if (place.ok || !check.ok) return { kind: "support", x, z, rot, check };
   return { kind: "support", x, z, rot, check: { ok: false, reason: place.reason, path: check.path, cost: check.cost } };
 }
@@ -99,15 +100,17 @@ export function portTarget(
   to: PortRef,
   belts: BeltState[],
   inv: Inventory,
+  tier: BeltTier = 1,
 ): BeltTarget {
-  return { kind: "port", to, check: checkBelt(world, from.machine, from.port, to.machine, to.port, belts, inv) };
+  const check = checkBelt(world, from.machine, from.port, to.machine, to.port, belts, inv, 0, tier);
+  return { kind: "port", to, check };
 }
 
-/** The message that lays the belt to `target` (and its support). */
-export function layMsg(from: PortRef, target: BeltTarget): ClientMsg {
+/** The message that lays a belt of `tier` to `target` (and its support). */
+export function layMsg(from: PortRef, target: BeltTarget, tier: BeltTier): ClientMsg {
   const src = { from: from.machine.id, fromPort: from.port };
-  if (target.kind === "support") return { t: "beltSupport", ...src, x: target.x, z: target.z };
-  return { t: "belt", a: src.from, aPort: src.fromPort, b: target.to.machine.id, bPort: target.to.port };
+  if (target.kind === "support") return { t: "beltSupport", ...src, x: target.x, z: target.z, tier };
+  return { t: "belt", a: src.from, aPort: src.fromPort, b: target.to.machine.id, bPort: target.to.port, tier };
 }
 
 /** The port (of `kind`) of a machine within `reach` whose mouth the ray passes closest to, within 0.9 m. */
@@ -123,7 +126,7 @@ export function aimPort(
   let bestMiss = 0.9;
   for (const m of machines) {
     if (Math.hypot(m.x - o.x, m.z - o.z) > reach + 4) continue;
-    MACHINES[m.type].ports.forEach((p, i) => {
+    machinePorts(m).forEach((p, i) => {
       const e = portEnd(m, i, world);
       if (!e || (kind && p.kind !== kind)) return;
       // A mouth facing away from the eye is hidden behind its own machine (the back of a splitter seen

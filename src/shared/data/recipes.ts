@@ -139,6 +139,17 @@ export const RECIPES: Recipe[] = [
     inputs: { ferrite_ingot: 6, belt: 2 },
     seconds: 3,
   },
+  // Advanced logistics: titanium belts, the filtering splitter and the lift.
+  ...(
+    [
+      ["belt2", 2, { titanium_ingot: 1, steel_beam: 1 }, 2],
+      ["smart_splitter", 1, { ferrite_ingot: 8, circuit: 4, titanium_ingot: 4 }, 4],
+      ["lift", 1, { steel_beam: 6, belt: 4, titanium_ingot: 2 }, 4],
+    ] as const
+  ).map(([id, count, inputs, seconds]) => ({
+    ...{ id, tech: "advanced_logistics" as const, category: "logistics" as const },
+    ...{ output: id, count, inputs, seconds },
+  })),
   {
     id: "pipe",
     tech: "steam",

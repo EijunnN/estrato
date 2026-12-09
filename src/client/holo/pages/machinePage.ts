@@ -1,5 +1,6 @@
 import { ITEMS, isItemId } from "../../../shared/data/items";
 import { MACHINES } from "../../../shared/data/machines";
+import { isFilterRule } from "../../../shared/data/ports";
 import { C } from "../HoloUI";
 import { nexusPanel } from "../tech/nexusPanel";
 import { drawPreviewFrame } from "./chrome";
@@ -8,7 +9,7 @@ import { assemblerPanel } from "./machine/assembler";
 import { beltPorts, portRows, supportPanel } from "./machine/belts";
 import { cables, header } from "./machine/common";
 import { extractorPanel, generatorPanel, polePanel } from "./machine/power";
-import { routerPanel } from "./machine/routers";
+import { liftPanel, routerPanel, smartPanel } from "./machine/routers";
 import { smelterPanel } from "./machine/smelter";
 import { storagePanel } from "./machine/storage";
 import { pipeBlock, pipeSupportPanel, pumpPanel, turbinePanel } from "./machine/water";
@@ -36,6 +37,8 @@ export const machinePage: Page = {
     else if (m.type === "storage") storagePanel(c, m);
     else if (m.type === "support") supportPanel(c, m);
     else if (m.type === "splitter" || m.type === "merger") routerPanel(c, m);
+    else if (m.type === "smart_splitter") smartPanel(c, m);
+    else if (m.type === "lift") liftPanel(c, m);
     else if (m.type === "assembler") assemblerPanel(c, m, net);
     else if (m.type === "pump") pumpPanel(c, m, net);
     else if (m.type === "turbine") turbinePanel(c, m, net);
@@ -65,7 +68,9 @@ export const machinePage: Page = {
     if (id === "wire") return (c.inventory.cable ?? 0) > 0 ? { t: "wire", from: m } : null;
     if (id.startsWith("unwire:")) return { t: "unwire", cable: Number(id.slice(7)) };
     if (id.startsWith("lay:"))
-      return (c.inventory.belt ?? 0) > 0 ? { t: "lay", from: m, port: Number(id.slice(4)) } : null;
+      return (c.inventory.belt ?? 0) + (c.inventory.belt2 ?? 0) > 0
+        ? { t: "lay", from: m, port: Number(id.slice(4)) }
+        : null;
     if (id.startsWith("unbelt:")) return { t: "unbelt", belt: Number(id.slice(7)) };
     if (id === "pipe") return (c.inventory.pipe ?? 0) > 0 ? { t: "pipe", from: m } : null;
     if (id.startsWith("unpipe:")) return { t: "unpipe", pipe: Number(id.slice(7)) };
@@ -75,8 +80,9 @@ export const machinePage: Page = {
       return null;
     }
     if (!id.startsWith("op:")) return null;
-    const [, op = "", item] = id.split(":");
-    if (op === "take" || op === "dismantle") return { t: "machine", id: m, op };
+    const [, op = "", item, rule] = id.split(":");
+    if (op === "take" || op === "dismantle" || op === "reverse") return { t: "machine", id: m, op };
+    if (op === "filter") return isFilterRule(rule) ? { t: "machine", id: m, op, port: Number(item), rule } : null;
     if (op === "contribute") return isItemId(item) ? { t: "machine", id: m, op, item } : { t: "machine", id: m, op };
     if (op === "recipe" && item) return { t: "machine", id: m, op, recipe: item };
     if (!isItemOp(op) || !isItemId(item)) return null;

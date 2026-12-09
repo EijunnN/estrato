@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { type ItemPort, MACHINES, type MachineType } from "../../shared/data/machines";
-import { portName, portSummary } from "../../shared/data/ports";
+import { machinePorts, portName, portSummary } from "../../shared/data/ports";
 import { disposeSprite, textSprite } from "../render/textSprite";
 
 const LOOK = {
@@ -42,15 +42,17 @@ export class PortMarkers {
   private readonly labels: THREE.Sprite[] = [];
   private time = 0;
 
-  constructor(type: MachineType) {
+  /** `reversed`: a lift set to carry items down (its mouths swapped). */
+  constructor(type: MachineType, reversed = false) {
     const def = MACHINES[type];
-    def.ports.forEach((port, i) => {
-      this.add(port, portName(type, i), LOOK[port.kind].color);
+    const owner = { type, reversed };
+    machinePorts(owner).forEach((port, i) => {
+      this.add(port, portName(owner, i), LOOK[port.kind].color);
     });
     const pipe = def.pipePort;
     if (pipe?.yaw !== undefined) this.add({ ...pipe, yaw: pipe.yaw, kind: def.tank > 0 ? "in" : "out" }, "AGUA", WATER);
     if (def.ports.length > 2) {
-      const summary = textSprite(portSummary(type).toUpperCase(), "#e8f6ff", 0.55);
+      const summary = textSprite(portSummary(owner).toUpperCase(), "#e8f6ff", 0.55);
       summary.position.y = def.height + 1.1;
       this.labels.push(summary);
       this.group.add(summary);

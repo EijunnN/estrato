@@ -14,6 +14,8 @@ export interface MachineLook {
   fill: number;
   /** Share of the output being drawn 0..1 (generators). */
   load: number;
+  /** A lift carrying items down: its chain runs the other way. */
+  reversed?: boolean;
 }
 
 const STATUS = {
@@ -31,6 +33,7 @@ const LAMPS = new Set<MachinePart>([
   "pump_lamp",
   "turbine_lamp",
   "nexus_lamp",
+  "lift_lamp",
 ]);
 /** Parts lit by the fire / melt glow. */
 const GLOWS = new Set<MachinePart>(["generator_fire", "smelter_core"]);
@@ -148,6 +151,11 @@ export class MachineView {
     } else if (this.type === "nexus") {
       // The scanner ring turns while the room researches (working = a research is active).
       this.part("nexus_ring").rotation.y = this.spin * 0.9;
+      this.status(look, false);
+    } else if (this.type === "lift") {
+      // The bucket chain always runs (no power needed), up or down the way the items go.
+      const step = (this.time * 0.9) % MACHINE_ANCHORS.liftPitch;
+      this.part("lift_belt").position.y = look.reversed ? -step : step;
       this.status(look, false);
     } else if (this.type === "storage") this.part("storage_fill").scale.y = fill;
   }

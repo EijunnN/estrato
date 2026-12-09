@@ -2,7 +2,8 @@ import { ITEMS, type ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
 import { assembleRecipe } from "../../shared/data/production/assembling";
 import { smeltingFor } from "../../shared/data/production/smelting";
-import type { Inventory, MachineState } from "../../shared/net/protocol";
+import type { BeltState, Inventory, MachineState } from "../../shared/net/protocol";
+import { BELT } from "../../shared/rules/belts";
 import { isGenerator } from "../../shared/rules/network";
 import { total } from "../machines/consumers";
 import type { ResearchSink } from "../tech/TechSystem";
@@ -12,8 +13,26 @@ import type { ResearchSink } from "../tech/TechSystem";
  * it gives out through an output port, one item at a time.
  */
 
-/** Machines that only pass items on (holding at most their capacity): supports, splitters, mergers. */
-export const passesOn = (m: MachineState) => m.type === "support" || m.type === "splitter" || m.type === "merger";
+/** Machines that only pass items on (holding at most their capacity): supports, splitters, mergers, lifts. */
+const PASS: ReadonlySet<string> = new Set(["support", "splitter", "merger", "smart_splitter", "lift"]);
+export const passesOn = (m: MachineState) => PASS.has(m.type);
+
+/** Room at the start of a belt for one more item (a hair of float error allowed, so a fast belt never waits a tick). */
+export const roomAtStart = (b: BeltState) => {
+  const tail = b.items.at(-1);
+  return !tail || tail.d >= BELT.ITEM_SPACING - 1e-6;
+};
+
+/** Full and stopped: no room at its start, every item packed against the next, and the head waiting at the end. */
+export function backedUp(b: BeltState): boolean {
+  if (roomAtStart(b)) return false;
+  const head = b.items[0];
+  if (!head || head.d < b.length - 1e-6) return false;
+  return b.items.every((it, i) => i === 0 || (b.items[i - 1]?.d ?? 0) - it.d <= BELT.ITEM_SPACING + 1e-6);
+}
+
+/** Machines whose outputs the routers fill (in turn, or by rule), not the belt's own pull. */
+export const hands = (m: MachineState) => m.type === "splitter" || m.type === "smart_splitter";
 
 /**
  * Could `m` take `item` through an input (however full it is now)? A research

@@ -17,6 +17,7 @@ export const ITEM_MESHES = {
   branches: "item_branches",
   cable: "item_cable",
   belt: "item_belt",
+  belt2: "item_belt2",
   copper_ore: "item_copper_ore",
   copper_ingot: "item_copper_ingot",
   steel_beam: "item_steel_beam",

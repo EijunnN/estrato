@@ -26,7 +26,7 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
     const [dx, dy] = input.consumeLook();
     s.player.look(dx, dy);
     s.anim.addLook(dx, dy);
-    if (input.pressed("inspect")) s.anim.inspect();
+    if (input.pressed("inspect") && !s.build.active) s.anim.inspect(); // F turns a lift while building
     if (input.pressed("holster")) s.anim.toggleHolster();
   }
   s.rig.update(dt, alpha);

@@ -42,6 +42,7 @@ export const faceKey = (f: ScreenFace) =>
 /** How a machine's state shows on its model: lamps, gauges, glow (a nexus works while the room researches). */
 export function lookOf(m: MachineState, research?: TechState): MachineLook {
   if (m.type === "nexus") return { working: !!research?.active, powered: true, fill: 0, load: 0 };
+  if (m.type === "lift") return { working: units(m.items) > 0, powered: true, fill: 0, load: 0, reversed: m.reversed };
   const cap = MACHINES[m.type].capacity;
   const held =
     m.type === "extractor" || m.type === "pump"

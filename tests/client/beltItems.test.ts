@@ -42,7 +42,7 @@ function run(seconds: number, deliver: (t: number) => boolean) {
       flush = 0;
       send();
     }
-    view.update(dt, () => ({ path, length: LENGTH }));
+    view.update(dt, () => ({ path, length: LENGTH, speed: BELT.SPEED }));
     for (const [id, d] of view.positions(1)) {
       const before = shown.get(id);
       if (before !== undefined && d < before - 1e-9) backwards++;

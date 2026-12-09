@@ -1,7 +1,7 @@
 import type { ItemId } from "../../../../shared/data/items";
 import { ITEMS } from "../../../../shared/data/items";
 import { MACHINES } from "../../../../shared/data/machines";
-import { portName, portSide } from "../../../../shared/data/ports";
+import { machinePorts, portName, portSide } from "../../../../shared/data/ports";
 import type { MachineState } from "../../../../shared/net/protocol";
 import { C } from "../../HoloUI";
 import { label } from "../chrome";
@@ -14,22 +14,27 @@ import type { HoloContext } from "../context";
  */
 export function beltPorts(c: HoloContext, m: MachineState) {
   const { ui } = c;
-  const ports = MACHINES[m.type].ports;
+  const ports = machinePorts(m);
   if (ports.length === 0) return;
   const list = c.beltsOf(m.id);
-  const have = c.inventory.belt ?? 0;
+  const have = (c.inventory.belt ?? 0) + (c.inventory.belt2 ?? 0);
   label(ui, "CINTAS", 652, 418);
   ports.forEach((port, i) => {
     const y = 434 + i * 100;
     const out = port.kind === "out";
-    ui.text(out ? "SALIDA" : "ENTRADA", 652, y + 16, { size: 14, bold: true, color: out ? C.cyan : C.amber });
+    const where = m.type === "lift" ? ` · ${portSide(m, i)}` : "";
+    ui.text(`${out ? "SALIDA" : "ENTRADA"}${where}`, 652, y + 16, {
+      size: 14,
+      bold: true,
+      color: out ? C.cyan : C.amber,
+    });
     const b = list.find((b) => (b.from === m.id && b.fromPort === i) || (b.to === m.id && b.toPort === i));
     if (b) {
       const other = c.machineById(b.from === m.id ? b.to : b.from);
       const name = other ? `${MACHINES[other.type].name.split(" ")[0]} #${other.id}` : "—";
       ui.text(`${out ? "→" : "←"} ${name} · ${b.length.toFixed(0)} m`, 652, y + 40, { size: 15 });
       const riding = b.items.length > 0 ? ` · ${b.items.length} en tránsito` : "";
-      ui.text(`${b.cost} cintas${riding}`, 652, y + 60, { size: 13, color: C.dim });
+      ui.text(`${b.cost} cintas${b.tier === 2 ? " Mk2" : ""}${riding}`, 652, y + 60, { size: 13, color: C.dim });
       ui.button(`unbelt:${b.id}`, `QUITAR +${b.cost}`, 776, y + 2, 126, 28, true, C.amber);
     } else {
       ui.text("Libre", 652, y + 40, { size: 15, color: C.dim });
@@ -47,14 +52,15 @@ export function beltPorts(c: HoloContext, m: MachineState) {
 export function portRows(c: HoloContext, m: MachineState, x: number, y0: number, w: number) {
   const { ui } = c;
   const list = c.beltsOf(m.id);
-  const have = c.inventory.belt ?? 0;
+  const have = (c.inventory.belt ?? 0) + (c.inventory.belt2 ?? 0);
   const wide = w >= 300;
-  label(ui, `CINTAS · ${list.length} / ${MACHINES[m.type].ports.length}`, x, y0 - 16);
-  MACHINES[m.type].ports.forEach((port, i) => {
+  const ports = machinePorts(m);
+  label(ui, `CINTAS · ${list.length} / ${ports.length}`, x, y0 - 16);
+  ports.forEach((port, i) => {
     const y = y0 + i * 58;
     const out = port.kind === "out";
-    const side = portSide(m.type, i);
-    ui.text(wide ? `${portName(m.type, i)} · ${side}` : portName(m.type, i), x, y + 16, {
+    const side = portSide(m, i);
+    ui.text(wide ? `${portName(m, i)} · ${side}` : portName(m, i), x, y + 16, {
       size: 14,
       bold: true,
       color: out ? C.cyan : C.amber,

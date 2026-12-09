@@ -1,0 +1,32 @@
+import type { ItemBody } from "../items";
+
+/** Advanced logistics (unlocked by research): the Mk2 belt, the filtering splitter and the belt lift. */
+export const LOGISTICS_ITEMS = {
+  belt2: {
+    name: "Cinta Mk2",
+    short: "Cinta Mk2",
+    description:
+      "Tramo de 2 m de cinta de titanio: lleva los objetos al doble de velocidad (3 m/s). Con ella en la mano, clic sobre una cinta normal la mejora sin vaciarla.",
+    kind: "part",
+    stackSize: 200,
+    color: "#6ce8ff",
+  },
+  smart_splitter: {
+    name: "Divisor inteligente",
+    short: "Div. intel.",
+    description:
+      "Divisor con una regla por salida: cualquier objeto, solo uno concreto, el excedente que las demás no aceptan, o cerrada.",
+    kind: "machine",
+    stackSize: 20,
+    color: "#b894ff",
+  },
+  lift: {
+    name: "Elevador de cinta",
+    short: "Elevador",
+    description:
+      "Torre de 5,5 m que sube los objetos un piso (4 m) de su boca de abajo a la de arriba; se puede invertir para bajarlos.",
+    kind: "machine",
+    stackSize: 10,
+    color: "#7fd6ff",
+  },
+} satisfies Record<string, ItemBody>;

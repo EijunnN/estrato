@@ -10,6 +10,7 @@ import type { ServerPlayer } from "../state/players";
 import type { BuildDeps } from "./BuildSystem";
 import { contents, total } from "./consumers";
 import type { MachineSim } from "./MachineSim";
+import { routerOp } from "./routerOps";
 import type { WireSystem } from "./WireSystem";
 
 /** Players use machines from this far beyond the footprint. */
@@ -24,6 +25,8 @@ interface UseArgs {
   item?: unknown;
   count?: unknown;
   recipe?: unknown;
+  port?: unknown;
+  rule?: unknown;
 }
 
 /**
@@ -43,7 +46,7 @@ export class MachineUse {
     private readonly d: BuildDeps,
   ) {}
 
-  use(p: ServerPlayer, id: number, op: string, { item, count, recipe }: UseArgs) {
+  use(p: ServerPlayer, id: number, op: string, { item, count, recipe, port, rule }: UseArgs) {
     const m = this.machines.all.get(id);
     if (!m || Math.hypot(p.state.x - m.x, p.state.z - m.z) > MACHINES[m.type].radius + USE_REACH) return;
     if (op === "dismantle") return this.dismantle(p, m);
@@ -56,6 +59,10 @@ export class MachineUse {
     else if (op === "store" && it) changed = this.store(p, m, it, count);
     else if (op === "withdraw" && it) changed = this.withdraw(p, m, it, count);
     else if (op === "contribute" && m.type === "nexus") changed = (this.d.research?.contribute(p, it) ?? 0) > 0;
+    else if (op === "filter" || op === "reverse") {
+      const r = routerOp(m, op, port, rule, this.belts.sim.of(m.id).length);
+      changed = typeof r === "string" ? this.fail(p, r) : r;
+    }
     if (changed) this.machines.touch(m.id);
   }
 

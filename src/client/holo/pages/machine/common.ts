@@ -55,6 +55,11 @@ function status(m: MachineState, net: NetworkStats, wired: boolean, flowing: boo
   if (m.type === "support") return units(m.items) > 0 ? ["PASANDO OBJETOS", C.ok] : ["SOPORTE DE CINTA", C.ok];
   if (m.type === "splitter") return flowing ? ["REPARTIENDO", C.ok] : ["DIVISOR · EN ESPERA", C.ok];
   if (m.type === "merger") return flowing ? ["UNIENDO CINTAS", C.ok] : ["UNIFICADOR · EN ESPERA", C.ok];
+  if (m.type === "smart_splitter") return flowing ? ["FILTRANDO", C.ok] : ["DIVISOR INTELIGENTE · EN ESPERA", C.ok];
+  if (m.type === "lift") {
+    const way = m.reversed ? "BAJANDO" : "SUBIENDO";
+    return units(m.items) > 0 ? [`${way} OBJETOS`, C.ok] : [`ELEVADOR · ${m.reversed ? "BAJA" : "SUBE"}`, C.ok];
+  }
   if (m.type === "storage")
     return units(m.items) >= MACHINES.storage.capacity ? ["ALMACÉN LLENO", C.amber] : ["ALMACÉN COMPARTIDO", C.ok];
   return consumerStatus(m, net, wired);

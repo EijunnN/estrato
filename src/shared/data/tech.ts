@@ -8,7 +8,15 @@ import { type Cost, RECIPES, type Recipe } from "./recipes";
  * `tech` in recipes.ts). Pure data and pure rules; the server owns the state.
  */
 
-export type TechId = "logistics" | "distribution" | "assembly" | "architecture" | "steam" | "hazmat" | "orbital_link";
+export type TechId =
+  | "logistics"
+  | "distribution"
+  | "assembly"
+  | "architecture"
+  | "steam"
+  | "hazmat"
+  | "orbital_link"
+  | "advanced_logistics";
 
 export interface TechDef {
   id: TechId;
@@ -87,6 +95,15 @@ export const TECHS: TechDef[] = [
     col: 3,
     row: 2,
     milestone: "Hito de fase: base de los futuros trenes y drones",
+  },
+  {
+    id: "advanced_logistics",
+    name: "Logística avanzada",
+    description: "Cinta Mk2 de titanio al doble de velocidad, divisor inteligente con filtros y elevador de cinta.",
+    requires: ["distribution", "hazmat"],
+    cost: { titanium_ingot: 25, circuit: 20, steel_beam: 20 },
+    col: 3,
+    row: 0,
   },
 ];
 
