@@ -2,6 +2,7 @@ import { MACHINES } from "../../shared/data/machines";
 import { BELT_ITEM, type BeltTier, portKindOf } from "../../shared/data/ports";
 import type { BeltState, Inventory, MachineState } from "../../shared/net/protocol";
 import type { RouteStyle } from "../../shared/routing/route";
+import { HEIGHT_HINT, supportWord } from "../elevation/SupportHeight";
 import type { InteractPrompt } from "../systems/Interaction";
 import type { BeltTarget, PortRef } from "./beltTargets";
 
@@ -58,11 +59,12 @@ export function layPrompt(
     const why = (inv.belt ?? 0) > 0 ? "o al suelo para un soporte" : "(sin cintas normales para un soporte)";
     return { key: "⇄", label: `Cinta desde ${name(source.machine)} · apunta a una entrada (ámbar) ${why} · ${t}` };
   }
-  if (!target.check.ok) return { key: "✕", label: `${target.check.reason} · ${t}` };
+  const up = target.kind === "support" ? ` · ${supportWord(target)} · ${HEIGHT_HINT}` : "";
+  if (!target.check.ok) return { key: "✕", label: `${target.check.reason}${up} · ${t}` };
   const kind = tier === 2 ? "Mk2" : "cintas";
   const span = `${target.check.path.length.toFixed(1)} m · ${target.check.cost} de ${stock(inv, tier)}`;
   if (target.kind === "support")
-    return { key: "CLIC", label: `Colocar soporte y seguir · ${span} +1 cinta · ${t} · Clic der. terminar` };
+    return { key: "CLIC", label: `${supportWord(target)} y seguir · ${span} +1 cinta · ${t} · ${HEIGHT_HINT}` };
   return {
     key: "CLIC",
     label: `Conectar con ${name(target.to.machine)} con ${kind} · ${span} · ${t} · Clic der. terminar`,

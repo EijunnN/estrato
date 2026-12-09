@@ -1,6 +1,5 @@
 import * as THREE from "three";
-import { MACHINES } from "../../shared/data/machines";
-import type { Inventory, MachineState } from "../../shared/net/protocol";
+import type { Inventory, MachineState, PipeState } from "../../shared/net/protocol";
 import { fluidLookup } from "../../shared/refining/fluidNet";
 import type { RouteStyle } from "../../shared/routing/route";
 import type { BeltPath } from "../../shared/rules/beltCurve";
@@ -8,17 +7,18 @@ import { checkPipe, PIPE, pipeTo } from "../../shared/rules/pipes";
 import type { WorldGen } from "../../shared/world/worldgen";
 import type { Audio } from "../audio/Audio";
 import type { Input } from "../core/Input";
+import { SupportHeight } from "../elevation/SupportHeight";
 import { createHoloMaterial } from "../holo/holoMaterial";
 import type { Machines } from "../machines/Machines";
 import { MachineView } from "../machines/MachineView";
 import type { NetClient } from "../net/NetClient";
 import type { PlayerController } from "../player/PlayerController";
-import { groundAim } from "../systems/BuildMode";
 import type { InteractPrompt } from "../systems/Interaction";
+import { groundAim } from "../world/groundAim";
 import type { Ground } from "../world/streaming/Ground";
 import type { Pipes } from "./Pipes";
 import { PIPE_R } from "./pipeGeometry";
-import { pipePrompt, pipeSupportTarget, type PipeTarget as Target } from "./pipeTargets";
+import { pipePrompt, pipeSupportTarget, stacksPipe, startPipePrompt, type PipeTarget as Target } from "./pipeTargets";
 
 const OK = new THREE.Color("#5dc8ff");
 const BAD = new THREE.Color("#ff5040");
@@ -40,6 +40,8 @@ export class PipeMode {
   private from: number | null = null;
   /** How the next pipe runs: T switches. */
   style: RouteStyle = "curve";
+  /** How high a new support goes (Shift + wheel, Page Up / Down). */
+  readonly height = new SupportHeight();
   private readonly material = createHoloMaterial(OK, { opacity: 0.85 });
   private readonly preview = new THREE.Mesh(new THREE.BufferGeometry(), this.material);
   private ghost: MachineView | null = null;
@@ -91,6 +93,7 @@ export class PipeMode {
       this.style = this.style === "straight" ? "curve" : "straight";
       this.audio.ui("click");
     }
+    if (this.height.update(input)) this.audio.ui("click");
     this.time += dt;
     this.camera.getWorldPosition(this.o);
     this.camera.getWorldDirection(this.d);
@@ -101,12 +104,8 @@ export class PipeMode {
       this.from = null;
       this.draw(null, null);
       if (this.takeUp(input)) return;
-      const ok = aimed && MACHINES[aimed.type].pipeLinks > 0;
-      this.prompt = !aimed
-        ? { key: "💧", label: "Apunta a una bomba, turbina o soporte · E sobre una tubería: quitarla" }
-        : ok
-          ? { key: "CLIC", label: `Empezar en ${MACHINES[aimed.type].name} · ${inv.pipe ?? 0} tuberías` }
-          : { key: "✕", label: `${MACHINES[aimed.type].name}: no lleva tubería` };
+      const { prompt, ok } = startPipePrompt(aimed, inv.pipe ?? 0);
+      this.prompt = prompt;
       if (aimed && ok && input.pressed("primary")) {
         this.from = aimed.id;
         this.audio.ui("click");
@@ -116,13 +115,14 @@ export class PipeMode {
     const list = [...this.pipes.states()];
     let target: Target | null = null;
     const fluid = this.fluids(list);
-    if (aimed && aimed.id !== from.id)
+    const on = stacksPipe(aimed, from, list, this.height.rise) ? aimed : null;
+    if (aimed && aimed.id !== from.id && !on)
       target = {
         kind: "machine",
         id: aimed.id,
         check: checkPipe(this.world, from, aimed, list, inv, 0, fluid, this.style),
       };
-    else if (!aimed) target = this.supportTarget(from, list, inv);
+    else if (!aimed || on) target = this.supportTarget(from, list, inv, on);
     const ahead = [this.o.x + this.d.x * 5, this.o.z + this.d.z * 5] as const;
     const loose = target?.check.path ?? pipeTo(from, this.world, ahead[0], ahead[1], this.style);
     this.draw(target, loose);
@@ -132,7 +132,10 @@ export class PipeMode {
     if (!target.check.ok) return;
     const style = this.style;
     if (target.kind === "machine") this.net.send({ t: "pipe", a: from.id, b: target.id, style });
-    else this.net.send({ t: "pipeSupport", from: from.id, x: target.x, z: target.z, style });
+    else {
+      const lift = target.on !== undefined ? { on: target.on } : target.rise > 0 ? { rise: target.rise } : {};
+      this.net.send({ t: "pipeSupport", from: from.id, x: target.x, z: target.z, style, ...lift });
+    }
   }
 
   /** What each network carries, so a pipe joining water to gas shows red before the server refuses it. */
@@ -140,13 +143,14 @@ export class PipeMode {
     return fluidLookup(this.machines.footprints(), list);
   }
 
-  /** A new support where the crosshair meets the ground (pipeTargets.ts). */
-  private supportTarget(from: MachineState, list: Parameters<typeof checkPipe>[3], inv: Inventory): Target {
+  /** A new support where the crosshair meets the ground, raised or stacked on `on` (pipeTargets.ts). */
+  private supportTarget(from: MachineState, list: PipeState[], inv: Inventory, on: MachineState | null): Target {
     const floors = this.machines.floors;
     const at = groundAim(this.camera, this.ground, this.player.pos, floors);
     const machines = this.machines.footprints();
     const ctx = { world: this.world, player: this.player.pos, machines, floors, felled: this.felled };
-    return pipeSupportTarget(from, at, [...list], inv, this.style, { ...ctx, fluid: this.fluids(list) });
+    const lift = { rise: this.height.rise, on };
+    return pipeSupportTarget(from, at, [...list], inv, this.style, { ...ctx, fluid: this.fluids(list) }, lift);
   }
 
   /** E on a pipe under the crosshair takes it up; true while one is aimed at. */
@@ -172,7 +176,7 @@ export class PipeMode {
     }
     this.showGhost(target?.kind === "support");
     if (this.ghost && target?.kind === "support") {
-      this.ghost.group.position.set(target.x, this.ground.height(target.x, target.z) + 0.02, target.z);
+      this.ghost.group.position.set(target.x, target.y + 0.02, target.z);
       this.ghost.apply({ working: target.check.ok, powered: true, fill: 0, load: 0 }, 1 / 60);
     }
   }

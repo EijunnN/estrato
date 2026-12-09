@@ -42,10 +42,10 @@ export class PortMarkers {
   private readonly labels: THREE.Sprite[] = [];
   private time = 0;
 
-  /** `reversed`: a lift set to carry items down (its mouths swapped). */
-  constructor(type: MachineType, reversed = false) {
+  /** `reversed`: a lift set to carry items down (its mouths swapped); `floors`: how many floors it climbs. */
+  constructor(type: MachineType, reversed = false, floors = 1) {
     const def = MACHINES[type];
-    const owner = { type, reversed };
+    const owner = { type, reversed, floors };
     machinePorts(owner).forEach((port, i) => {
       this.add(port, portName(owner, i), LOOK[port.kind].color);
     });

@@ -1,5 +1,5 @@
 import { MACHINES } from "../data/machines";
-import { BELT_ITEM, type BeltTier, type PortOwner, portKindOf } from "../data/ports";
+import { BELT_ITEM, type BeltTier, machinePorts, type PortOwner, portKindOf } from "../data/ports";
 import type { BeltState, Inventory, MachineState } from "../net/protocol";
 import { NO_SQUARE_ROUTE, type RouteStyle, routePath } from "../routing/route";
 import { type BeltPath, beltPath, type Heightfield, type PortEnd, portWorld } from "./beltCurve";
@@ -39,7 +39,7 @@ export function portTaken(belts: Iterable<BeltState>, machine: number, port: num
 
 /** A machine's port in the world (null if it has no such port); the machine stands at machineGroundY. */
 export function portEnd(m: End, port: number, world: Heightfield): PortEnd | null {
-  const p = MACHINES[m.type].ports[port];
+  const p = machinePorts(m)[port];
   return p ? portWorld(m, p, machineGroundY(m, world)) : null;
 }
 
@@ -67,8 +67,8 @@ export function checkBelt(
   let path: BeltPath | null = null;
   let cost = 0;
   const fail = (reason: string): BeltCheck => ({ ok: false, reason, path, cost });
-  const pa = MACHINES[a.type].ports[aPort];
-  const pb = MACHINES[b.type].ports[bPort];
+  const pa = machinePorts(a)[aPort];
+  const pb = machinePorts(b)[bPort];
   if (!pa || !pb) return fail("Esa máquina no tiene esa boca");
   if (a.id === b.id) return fail("Elige otra máquina");
   const [ka, kb] = [portKindOf(a, aPort), portKindOf(b, bPort)];

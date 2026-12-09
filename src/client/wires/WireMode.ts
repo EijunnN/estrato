@@ -13,8 +13,8 @@ import { MachineView } from "../machines/MachineView";
 import { MACHINE_ANCHORS } from "../machines/machineLibrary";
 import type { NetClient } from "../net/NetClient";
 import type { PlayerController } from "../player/PlayerController";
-import { groundAim } from "../systems/BuildMode";
 import type { InteractPrompt } from "../systems/Interaction";
+import { groundAim } from "../world/groundAim";
 import type { Ground } from "../world/streaming/Ground";
 import { describeWire, type PoleKind, poleKind, type Target } from "./wirePrompt";
 

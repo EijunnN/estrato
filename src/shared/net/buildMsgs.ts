@@ -1,8 +1,9 @@
 import type { ItemId } from "../data/items";
 import type { MachineType } from "../data/machines";
-import type { BeltTier, FilterRule } from "../data/ports";
+import type { BeltTier, FilterRule, LiftFloors } from "../data/ports";
 import type { FluidKind } from "../refining/fluids";
 import type { RouteStyle } from "../routing/route";
+import type { SupportAt } from "../stacking/stacks";
 import type { StationStatus, TrainMode } from "../trains/trainState";
 import type { DroneMode, DroneStatus } from "./droneMsgs";
 import type { Inventory } from "./protocol";
@@ -55,6 +56,8 @@ export interface MachineState {
   filters?: [FilterRule, FilterRule, FilterRule];
   /** Lift: carries items down (in at the top, out at the bottom) instead of up. */
   reversed?: boolean;
+  /** Lift: how many floors of 4 m it climbs (left out: 1, as before v17). */
+  floors?: LiftFloors;
   /** Battery: energy stored (MJ), 0..its capacity. */
   charge?: number;
   /** Power through it now (kW): a solar panel's output in this sun; a battery's + charging, − discharging. Tank: L/s. */
@@ -119,25 +122,15 @@ export interface BeltState {
  * What a player does with a machine from its wrist-menu page: take its output
  * (extractor ore, smelter ingots, assembled parts), fuel a generator or turbine, load ore
  * into a smelter or ingredients into an assembler, pick an assembler's recipe,
- * store or withdraw items in a storage, or dismantle it.
+ * store or withdraw items in a storage, or dismantle it; `filter` sets a smart splitter's output `port` (0..2) to `rule`,
+ * `reverse` swaps which mouth of a lift takes items in (only with no belt on it), `toggle_standby` pauses or resumes a
+ * powered machine (STANDBY_TYPES in machines.ts), `drain` empties a fluid tank (its fluid is lost).
  */
-export type MachineOp =
-  | "take"
-  | "fuel"
-  | "load"
-  | "recipe"
-  | "store"
-  | "withdraw"
-  | "dismantle"
-  | "contribute"
-  /** Smart splitter: set output `port` (0..2) to `rule`. */
-  | "filter"
-  /** Lift: swap which mouth takes items in (only with no belt on it). */
-  | "reverse"
-  /** Pause or resume a powered machine (STANDBY_TYPES in machines.ts). */
-  | "toggle_standby"
-  /** Fluid tank: empty it (its fluid is lost), so it can take the other fluid. */
-  | "drain";
+export const MACHINE_OPS = [
+  ...["take", "fuel", "load", "recipe", "store", "withdraw", "dismantle", "contribute", "filter", "reverse"],
+  ...["toggle_standby", "drain"],
+] as const;
+export type MachineOp = (typeof MACHINE_OPS)[number];
 
 /** A teammate's build preview (null item = they left build mode). */
 export interface GhostState {
@@ -151,8 +144,8 @@ export interface GhostState {
 }
 
 export type BuildClientMsg =
-  /** `y`: height of the point aimed at, to pick between floors. */
-  | { t: "build"; item: ItemId; x: number; z: number; rot: number; y?: number; reversed?: boolean }
+  /** `y`: height of the point aimed at, to pick between floors; `floors`: how many floors a lift climbs (1..4). */
+  | { t: "build"; item: ItemId; x: number; z: number; rot: number; y?: number; reversed?: boolean; floors?: number }
   | ({ t: "ghost" } & GhostState)
   | { t: "mark"; x: number; y: number; z: number }
   /** `count`: how many to store or withdraw (all that fits when left out); `recipe`: an assembler's (op "recipe"). */
@@ -175,7 +168,7 @@ export type BuildClientMsg =
   /** Lay a belt between two ports (an output and an input, in either order). */
   | { t: "belt"; a: number; aPort: number; b: number; bPort: number; tier?: BeltTier; style?: RouteStyle }
   /** Place a belt support at (x, z), turned toward the span, and lay a belt to it from output port `fromPort` of `from`. */
-  | { t: "beltSupport"; from: number; fromPort: number; x: number; z: number; tier?: BeltTier; style?: RouteStyle }
+  | ({ t: "beltSupport"; from: number; fromPort: number; x: number; z: number } & SupportAt)
   | { t: "unbelt"; belt: number }
   /** Turn a plain belt into a Mk2 where it lies, keeping what rides it (pays belt2, gives the belts back). */
   | { t: "upgradeBelt"; belt: number }

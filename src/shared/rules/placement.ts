@@ -1,6 +1,7 @@
 import { WORLD } from "../data/constants";
 import { BUILD_REACH, DEPOSIT_SNAP, MACHINES, type MachineType, SKIRT_DEPTH } from "../data/machines";
 import { floorUnder, pieceTop, type StructureState, toLocal, toWorld } from "../data/structures";
+import { isStackable, snapRise, stacksWith } from "../stacking/stacks";
 import { treeInTheWay } from "../world/vegetation";
 import { depositRadius, TOXIC, type WorldGen } from "../world/worldgen";
 import { machineInPiece } from "./structures";
@@ -33,6 +34,8 @@ export interface PlacementQuery {
   aimY?: number;
   /** The turn a machine is built with: on a foundation it snaps to 45° (and the position to 1 m). */
   rot?: number;
+  /** A belt or pipe support raised this far (m, steps of 2) over its ground or foundation (stacking/stacks.ts). */
+  rise?: number;
   /** Trees cut down (by id) no longer block. */
   felled?: (treeId: number) => boolean;
 }
@@ -83,7 +86,8 @@ export function checkPlacement(world: WorldGen, q: PlacementQuery): Placement {
     def.onDeposit || def.onWater ? null : floorUnder(floors, x, z, q.aimY ?? q.from.y ?? world.height(x, z));
   if (floor) return onFloor(world, q, floor, floors, x, z);
   const wet = q.type === "rail_pillar" && world.height(x, z) < WORLD.SEA_LEVEL + 0.2;
-  const y = wet ? WORLD.SEA_LEVEL + PILLAR_DECK : machineGroundY({ type: q.type, x, z }, world);
+  const rise = isStackable(q.type) ? snapRise(q.rise) : 0;
+  const y = wet ? WORLD.SEA_LEVEL + PILLAR_DECK : machineGroundY({ type: q.type, x, z }, world) + rise;
   for (const m of q.machines) {
     if (node !== null && m.node === node) return fail("Yacimiento ocupado");
     if (clash(world, m, q.type, x, y, z)) return fail("Choca con otra máquina");
@@ -110,12 +114,13 @@ export function checkPlacement(world: WorldGen, q: PlacementQuery): Placement {
   }
   if (lo < WORLD.SEA_LEVEL + 0.2) return fail("No se puede construir en el agua");
   if (hi - lo > def.radius * 0.9 || center - lo > SKIRT_DEPTH) return fail("Terreno demasiado inclinado");
-  return { ok: true, x, z, node };
+  return rise > 0 ? { ok: true, x, z, node, y } : { ok: true, x, z, node };
 }
 
-/** True if machine `m` stands where a new `type` at (x, y, z) would (machines on other floors pass). */
+/** True if machine `m` stands where a new `type` at (x, y, z) would (machines on other floors, stacked supports pass). */
 function clash(world: WorldGen, m: Footprint, type: MachineType, x: number, y: number, z: number) {
-  if (Math.abs(machineGroundY(m, world) - y) >= 3) return false;
+  const dy = machineGroundY(m, world) - y;
+  if (Math.abs(dy) >= 3 || stacksWith(type, m.type, dy)) return false;
   return Math.hypot(m.x - x, m.z - z) < MACHINES[type].radius + MACHINES[m.type].radius;
 }
 
@@ -139,13 +144,14 @@ function onFloor(
   const fail = (reason: string): Placement => ({ ok: false, x, z, reason });
   if (floor.type === "ramp") return fail("No se puede construir sobre una rampa");
   const y = floor.y;
+  const top = y + (isStackable(q.type) ? snapRise(q.rise) : 0); // a raised support stands this high
   const flush = (px: number, pz: number) =>
     floors.some((s) => s.type === "foundation" && Math.abs(s.y - y) < 0.05 && pieceTop(s, px, pz) !== null);
   for (let k = 0; k < 8; k++)
     if (!flush(x + Math.cos(k * 0.785) * def.radius * 0.8, z + Math.sin(k * 0.785) * def.radius * 0.8))
       return fail("No cabe en el cimiento");
-  for (const m of q.machines) if (clash(world, m, q.type, x, y, z)) return fail("Choca con otra máquina");
+  for (const m of q.machines) if (clash(world, m, q.type, x, top, z)) return fail("Choca con otra máquina");
   for (const s of floors)
-    if (s.type === "wall" && machineInPiece(s, { type: q.type, x, z, y }, y)) return fail("Choca con un muro");
-  return { ok: true, x, z, node: null, y, rot } satisfies Placement;
+    if (s.type === "wall" && machineInPiece(s, { type: q.type, x, z, y: top }, top)) return fail("Choca con un muro");
+  return { ok: true, x, z, node: null, y: top, rot } satisfies Placement;
 }

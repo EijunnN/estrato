@@ -84,7 +84,7 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
       } else s.interaction.update(input);
       if (!busy) s.mining.update(input);
     }
-    s.marks.update(input, dt, !s.laying.active && !s.piping.active);
+    s.marks.update(input, dt, !s.laying.active && !s.piping.active && !s.build.usesT);
   } else {
     s.interaction.prompt = null;
     s.marks.update(input, dt);
@@ -93,6 +93,7 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
   s.cores.update(dt, s.player.pos);
   camera.getWorldPosition(_o);
   s.machines.update(dt, s.tech, _o);
+  s.legs.update(dt);
   s.smoke.update(dt, _o);
   s.machineAudio.update(dt, _o);
   s.ambience.update(dt, _o);

@@ -3,6 +3,7 @@ import type { MachineState, PipeState } from "../../shared/net/protocol";
 import { FLUIDS } from "../../shared/refining/fluids";
 import type { BeltPath, Heightfield } from "../../shared/rules/beltCurve";
 import { pipePath } from "../../shared/rules/pipes";
+import { applyIndustrial } from "../materials/industrialMaterial";
 import { PIPE_R, pipeGeometry } from "./pipeGeometry";
 
 interface Laid {
@@ -22,7 +23,10 @@ export class Pipes {
   readonly group = new THREE.Group();
   readonly laid = new Map<number, Laid>();
   private readonly waiting = new Map<number, PipeState>();
-  private readonly steel = new THREE.MeshStandardMaterial({ color: "#9aa3ae", roughness: 0.32, metalness: 0.75 });
+  private readonly steel = applyIndustrial(
+    new THREE.MeshStandardMaterial({ color: "#9aa3ae", roughness: 0.3, metalness: 0.8 }),
+    2.2,
+  );
   /** Rings and stripe by what the network carries: grey empty, cyan water, acid-green gas; lit while it flows. */
   private readonly empty = new THREE.MeshStandardMaterial({ color: "#5d6670", roughness: 0.45, metalness: 0.4 });
   private readonly dry = { water: ring("#2b6f8f"), gas: ring("#4f7a1c") };
@@ -104,7 +108,8 @@ export class Pipes {
       const b = this.machine(s.b);
       const path = a && b ? (pipePath(a, b, this.world, s.style) ?? pipePath(a, b, this.world)) : null;
       if (!path) continue;
-      const mesh = new THREE.Mesh(pipeGeometry(path, this.world), this.materials(s));
+      const hubs = { a: a?.type === "pipe_support", b: b?.type === "pipe_support" };
+      const mesh = new THREE.Mesh(pipeGeometry(path, this.world, hubs), this.materials(s));
       mesh.castShadow = mesh.receiveShadow = true;
       this.group.add(mesh);
       this.laid.set(id, { state: s, path, mesh });

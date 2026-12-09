@@ -1,4 +1,5 @@
-import { MACHINES, type MachineType } from "../../shared/data/machines";
+import type { MachineType } from "../../shared/data/machines";
+import { heightOf } from "../../shared/data/ports";
 import type { MachineState } from "../../shared/net/protocol";
 import type { CylinderCollider } from "../world/physics/Colliders";
 import { MACHINE_PARTS, machineGeometry } from "./machineLibrary";
@@ -45,7 +46,10 @@ export function footprint(type: MachineType): Footprint {
 }
 
 /** A placed machine's collider: its footprint box, turned with it (three.js rotation.y: local x → (cos, -sin)), from `y` (its ground). */
-export function machineCollider(m: Pick<MachineState, "type" | "x" | "z" | "rot">, y: number): CylinderCollider {
+export function machineCollider(
+  m: Pick<MachineState, "type" | "x" | "z" | "rot" | "floors">,
+  y: number,
+): CylinderCollider {
   const f = footprint(m.type);
   const cos = Math.cos(m.rot);
   const sin = Math.sin(m.rot);
@@ -54,7 +58,7 @@ export function machineCollider(m: Pick<MachineState, "type" | "x" | "z" | "rot"
     z: m.z - f.cx * sin + f.cz * cos,
     radius: Math.hypot(f.hx, f.hz),
     bottom: y - 1,
-    top: y + MACHINES[m.type].height,
+    top: y + heightOf(m),
     box: { hx: f.hx, hz: f.hz, cos, sin },
   };
 }

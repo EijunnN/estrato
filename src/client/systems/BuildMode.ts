@@ -1,9 +1,7 @@
 import * as THREE from "three";
-import { WORLD } from "../../shared/data/constants";
 import { ITEMS, type ItemId } from "../../shared/data/items";
-import { BUILD_REACH, MACHINE_FOR_ITEM, type MachineType } from "../../shared/data/machines";
-import type { StructureState } from "../../shared/data/structures";
-import { surfaceHeight } from "../../shared/data/structures";
+import { MACHINE_FOR_ITEM, type MachineType } from "../../shared/data/machines";
+import { LIFT, type LiftFloors } from "../../shared/data/ports";
 import type { Inventory } from "../../shared/net/protocol";
 import { checkPlacement, machineGroundY } from "../../shared/rules/placement";
 import type { WorldGen } from "../../shared/world/worldgen";
@@ -14,6 +12,7 @@ import type { Machines } from "../machines/Machines";
 import { MachineView } from "../machines/MachineView";
 import type { NetClient } from "../net/NetClient";
 import type { PlayerController } from "../player/PlayerController";
+import { groundAim } from "../world/groundAim";
 import type { Ground } from "../world/streaming/Ground";
 import type { Vegetation } from "../world/vegetation/Vegetation";
 import type { InteractPrompt } from "./Interaction";
@@ -37,8 +36,9 @@ export class BuildMode {
   private ports: PortMarkers | null = null;
   private readonly material = createHoloMaterial(OK, { opacity: 0.85 });
   private rot = 0;
-  /** A lift being placed to carry items down (F turns it). */
+  /** A lift being placed to carry items down (F turns it), and how many floors it climbs (T: 1..4). */
   private reversed = false;
+  private floors: LiftFloors = 1;
   private sendIn = 0;
   private time = 0;
   private readonly o = new THREE.Vector3();
@@ -66,9 +66,8 @@ export class BuildMode {
     this.stop();
     this.item = item;
     this.reversed = false;
-    this.view = new MachineView(type, this.material, this.material);
-    this.markPorts(type);
-    this.group.add(this.view.group);
+    this.floors = 1;
+    this.hologram(type);
     this.sendIn = 0;
   }
 
@@ -101,6 +100,11 @@ export class BuildMode {
       this.markPorts(type);
       this.audio.ui("click");
     }
+    if (type === "lift" && input.pressed("mark")) {
+      this.floors = ((this.floors % LIFT.MAX_FLOORS) + 1) as LiftFloors;
+      this.hologram(type);
+      this.audio.ui("click");
+    }
     this.rot += input.consumeWheel() * (STEP / 3);
     const aim = this.aim();
     const p = checkPlacement(this.world, {
@@ -118,14 +122,14 @@ export class BuildMode {
     this.view.apply({ working: p.ok, powered: true, fill: 0, load: 0, reversed: this.reversed }, dt);
     this.ports?.update(dt);
     const name = ITEMS[item].name;
-    const turn =
-      type === "lift" ? ` · F ${this.reversed ? "subir" : "bajar"} (ahora ${this.reversed ? "baja" : "sube"})` : "";
+    const turn = type === "lift" ? liftHint(this.reversed, this.floors) : "";
     this.prompt = p.ok
       ? { key: "CLIC", label: `Colocar ${name} · R girar${turn} · Clic der. cancelar` }
       : { key: "✕", label: `${p.reason} · Clic der. cancelar` };
     if (input.pressed("primary")) {
       const reversed = type === "lift" && this.reversed ? true : undefined;
-      if (p.ok) this.net.send({ t: "build", item, x: aim.x, z: aim.z, rot: this.rot, y: aim.y, reversed });
+      const floors = type === "lift" && this.floors > 1 ? this.floors : undefined;
+      if (p.ok) this.net.send({ t: "build", item, x: aim.x, z: aim.z, rot: this.rot, y: aim.y, reversed, floors });
       this.audio.ui(p.ok ? "click" : "error");
     }
     this.sendIn -= dt;
@@ -135,11 +139,28 @@ export class BuildMode {
     }
   }
 
-  /** Arrows and labels on the hologram's mouths, as they will work (a reversed lift's swapped). */
+  /** T on a lift is its height, not a ping. */
+  get usesT() {
+    return this.item === "lift";
+  }
+
+  /** The hologram of `type` (a lift as tall as its floors), with its mouths marked. */
+  private hologram(type: MachineType) {
+    if (this.view) {
+      this.group.remove(this.view.group);
+      this.view.dispose();
+    }
+    this.view = new MachineView(type, this.material, this.material, { floors: this.floors });
+    this.ports = null;
+    this.markPorts(type);
+    this.group.add(this.view.group);
+  }
+
+  /** Arrows and labels on the hologram's mouths, as they will work (a reversed lift's swapped, a tall one's top raised). */
   private markPorts(type: MachineType) {
     this.ports?.dispose();
     if (this.ports) this.view?.group.remove(this.ports.group);
-    this.ports = new PortMarkers(type, this.reversed);
+    this.ports = new PortMarkers(type, this.reversed, this.floors);
     this.view?.group.add(this.ports.group);
   }
 
@@ -148,35 +169,6 @@ export class BuildMode {
   }
 }
 
-/**
- * The point under the crosshair on the ground, the water's surface or a foundation / ramp top (never one above the
- * ray: under an upper floor it finds the floor below), clamped to build reach around `from`.
- */
-export function groundAim(
-  camera: THREE.Camera,
-  ground: Ground,
-  from: { x: number; z: number },
-  floors: readonly StructureState[] = [],
-  o = new THREE.Vector3(),
-  d = new THREE.Vector3(),
-): { x: number; y: number; z: number } {
-  camera.getWorldPosition(o);
-  camera.getWorldDirection(d);
-  const sea = { height: (x: number, z: number) => Math.max(ground.height(x, z), WORLD.SEA_LEVEL) };
-  let x = o.x + d.x * BUILD_REACH;
-  let z = o.z + d.z * BUILD_REACH;
-  let y: number | null = null;
-  for (let t = 1.5; t <= BUILD_REACH && y === null; t += 0.2) {
-    const px = o.x + d.x * t;
-    const pz = o.z + d.z * t;
-    const h = surfaceHeight(sea, floors, px, pz, o.y + d.y * t + 0.3);
-    if (o.y + d.y * t <= h) [x, z, y] = [px, pz, h];
-  }
-  const dx = x - from.x;
-  const dz = z - from.z;
-  const len = Math.hypot(dx, dz);
-  const max = BUILD_REACH - 0.5;
-  if (len <= max && y !== null) return { x, y, z };
-  if (len > max) [x, z] = [from.x + (dx / len) * max, from.z + (dz / len) * max];
-  return { x, y: surfaceHeight(sea, floors, x, z, y ?? o.y), z };
-}
+/** The lift's keys in the prompt: F its way, T its height ("T: Altura 2 pisos (8 m)"). */
+const liftHint = (reversed: boolean, floors: number) =>
+  ` · F ${reversed ? "subir" : "bajar"} (ahora ${reversed ? "baja" : "sube"}) · T: Altura ${floors} piso${floors > 1 ? "s" : ""} (${floors * LIFT.FLOOR_M} m)`;

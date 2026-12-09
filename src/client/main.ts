@@ -9,6 +9,7 @@ import { NetClient } from "./net/NetClient";
 import { detectQuality, QUALITY, type QualityLevel, type QualitySettings } from "./render/Quality";
 import { loadStructures } from "./structures/structureLibrary";
 import { byId } from "./ui/dom";
+import { bindHudToggle } from "./ui/hudToggle";
 import { bindMenuNav } from "./ui/menu/nav";
 import { bindPausePanel } from "./ui/menu/pausePanel";
 import { PlayPanel } from "./ui/menu/playPanel";
@@ -27,6 +28,7 @@ window.__game = game;
 
 // ---------------------------------------------------------------- menu
 bindMenuNav();
+bindHudToggle(params);
 const saved = new SavedRooms(
   (r, sandbox) => panel.pick(r, sandbox),
   () => panel.selectedRoom(),

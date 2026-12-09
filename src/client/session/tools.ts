@@ -9,6 +9,7 @@ import { MachineAudio } from "../audio/MachineAudio";
 import { Ambience } from "../audio/world/Ambience";
 import { BeltMode } from "../belts/BeltMode";
 import { Belts } from "../belts/Belts";
+import { SupportLegs } from "../elevation/SupportLegs";
 import type { HoloMenu } from "../holo/HoloMenu";
 import type { HoloAction } from "../holo/pages/context";
 import { MachineSmoke } from "../machines/fx/MachineSmoke";
@@ -56,6 +57,8 @@ export interface Tools {
   cores: CoreCrystals;
   /** The quick bar (keys 1–8). */
   hotbar: QuickSlots;
+  /** Legs and gantries under raised belt and pipe supports. */
+  legs: SupportLegs;
 }
 
 export interface ToolDeps {
@@ -77,6 +80,8 @@ export function createTools(d: ToolDeps): Tools {
   const { scene, net, audio } = d;
   const machines = new Machines(scene.ground, scene.colliders, scene.nodes);
   const smoke = new MachineSmoke(machines);
+  const legs = new SupportLegs(machines, scene.ground);
+  machines.group.add(legs.mesh);
   const machineAudio = new MachineAudio(audio, machines);
   const ambience = new Ambience(audio, scene.world, () => scene.day.night);
   const ghosts = new RemoteGhosts(scene.ground, d.who);
@@ -123,7 +128,7 @@ export function createTools(d: ToolDeps): Tools {
     railway,
   };
   const hotbar = new QuickSlots(all, () => stopModes(all));
-  return { ...all, marks, scanner, felling, hotbar, cores, ambience };
+  return { ...all, marks, scanner, felling, hotbar, cores, ambience, legs };
 }
 
 type Modes = Pick<Tools, "build" | "wire" | "laying" | "piping" | "raising" | "railway">;

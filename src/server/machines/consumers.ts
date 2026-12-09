@@ -1,5 +1,6 @@
 import type { ItemId } from "../../shared/data/items";
 import { MACHINES, type MachineType } from "../../shared/data/machines";
+import { liftFloors } from "../../shared/data/ports";
 import type { Inventory, MachineState } from "../../shared/net/protocol";
 import { levelOf, OVERCLOCKABLE, speedMult } from "../../shared/overclock/overclock";
 import { canRun, cycleOf } from "../../shared/rules/production";
@@ -37,6 +38,9 @@ export function blankMachine(m: SavedMachine): MachineState {
     ...m,
   };
   if (out.overclock !== undefined) out.overclock = levelOf(out); // no stray value from a save
+  if (out.type === "lift" && out.floors !== undefined)
+    out.floors = liftFloors(out); // v17: 1..4 floors
+  else delete out.floors;
   return out;
 }
 

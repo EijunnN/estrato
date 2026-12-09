@@ -1,36 +1,26 @@
 /** Quick-bar keys 1–8. */
 export const SLOTS = ["slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "slot7", "slot8"] as const;
 
+const ACTIONS = [
+  ...["forward", "back", "left", "right", "jump", "sprint", "crouch", "primary", "secondary", "menu", "rotate", "mark"],
+  ...[
+    "scan",
+    "inspect",
+    "holster",
+    "interact",
+    "debug",
+    "map",
+    "tech",
+    "guide",
+    "dismantle",
+    "players",
+    "light",
+    "pick",
+  ],
+  ...["copyConfig", "pasteConfig", "zoop", "raise", "lower"],
+] as const;
 /** Raw input → game actions: `pressed()` reads a per-frame edge set for one-shot actions, `down()` held ones. */
-export type Action =
-  | "forward"
-  | "back"
-  | "left"
-  | "right"
-  | "jump"
-  | "sprint"
-  | "crouch"
-  | "primary"
-  | "secondary"
-  | "menu"
-  | "rotate"
-  | "mark"
-  | "scan"
-  | "inspect"
-  | "holster"
-  | "interact"
-  | "debug"
-  | "map"
-  | "tech"
-  | "guide"
-  | "dismantle"
-  | "players"
-  | "light"
-  | "pick"
-  | "copyConfig"
-  | "pasteConfig"
-  | "zoop"
-  | (typeof SLOTS)[number];
+export type Action = (typeof ACTIONS)[number] | (typeof SLOTS)[number];
 
 const KEYMAP: Record<string, Action> = {
   KeyW: "forward",
@@ -59,6 +49,8 @@ const KEYMAP: Record<string, Action> = {
   KeyZ: "zoop",
   KeyL: "light",
   KeyH: "holster",
+  PageUp: "raise",
+  PageDown: "lower",
   ...Object.fromEntries(SLOTS.map((a, i) => [`Digit${i + 1}`, a])),
   F3: "debug",
   Tab: "players",

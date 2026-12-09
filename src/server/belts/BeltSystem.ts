@@ -4,6 +4,7 @@ import { BELT_ITEM, type BeltTier, portKindOf } from "../../shared/data/ports";
 import type { BeltState, MachineState } from "../../shared/net/protocol";
 import { type RouteStyle, supportSpot } from "../../shared/routing/route";
 import { BELT, checkBelt, portEnd } from "../../shared/rules/belts";
+import { carriesAnother, pickSupportSpot, type SupportAt, supportY } from "../../shared/stacking/stacks";
 import type { BuildDeps } from "../machines/BuildSystem";
 import { contents } from "../machines/consumers";
 import type { MachineSim } from "../machines/MachineSim";
@@ -14,8 +15,14 @@ import { takeFromBelt } from "./beltTake";
 /** Players reach the ports they lay belt between from this far beyond a full span. */
 const BELT_REACH = BELT.MAX_SPAN + 9;
 
-/** Places a belt support for a player, or says why not. */
-export type SupportPlacer = (p: ServerPlayer, x: number, z: number, rot: number) => MachineState | string;
+/** Places a belt or pipe support for a player (raised `rise`, its floor picked at `level`), or says why not. */
+export type SupportPlacer = (
+  p: ServerPlayer,
+  x: number,
+  z: number,
+  rot: number,
+  at?: { rise?: number; level?: number },
+) => MachineState | string;
 
 /** Removing some belts: what goes back to the player, and doing it. */
 export interface BeltRemoval {
@@ -50,26 +57,28 @@ export class BeltSystem {
     this.d.send(p, { t: "belted", ok: true, end: to?.type === "support" ? to.id : undefined });
   }
 
-  /** Place a support at (x, z) facing the span (square with the mouth: 90°) and lay a belt to it from an output: both or neither. */
-  support(
-    p: ServerPlayer,
-    from: number,
-    fromPort: number,
-    aimX: number,
-    aimZ: number,
-    tier: BeltTier = 1,
-    style?: RouteStyle,
-  ) {
+  /**
+   * Place a support at (x, z) facing the span (square with the mouth: 90°), raised `at.rise` or stacked on support
+   * `at.on`'s column (stacking/stacks.ts), and lay a belt to it from an output: both or neither.
+   */
+  support(p: ServerPlayer, from: number, fromPort: number, aimX: number, aimZ: number, at: SupportAt = {}) {
+    const { tier = 1, style } = at;
     const mf = this.machines.all.get(from);
     if (!mf) return this.fail(p, "Esa máquina ya no existe");
     if (!this.near(p, mf)) return this.fail(p, "Acércate más a la máquina");
     const start = portEnd(mf, fromPort, this.d.world);
     if (!start || portKindOf(mf, fromPort) !== "out") return this.fail(p, "Empieza en una salida");
-    const { x, z, rot } = supportSpot(start, aimX, aimZ, style); // its input (local -Z) faces back along the span
-    const probe = { id: -1, type: "support" as const, x, z, rot, y: this.d.floorY?.(x, z, p.state.y) };
+    const free = supportSpot(start, aimX, aimZ, style); // its input (local -Z) faces back along the span
+    const all = this.machines.all;
+    const floorY = (x: number, z: number, l: number) => this.d.floorY?.(x, z, l);
+    const spot = pickSupportSpot("support", free, at, all.get(at.on ?? -1), all.values(), this.d.world, floorY);
+    if (typeof spot === "string") return this.fail(p, spot);
+    const { x, z, rot, rise, level } = spot;
+    const y = supportY(this.d.world, x, z, rise, floorY(x, z, level ?? p.state.y));
+    const probe = { id: -1, type: "support" as const, x, z, rot, y };
     const c = checkBelt(this.d.world, mf, fromPort, probe, 0, this.sim.all.values(), p.inventory, 1, tier, style);
     if (!c.ok) return this.fail(p, c.reason);
-    const s = this.place(p, x, z, rot);
+    const s = this.place(p, x, z, rot, { rise, level });
     if (typeof s === "string") return this.fail(p, s);
     // Supports never snap, so the belt checked against the probe is the one to lay.
     this.lay(p, { ...c, to: s.id }, c.path.length, c.cost, tier, style);
@@ -127,7 +136,8 @@ export class BeltSystem {
     const bare = [...new Set(belts.flatMap((b) => [b.from, b.to]))]
       .map((id) => this.machines.all.get(id))
       .filter((m): m is MachineState => !!m && m.id !== keep && m.type === "support")
-      .filter((m) => this.sim.of(m.id).every((b) => ids.has(b.id)));
+      .filter((m) => this.sim.of(m.id).every((b) => ids.has(b.id)))
+      .filter((m) => !carriesAnother(m, this.machines.all.values(), this.d.world)); // one stacked on it: it stays
     for (const s of bare) back.push(["belt", 1], ...contents(s));
     const apply = () => {
       for (const b of belts) this.sim.remove(b.id);

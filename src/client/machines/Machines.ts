@@ -1,12 +1,13 @@
 import * as THREE from "three";
 import type { ZipCable } from "../../shared/cables/zipline";
 import { MACHINES } from "../../shared/data/machines";
+import { heightOf } from "../../shared/data/ports";
 import type { StructureState } from "../../shared/data/structures";
 import type { TechState } from "../../shared/data/tech";
 import type { CableState, MachineState } from "../../shared/net/protocol";
 import { type NetworkStats, networkStats, networks } from "../../shared/rules/network";
 import { machineGroundY } from "../../shared/rules/placement";
-import { createSuitMaterial } from "../character/suitMaterial";
+import { machineMaterial } from "../materials/industrialMaterial";
 import type { ResourceNodes } from "../world/deposits/ResourceNodes";
 import type { Colliders } from "../world/physics/Colliders";
 import type { Ground } from "../world/streaming/Ground";
@@ -155,7 +156,7 @@ export class Machines {
         const x = o.x + d.x * t - m.x;
         const z = o.z + d.z * t - m.z;
         const y = o.y + d.y * t;
-        if (x * x + z * z < r * r && y > y0 - 0.2 && y < y0 + def.height) {
+        if (x * x + z * z < r * r && y > y0 - 0.2 && y < y0 + heightOf(m)) {
           bestT = t;
           best = m;
           break;
@@ -166,8 +167,8 @@ export class Machines {
   }
 
   private create(m: MachineState): Placed {
-    const body = createSuitMaterial(m.hue, false);
-    const view = new MachineView(m.type, body);
+    const body = machineMaterial(m.hue);
+    const view = new MachineView(m.type, body, undefined, m);
     view.group.position.set(m.x, machineGroundY(m, this.ground), m.z);
     view.group.rotation.y = m.rot;
     this.group.add(view.group);

@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { pieceHalf, pieceTop, STRUCTURE, type StructureState, toLocal, toWorld } from "../../shared/data/structures";
 import type { Heightfield } from "../../shared/rules/beltCurve";
-import { itemMaterial } from "../items/itemLibrary";
 import type { Machines } from "../machines/Machines";
+import { structureMaterial } from "../materials/industrialMaterial";
 import type { Colliders, CylinderCollider } from "../world/physics/Colliders";
 import { nearestFloors } from "./floorMask";
 import { type StructurePart, structureGeometry } from "./structureLibrary";
@@ -138,7 +138,7 @@ export class Structures {
     const old = this.meshes.get(part);
     if (old && old.instanceMatrix.count >= need) return old;
     const size = Math.max(16, (old?.instanceMatrix.count ?? 8) * 2, need);
-    const mesh = new THREE.InstancedMesh(structureGeometry(part), itemMaterial(), size);
+    const mesh = new THREE.InstancedMesh(structureGeometry(part), structureMaterial(), size);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     if (old) {

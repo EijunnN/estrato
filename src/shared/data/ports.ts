@@ -18,15 +18,33 @@ export const DEFAULT_FILTERS: Readonly<Filters> = ["any", "any", "any"];
 export const isFilterRule = (v: unknown): v is FilterRule =>
   v === "any" || v === "overflow" || v === "none" || isItemId(v);
 
-/** What the port helpers need of a machine: its type and, for a lift, which way it runs. */
-export type PortOwner = { type: MachineType; reversed?: boolean };
+/** What the port helpers need of a machine: its type and, for a lift, which way it runs and how many floors it climbs. */
+export type PortOwner = { type: MachineType; reversed?: boolean; floors?: number };
 const owner = (m: PortOwner | MachineType): PortOwner => (typeof m === "string" ? { type: m } : m);
 const flipped = (m: PortOwner) => m.type === "lift" && !!m.reversed;
+
+/** A lift climbs 1..MAX_FLOORS floors of FLOOR_M m: its top mouth at 0.9 + 4 × floors (4.9, 8.9, 12.9, 16.9 m). */
+export const LIFT = { FLOOR_M: 4, MAX_FLOORS: 4 } as const;
+export type LiftFloors = 1 | 2 | 3 | 4;
+
+/** How many floors `m` climbs: 1 for anything but a lift, or a lift saved before v17. */
+export function liftFloors(m: PortOwner): LiftFloors {
+  const f = m.type === "lift" && typeof m.floors === "number" && Number.isFinite(m.floors) ? Math.round(m.floors) : 1;
+  return Math.max(1, Math.min(LIFT.MAX_FLOORS, f)) as LiftFloors;
+}
+
+/** How tall `m` stands: a lift 4 m more for each floor above the first. */
+export const heightOf = (m: PortOwner) => MACHINES[m.type].height + (liftFloors(m) - 1) * LIFT.FLOOR_M;
+
+/** How many items `m` holds while passing them on: a lift two per floor. */
+export const holdOf = (m: PortOwner) => MACHINES[m.type].capacity * liftFloors(m);
 
 /** A machine's mouths as they work now: a reversed lift takes items in at the top and gives them out at the bottom. */
 export function machinePorts(m: PortOwner | MachineType): ItemPort[] {
   const o = owner(m);
-  const ports = MACHINES[o.type].ports;
+  const up = (liftFloors(o) - 1) * LIFT.FLOOR_M;
+  const base = MACHINES[o.type].ports;
+  const ports = up > 0 ? base.map((p) => (p.y > 2 ? { ...p, y: p.y + up } : p)) : base;
   return flipped(o) ? ports.map((p) => ({ ...p, kind: p.kind === "in" ? "out" : "in" })) : ports;
 }
 

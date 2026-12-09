@@ -1,3 +1,8 @@
+/* F2 / ?hud=0: no HUD over the game, for clean screenshots (ui/hud/hudToggle.ts). */
+body.no-hud #hud {
+  display: none;
+}
+
 /* Pause screen (Esc): live volume and sensitivity, back to the game or to the main menu. */
 #pause {
   cursor: default;

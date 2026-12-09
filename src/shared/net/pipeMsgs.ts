@@ -1,5 +1,6 @@
 import type { FluidKind } from "../refining/fluids";
 import type { RouteStyle } from "../routing/route";
+import type { SupportAt } from "../stacking/stacks";
 
 /**
  * A pipe a player laid between machines `a` and `b` (pumps, gas collectors, supports, tanks, turbines, refineries,
@@ -22,8 +23,8 @@ export interface PipeState {
 export type PipeClientMsg =
   /** Lay a pipe between two machines that take pipes. */
   | { t: "pipe"; a: number; b: number; style?: RouteStyle }
-  /** Place a pipe support at (x, z) and lay a pipe to it from machine `from`. */
-  | { t: "pipeSupport"; from: number; x: number; z: number; style?: RouteStyle }
+  /** Place a pipe support at (x, z) (raised, or stacked: SupportAt) and lay a pipe to it from machine `from`. */
+  | ({ t: "pipeSupport"; from: number; x: number; z: number } & Omit<SupportAt, "tier">)
   | { t: "unpipe"; pipe: number };
 
 export type PipeServerMsg =

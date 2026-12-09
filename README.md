@@ -2,8 +2,16 @@
 
 # Estrato
 
+![Megafábrica de Estrato a media mañana: autopista de cintas Mk2 en tres niveles sobre soportes apilados, elevadores de varios pisos, tuberías de agua y gas, el reactor con su vapor, el tren sobre el puente curvo, un dron en vuelo y el gigante gaseoso anillado](docs/cover.webp)
+
 Juego web de construcción de fábricas en primera persona, **cooperativo desde el día 0**, en un **mundo procedural infinito**.
 Three.js + shaders propios · servidor autoritativo con Bun · casi todo procedural (árboles, rocas, ramas y plantas se modelan con Blender desde un script).
+
+## Capturas
+
+![La misma colonia a las 00:30: la autopista de cintas iluminada, aisladores cian, el reactor con su resplandor Cherenkov, los faros del tren sobre el puente y el gigante gaseoso brillando bajo las estrellas](docs/cover-night.webp)
+
+Capturas reales del juego a 1920×1080 en calidad alta, sin HUD (F2). Arriba, a las 09:30, a ras de suelo: en primer plano las tuberías gruesas de agua y gas sobre soportes de tubería apilados y una autopista de cintas Mk2 en tres niveles sobre caballetes que lleva núcleos de propulsión, módulos orbitales y bastidores pesados desde elevadores de 8 y 12 m. Detrás, la refinería y los tanques, el reactor nuclear con su columna de vapor, la estación y el tren cruzando el puente curvo sobre el lago, un dron de carga en vuelo y el gigante gaseoso con su luna (la sala también tiene filas de fundidoras, ensambladores y refinerías y dos manufacturadores, fuera de cuadro). Abajo, la misma colonia a las 00:30, con la autopista iluminada, los faros del tren, el núcleo Cherenkov del reactor y los aisladores cian. Todo se construyó en una sala con las reglas del servidor y estaba funcionando al hacer las capturas.
 
 ## Arrancar
 
@@ -28,13 +36,13 @@ Co-op: abre `http://<host>:3000/?room=mi-sala` en varias máquinas/pestañas. Co
 - **Tipado estricto**: sin `any` ni `as unknown as` (Biome lo bloquea). Mensajes de red y eventos tipados de punta a punta.
 - **GLSL en módulos propios** (`*.glsl.ts`, `*Shader.ts`) separado de la lógica.
 
-Parámetros de URL para desarrollo: `quality=low|medium|high`, `pr=1` (pixel ratio máx.), `bloom=0|1`, `aa=0|1`, `shadow=2048`, `grass=8`.
+Parámetros de URL para desarrollo: `quality=low|medium|high`, `pr=1` (pixel ratio máx.), `bloom=0|1`, `aa=0|1`, `shadow=2048`, `grass=8`, `hud=0` (empieza sin HUD).
 
 ## Controles
 
-WASD moverse · Shift correr · Espacio saltar (en el aire con jetpack: volar) · Ctrl/C agacharse · Clic minar / talar · E recoger ramas / abrir máquina / recoger un objeto de una cinta / subir a un tren (apuntando a la locomotora; E o Espacio para bajar) · Q computadora de muñeca · M mapa táctico · K tecnologías · G guía táctica · T marcar un punto · V escanear yacimientos (mantener V: cambiar entre Ferrita, Carbón, Cobre y Titanio) · F inspeccionar herramienta (junto a un cable con la tirolina en las manos: engancharse) · Clic central cuentagotas · Esc pausa (volumen, sensibilidad, volver al menú) · Shift+C / Shift+V copiar / pegar la configuración de la máquina apuntada · L linterna · H/1 guardar herramienta · Tab jugadores · F3 rendimiento
+WASD moverse · Shift correr · Espacio saltar (en el aire con jetpack: volar) · Ctrl/C agacharse · Clic minar / talar · E recoger ramas / abrir máquina / recoger un objeto de una cinta / subir a un tren (apuntando a la locomotora; E o Espacio para bajar) · Q computadora de muñeca · M mapa táctico · K tecnologías · G guía táctica · T marcar un punto · V escanear yacimientos (mantener V: cambiar entre Ferrita, Carbón, Cobre y Titanio) · F inspeccionar herramienta (junto a un cable con la tirolina en las manos: engancharse) · Clic central cuentagotas · Esc pausa (volumen, sensibilidad, volver al menú) · Shift+C / Shift+V copiar / pegar la configuración de la máquina apuntada · L linterna · H/1 guardar herramienta · Tab jugadores · F2 ocultar / mostrar el HUD (capturas limpias) · F3 rendimiento
 
-Construyendo: Clic colocar · R / rueda girar · F invertir el sentido de un elevador de cinta · Clic derecho o Q cancelar. Tendiendo cinta o tubería: **T** cambia entre trazado curvo y **recto a 90°**. Tendiendo cinta: R cambia entre cinta normal y Mk2 si llevas las dos; apuntando a una cinta normal con cintas Mk2, Clic la mejora y E la quita. Con cimientos, rampas y muros: mantener X desmonta la pieza apuntada y **Z (en estructuras): Modo Fila (Zoop)**: clic fija el inicio, la fila sigue la mira y un segundo clic coloca hasta 10 piezas; clic derecho cancela la fila. E recoge un Núcleo Estrático apuntado.
+Construyendo: Clic colocar · R / rueda girar · F invertir el sentido de un elevador de cinta · **T (elevador): Altura 1–4 pisos** · Clic derecho o Q cancelar. Colocando un soporte de cinta o de tubería: **Shift+rueda o RePág / AvPág** cambian su altura (+0 a +10 m en pasos de 2 m) y apuntar a otro soporte apila uno encima. Tendiendo cinta o tubería: **T** cambia entre trazado curvo y **recto a 90°**. Tendiendo cinta: R cambia entre cinta normal y Mk2 si llevas las dos; apuntando a una cinta normal con cintas Mk2, Clic la mejora y E la quita. Con cimientos, rampas y muros: mantener X desmonta la pieza apuntada y **Z (en estructuras): Modo Fila (Zoop)**: clic fija el inicio, la fila sigue la mira y un segundo clic coloca hasta 10 piezas; clic derecho cancela la fila. E recoge un Núcleo Estrático apuntado.
 
 ## Ciclo de juego
 
@@ -148,11 +156,18 @@ Construyendo: Clic colocar · R / rueda girar · F invertir el sentido de un ele
     - **Menú de pausa (Esc)**: volumen y sensibilidad del ratón en vivo (se guardan y se aplican al moverlos), **Volver al juego** y **Volver al menú principal**, que cierra la conexión (el servidor guarda la sala al salir su último jugador) y vuelve al menú.
     - **Carga**: los modelos se sirven desde `/assets/…` (`server/http/assets.ts`) comprimidos con gzip si el navegador lo acepta (`Content-Encoding: gzip`, `Vary: Accept-Encoding`) y con ETag, así que al recargar solo se revalidan. Las pantallas de las máquinas a más de 55 m de la cámara no se redibujan.
 
+30. **Fábricas en altura: soportes apilados, elevadores de varios pisos y tuberías industriales** (`shared/stacking/`, `client/elevation/`, `client/materials/`).
+    - **Soportes apilables**: el soporte de cinta y el de tubería suben en pasos de 2 m hasta 6 niveles (+0 a +10 m). Colocándolos, Shift+rueda o RePág / AvPág eligen la altura y el aviso la muestra ("+4 m"); apuntando a un soporte ya puesto se apila uno nuevo 2 m por encima. El servidor deja que dos soportes compartan x/z si se separan al menos 1,8 m en altura y no deja desmontar un soporte que tiene otro encima.
+    - **Cintas y tuberías aéreas**: entre soportes elevados el tramo va por el aire, con la misma longitud y pendiente en cliente y servidor. El cliente dibuja patas o un caballete de acero (postes, zapatas, travesaño y diagonal) bajo cada soporte elevado, apoyado en el suelo o en el cimiento de debajo; las cintas altas ya no ponen pilares al terreno.
+    - **Elevador de varios pisos**: T, al colocarlo, cambia entre 1 y 4 pisos ("T: Altura N piso (4N m)"). La boca de arriba queda a `0,9 + pisos × 4` m y lleva hasta `2 × pisos` objetos a la vez; el modelo se estira a toda la altura y las marcas de las bocas lo siguen.
+    - **Materiales y tuberías**: `industrialMaterial.ts` añade un micro-detalle PBR compartido a máquinas, estructuras y acero: rugosidad variable (zonas gastadas y pulidas), juntas de panel hundidas y un relieve fino que se desvanecen con la distancia, sin tocar la emisión. Las tuberías son más gruesas (radio 0,25 m, bridas de 0,38 m) con bridas y anillos marcados.
+    - La partida guardada pasa a **v17**: la altura de cada soporte y los pisos de cada elevador. Las partidas v1–v16 siguen cargando (soportes a ras de suelo, elevadores de un piso).
+
 ## Mundo
 
 - Infinito y determinista: cada sala tiene una semilla (`roomSeed(nombre)`); servidor y clientes generan lo mismo en cualquier coordenada sin transferir el mapa.
 - Yacimientos por **regiones de 192 m**, vegetación/rocas/ramas por **chunks de 64 m**. Los ids codifican su origen, así el servidor valida cualquier acción regenerando solo ese trozo.
-- El servidor guarda únicamente **cambios** (yacimientos minados, ramas recogidas, árboles talados, máquinas, cables, cintas con los objetos que llevan, tuberías y el agua de bombas y turbinas, inventarios y el equipo puesto) y los **persiste en SQLite** (`bun:sqlite`, `data/estrato.sqlite`, o la ruta de `ESTRATO_DB`): al abrir la sala, cada 15 s, al cerrarla, al apagar el servidor y antes de cada recarga en caliente. Cada sala es una fila con su JSON, con versión de formato (`SAVE_VERSION` 16 en `server/persist/roomSave.ts`: la 8 añade el nivel de las cintas, los filtros del divisor inteligente y el sentido del elevador; la 9, la hora, el jetpack y la carga de las baterías; la 10, los puertos de drones y los drones en vuelo con su carga; la 11, la pausa y las manos; la 12, vías y trenes; la 13, el fluido de tanques, refinerías y tuberías; la 14, el trazado de cintas y tuberías; la 15, la campaña; la 16, los núcleos recogidos y el overclock) y se siguen cargando las salas de la 1 a la 15.
+- El servidor guarda únicamente **cambios** (yacimientos minados, ramas recogidas, árboles talados, máquinas, cables, cintas con los objetos que llevan, tuberías y el agua de bombas y turbinas, inventarios y el equipo puesto) y los **persiste en SQLite** (`bun:sqlite`, `data/estrato.sqlite`, o la ruta de `ESTRATO_DB`): al abrir la sala, cada 15 s, al cerrarla, al apagar el servidor y antes de cada recarga en caliente. Cada sala es una fila con su JSON, con versión de formato (`SAVE_VERSION` 17 en `server/persist/roomSave.ts`: la 8 añade el nivel de las cintas, los filtros del divisor inteligente y el sentido del elevador; la 9, la hora, el jetpack y la carga de las baterías; la 10, los puertos de drones y los drones en vuelo con su carga; la 11, la pausa y las manos; la 12, vías y trenes; la 13, el fluido de tanques, refinerías y tuberías; la 14, el trazado de cintas y tuberías; la 15, la campaña; la 16, los núcleos recogidos y el overclock; la 17, la altura de los soportes y los pisos de los elevadores) y se siguen cargando las salas de la 1 a la 16.
 - No hay cuentas: el inventario se guarda **por nombre de jugador** dentro de cada sala; al volver con el mismo nombre lo recuperas (la cola de fabricación pendiente se devuelve al inventario al salir).
 - Cliente: streaming por presupuesto de ms/frame, LOD de terreno en 3 anillos con faldones, vegetación instanciada con 2 LODs.
 - Modelos hechos en Blender (`assets/world/`), todos instanciados:
@@ -177,6 +192,7 @@ src/
     refining/             fluids (agua y gas), fluidNet (qué lleva cada red), machines y catalog (tanque, colector, refinería, reactor), radiation (uranio y reactores)
     manufacturing/        catalog (manufacturador y piezas de nivel 3 y 4)
     routing/              route (estilo de trazado, soportes en escuadra), straightPath (tramos rectos con codos a 90°)
+    stacking/             stacks (alturas de soportes apilados, columna bajo un punto, quién tiene algo encima)
     rules/                placement (dónde puede ir cada máquina), wiring (cables), network (redes eléctricas), belts + beltCurve (cintas), pipes (tuberías), structures (encaje de cimientos, rampas y muros)
     util/                 math, noise (simplex), lruCache
     world/                terrain, worldgen, deposits, toxicity (zonas tóxicas), uranium (dónde hay uranio), dayCycle (reloj solar), vegetation, ids
@@ -215,6 +231,8 @@ src/
     structures/           cimientos, rampas y muros: mallas instanciadas, colisión, modo de piezas, máscara de hierba
     machines/             modelos de máquinas, animación, cables, vistas previas de compañeros; fx/ humo, polvo y chispas
     belts/                cintas (malla, banda animada, objetos instanciados) y modo de tendido (BeltMode)
+    elevation/            altura de soportes (Shift+rueda, RePág / AvPág), patas y caballetes bajo cintas y tuberías elevadas, elevador de varios pisos
+    materials/            industrialMaterial (micro-detalle PBR compartido: rugosidad, juntas de panel y relieve fino)
     pipes/                tuberías (malla con bridas, zancos y anillos del color del fluido) y modo de tendido (PipeMode)
     refining/             piezas de los modelos, efectos (rotor, mirilla, núcleo Cherenkov), pantallas y páginas de tanque, colector, refinería y reactor
     manufacturing/        piezas del modelo, brazo de soldadura con arco, página del manufacturador

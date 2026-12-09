@@ -101,7 +101,7 @@ function box(out: Part, c: Vec3, ax: Vec3, hx: number, hy: number, hz: number) {
   }
 }
 
-/** Stands under the belt every few meters where it runs above the ground (not next to the machines). */
+/** Stands under the belt every few meters where it runs a little above the ground (not next to the machines; high up, between raised supports, it hangs free). */
 function pillars(out: Part, path: BeltPath, ground: Heightfield) {
   for (let d = PILLAR_EVERY / 2; d < path.length - 1.2; d += PILLAR_EVERY) {
     if (d < 1.2) continue;
@@ -111,7 +111,7 @@ function pillars(out: Part, path: BeltPath, ground: Heightfield) {
     if (!p || !t) continue;
     const g = ground.height(p.x, p.z);
     const top = p.y - BAND_DROP - 0.09;
-    if (top - g < 0.2) continue;
+    if (top - g < 0.2 || top - g > 3.5) continue;
     const l = Math.hypot(t.x, t.z) || 1;
     const along = { x: t.x / l, y: 0, z: t.z / l };
     const side = { x: -along.z, y: 0, z: along.x };

@@ -1,5 +1,5 @@
 import type { ItemId } from "../../shared/data/items";
-import { MACHINES } from "../../shared/data/machines";
+import { holdOf } from "../../shared/data/ports";
 import { refineRecipe } from "../../shared/data/production/refining";
 import { smeltingFor } from "../../shared/data/production/smelting";
 import type { BeltState, Inventory, MachineState } from "../../shared/net/protocol";
@@ -61,7 +61,7 @@ export function accept(m: MachineState, item: ItemId, research?: ResearchSink): 
   const into = isGenerator(m) ? m.fuel : makes(m) ? m.input : m.items;
   // Assemblers and manufacturers count each ingredient on its own: a full one never takes another's room.
   const held = perIngredient(m.type) ? (into[item] ?? 0) : total(into);
-  if (held >= MACHINES[m.type].capacity) return false;
+  if (held >= holdOf(m)) return false;
   into[item] = (into[item] ?? 0) + 1;
   if (m.type === "smelter") m.recipe = smeltingFor(item)?.id ?? m.recipe;
   return true;

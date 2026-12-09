@@ -30,7 +30,12 @@ export class BeltPreview {
   }
 
   /** Show `path` (null: no band) and a support at `support` (null: none). */
-  show(path: BeltPath | null, good: boolean, support: { x: number; z: number; rot: number } | null, dt: number) {
+  show(
+    path: BeltPath | null,
+    good: boolean,
+    support: { x: number; y: number; z: number; rot: number } | null,
+    dt: number,
+  ) {
     this.time += dt;
     this.material.uniforms.uColor!.value.copy(good ? OK : BAD);
     this.material.uniforms.uTime!.value = this.time;
@@ -49,7 +54,7 @@ export class BeltPreview {
     this.showGhost(null);
   }
 
-  private showGhost(at: { x: number; z: number; rot: number } | null) {
+  private showGhost(at: { x: number; y: number; z: number; rot: number } | null) {
     if (at && !this.ghost) {
       this.ghost = new MachineView("support", this.material, this.material);
       this.group.add(this.ghost.group);
@@ -59,7 +64,7 @@ export class BeltPreview {
       this.ghost = null;
     }
     if (this.ghost && at) {
-      this.ghost.group.position.set(at.x, this.ground.height(at.x, at.z) + 0.02, at.z);
+      this.ghost.group.position.set(at.x, at.y + 0.02, at.z);
       this.ghost.group.rotation.y = at.rot;
     }
   }

@@ -2,12 +2,13 @@ import * as THREE from "three";
 import type { MachineType } from "../../shared/data/machines";
 import type { FluidKind } from "../../shared/refining/fluids";
 import { damp } from "../../shared/util/math";
+import { partGeometry } from "../elevation/liftGeometry";
 import { ManufacturingFx } from "../manufacturing/manufacturingFx";
 import { RefiningFx } from "../refining/refiningFx";
 import { Beacon, insulators } from "./fx/beacon";
 import { GAUGE_COLOR, GAUGES, GLOWS, LAMPS, STATUS } from "./fx/lamps";
 import { MachineScreen } from "./MachineScreen";
-import { isScreen, MACHINE_ANCHORS, MACHINE_PARTS, type MachinePart, machineGeometry } from "./machineLibrary";
+import { isScreen, MACHINE_ANCHORS, MACHINE_PARTS, type MachinePart } from "./machineLibrary";
 
 /** What a machine is doing, as far as its looks are concerned. */
 export interface MachineLook {
@@ -56,6 +57,8 @@ export class MachineView {
     readonly type: MachineType,
     body: THREE.Material,
     override?: THREE.Material,
+    /** A lift's floors (its model stretched to match: elevation/liftGeometry.ts). */
+    shape: { floors?: number } = {},
   ) {
     const parts: readonly MachinePart[] = MACHINE_PARTS[type];
     this.screen = !override && parts.some(isScreen) ? new MachineScreen() : null;
@@ -65,7 +68,7 @@ export class MachineView {
       const screen = isScreen(name) ? this.screen : null;
       const material =
         override ?? screen?.material ?? (LAMPS.has(name) ? this.lamp : GLOWS.has(name) ? this.glow : body);
-      const mesh = new THREE.Mesh(machineGeometry(name), material);
+      const mesh = new THREE.Mesh(partGeometry(type, name, shape.floors), material);
       if (!override) mesh.castShadow = mesh.receiveShadow = !lit && !isScreen(name);
       const gauge = GAUGES[name];
       if (gauge !== undefined) {

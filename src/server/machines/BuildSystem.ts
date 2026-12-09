@@ -1,10 +1,12 @@
 import { ITEMS, type ItemId, isItemId } from "../../shared/data/items";
 import { MACHINES, type MachineType, machineFor } from "../../shared/data/machines";
+import { liftFloors } from "../../shared/data/ports";
 import { floorTop } from "../../shared/data/structures";
 import type { ClientMsg } from "../../shared/net/protocol";
 import type { TrainClientMsg } from "../../shared/net/trainMsgs";
 import type { RouteStyle } from "../../shared/routing/route";
 import { checkPlacement } from "../../shared/rules/placement";
+import { type SupportAt, snapRise, whyCarries } from "../../shared/stacking/stacks";
 import { BeltSim } from "../belts/BeltSim";
 import { BeltSystem } from "../belts/BeltSystem";
 import { DroneSystem } from "../drones/DroneSystem";
@@ -21,32 +23,22 @@ import { MachineUse } from "./MachineUse";
 import { WireSystem } from "./WireSystem";
 
 const KINDS = [
-  "build",
-  "ghost",
-  "mark",
-  "machine",
-  "chop",
-  "wire",
-  "wirePole",
-  "unwire",
-  "belt",
-  "beltSupport",
-  "unbelt",
-  "upgradeBelt",
-  "belt_take",
-  "pipe",
-  "pipeSupport",
-  "unpipe",
-  "structure",
-  "unstructure",
-  "structure_zoop",
-  "drone",
+  ...["build", "ghost", "mark", "machine", "chop", "wire", "wirePole", "unwire", "belt", "beltSupport"],
+  ...["unbelt", "upgradeBelt", "belt_take", "pipe", "pipeSupport", "unpipe", "structure", "unstructure"],
+  ...["structure_zoop", "drone"],
 ] as const;
 
 export type { BuildDeps } from "./buildDeps";
 export type BuildMsg = Extract<ClientMsg, { t: (typeof KINDS)[number] }>;
 const finite = (...v: unknown[]) => v.every((n) => typeof n === "number" && Number.isFinite(n));
 const styleOf = (s: unknown): RouteStyle => (s === "straight" ? "straight" : "curve");
+/** How a new support is laid, from the network: belt tier and route, a rise in steps, or the support to stack it on. */
+const supportOf = (m: SupportAt): SupportAt => ({
+  ...{ tier: m.tier === 2 ? 2 : 1, style: styleOf(m.style) },
+  ...{ rise: snapRise(m.rise), on: finite(m.on) ? m.on : undefined },
+});
+/** How a machine is placed: the height aimed at (on a floor), a lift's way and floors, a support's rise and floor level. */
+type PlaceOpts = { aimY?: number; reversed?: boolean; floors?: number; rise?: number; level?: number };
 
 /**
  * Everything a player builds or changes in the world beyond mining: placing
@@ -77,14 +69,15 @@ export class BuildSystem {
     d.floorY = (x, z, level) => floorTop(this.structures.all.values(), x, z, level);
     this.wires = new WireSystem(this.machines, d, (p, item, x, z, rot) => this.place(p, item, x, z, rot));
     this.belts = new BeltSim(this.machines, d.research);
-    this.laying = new BeltSystem(this.belts, this.machines, d, (p, x, z, rot) =>
-      this.placeType(p, "support", x, z, rot),
-    );
+    const put = (type: MachineType) => (p: ServerPlayer, x: number, z: number, rot: number, at?: PlaceOpts) =>
+      this.placeType(p, type, x, z, rot, at);
+    this.laying = new BeltSystem(this.belts, this.machines, d, put("support"));
     this.pipes = new PipeSim(this.machines);
-    this.piping = new PipeSystem(this.pipes, this.machines, d, (p, x, z) => this.placeType(p, "pipe_support", x, z, 0));
+    this.piping = new PipeSystem(this.pipes, this.machines, d, put("pipe_support"));
     this.drones = new DroneSystem(this.machines, d);
-    this.railway = new Railway(this.machines, d, (p, x, z, rot) => this.placeType(p, "rail_pillar", x, z, rot));
-    const busy = (id: number) => this.drones.busy(id) ?? this.railway.busy(id);
+    this.railway = new Railway(this.machines, d, put("rail_pillar"));
+    const busy = (id: number) =>
+      this.drones.busy(id) ?? this.railway.busy(id) ?? whyCarries(this.machines.all, d.world, id);
     const detach = (id: number) => this.railway.detach(id);
     this.using = new MachineUse(this.machines, this.wires, this.laying, this.piping, d, busy, detach);
   }
@@ -97,9 +90,10 @@ export class BuildSystem {
     if (this.railway.handles(msg)) return this.railway.handle(p, msg);
     const id = p.info.id;
     const now = this.d.now();
-    if (msg.t === "build" && isItemId(msg.item) && finite(msg.x, msg.z, msg.rot))
-      this.build(p, msg.item, msg.x, msg.z, msg.rot, finite(msg.y) ? msg.y : undefined, msg.reversed === true);
-    else if (msg.t === "ghost" && now - (this.lastGhost.get(id) ?? 0) > 50) {
+    if (msg.t === "build" && isItemId(msg.item) && finite(msg.x, msg.z, msg.rot)) {
+      const o = { aimY: finite(msg.y) ? msg.y : undefined, floors: finite(msg.floors) ? msg.floors : undefined };
+      this.build(p, msg.item, msg.x, msg.z, msg.rot, { ...o, reversed: msg.reversed === true });
+    } else if (msg.t === "ghost" && now - (this.lastGhost.get(id) ?? 0) > 50) {
       this.lastGhost.set(id, now);
       const item = machineFor(msg.item) ? msg.item : null;
       const y = finite(msg.y) ? msg.y : undefined;
@@ -117,14 +111,14 @@ export class BuildSystem {
     else if (msg.t === "belt" && finite(msg.a, msg.aPort, msg.b, msg.bPort))
       this.laying.belt(p, msg.a, msg.aPort, msg.b, msg.bPort, msg.tier === 2 ? 2 : 1, styleOf(msg.style));
     else if (msg.t === "beltSupport" && finite(msg.from, msg.fromPort, msg.x, msg.z))
-      this.laying.support(p, msg.from, msg.fromPort, msg.x, msg.z, msg.tier === 2 ? 2 : 1, styleOf(msg.style));
+      this.laying.support(p, msg.from, msg.fromPort, msg.x, msg.z, supportOf(msg));
     else if (msg.t === "unbelt" && finite(msg.belt)) this.laying.unbelt(p, msg.belt);
     else if (msg.t === "upgradeBelt" && finite(msg.belt)) this.laying.upgrade(p, msg.belt);
     else if (msg.t === "belt_take" && finite(msg.id))
       this.laying.take(p, msg.id, finite(msg.itemId) ? msg.itemId : undefined);
     else if (msg.t === "pipe" && finite(msg.a, msg.b)) this.piping.pipe(p, msg.a, msg.b, styleOf(msg.style));
     else if (msg.t === "pipeSupport" && finite(msg.from, msg.x, msg.z))
-      this.piping.support(p, msg.from, msg.x, msg.z, styleOf(msg.style));
+      this.piping.support(p, msg.from, msg.x, msg.z, supportOf(msg));
     else if (msg.t === "unpipe" && finite(msg.pipe)) this.piping.unpipe(p, msg.pipe);
     else if (this.structures.handles(msg)) this.structures.handle(p, msg);
     else if (msg.t === "drone") this.drones.handle(p, msg);
@@ -151,38 +145,38 @@ export class BuildSystem {
     this.railway.tick(dt);
   }
 
-  /** `reversed`: a lift set to carry items down. */
-  private build(p: ServerPlayer, item: ItemId, x: number, z: number, rot: number, aimY?: number, reversed = false) {
-    const m = this.place(p, item, x, z, rot, aimY, reversed);
+  private build(p: ServerPlayer, item: ItemId, x: number, z: number, rot: number, o: PlaceOpts) {
+    const m = this.place(p, item, x, z, rot, o);
     if (typeof m === "string") this.d.send(p, { t: "built", ok: false, reason: m });
     else this.d.send(p, { t: "built", ok: true });
   }
 
   /** Place a machine kit (validated like the client's ghost); returns it, or why not. */
-  private place(p: ServerPlayer, item: ItemId, x: number, z: number, rot: number, aimY?: number, reversed = false) {
+  private place(p: ServerPlayer, item: ItemId, x: number, z: number, rot: number, o: PlaceOpts = {}) {
     const type = machineFor(item);
-    return type ? this.placeType(p, type, x, z, rot, aimY, reversed) : "Eso no se puede construir";
+    return type ? this.placeType(p, type, x, z, rot, o) : "Eso no se puede construir";
   }
 
   /** Place a machine, paying the item it is built from (a kit; a belt for a support). */
-  private placeType(p: ServerPlayer, type: MachineType, x: number, z: number, rot: number, aimY?: number, rev = false) {
+  private placeType(p: ServerPlayer, type: MachineType, x: number, z: number, rot: number, o: PlaceOpts = {}) {
     const item = MACHINES[type].item;
     if ((p.inventory[item] ?? 0) < 1) return `No tienes ${ITEMS[item].name}`;
+    const { aimY, rise, level } = o;
     const at = checkPlacement(this.d.world, {
-      type,
-      x,
-      z,
-      from: p.state,
+      ...{ type, x, z },
+      from: level === undefined ? p.state : { ...p.state, y: level },
       machines: this.machines.all.values(),
       felled: (t) => this.trees.felled.has(t),
-      ...{ structures: this.structures.all.values(), aimY, rot: aimY === undefined ? undefined : rot },
+      ...{ structures: this.structures.all.values(), aimY, rise, rot: aimY === undefined ? undefined : rot },
     });
     if (!at.ok) return at.reason;
     p.inventory[item] = (p.inventory[item] ?? 0) - 1;
     const ore = at.node === null ? undefined : (depositOre(this.d.world, at.node) ?? undefined);
     const m = this.machines.add(type, at.x, at.z, at.rot ?? rot, p.info.hue, at.node, ore);
     if (at.y !== undefined) m.y = at.y;
-    if (rev && type === "lift") m.reversed = true;
+    if (o.reversed && type === "lift") m.reversed = true;
+    const floors = liftFloors({ type, floors: o.floors });
+    if (floors > 1) m.floors = floors;
     this.d.syncInventory(p);
     this.d.broadcast({ t: "machines", list: [m] });
     return m;

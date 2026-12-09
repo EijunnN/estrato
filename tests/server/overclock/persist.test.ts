@@ -18,7 +18,7 @@ function saved(v: number, overclock?: number, cores?: number[]) {
 }
 
 test("v16 saves each machine's cores and the cores taken from the world", () => {
-  expect(SAVE_VERSION).toBe(16);
+  expect(SAVE_VERSION).toBeGreaterThanOrEqual(16);
   const store = new RoomStore(":memory:");
   store.save("v16", saved(16, 2, [3, 1000017]));
   const { room, join } = createRoom("v16", store);
@@ -30,13 +30,17 @@ test("v16 saves each machine's cores and the cores taken from the world", () => 
   ]);
   room.save();
   const back = store.load("v16")!;
-  expect([back.v, back.cores, back.machines.map((m) => m.overclock)]).toEqual([16, [3, 1000017], [2, undefined]]);
+  expect([back.v, back.cores, back.machines.map((m) => m.overclock)]).toEqual([
+    SAVE_VERSION,
+    [3, 1000017],
+    [2, undefined],
+  ]);
   room.dispose();
   store.close();
 });
 
 test("saves from v1 to v15 load with every core in the world and no machine overclocked", () => {
-  expect(LOADABLE_VERSIONS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+  expect(LOADABLE_VERSIONS.slice(0, 16)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
   for (const v of [1, 7, 15]) {
     const store = new RoomStore(":memory:");
     store.save("old", saved(v));

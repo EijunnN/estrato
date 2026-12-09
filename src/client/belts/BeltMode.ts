@@ -1,17 +1,18 @@
 import * as THREE from "three";
 import { BELT_ITEM, type BeltTier } from "../../shared/data/ports";
-import type { Inventory, MachineState } from "../../shared/net/protocol";
+import type { BeltState, Inventory, MachineState } from "../../shared/net/protocol";
 import type { RouteStyle } from "../../shared/routing/route";
 import type { BeltPath } from "../../shared/rules/beltCurve";
 import { BELT, portEnd, portTaken } from "../../shared/rules/belts";
 import type { WorldGen } from "../../shared/world/worldgen";
 import type { Audio } from "../audio/Audio";
 import type { Input } from "../core/Input";
+import { SupportHeight } from "../elevation/SupportHeight";
 import type { Machines } from "../machines/Machines";
 import type { NetClient } from "../net/NetClient";
 import type { PlayerController } from "../player/PlayerController";
-import { groundAim } from "../systems/BuildMode";
 import type { InteractPrompt } from "../systems/Interaction";
+import { groundAim } from "../world/groundAim";
 import type { Ground } from "../world/streaming/Ground";
 import { BeltPreview } from "./BeltPreview";
 import type { Belts } from "./Belts";
@@ -25,6 +26,7 @@ import {
   type PortRef,
   portKind,
   portTarget,
+  stacksOn,
   supportTarget,
 } from "./beltTargets";
 import { PortHighlights } from "./PortHighlights";
@@ -54,6 +56,8 @@ export class BeltMode {
   tier: BeltTier = 1;
   /** How the next belt runs: T switches. */
   style: RouteStyle = "curve";
+  /** How high a new support goes (Shift + wheel, Page Up / Down). */
+  readonly height = new SupportHeight();
   private readonly preview: BeltPreview;
   private readonly beacons = new PortHighlights();
   private readonly o = new THREE.Vector3();
@@ -108,6 +112,7 @@ export class BeltMode {
       this.style = this.style === "straight" ? "curve" : "straight";
       this.audio.ui("click");
     }
+    if (this.height.update(input)) this.audio.ui("click");
     this.camera.getWorldPosition(this.o);
     this.camera.getWorldDirection(this.d);
     const belts = [...this.belts.states()];
@@ -125,30 +130,25 @@ export class BeltMode {
     const inv = this.inventory();
     let target: BeltTarget | null = null;
     const port = aimed && aimed.id !== source.machine.id ? nearestPort(aimed, this.o, this.d, this.world, want) : null;
-    if (aimed && port !== null)
+    const on = want === "in" && stacksOn(aimed, source, belts, this.height.rise) ? aimed : null;
+    if (aimed && port !== null && !on)
       target = portTarget(this.world, source, { machine: aimed, port }, belts, inv, this.tier, this.style);
-    else if (!aimed && want === "in" && (inv.belt ?? 0) > 0) {
-      const at = groundAim(this.camera, this.ground, p, this.machines.floors, this.o, this.d);
-      const { floors } = this.machines;
-      const machines = this.machines.footprints();
-      target = supportTarget(this.world, source, at.x, at.z, {
-        belts,
-        inv,
-        player: p,
-        machines,
-        floors,
-        felled: this.felled,
-        tier: this.tier,
-        style: this.style,
-      });
-    }
+    else if ((!aimed || on) && want === "in" && (inv.belt ?? 0) > 0) target = this.supportAt(source, belts, inv, on);
     const path = target?.check.path ?? this.loosePath(source);
     this.preview.show(path, target?.check.ok ?? false, target?.kind === "support" ? target : null, dt);
-    this.prompt = layPrompt(source, want, target, aimed, inv, this.tier, this.style);
+    this.prompt = layPrompt(source, want, target, on ? null : aimed, inv, this.tier, this.style);
     if (!input.pressed("primary") || !target) return;
     this.audio.ui(target.check.ok ? "click" : "error");
     if (!target.check.ok) return;
     this.net.send(layMsg(source, target, this.tier, this.style));
+  }
+
+  /** A new support where the crosshair meets the ground (raised to the set height), or stacked on `on`'s column. */
+  private supportAt(source: PortRef, belts: BeltState[], inv: Inventory, on: MachineState | null): BeltTarget {
+    const at = groundAim(this.camera, this.ground, this.player.pos, this.machines.floors, this.o, this.d);
+    const [floors, machines, felled] = [this.machines.floors, [...this.machines.footprints()], this.felled];
+    const ctx = { belts, inv, player: this.player.pos, machines, floors, felled, tier: this.tier, style: this.style };
+    return supportTarget(this.world, source, at.x, at.z, { ...ctx, rise: this.height.rise, on });
   }
 
   /** The start picked so far, if its machine still stands and its port is still free. */
