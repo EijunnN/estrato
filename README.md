@@ -1,5 +1,3 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
-
 # Estrato
 
 ![Megafábrica de Estrato a media mañana: autopista de cintas Mk2 en tres niveles sobre soportes apilados, elevadores de varios pisos, tuberías de agua y gas, el reactor con su vapor, el tren sobre el puente curvo, un dron en vuelo y el gigante gaseoso anillado](docs/cover.webp)
