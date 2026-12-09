@@ -15,22 +15,34 @@ test("machines.glb holds every machine part with the attributes the shaders read
     expect(attributesOf(gltf, name)).toEqual(expect.arrayContaining(["NORMAL", "COLOR_0", "_ROUGH", "_METAL"]));
 });
 
-test("every machine but the pole has a status display with UVs for its canvas", async () => {
+test("every powered or storing machine has a status display with UVs for its canvas", async () => {
   const gltf = await readGlb(PATH);
   const screens = NAMES.filter(isScreen);
-  expect(screens.sort()).toEqual(["extractor_screen", "generator_screen", "smelter_screen", "storage_screen"]);
+  expect(screens.sort()).toEqual([
+    "assembler_screen",
+    "extractor_screen",
+    "generator_screen",
+    "smelter_screen",
+    "storage_screen",
+  ]);
   for (const name of screens)
     expect([name, attributesOf(gltf, name)]).toEqual([name, expect.arrayContaining(["TEXCOORD_0"])]);
 });
 
-test("item ports in machines.ts sit on the mouths modeled in the Blender scripts", async () => {
+/** The mouths a Blender script models, in order: `IN_PORT = (x, y, z)` or `IN_PORTS = [(x, y, z), ...]`. */
+function modeledPorts(script: string, kind: "in" | "out"): number[][] {
+  const name = kind.toUpperCase();
+  const list = script.match(new RegExp(`^${name}_PORTS = \\[(.*)\\]`, "m"))?.[1];
+  const one = script.match(new RegExp(`^${name}_PORT = (\\([^)]*\\))`, "m"))?.[1];
+  return [...(list ?? one ?? "").matchAll(/\(([^)]*)\)/g)].map((t) => (t[1] ?? "").split(",").map(Number));
+}
+
+test("item ports in machines.ts sit on the mouths modeled in the Blender scripts (all of them, in order)", async () => {
   for (const def of Object.values(MACHINES)) {
     const script = await Bun.file(`tools/blender/machines/${def.type}.py`).text();
     for (const kind of ["in", "out"] as const) {
-      const m = script.match(new RegExp(`^${kind.toUpperCase()}_PORT = \\(([^)]*)\\)`, "m"));
-      const modeled = m?.[1]?.split(",").map(Number) ?? null;
-      const port = def.ports.find((p) => p.kind === kind);
-      expect([def.type, kind, port ? [port.x, port.y, port.z] : null]).toEqual([def.type, kind, modeled]);
+      const ports = def.ports.filter((p) => p.kind === kind).map((p) => [p.x, p.y, p.z]);
+      expect([def.type, kind, ports]).toEqual([def.type, kind, modeledPorts(script, kind)]);
     }
   }
 });

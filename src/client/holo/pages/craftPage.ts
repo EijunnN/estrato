@@ -1,17 +1,14 @@
+import { ASSEMBLING } from "../../../shared/data/assembling";
 import { ITEMS, type ItemId } from "../../../shared/data/items";
 import { MACHINE_FOR_ITEM, MACHINES } from "../../../shared/data/machines";
+import { portSummary } from "../../../shared/data/ports";
 import { CATEGORIES, QUEUE_MAX, RECIPE_BY_ID, type RecipeCategory } from "../../../shared/data/recipes";
 import { SMELTING } from "../../../shared/data/smelting";
 import { C } from "../HoloUI";
 import { drawPreviewFrame, glyph, label } from "./chrome";
 import { affordable, craftAction, type HoloContext, type Page, recipeById, visibleRecipes } from "./context";
 
-const CAT_NAME: Record<RecipeCategory, string> = {
-  extraction: "EXTRACCIÓN",
-  power: "ENERGÍA",
-  logistics: "LOGÍSTICA",
-  building: "CONSTRUCCIÓN",
-};
+const catName = (id: RecipeCategory) => (CATEGORIES.find((k) => k.id === id)?.name ?? "").toUpperCase();
 
 /** Fabricar: categories → blueprints → detail with costs, buttons and the fabrication queue. */
 export const craftPage: Page = {
@@ -48,7 +45,7 @@ function categories({ ui, sel, time }: HoloContext) {
     ui.fill(32, y, 220, 56, active ? "rgba(79,224,255,0.2)" : hot ? "rgba(79,224,255,0.1)" : "rgba(79,224,255,0.03)");
     if (active) ui.fill(32, y, 4, 56, C.cyan);
     glyph(ui, cat.id, 62, y + 28, cat.locked ? C.dim : C.cyan);
-    ui.text(CAT_NAME[cat.id], 92, y + 22, { size: 18, bold: true, color: cat.locked ? C.dim : C.text });
+    ui.text(catName(cat.id), 92, y + 22, { size: 18, bold: true, color: cat.locked ? C.dim : C.text });
     const n = visibleRecipes({ ...sel, category: cat.id, search: "" }).length;
     ui.text(cat.locked ? "BLOQUEADO" : `${n} plano${n === 1 ? "" : "s"}`, 92, y + 41, {
       size: 13,
@@ -66,7 +63,7 @@ function categories({ ui, sel, time }: HoloContext) {
 function blueprints(c: HoloContext) {
   const { ui, sel } = c;
   const cat = CATEGORIES.find((k) => k.id === sel.category);
-  label(ui, sel.search ? `RESULTADOS · "${sel.search.toUpperCase()}"` : `PLANOS · ${CAT_NAME[sel.category]}`, 276, 110);
+  label(ui, sel.search ? `RESULTADOS · "${sel.search.toUpperCase()}"` : `PLANOS · ${catName(sel.category)}`, 276, 110);
   const list = visibleRecipes(sel);
   if (!list.length) {
     ui.stroke(272, 136, 360, 120, C.faint);
@@ -100,7 +97,7 @@ function detail(c: HoloContext) {
   const def = ITEMS[r.output];
   const x = 922;
   ui.text(def.name.toUpperCase(), x, 122, { size: 26, bold: true });
-  ui.text(`${def.kind === "machine" ? "MÁQUINA" : "RECURSO"} · ${CAT_NAME[r.category]}`, x, 150, {
+  ui.text(`${def.kind === "machine" ? "MÁQUINA" : "RECURSO"} · ${catName(r.category)}`, x, 150, {
     size: 13,
     bold: true,
     color: C.cyan,
@@ -113,8 +110,9 @@ function detail(c: HoloContext) {
     y += 28;
   }
   label(ui, "REQUISITOS", 656, 404);
-  (Object.entries(r.inputs) as [ItemId, number][]).forEach(([id, need], i) => {
-    const ry = 432 + i * 40;
+  const inputs = Object.entries(r.inputs) as [ItemId, number][];
+  inputs.forEach(([id, need], i) => {
+    const ry = 432 + i * (inputs.length > 2 ? 32 : 40);
     const have = c.inventory[id] ?? 0;
     ui.itemIcon(id, 656, ry - 2, 28);
     ui.text(ITEMS[id].name, 696, ry + 12, { size: 17 });
@@ -141,7 +139,7 @@ function stats(id: ItemId): Array<[string, string]> {
   if (type === "generator")
     return [
       ["Potencia", `${m.outputKW} kW`],
-      ["Combustible", "Ramas, troncos"],
+      ["Combustible", "Ramas, troncos, carbón"],
       ["Depósito", `${m.capacity} u.`],
     ];
   if (type === "extractor")
@@ -150,18 +148,20 @@ function stats(id: ItemId): Array<[string, string]> {
       ["Extracción", `${m.rate * 60} u/min`],
       ["Almacén interno", `${m.capacity} u.`],
     ];
-  if (type === "smelter") {
+  if (type === "smelter" || type === "assembler") {
     const r = SMELTING[0];
-    const rate = r ? `${Math.round((60 / r.seconds) * r.outCount)} lingotes/min` : "—";
+    const smelts = r ? `${Math.round((60 / r.seconds) * r.outCount)} lingotes/min` : "—";
     return [
       ["Consumo", `${m.drawKW} kW`],
-      ["Fundición", rate],
-      ["Entrada / salida", `${m.capacity} + ${m.capacity} u.`],
+      type === "smelter" ? ["Fundición", smelts] : ["Recetas", ASSEMBLING.map((a) => ITEMS[a.output].short).join(", ")],
+      type === "smelter"
+        ? ["Entrada / salida", `${m.capacity} + ${m.capacity} u.`]
+        : ["Por ingrediente", `${m.capacity} u.`],
     ];
   }
-  if (type === "storage")
+  if (m.maxLinks === 0)
     return [
-      ["Capacidad", `${m.capacity} u. en total`],
+      type === "storage" ? ["Capacidad", `${m.capacity} u. en total`] : ["Bocas", portSummary(type)],
       ["Energía", "No necesita"],
     ];
   return [

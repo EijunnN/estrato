@@ -1,10 +1,11 @@
 import * as THREE from "three";
 import { type ItemPort, MACHINES, type MachineType } from "../../shared/data/machines";
+import { portName, portSummary } from "../../shared/data/ports";
 import { disposeSprite, textSprite } from "../render/textSprite";
 
 const LOOK = {
-  in: { color: "#ff9f2e", label: "ENTRADA" },
-  out: { color: "#4fe0ff", label: "SALIDA" },
+  in: { color: "#ff9f2e" },
+  out: { color: "#4fe0ff" },
 } as const;
 /** How far an arrow drifts along the flow each pulse (m) and pulses per second. */
 const DRIFT = 0.8;
@@ -26,8 +27,10 @@ interface Marker {
 /**
  * Arrows and labels on a build hologram's item mouths (MACHINES[type].ports):
  * amber arrows point into inputs ("ENTRADA"), cyan arrows out of outputs
- * ("SALIDA"), drifting along the flow. Children of the hologram, so they turn
- * with it; their own colors, drawn on top, so they read on green or red.
+ * ("SALIDA"), drifting along the flow, numbered when there are several of a
+ * kind, with a summary over machines with more than two ("1 ENTRADA · 3 SALIDAS").
+ * Children of the hologram, so they turn with it; their own colors, drawn on
+ * top, so they read on green or red.
  */
 export class PortMarkers {
   readonly group = new THREE.Group();
@@ -36,7 +39,16 @@ export class PortMarkers {
   private time = 0;
 
   constructor(type: MachineType) {
-    for (const port of MACHINES[type].ports) this.add(port);
+    const def = MACHINES[type];
+    def.ports.forEach((port, i) => {
+      this.add(port, portName(type, i));
+    });
+    if (def.ports.length > 2) {
+      const summary = textSprite(portSummary(type).toUpperCase(), "#e8f6ff", 0.55);
+      summary.position.y = def.height + 1.1;
+      this.labels.push(summary);
+      this.group.add(summary);
+    }
   }
 
   update(dt: number) {
@@ -53,7 +65,7 @@ export class PortMarkers {
     for (const s of this.labels) disposeSprite(s);
   }
 
-  private add(port: ItemPort) {
+  private add(port: ItemPort, name: string) {
     const look = LOOK[port.kind];
     const mouth = new THREE.Vector3(port.x, port.y, port.z);
     const out = new THREE.Vector3(Math.sin(port.yaw), 0, Math.cos(port.yaw));
@@ -74,7 +86,7 @@ export class PortMarkers {
     // Inputs: the arrow comes from outside toward the lip; outputs: it leaves from the lip.
     const from = mouth.clone().addScaledVector(out, port.kind === "in" ? 1.0 + DRIFT : 0.9);
     this.markers.push({ arrow, material, from, flow });
-    const label = textSprite(look.label, look.color, 0.5);
+    const label = textSprite(name, look.color, 0.5);
     label.position.copy(mouth).addScaledVector(out, 1.4);
     label.position.y += 1.3;
     this.labels.push(label);

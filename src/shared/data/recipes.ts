@@ -49,6 +49,14 @@ export const RECIPES: Recipe[] = [
     seconds: 5,
   },
   {
+    id: "assembler",
+    category: "extraction",
+    output: "assembler",
+    count: 1,
+    inputs: { ferrite_ingot: 20, copper_ingot: 12, cable: 6 },
+    seconds: 6,
+  },
+  {
     id: "generator",
     category: "power",
     output: "generator",
@@ -87,6 +95,22 @@ export const RECIPES: Recipe[] = [
     count: 2,
     inputs: { ferrite_ingot: 2 },
     seconds: 2,
+  },
+  {
+    id: "splitter",
+    category: "logistics",
+    output: "splitter",
+    count: 1,
+    inputs: { ferrite_ingot: 6, belt: 2 },
+    seconds: 3,
+  },
+  {
+    id: "merger",
+    category: "logistics",
+    output: "merger",
+    count: 1,
+    inputs: { ferrite_ingot: 6, belt: 2 },
+    seconds: 3,
   },
 ];
 

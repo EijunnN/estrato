@@ -1,21 +1,25 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import type { ResourceNodeType } from "../../../shared/data/resources";
 import { mulberry32 } from "../../../shared/util/math";
 
 /**
  * Crystal cluster with per-vertex root + depletion attributes: tall hexagonal
- * points (ferrite) or, `blocky`, short square chunks with blunt tops (coal).
+ * points (ferrite), short square chunks with blunt tops (coal) or squat
+ * five-sided malachite prisms with low pyramid tips, many and close (copper).
  */
-export function createCrystalCluster(seed: number, blocky = false): THREE.BufferGeometry {
+export function createCrystalCluster(seed: number, kind: ResourceNodeType = "ferrite"): THREE.BufferGeometry {
+  const blocky = kind === "coal";
+  const squat = kind === "copper";
   const rand = mulberry32(seed);
   const parts: THREE.BufferGeometry[] = [];
-  const count = 7 + Math.floor(rand() * 5);
+  const count = (squat ? 10 : 7) + Math.floor(rand() * 5);
   const up = new THREE.Vector3(0, 1, 0);
   for (let i = 0; i < count; i++) {
-    const r = blocky ? 0.11 + rand() * 0.12 : 0.07 + rand() * 0.1;
-    const len = blocky ? 0.22 + rand() * 0.4 : 0.45 + rand() * 0.75;
-    const tip = r * (blocky ? 0.3 + rand() * 0.3 : 1.6 + rand());
-    const sides = blocky ? 4 : 6;
+    const r = blocky ? 0.11 + rand() * 0.12 : squat ? 0.08 + rand() * 0.07 : 0.07 + rand() * 0.1;
+    const len = blocky ? 0.22 + rand() * 0.4 : squat ? 0.2 + rand() * 0.42 : 0.45 + rand() * 0.75;
+    const tip = r * (blocky ? 0.3 + rand() * 0.3 : squat ? 0.7 + rand() * 0.4 : 1.6 + rand());
+    const sides = blocky ? 4 : squat ? 5 : 6;
     const body = new THREE.CylinderGeometry(r, r * 1.1, len, sides, 1, false);
     body.translate(0, len / 2, 0);
     const cone = new THREE.CylinderGeometry(blocky ? r * 0.55 : 0, r, tip, sides, 1, false);

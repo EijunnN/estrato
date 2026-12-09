@@ -1,3 +1,4 @@
+import { assembleRecipe } from "../../shared/data/assembling";
 import { ITEMS, type ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
 import { smeltingFor } from "../../shared/data/smelting";
@@ -9,6 +10,9 @@ import { total } from "../machines/consumers";
  * it gives out through an output port, one item at a time.
  */
 
+/** Machines that only pass items on (holding at most their capacity): supports, splitters, mergers. */
+export const passesOn = (m: MachineState) => m.type === "support" || m.type === "splitter" || m.type === "merger";
+
 /** Could `m` ever take `item` through an input (however full it is now)? */
 export function takesKind(m: MachineState, item: ItemId): boolean {
   if (m.type === "generator") return !!ITEMS[item].fuelMJ;
@@ -16,14 +20,17 @@ export function takesKind(m: MachineState, item: ItemId): boolean {
     const r = smeltingFor(item);
     return !!r && (m.recipe === null || m.recipe === r.id || total(m.input) === 0);
   }
-  return m.type === "storage" || m.type === "support";
+  if (m.type === "assembler") return !!assembleRecipe(m.recipe)?.inputs.some((i) => i.item === item);
+  return m.type === "storage" || passesOn(m);
 }
 
 /** Put one `item` into `m` through an input if there is room; true if it went in. */
 export function accept(m: MachineState, item: ItemId): boolean {
   if (!takesKind(m, item)) return false;
-  const into = m.type === "generator" ? m.fuel : m.type === "smelter" ? m.input : m.items;
-  if (total(into) >= MACHINES[m.type].capacity) return false;
+  const into = m.type === "generator" ? m.fuel : m.type === "smelter" || m.type === "assembler" ? m.input : m.items;
+  // An assembler counts each ingredient on its own: a full one never takes the other's room.
+  const held = m.type === "assembler" ? (into[item] ?? 0) : total(into);
+  if (held >= MACHINES[m.type].capacity) return false;
   into[item] = (into[item] ?? 0) + 1;
   if (m.type === "smelter") m.recipe = smeltingFor(item)?.id ?? m.recipe;
   return true;
@@ -36,7 +43,8 @@ export function takeOne(m: MachineState, wanted: (item: ItemId) => boolean): Ite
     m.stored -= 1;
     return m.ore;
   }
-  const from = m.type === "smelter" ? m.output : m.type === "storage" || m.type === "support" ? m.items : null;
+  const from =
+    m.type === "smelter" || m.type === "assembler" ? m.output : m.type === "storage" || passesOn(m) ? m.items : null;
   return from ? pull(from, wanted) : null;
 }
 

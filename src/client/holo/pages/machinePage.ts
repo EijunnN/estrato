@@ -3,9 +3,11 @@ import { MACHINES } from "../../../shared/data/machines";
 import { C } from "../HoloUI";
 import { drawPreviewFrame } from "./chrome";
 import type { Page } from "./context";
-import { beltPorts, supportPanel } from "./machine/belts";
+import { assemblerPanel } from "./machine/assembler";
+import { beltPorts, portRows, supportPanel } from "./machine/belts";
 import { cables, header } from "./machine/common";
 import { extractorPanel, generatorPanel, polePanel } from "./machine/power";
+import { routerPanel } from "./machine/routers";
 import { smelterPanel } from "./machine/smelter";
 import { storagePanel } from "./machine/storage";
 
@@ -31,6 +33,8 @@ export const machinePage: Page = {
     else if (m.type === "smelter") smelterPanel(c, m, net);
     else if (m.type === "storage") storagePanel(c, m);
     else if (m.type === "support") supportPanel(c, m);
+    else if (m.type === "splitter" || m.type === "merger") routerPanel(c, m);
+    else if (m.type === "assembler") assemblerPanel(c, m, net);
     else polePanel(c, net);
     drawPreviewFrame(c.ui, `#${m.id}`);
     c.ui.wrap(ITEMS[MACHINES[m.type].item].description, 922, 130, 320, 24, { size: 16 });
@@ -40,7 +44,10 @@ export const machinePage: Page = {
     const note = m.type === "support" ? `Devuelve 1 cinta${belts}.` : `Devuelve el kit, ${back}${belts}.`;
     c.ui.wrap(note, 922, 392, 322, 17, { size: 13, color: C.dim });
     cables(c, m);
-    beltPorts(c, m);
+    // Three or more mouths in compact rows: under the preview if the right column holds cables, else there.
+    if (m.type === "assembler") portRows(c, m, 652, 434, 250);
+    else if (MACHINES[m.type].ports.length > 2) portRows(c, m, 922, 448, 322);
+    else beltPorts(c, m);
   },
   click(id, c) {
     const m = c.sel.machine;
@@ -53,6 +60,7 @@ export const machinePage: Page = {
     if (!id.startsWith("op:")) return null;
     const [, op = "", item] = id.split(":");
     if (op === "take" || op === "dismantle") return { t: "machine", id: m, op };
+    if (op === "recipe" && item) return { t: "machine", id: m, op, recipe: item };
     if (!isItemOp(op) || !isItemId(item)) return null;
     if (ITEM_OPS[op] && (c.inventory[item] ?? 0) <= 0) return null;
     return { t: "machine", id: m, op, item };

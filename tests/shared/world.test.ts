@@ -31,21 +31,30 @@ describe("infinite world generation", () => {
     }
   });
 
-  test("the starter field is ferrite; coal waits in the regions around spawn", () => {
-    for (const seed of [1, 7, 99, 12345, 0xdeadbeef]) {
+  test("the starter field is ferrite; coal and copper wait in the regions around spawn", () => {
+    for (const seed of [1, 7, 99, 12345, 0xdeadbeef, 31, 2026]) {
       const w = new WorldGen(seed);
       expect(w.depositsNear(0, 0, 45).every((d) => d.type === "ferrite")).toBe(true);
-      // The scanner reaches 320 m: there is always coal within it.
-      expect(w.depositsNear(0, 0, 320).some((d) => d.type === "coal")).toBe(true);
+      // The scanner reaches 320 m: there is always coal and copper within it.
+      const near = w.depositsNear(0, 0, 320);
+      expect([seed, near.some((d) => d.type === "coal"), near.some((d) => d.type === "copper")]).toEqual([
+        seed,
+        true,
+        true,
+      ]);
     }
   });
 
-  test("far away, deposits are a deterministic mix of about 2/3 ferrite and 1/3 coal", () => {
+  test("far away, deposits are a deterministic mix of about 45 % ferrite, 25 % coal and 30 % copper", () => {
     const far = new WorldGen(31).depositsNear(-20_000, 9_000, 3_000);
-    const coal = far.filter((d) => d.type === "coal").length / far.length;
+    const share = (t: string) => far.filter((d) => d.type === t).length / far.length;
     expect(far.length).toBeGreaterThan(200);
-    expect(coal).toBeGreaterThan(0.25);
-    expect(coal).toBeLessThan(0.45);
+    expect(share("coal")).toBeGreaterThan(0.17);
+    expect(share("coal")).toBeLessThan(0.33);
+    expect(share("copper")).toBeGreaterThan(0.22);
+    expect(share("copper")).toBeLessThan(0.38);
+    expect(share("ferrite")).toBeGreaterThan(0.37);
+    expect(share("ferrite")).toBeLessThan(0.53);
     expect(new WorldGen(31).depositsNear(-20_000, 9_000, 3_000)).toEqual(far);
   });
 

@@ -47,7 +47,11 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio }: N
     s.queue = queue;
   });
   net.on("machines", ({ list }) => s.machines.set(list));
-  net.on("unmachine", ({ id }) => s.machines.remove(id));
+  net.on("unmachine", ({ id }) => {
+    const p = s.machines.placed.get(id);
+    if (p) audio.gear("dismantle", { x: p.state.x, y: p.view.group.position.y + 1, z: p.state.z });
+    s.machines.remove(id);
+  });
   net.on("ghost", ({ player, ...g }) => {
     if (player !== s.self.id) s.ghosts.set(player, g);
   });
@@ -56,20 +60,23 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio }: N
     if (who) s.marks.show(who, x, y, z);
   });
   net.on("built", ({ ok, reason }) => {
-    audio.ui(ok ? "build" : "error");
+    if (ok) audio.gear("build");
+    else audio.ui("error");
     if (!ok) hud.toast(reason ?? "No se pudo construir", "#ff6a50");
   });
   net.on("cables", ({ list }) => s.machines.setCables(list));
   net.on("uncable", ({ ids }) => s.machines.removeCables(ids));
   net.on("wired", ({ ok, reason, end }) => {
-    audio.ui(ok ? "build" : "error");
+    if (ok) audio.gear("link");
+    else audio.ui("error");
     if (ok) s.wire.connected(end);
     else hud.toast(reason ?? "No se pudo conectar", "#ff6a50");
   });
   net.on("belts", ({ list }) => s.belts.set(list));
   net.on("unbelt", ({ ids }) => s.belts.remove(ids));
   net.on("belted", ({ ok, reason, end }) => {
-    audio.ui(ok ? "build" : "error");
+    if (ok) audio.gear("link");
+    else audio.ui("error");
     if (ok) s.laying.laid(end);
     else hud.toast(reason ?? "No se pudo tender la cinta", "#ff6a50");
   });

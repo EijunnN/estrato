@@ -54,6 +54,9 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
   }
   s.scanner.update(input, dt, !menu.isOpen);
   s.machines.update(dt);
+  camera.getWorldPosition(_o);
+  s.smoke.update(dt, _o);
+  s.machineAudio.update(dt, _o);
   s.belts.update(dt);
   s.ghosts.update(dt);
   s.felling.update(dt);

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { RESOURCE_NODES } from "../../../shared/data/items";
+import { RESOURCE_NODES } from "../../../shared/data/resources";
 import { damp } from "../../../shared/util/math";
 import { depositRadius, type ResourceNodeSpawn } from "../../../shared/world/worldgen";
 import {
@@ -37,10 +37,12 @@ export class ResourceNodeView {
     this.radius = depositRadius(spawn);
 
     // Ferrite: rusty crust with glowing veins. Coal: dark slate, no glow (its sheen is on the blocks).
-    const coal = spawn.type === "coal";
-    const look = coal
-      ? { base: new THREE.Color("#565b63"), veins: 0 }
-      : { base: new THREE.Color("#4d3c33"), veins: 1.4 };
+    // Copper: near-black basalt threaded with faint malachite-green veins.
+    const look = {
+      ferrite: { base: new THREE.Color("#4d3c33"), veins: 1.4 },
+      coal: { base: new THREE.Color("#565b63"), veins: 0 },
+      copper: { base: new THREE.Color("#33383a"), veins: 0.75, veinColor: new THREE.Color("#1c9e70") },
+    }[spawn.type];
     const crust = new THREE.Mesh(crustGeo, createRockMaterial(look, this.uniforms));
     crust.receiveShadow = true;
     crust.castShadow = false;

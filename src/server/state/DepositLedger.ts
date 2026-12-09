@@ -1,5 +1,6 @@
 import { MINING, PLAYER } from "../../shared/data/constants";
-import { type ItemId, RESOURCE_NODES } from "../../shared/data/items";
+import type { ItemId } from "../../shared/data/items";
+import { RESOURCE_NODES } from "../../shared/data/resources";
 import { depositRadius, type ResourceNodeSpawn, type WorldGen } from "../../shared/world/worldgen";
 import type { ServerPlayer } from "./players";
 

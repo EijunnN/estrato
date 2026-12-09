@@ -44,6 +44,30 @@ test("the smelter's display shows ore in and ingots out, and why it stops", () =
   expect(look("smelter", { input: { ferrite_ore: 3 } })?.slice(0, 2)).toEqual(["off", "SIN RED"]);
 });
 
+test("the assembler's display: the part it makes, ingredient A, B and output, and what it lacks", () => {
+  const working = {
+    recipe: "circuit",
+    input: { ferrite_ingot: 12, copper_ingot: 30 },
+    output: { circuit: 4 },
+    working: true,
+    powered: true,
+  };
+  const f = screenFace(machine("assembler", working), 1);
+  expect([f?.tone, f?.status, f?.big, f?.side]).toEqual(["ok", "ENSAMBLANDO", "Circuito", "15/min"]);
+  expect(f?.rows).toEqual([
+    ["Ling. Ferrita", "12"],
+    ["Ling. Cobre", "30"],
+    ["Salida", "4"],
+  ]);
+  expect(look("assembler", { ...working, input: { ferrite_ingot: 5 }, working: false })?.slice(0, 2)).toEqual([
+    "warn",
+    "FALTA LING. COBRE",
+  ]);
+  expect(look("assembler", { ...working, output: { circuit: 60 } })?.slice(0, 2)).toEqual(["warn", "LLENO"]);
+  expect(look("assembler", { ...working, powered: false, working: false })?.slice(0, 2)).toEqual(["off", "SIN RED"]);
+  expect(look("assembler", { powered: true })?.slice(0, 3)).toEqual(["warn", "SIN RECETA", "Elige receta"]);
+});
+
 test("the generator's display: output, fuel left and how long it lasts", () => {
   // 90 kW drawn, 2 branches (fuelMJ from items.ts) plus what is burning: the note says how long that lasts.
   const f = screenFace(
@@ -64,7 +88,7 @@ test("the storage's display lists its three biggest stacks; poles have no displa
   expect([f?.status, f?.big, f?.side]).toEqual(["ALMACÉN", "136 / 600", "23 %"]);
   expect(f?.rows).toEqual([
     ["Ferrita", "90"],
-    ["Lingote", "30"],
+    ["Ling. Ferrita", "30"],
     ["Ramas", "12"],
   ]);
   expect(screenFace(machine("pole"), 1)).toBeNull();

@@ -24,7 +24,7 @@ interface Hung {
 }
 
 const cableMaterial = new THREE.MeshStandardMaterial({ color: "#1b1d22", roughness: 0.7 });
-/** Where cables land on each machine (storage takes none). */
+/** Where cables land on each machine (storage and the belt pieces take none). */
 const PORTS: Record<MachineType, THREE.Vector3 | null> = {
   extractor: MACHINE_ANCHORS.extractorPort,
   generator: MACHINE_ANCHORS.generatorPort,
@@ -32,6 +32,9 @@ const PORTS: Record<MachineType, THREE.Vector3 | null> = {
   smelter: MACHINE_ANCHORS.smelterPort,
   storage: null,
   support: null,
+  splitter: null,
+  merger: null,
+  assembler: MACHINE_ANCHORS.assemblerPort,
 };
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();

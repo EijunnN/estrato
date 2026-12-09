@@ -22,7 +22,13 @@ const STATUS = {
   off: new THREE.Color("#ff4a3a"),
 };
 /** Parts lit by the shared status-lamp material. */
-const LAMPS = new Set<MachinePart>(["extractor_beacon", "generator_coils", "pole_lamp", "smelter_lamp"]);
+const LAMPS = new Set<MachinePart>([
+  "extractor_beacon",
+  "generator_coils",
+  "pole_lamp",
+  "smelter_lamp",
+  "assembler_lamp",
+]);
 /** Parts lit by the fire / melt glow. */
 const GLOWS = new Set<MachinePart>(["generator_fire", "smelter_core"]);
 /** Level gauges: [part, height it sits at]. */
@@ -35,7 +41,8 @@ const GAUGES: Partial<Record<MachinePart, number>> = {
  * One machine's meshes with its animated parts: the extractor's auger spins and
  * its clamp bobs; the generator's flywheel turns, its firebox glows with the
  * burn and its coils with the load; the smelter's melt glows through its vents
- * and its exhaust fan spins while it smelts; level gauges show the extractor's
+ * and its exhaust fan spins while it smelts; the assembler's press slams onto
+ * its die while it works; level gauges show the extractor's
  * ore and the storage's contents; status lamps show working / idle / off.
  * Real machines get a live status display (`screen`, fed by Machines).
  * `override` swaps every surface for one material (build ghosts and wrist-menu
@@ -44,11 +51,14 @@ const GAUGES: Partial<Record<MachinePart, number>> = {
 export class MachineView {
   readonly group = new THREE.Group();
   readonly screen: MachineScreen | null;
+  /** True for the one frame the assembler's press lands on its die (sparks and a thump go with it). */
+  struck = false;
   private readonly meshes = new Map<MachinePart, THREE.Mesh>();
   private readonly lamp = new THREE.MeshStandardMaterial({ color: "#111", emissive: "#ffffff", roughness: 0.3 });
   private readonly glow = new THREE.MeshStandardMaterial({ color: "#111", emissive: "#ff7a26", roughness: 0.5 });
   private readonly own: THREE.Material[] = [this.lamp, this.glow];
   private spin = 0;
+  private press = 0;
   private speed = 0;
   private heat = 0;
   private time = Math.random() * 10;
@@ -114,6 +124,15 @@ export class MachineView {
       // The melt: white-hot while smelting, a dull ember while it cools.
       this.glow.emissive.setRGB(1, 0.32 + 0.3 * this.speed, 0.08 + 0.12 * this.speed);
       this.glow.emissiveIntensity = (look.working ? 0.6 + 3.4 * this.speed : 4 * this.speed) * flicker;
+      this.status(look, false);
+    } else if (this.type === "assembler") {
+      // A quick slam and a slow lift, about one stroke a second at full speed.
+      const last = this.press;
+      const phase = (this.spin * 1.1) % 1;
+      this.press = phase;
+      this.struck = this.speed > 0.4 && last < 0.15 && phase >= 0.15;
+      const down = phase < 0.15 ? phase / 0.15 : Math.max(0, 1 - (phase - 0.15) / 0.6);
+      this.part("assembler_press").position.y = -MACHINE_ANCHORS.assemblerStroke * down * down * this.speed;
       this.status(look, false);
     } else if (this.type === "storage") this.part("storage_fill").scale.y = fill;
   }

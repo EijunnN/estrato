@@ -83,8 +83,7 @@ export class BuildSystem {
     } else if (msg.t === "mark" && finite(msg.x, msg.y, msg.z) && now - (this.lastMark.get(id) ?? 0) > 800) {
       this.lastMark.set(id, now);
       this.d.broadcast({ t: "mark", player: id, x: msg.x, y: msg.y, z: msg.z });
-    } else if (msg.t === "machine" && typeof msg.id === "number")
-      this.using.use(p, msg.id, msg.op, msg.item, msg.count);
+    } else if (msg.t === "machine" && typeof msg.id === "number") this.using.use(p, msg.id, msg.op, msg);
     else if (msg.t === "chop" && typeof msg.tree === "number") this.chop(p, msg.tree);
     else if (msg.t === "wire" && finite(msg.a, msg.b)) this.wires.wire(p, msg.a, msg.b);
     else if (msg.t === "wirePole" && finite(msg.from, msg.x, msg.z, msg.rot))

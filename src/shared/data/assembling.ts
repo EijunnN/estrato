@@ -1,0 +1,47 @@
+import type { ItemId } from "./items";
+
+/** What an assembler can make: two ingredients into one part. The player picks the recipe. Pure data. */
+
+export interface Ingredient {
+  item: ItemId;
+  /** Units used per cycle. */
+  count: number;
+}
+
+export interface AssembleRecipe {
+  id: string;
+  /** Always two, in the order the machine's pages and display list them (A, B). */
+  inputs: readonly [Ingredient, Ingredient];
+  output: ItemId;
+  /** Units of `output` made per cycle. */
+  outCount: number;
+  /** Seconds per cycle at full power. */
+  seconds: number;
+}
+
+export const ASSEMBLING: AssembleRecipe[] = [
+  {
+    id: "steel_beam",
+    inputs: [
+      { item: "ferrite_ingot", count: 2 },
+      { item: "coal", count: 1 },
+    ],
+    output: "steel_beam",
+    outCount: 1,
+    seconds: 4,
+  },
+  {
+    id: "circuit",
+    inputs: [
+      { item: "ferrite_ingot", count: 1 },
+      { item: "copper_ingot", count: 2 },
+    ],
+    output: "circuit",
+    outCount: 1,
+    seconds: 4,
+  },
+];
+
+/** Recipe by id (safe for untrusted strings and saved data). */
+export const assembleRecipe = (id: unknown): AssembleRecipe | undefined =>
+  typeof id === "string" ? ASSEMBLING.find((r) => r.id === id) : undefined;

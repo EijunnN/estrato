@@ -1,22 +1,46 @@
 import * as THREE from "three";
-import type { ResourceNodeType } from "../../../shared/data/items";
+import type { ResourceNodeType } from "../../../shared/data/resources";
 import { GLSL_NOISE } from "../../render/glsl";
 import type { RockUniforms } from "../rock/rockMaterial";
+
+/** Per kind: surface, albedo (GLSL), rim iridescence, inner light and highlight color. */
+const LOOKS: Record<
+  ResourceNodeType,
+  { pbr: THREE.MeshStandardMaterialParameters; albedo: string; irid: string; highlight: string }
+> = {
+  ferrite: {
+    pbr: { roughness: 0.3, metalness: 0.85, envMapIntensity: 0.3 },
+    albedo: "mix(vec3(0.08, 0.065, 0.07), vec3(0.26, 0.18, 0.16), cn)",
+    irid: "0.12",
+    highlight: "vec3(1.0, 0.8, 0.5)",
+  },
+  coal: {
+    pbr: { roughness: 0.14, metalness: 0.55, envMapIntensity: 0.6 },
+    albedo: "mix(vec3(0.025, 0.027, 0.032), vec3(0.075, 0.08, 0.09), cn)",
+    irid: "0.05",
+    highlight: "vec3(0.55, 0.7, 1.0)",
+  },
+  copper: {
+    // Malachite: banded deep and bright greens, a waxy mineral (not a metal).
+    pbr: { roughness: 0.32, metalness: 0.08, envMapIntensity: 0.7 },
+    albedo:
+      "mix(vec3(0.012, 0.09, 0.06), vec3(0.08, 0.42, 0.28), smoothstep(-0.3, 0.9, sin(vObjPos.y * 46.0 + cn * 9.0)))",
+    irid: "0.06",
+    highlight: "vec3(0.45, 1.0, 0.8)",
+  },
+};
 
 /**
  * Deposit crystal material. Ferrite: dark iridescent metal with molten-orange
  * inner veins that glow toward the tips (HDR → bloom). Coal: black glossy
- * anthracite, no glow, only a cool sheen on its edges. Per-crystal depletion in
- * the vertex shader.
+ * anthracite, no glow, only a cool sheen on its edges. Copper: banded green
+ * malachite with glints of native copper that flare when mined. Per-crystal
+ * depletion in the vertex shader.
  */
 export function createCrystalMaterial(u: RockUniforms, kind: ResourceNodeType = "ferrite"): THREE.MeshStandardMaterial {
-  const coal = kind === "coal";
-  const mat = new THREE.MeshStandardMaterial({
-    color: "#2a2022",
-    roughness: coal ? 0.14 : 0.3,
-    metalness: coal ? 0.55 : 0.85,
-    envMapIntensity: coal ? 0.6 : 0.3,
-  });
+  const look = LOOKS[kind];
+  const glow = { ferrite: FERRITE_VEINS, coal: COAL_SHEEN, copper: COPPER_GLINTS }[kind];
+  const mat = new THREE.MeshStandardMaterial({ color: "#2a2022", ...look.pbr });
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, u);
     shader.vertexShader = shader.vertexShader
@@ -50,7 +74,7 @@ export function createCrystalMaterial(u: RockUniforms, kind: ResourceNodeType = 
         "#include <color_fragment>",
         /* glsl */ `#include <color_fragment>
         float cn = fbm3(vObjPos * 6.0);
-        diffuseColor.rgb = ${coal ? "mix(vec3(0.025, 0.027, 0.032), vec3(0.075, 0.08, 0.09), cn)" : "mix(vec3(0.08, 0.065, 0.07), vec3(0.26, 0.18, 0.16), cn)"};`,
+        diffuseColor.rgb = ${look.albedo};`,
       )
       .replace(
         "#include <emissivemap_fragment>",
@@ -61,13 +85,13 @@ export function createCrystalMaterial(u: RockUniforms, kind: ResourceNodeType = 
           float fres = pow(clamp(1.0 - ndv, 0.0, 1.0), 2.5); // a negative base would be NaN
           // Thin-film-ish iridescence on the rim.
           vec3 irid = 0.5 + 0.5 * cos(6.2831 * (vec3(0.0, 0.33, 0.67) + fres * 1.4 + cn));
-          totalEmissiveRadiance += irid * fres * ${coal ? "0.05" : "0.12"};
-          ${coal ? COAL_SHEEN : FERRITE_VEINS}
-          totalEmissiveRadiance += ${coal ? "vec3(0.55, 0.7, 1.0)" : "vec3(1.0, 0.8, 0.5)"} * fres * uHighlight * 0.8;
+          totalEmissiveRadiance += irid * fres * ${look.irid};
+          ${glow}
+          totalEmissiveRadiance += ${look.highlight} * fres * uHighlight * 0.8;
         }`,
       );
   };
-  mat.customProgramCacheKey = () => `crystal-v2-${kind}`;
+  mat.customProgramCacheKey = () => `crystal-v3-${kind}`;
   return mat;
 }
 
@@ -82,6 +106,13 @@ const FERRITE_VEINS = /* glsl */ `
 /** Anthracite: a faint cold glint on the facets' edges, a little brighter when mined. */
 const COAL_SHEEN = /* glsl */ `
           totalEmissiveRadiance += vec3(0.55, 0.62, 0.75) * fres * 0.06 * (1.0 + 4.0 * uFlash);`;
+
+/** Malachite: native-copper specks that catch the light, a soft green glow at the tips. */
+const COPPER_GLINTS = /* glsl */ `
+          float speck = smoothstep(0.82, 0.9, vnoise3(vObjPos * 38.0));
+          float twinkle = 0.7 + 0.3 * sin(uTime * 3.1 + vObjPos.x * 29.0 + vObjPos.z * 17.0);
+          totalEmissiveRadiance += vec3(1.9, 0.75, 0.3) * speck * twinkle * (0.25 + 0.75 * uFill) * (1.0 + 3.0 * uFlash);
+          totalEmissiveRadiance += vec3(0.1, 0.75, 0.48) * pow(vTip, 5.0) * 0.35 * (0.4 + 0.6 * uFill);`;
 
 /** Shadow-map material for crystals: same per-crystal depletion as the visible mesh. */
 export function createCrystalDepthMaterial(u: RockUniforms): THREE.MeshDepthMaterial {

@@ -45,7 +45,7 @@ export interface HoloContext {
 export type HoloAction =
   | { t: "craft"; recipe: string; count: number }
   | { t: "cancel"; slot: number }
-  | { t: "machine"; id: number; op: MachineOp; item?: ItemId }
+  | { t: "machine"; id: number; op: MachineOp; item?: ItemId; recipe?: string }
   | { t: "place"; item: ItemId }
   /** Start running cable (from a machine, or pick both ends in the world). */
   | { t: "wire"; from: number | null }

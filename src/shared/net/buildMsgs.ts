@@ -26,13 +26,16 @@ export interface MachineState {
   powered: boolean;
   /** Generator: share of its output in use 0..1. */
   load: number;
-  /** Smelter: recipe it runs (id in SMELTING, set by the ore loaded), null when idle and empty. */
+  /**
+   * Smelter: recipe it runs (id in SMELTING, set by the ore loaded), null when idle and empty.
+   * Assembler: the recipe the players picked (id in ASSEMBLING), null until they pick one.
+   */
   recipe: string | null;
-  /** Smelter: ore waiting to melt. */
+  /** Smelter: ore waiting to melt. Assembler: both ingredients. */
   input: Inventory;
-  /** Smelter: ingots made, waiting to be collected. */
+  /** Smelter / assembler: what it made, waiting to be collected or to leave by belt. */
   output: Inventory;
-  /** Smelter: how far the current cycle is 0..1. */
+  /** Smelter / assembler: how far the current cycle is 0..1. */
   progress: number;
   /** Storage: what it holds, shared by the whole team. */
   items: Inventory;
@@ -76,10 +79,11 @@ export interface BeltState {
 
 /**
  * What a player does with a machine from its wrist-menu page: take its output
- * (extractor ore, smelter ingots), fuel a generator, load ore into a smelter,
+ * (extractor ore, smelter ingots, assembled parts), fuel a generator, load ore
+ * into a smelter or ingredients into an assembler, pick an assembler's recipe,
  * store or withdraw items in a storage, or dismantle it.
  */
-export type MachineOp = "take" | "fuel" | "load" | "store" | "withdraw" | "dismantle";
+export type MachineOp = "take" | "fuel" | "load" | "recipe" | "store" | "withdraw" | "dismantle";
 
 /** A teammate's build preview (null item = they left build mode). */
 export interface GhostState {
@@ -94,8 +98,8 @@ export type BuildClientMsg =
   | { t: "build"; item: ItemId; x: number; z: number; rot: number }
   | ({ t: "ghost" } & GhostState)
   | { t: "mark"; x: number; y: number; z: number }
-  /** `count`: how many to store or withdraw (all that fits when left out). */
-  | { t: "machine"; id: number; op: MachineOp; item?: ItemId; count?: number }
+  /** `count`: how many to store or withdraw (all that fits when left out); `recipe`: an assembler's (op "recipe"). */
+  | { t: "machine"; id: number; op: MachineOp; item?: ItemId; count?: number; recipe?: string }
   | { t: "chop"; tree: number }
   /** Run a cable from machine `a` to machine `b`. */
   | { t: "wire"; a: number; b: number }

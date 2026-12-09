@@ -1,5 +1,5 @@
 import { WORLD } from "../data/constants";
-import { RESOURCE_NODES, type ResourceNodeType } from "../data/items";
+import { RESOURCE_NODES, type ResourceNodeType } from "../data/resources";
 import { mulberry32 } from "../util/math";
 import { REGION_SIZE, regionDepositId } from "./ids";
 import type { FlatZone, TerrainField } from "./terrain";
@@ -32,10 +32,13 @@ export const DEPOSIT_BLEND = 6;
 const REGION_MARGIN = 22;
 /** Square around the origin owned by the starter field. */
 export const SPAWN_ZONE = 70;
-/** Share of coal among region deposits (the rest is ferrite). */
-const COAL_SHARE = 0.35;
-/** Regions this many steps from the spawn's own (the ones around it) always hold coal. */
+/** Shares of coal and copper among region deposits (the rest, about 45 %, is ferrite). */
+const COAL_SHARE = 0.25;
+const COPPER_SHARE = 0.3;
+/** Regions this many steps from the spawn's own (the ones around it) always hold coal and copper. */
 const NEAR_SPAWN = 1;
+/** What the regions around the spawn hold first, in this order (then the usual mix). */
+const NEAR_FIRST: ResourceNodeType[] = ["coal", "copper"];
 
 const hash3 = (seed: number, a: number, b: number) => {
   let h = seed ^ Math.imul(a | 0, 0x27d4eb2d) ^ Math.imul(b | 0, 0x165667b1);
@@ -106,23 +109,25 @@ export function buildStarterDeposits(seed: number, terrain: TerrainField): Depos
  * What a region deposit holds, from its own hash (not the region's random stream,
  * so where deposits are does not depend on what they hold).
  */
-const depositType = (seed: number, id: number): ResourceNodeType =>
-  hash3(seed ^ 0x0c0a1d, id, 0x5eed) / 2 ** 32 < COAL_SHARE ? "coal" : "ferrite";
+function depositType(seed: number, id: number): ResourceNodeType {
+  const roll = hash3(seed ^ 0x0c0a1d, id, 0x5eed) / 2 ** 32;
+  return roll < COAL_SHARE ? "coal" : roll < COAL_SHARE + COPPER_SHARE ? "copper" : "ferrite";
+}
 
-/** True for the regions around the one holding the spawn (where the player looks for coal first). */
+/** True for the regions around the one holding the spawn (where the player looks for coal and copper first). */
 const nearSpawn = (rx: number, rz: number) => Math.max(Math.abs(rx + 0.5), Math.abs(rz + 0.5)) <= NEAR_SPAWN + 0.5;
 
 /**
  * 0–3 deposits for one region, deterministic from (seed, rx, rz): a mix of
- * ferrite and coal. The regions around the spawn hold at least one deposit,
- * the first of them coal.
+ * ferrite, coal and copper. The regions around the spawn hold at least two
+ * deposits, the first coal and the next copper.
  */
 export function buildRegionDeposits(seed: number, terrain: TerrainField, rx: number, rz: number): DepositSet {
   const rand = mulberry32(hash3(seed, rx, rz));
   const nodes: ResourceNodeSpawn[] = [];
   const near = nearSpawn(rx, rz);
   const roll = Math.floor(rand() * 2.6 + rand() * 1.2);
-  const target = near ? Math.max(1, roll) : roll;
+  const target = near ? Math.max(NEAR_FIRST.length, roll) : roll;
   const x0 = rx * REGION_SIZE + REGION_MARGIN;
   const z0 = rz * REGION_SIZE + REGION_MARGIN;
   const span = REGION_SIZE - REGION_MARGIN * 2;
@@ -131,7 +136,8 @@ export function buildRegionDeposits(seed: number, terrain: TerrainField, rx: num
     const z = z0 + rand() * span;
     if (Math.abs(x) < SPAWN_ZONE + 25 && Math.abs(z) < SPAWN_ZONE + 25) continue; // starter zone owns that area
     const id = regionDepositId(rx, rz, nodes.length);
-    const type = near && !nodes.some((n) => n.type === "coal") ? "coal" : depositType(seed, id);
+    const first = near ? NEAR_FIRST.find((t) => !nodes.some((n) => n.type === t)) : undefined;
+    const type = first ?? depositType(seed, id);
     const n = makeDeposit(terrain, type, id, x, z, rand, nodes);
     if (n) nodes.push(n);
   }

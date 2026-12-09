@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { ResourceNodeType } from "../../../shared/data/items";
+import type { ResourceNodeType } from "../../../shared/data/resources";
 import type { ResourceNodeSpawn } from "../../../shared/world/worldgen";
 import type { Colliders } from "../physics/Colliders";
 import { ResourceNodeView } from "./DepositView";
@@ -34,7 +34,8 @@ export class ResourceNodes {
     this.crusts = Array.from({ length: variants }, (_, i) => createDepositGeometry(9001 + i * 31));
     this.crystals = {
       ferrite: this.crusts.map((c, i) => createDepositCrystals(4242 + i * 17, c)),
-      coal: this.crusts.map((c, i) => createDepositCrystals(5151 + i * 13, c, true)),
+      coal: this.crusts.map((c, i) => createDepositCrystals(5151 + i * 13, c, "coal")),
+      copper: this.crusts.map((c, i) => createDepositCrystals(6262 + i * 19, c, "copper")),
     };
   }
 

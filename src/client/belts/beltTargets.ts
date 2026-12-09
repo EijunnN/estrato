@@ -123,6 +123,10 @@ export function aimPort(
     MACHINES[m.type].ports.forEach((p, i) => {
       const e = portEnd(m, i, world);
       if (!e || (kind && p.kind !== kind)) return;
+      // A mouth facing away from the eye is hidden behind its own machine (the back of a splitter seen
+      // from the front sits on the same line of sight as the front mouth): never pick it.
+      const away = Math.hypot(o.x - e.x, o.z - e.z);
+      if (away > 0.5 && ((o.x - e.x) * e.dx + (o.z - e.z) * e.dz) / away < -0.25) return;
       const t = (e.x - o.x) * d.x + (e.y - o.y) * d.y + (e.z - o.z) * d.z;
       const miss = Math.hypot(o.x + d.x * t - e.x, o.y + d.y * t - e.y, o.z + d.z * t - e.z);
       if (t > 0 && t < reach && miss < bestMiss) {

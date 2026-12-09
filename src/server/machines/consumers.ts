@@ -1,7 +1,7 @@
 import type { ItemId } from "../../shared/data/items";
 import { MACHINES, type MachineType } from "../../shared/data/machines";
-import { smeltRecipe } from "../../shared/data/smelting";
 import type { Inventory, MachineState } from "../../shared/net/protocol";
+import { canRun, cycleOf } from "../../shared/rules/production";
 
 /** A machine as saved: saves from before smelters and storage (v1) lack their fields. */
 export type SavedMachine = Pick<MachineState, "id" | "type" | "x" | "z" | "rot" | "hue" | "node"> &
@@ -40,18 +40,10 @@ export const newMachine = (
 /** Units in an inventory, all items together. */
 export const total = (inv: Inventory) => Object.values(inv).reduce((n, v) => n + (v ?? 0), 0);
 
-/** True if a smelter has a recipe, ore for one cycle and room for what it makes. */
-function canSmelt(m: MachineState): boolean {
-  const r = smeltRecipe(m.recipe);
-  const cap = MACHINES.smelter.capacity;
-  return !!r && (m.input[r.input] ?? 0) >= r.inCount && total(m.output) + r.outCount <= cap;
-}
-
 /** Does this machine ask its network for power right now? (Full or idle machines draw nothing.) */
 export function wantsPower(m: MachineState): boolean {
   if (m.type === "extractor") return m.stored < MACHINES.extractor.capacity;
-  if (m.type === "smelter") return canSmelt(m);
-  return false;
+  return canRun(m); // smelters and assemblers: only with a recipe, its ingredients and room for what it makes
 }
 
 /** Run a powered consumer for `dt` at `factor` of full speed; true if what players see changed. */
@@ -61,18 +53,18 @@ export function runConsumer(m: MachineState, factor: number, dt: number): boolea
     m.stored = Math.min(MACHINES.extractor.capacity, m.stored + MACHINES.extractor.rate * factor * dt);
     return Math.floor(m.stored) !== before;
   }
-  const r = m.type === "smelter" ? smeltRecipe(m.recipe) : undefined;
-  if (!r) return false;
+  const c = cycleOf(m);
+  if (!c) return false;
   const before = Math.floor(m.progress * 10);
-  m.progress += (factor * dt) / r.seconds;
+  m.progress += (factor * dt) / c.seconds;
   let done = false;
-  while (m.progress >= 1 && canSmelt(m)) {
-    m.input[r.input] = (m.input[r.input] ?? 0) - r.inCount;
-    m.output[r.output] = (m.output[r.output] ?? 0) + r.outCount;
+  while (m.progress >= 1 && canRun(m)) {
+    for (const [item, n] of c.uses) m.input[item] = (m.input[item] ?? 0) - n;
+    m.output[c.makes[0]] = (m.output[c.makes[0]] ?? 0) + c.makes[1];
     m.progress -= 1;
     done = true;
   }
-  if (!canSmelt(m)) m.progress = 0;
+  if (!canRun(m)) m.progress = 0;
   return done || Math.floor(m.progress * 10) !== before;
 }
 

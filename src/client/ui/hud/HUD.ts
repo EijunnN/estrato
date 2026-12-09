@@ -3,6 +3,18 @@ import type { Inventory, PlayerInfo } from "../../../shared/net/protocol";
 import type { InteractPrompt } from "../../systems/Interaction";
 import type { MiningTarget } from "../../systems/MiningSystem";
 
+/** Hotbar icon of each item that is not ore-like (machine kits all show a kit). */
+const SHAPES: Partial<Record<ItemId, string>> = {
+  cable: "reel",
+  belt: "belt",
+  branches: "sticks",
+  logs: "logs",
+  ferrite_ingot: "ingot",
+  copper_ingot: "ingot",
+  steel_beam: "ingot",
+  circuit: "ingot",
+};
+
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
 export interface DebugInfo {
@@ -97,20 +109,7 @@ export class HUD {
       const entry = held[i];
       if (entry) {
         const def = ITEMS[entry[0]];
-        const shape =
-          def.kind === "machine"
-            ? "kit"
-            : def.id === "cable"
-              ? "reel"
-              : def.id === "belt"
-                ? "belt"
-                : def.id === "branches"
-                  ? "sticks"
-                  : def.id === "logs"
-                    ? "logs"
-                    : def.id === "ferrite_ingot"
-                      ? "ingot"
-                      : "ore";
+        const shape = def.kind === "machine" ? "kit" : (SHAPES[def.id] ?? "ore");
         const icon = `<span class="${shape}" style="--c:${def.color}"><i></i></span>`;
         slots.push(`<div class="slot full" title="${def.name}">${icon}<b>${entry[1]}</b></div>`);
       } else slots.push(`<div class="slot"></div>`);

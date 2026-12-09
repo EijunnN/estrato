@@ -3,6 +3,7 @@ import { MACHINES } from "../../shared/data/machines";
 import { SMELTING, smeltRecipe } from "../../shared/data/smelting";
 import type { CableState, Inventory, MachineState } from "../../shared/net/protocol";
 import { coverage, networkStats, networks } from "../../shared/rules/network";
+import { cycleOf, missing, outputFull } from "../../shared/rules/production";
 import type { MachineLook } from "./MachineView";
 
 /** Status color of a display's top band: green working, amber waiting / low power / full, red without power or fuel. */
@@ -105,6 +106,33 @@ export function screenFace(m: MachineState, power: number): ScreenFace | null {
     const rate = m.working && r ? Math.round((60 / r.seconds) * r.outCount * power) : 0;
     const note = low ? `Energía al ${pct(power)} · ${rate} lingotes/min` : `${rate} lingotes/min`;
     return face(state, { big: `IN ${ore} → OUT ${made}`, side: "", bar: m.working ? m.progress : 0, note });
+  }
+  if (m.type === "assembler") {
+    // Recipe and rate up top; under the bar, ingredient A, ingredient B and what it made.
+    const c = cycleOf(m);
+    if (!c)
+      return face(["warn", "SIN RECETA"], {
+        big: "Elige receta",
+        side: "",
+        bar: 0,
+        note: "E · página del ensamblador",
+      });
+    const lack = missing(m, c);
+    const state: [Tone, string] = outputFull(m, c)
+      ? ["warn", "LLENO"]
+      : !m.powered
+        ? ["off", "SIN RED"]
+        : m.working
+          ? running("ENSAMBLANDO")
+          : ["warn", `FALTA ${ITEMS[lack ?? c.uses[0]![0]].short.toUpperCase()}`];
+    const rate = m.working ? Math.round((60 / c.seconds) * c.makes[1] * power) : 0;
+    const rows = c.uses.map(([item]): [string, string] => [ITEMS[item].short, String(m.input[item] ?? 0)]);
+    rows.push(["Salida", String(units(m.output))]);
+    return face(
+      state,
+      { big: ITEMS[c.makes[0]].short, side: `${rate}/min`, bar: m.working ? m.progress : 0, note: "" },
+      rows,
+    );
   }
   if (m.type === "generator") {
     const kw = Math.round(m.load * def.outputKW);

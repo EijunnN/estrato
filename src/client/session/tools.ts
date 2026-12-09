@@ -3,10 +3,12 @@ import { ITEMS } from "../../shared/data/items";
 import { RECIPE_BY_ID } from "../../shared/data/recipes";
 import type { Inventory, PlayerInfo } from "../../shared/net/protocol";
 import type { Audio } from "../audio/Audio";
+import { MachineAudio } from "../audio/MachineAudio";
 import { BeltMode } from "../belts/BeltMode";
 import { Belts } from "../belts/Belts";
 import type { HoloMenu } from "../holo/HoloMenu";
 import type { HoloAction } from "../holo/pages/context";
+import { MachineSmoke } from "../machines/fx/MachineSmoke";
 import { Machines } from "../machines/Machines";
 import { RemoteGhosts } from "../machines/RemoteGhosts";
 import type { NetClient } from "../net/NetClient";
@@ -18,9 +20,11 @@ import { TreeFelling } from "../systems/TreeFelling";
 import { WireMode } from "../systems/WireMode";
 import type { WorldScene } from "../world/WorldScene";
 
-/** What players build and leave in the world: machines, build previews, cables, belts, pings, scanner pulses, felled trees. */
+/** What players build and leave in the world: machines (with their smoke and sound), build previews, cables, belts, pings, scanner pulses, felled trees. */
 export interface Tools {
   machines: Machines;
+  smoke: MachineSmoke;
+  machineAudio: MachineAudio;
   ghosts: RemoteGhosts;
   build: BuildMode;
   wire: WireMode;
@@ -47,6 +51,8 @@ export interface ToolDeps {
 export function createTools(d: ToolDeps): Tools {
   const { scene, net, audio } = d;
   const machines = new Machines(scene.ground, scene.colliders, scene.nodes);
+  const smoke = new MachineSmoke(machines);
+  const machineAudio = new MachineAudio(audio, machines);
   const ghosts = new RemoteGhosts(scene.ground, d.who);
   const build = new BuildMode(
     d.camera,
@@ -79,6 +85,7 @@ export function createTools(d: ToolDeps): Tools {
   const felling = new TreeFelling(scene.vegetation, scene.particles, audio);
   d.stage.add(
     machines.group,
+    smoke.group,
     ghosts.group,
     build.group,
     wire.group,
@@ -88,7 +95,7 @@ export function createTools(d: ToolDeps): Tools {
     scanner.group,
     felling.group,
   );
-  return { machines, ghosts, build, wire, belts, laying, marks, scanner, felling };
+  return { machines, smoke, machineAudio, ghosts, build, wire, belts, laying, marks, scanner, felling };
 }
 
 /** Carry out a wrist-menu action (most go to the server; "place", "wire" and "lay" start a mode here). */

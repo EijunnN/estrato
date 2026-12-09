@@ -2,6 +2,7 @@
 
 import os
 
+import assembler
 import extractor
 import generator
 import smelter
@@ -14,6 +15,7 @@ GENERATOR = (8.0, 1.0)
 POLE = (-7.0, 0.0)
 SMELTER = (0.0, 10.0)
 STORAGE = (8.5, 11.0)
+ASSEMBLER = (-17.0, 4.0)
 
 
 def scaled(module, x, y, z):
@@ -57,7 +59,13 @@ def render(directory, parts):
         place(parts[name], at(x, 0, z), mat)
     for z in (16.0, 17.2):
         place(parts["support_body"], at(4.0, 0, z), mat)
-    for x, z in ((4.2, 13.5), (4.0, -3.5)):
+    place(parts["splitter_body"], at(-6.0, 0, 13.0), mat)
+    place(parts["merger_body"], at(-6.0, 0, 18.0), mat)
+    ax, az = ASSEMBLER
+    for name in ("assembler_body", "assembler_lamp", "assembler_screen"):
+        place(parts[name], at(ax, 0, az), mat)
+    place(parts["assembler_press"], at(ax, -0.15, az), mat)  # mid-strike
+    for x, z in ((4.2, 13.5), (4.0, -3.5), (ax + 1.0, az + 4.2)):
         place(player_marker(), at(x, 0, z), mat)
     shots = {
         "overview": ((-8.0, 7.0, 24.0), (3.0, 2.0, 6.0), 50, (1600, 1000)),
@@ -71,6 +79,11 @@ def render(directory, parts):
         "generator_intake": ((5.0, 1.6, 7.6), (gx - 0.8, 1.0, gz + 1.6), 45, (1000, 900)),
         "pole": ((-4.5, 4.0, -6.0), (POLE[0], 4.0, POLE[1]), 50, (900, 1200)),
         "support": ((6.5, 1.8, 14.0), (4.0, 0.6, 16.6), 45, (1000, 900)),
+        "routers": ((-0.5, 5.5, 15.5), (-6.0, 0.8, 15.5), 40, (1200, 1100)),
+        "assembler": ((ax + 7.5, 4.2, az + 9.0), (ax, 2.2, az), 40, (1300, 1000)),
+        "assembler_inputs": ((ax - 9.0, 2.6, az - 4.0), (ax - 2.0, 1.4, az), 40, (1200, 900)),
+        "assembler_screen": ((ax - 1.0, 1.75, az + 5.0), (ax - 0.95, 1.75, az), 45, (1000, 800)),
+        "routers_side": ((-12.5, 2.4, 9.5), (-6.0, 0.9, 15.0), 40, (1200, 900)),
     }
     for name, (eye, target, lens, size) in shots.items():
         shoot(scene, cam, os.path.join(directory, f"{name}.png"), eye, target, lens, size)

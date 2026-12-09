@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { ITEMS, RESOURCE_NODES, type ResourceNodeType } from "../../shared/data/items";
+import { ITEMS } from "../../shared/data/items";
+import { RESOURCE_NODES, type ResourceNodeType } from "../../shared/data/resources";
 import type { ResourceNodeSpawn } from "../../shared/world/deposits";
 import type { WorldGen } from "../../shared/world/worldgen";
 import type { Audio } from "../audio/Audio";
@@ -14,8 +15,8 @@ const LIFE = 10;
 const SWEEP = 220;
 /** Holding V this long (s) switches the resource instead of pulsing. */
 const HOLD = 0.4;
-const TYPES: ResourceNodeType[] = ["ferrite", "coal"];
-const COLORS: Record<ResourceNodeType, string> = { ferrite: "#ff8a3a", coal: "#9fc4ff" };
+const TYPES: ResourceNodeType[] = ["ferrite", "coal", "copper"];
+const COLORS: Record<ResourceNodeType, string> = { ferrite: "#ff8a3a", coal: "#9fc4ff", copper: "#4fe0b5" };
 
 interface Found {
   type: ResourceNodeType;

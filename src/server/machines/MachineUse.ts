@@ -1,3 +1,4 @@
+import { assembleRecipe } from "../../shared/data/assembling";
 import { ITEMS, type ItemId, isItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
 import { smeltingFor } from "../../shared/data/smelting";
@@ -16,11 +17,19 @@ const USE_REACH = 4.5;
 const amount = (count: unknown, max: number) =>
   typeof count === "number" && Number.isInteger(count) && count > 0 ? Math.min(count, max) : max;
 
+/** What a "machine" message may carry besides the op (all of it unchecked, from the network). */
+interface UseArgs {
+  item?: unknown;
+  count?: unknown;
+  recipe?: unknown;
+}
+
 /**
  * What players do with a placed machine from its wrist-menu page: take its
- * output, fuel a generator, load ore into a smelter, store and withdraw items in
- * a shared storage, or dismantle it. Every item id and amount comes from the
- * network, so each is checked; nothing is ever lost when an inventory is full.
+ * output, fuel a generator, load ore into a smelter or ingredients into an
+ * assembler, pick an assembler's recipe, store and withdraw items in a shared
+ * storage, or dismantle it. Every item id and amount comes from the network, so
+ * each is checked; nothing is ever lost when an inventory is full.
  */
 export class MachineUse {
   constructor(
@@ -30,7 +39,7 @@ export class MachineUse {
     private readonly d: BuildDeps,
   ) {}
 
-  use(p: ServerPlayer, id: number, op: string, item: unknown, count: unknown) {
+  use(p: ServerPlayer, id: number, op: string, { item, count, recipe }: UseArgs) {
     const m = this.machines.all.get(id);
     if (!m || Math.hypot(p.state.x - m.x, p.state.z - m.z) > MACHINES[m.type].radius + USE_REACH) return;
     if (op === "dismantle") return this.dismantle(p, m);
@@ -38,13 +47,14 @@ export class MachineUse {
     let changed = false;
     if (op === "take") changed = this.take(p, m);
     else if (op === "fuel" && it) changed = this.fuel(p, m, it);
-    else if (op === "load" && it) changed = this.load(p, m, it);
+    else if (op === "load" && it) changed = m.type === "assembler" ? this.ingredient(p, m, it) : this.load(p, m, it);
+    else if (op === "recipe") changed = this.recipe(p, m, recipe);
     else if (op === "store" && it) changed = this.store(p, m, it, count);
     else if (op === "withdraw" && it) changed = this.withdraw(p, m, it, count);
     if (changed) this.machines.touch(m.id);
   }
 
-  /** Extractor ore or smelter ingots into the player's inventory (as much as fits). */
+  /** Extractor ore, smelter ingots or assembled parts into the player's inventory (as much as fits). */
   private take(p: ServerPlayer, m: MachineState): boolean {
     if (m.type === "extractor") {
       if (!m.ore) return false;
@@ -52,7 +62,7 @@ export class MachineUse {
       m.stored -= n;
       return n > 0;
     }
-    return m.type === "smelter" && this.drain(p, m.output);
+    return (m.type === "smelter" || m.type === "assembler") && this.drain(p, m.output);
   }
 
   private fuel(p: ServerPlayer, m: MachineState, item: ItemId): boolean {
@@ -68,6 +78,30 @@ export class MachineUse {
     const n = this.move(p, m.input, item, MACHINES.smelter.capacity - total(m.input));
     if (n > 0) m.recipe = r.id;
     return n > 0;
+  }
+
+  /** An ingredient of its recipe into an assembler, up to its capacity of that ingredient. */
+  private ingredient(p: ServerPlayer, m: MachineState, item: ItemId): boolean {
+    const r = assembleRecipe(m.recipe);
+    if (!r) return this.fail(p, "Elige antes una receta para el ensamblador");
+    if (!r.inputs.some((i) => i.item === item)) return this.fail(p, `${ITEMS[item].name} no entra en esta receta`);
+    return this.move(p, m.input, item, MACHINES.assembler.capacity - (m.input[item] ?? 0)) > 0;
+  }
+
+  /**
+   * Pick an assembler's recipe. The ingredients of the old one go back to the
+   * player (all of them, or the change is refused); what it made stays to collect.
+   */
+  private recipe(p: ServerPlayer, m: MachineState, id: unknown): boolean {
+    const r = assembleRecipe(id);
+    if (m.type !== "assembler" || !r || m.recipe === r.id) return false;
+    const back = (Object.entries(m.input) as [ItemId, number][]).filter(([, n]) => n > 0);
+    if (!this.d.fits(p, back)) return this.fail(p, "Inventario lleno: vacía antes el ensamblador");
+    for (const [item, n] of back) this.d.give(p, item, n);
+    m.input = {};
+    m.recipe = r.id;
+    m.progress = 0;
+    return true;
   }
 
   private store(p: ServerPlayer, m: MachineState, item: ItemId, count: unknown): boolean {

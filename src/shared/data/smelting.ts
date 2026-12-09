@@ -16,6 +16,7 @@ export interface SmeltRecipe {
 export const SMELTING: SmeltRecipe[] = [
   // 30 ingots/min: one smelter keeps up with one extractor (0.5 ore/s).
   { id: "ferrite_ingot", input: "ferrite_ore", inCount: 1, output: "ferrite_ingot", outCount: 1, seconds: 2 },
+  { id: "copper_ingot", input: "copper_ore", inCount: 1, output: "copper_ingot", outCount: 1, seconds: 2 },
 ];
 
 /** Recipe by id (safe for untrusted strings and saved data). */

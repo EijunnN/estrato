@@ -9,11 +9,14 @@ import { type HoloContext, heldItems, inventoryItem, type Page } from "./context
 const IDS = Object.keys(ITEMS) as ItemId[];
 const DEPLOY: Record<MachineType, string> = {
   extractor: "Se ancla sobre un yacimiento libre. Conéctalo con cable a un poste o a un generador.",
-  generator: "Cárgalo con ramas o troncos y tiende cable hasta tus máquinas o postes.",
+  generator: "Cárgalo con ramas, troncos o carbón y tiende cable hasta tus máquinas o postes.",
   pole: "Colócalo desde aquí o, más cómodo, con clic en el suelo mientras tiendes cable.",
   smelter: "Colócala en cualquier sitio libre, conéctala con cable a la red y cárgala con mena.",
   storage: "No necesita energía. Todo el equipo puede guardar y retirar materiales.",
   support: "Se coloca solo al tender cinta: clic en el suelo para apoyar el tramo y seguir.",
+  splitter: "Sin energía. Entrada atrás (ámbar), 3 salidas (cian): gíralo con R y reparte una cinta por turnos.",
+  merger: "Sin energía. 3 entradas (ámbar), salida al frente (cian): gíralo con R y junta cintas por turnos.",
+  assembler: "Conéctalo con cable, elige su receta con E y llévale los dos ingredientes por sus bocas A y B.",
 };
 const MAX_FUEL = Math.max(...IDS.map((id) => ITEMS[id].fuelMJ ?? 0));
 

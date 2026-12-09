@@ -5,7 +5,7 @@ import type { MachineType } from "../../shared/data/machines";
 
 /**
  * Machine models authored in Blender (`tools/blender/machines/build.py`). Each
- * machine is a static body plus a few animated parts and (not poles) a status
+ * machine is a static body plus a few animated parts and (not poles, supports, splitters or mergers) a status
  * display, `*_screen`, with UVs for MachineScreen's canvas; the offsets below
  * match the constants in the Blender scripts.
  */
@@ -23,6 +23,9 @@ export const MACHINE_PARTS = {
   smelter: ["smelter_body", "smelter_core", "smelter_fan", "smelter_lamp", "smelter_screen"],
   storage: ["storage_body", "storage_fill", "storage_screen"],
   support: ["support_body"],
+  splitter: ["splitter_body"],
+  merger: ["merger_body"],
+  assembler: ["assembler_body", "assembler_press", "assembler_lamp", "assembler_screen"],
 } as const satisfies Record<MachineType, readonly string[]>;
 export type MachinePart = (typeof MACHINE_PARTS)[MachineType][number];
 /** The built-in display meshes (textured by MachineScreen). */
@@ -39,6 +42,9 @@ const SCALE: Record<MachineType, readonly [number, number, number]> = {
   smelter: [1.65, 1.65, 1.65],
   storage: [1.65, 1.65, 1.65],
   support: [1, 1, 1],
+  splitter: [1, 1, 1],
+  merger: [1, 1, 1],
+  assembler: [1, 1, 1],
 };
 const at = (type: MachineType, x: number, y: number, z: number) => {
   const [sx, sy, sz] = SCALE[type];
@@ -55,6 +61,20 @@ export const MACHINE_ANCHORS = {
   smelterPort: at("smelter", 0.35, 2.52, 0.32),
   smelterFan: at("smelter", -0.2, 2.2, 0.1),
   storageFillY: 0.66 * SCALE.storage[1],
+  /** PORT in assembler.py: FLOOR (0.38) + wall (2.7) + roof (0.46) + insulator (0.42). */
+  assemblerPort: at("assembler", -1.7, 3.96, -1.2),
+  /** How far the press head drops onto the die. */
+  assemblerStroke: 0.15,
+  // Where machine effects come from (fx/MachineSmoke): read from the Blender scripts, times their SCALE.
+  /** generator.py CHIMNEY, just above the pipe's lip (under the rain cap). */
+  generatorSmoke: at("generator", 0.3, 3.0, -0.28),
+  /** smelter.py: the exhaust stack's lip (stack at (0.3, -0.2), top at TOP + 1.245). */
+  smelterSmoke: at("smelter", 0.3, 3.42, -0.2),
+  /** extractor.py: the collar where the auger goes through the base, and the rim of its concrete pad. */
+  extractorDust: at("extractor", 0, 0.34, 0),
+  extractorRim: 1.95 * SCALE.extractor[0],
+  /** assembler.py: the die under the press (ROOF + 0.17). */
+  assemblerDie: at("assembler", 0, 3.71, 0),
 };
 
 let loading: Promise<void> | null = null;

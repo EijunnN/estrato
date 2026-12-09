@@ -1,4 +1,11 @@
-import { type Pos, type UiSound, uiSound, type WoodSound, woodSound } from "./sfx";
+import { type GearSound, gearSound, type Pos, type UiSound, uiSound, type WoodSound, woodSound } from "./sfx";
+
+/** What looping voices (machine hums) hang off: the context, the master bus and a second of white noise. */
+export interface AudioBus {
+  ctx: AudioContext;
+  master: GainNode;
+  noise: AudioBuffer;
+}
 
 /**
  * Procedural sound effects (no assets): filtered noise + oscillators, shaped by
@@ -21,6 +28,12 @@ export class Audio {
     this.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = this.noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+
+  /** The running context and master bus, or null until the first gesture has started it (or while suspended). */
+  bus(): AudioBus | null {
+    const ctx = this.ctx;
+    return ctx && ctx.state === "running" ? { ctx, master: this.master, noise: this.noise } : null;
   }
 
   setListener(x: number, y: number, z: number, fx: number, fy: number, fz: number) {
@@ -164,6 +177,11 @@ export class Audio {
   /** Pick biting into a trunk, the trunk giving way, the tree hitting the ground. */
   wood(kind: WoodSound, pos?: Pos) {
     woodSound(this, kind, pos);
+  }
+
+  /** Placing a machine, taking one down, clipping a cable or belt on. */
+  gear(kind: GearSound, pos?: Pos) {
+    gearSound(this, kind, pos);
   }
 
   /** Wrist computer / hologram blips. */

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { CHOP, MINING } from "../../shared/data/constants";
-import { ITEMS, RESOURCE_NODES } from "../../shared/data/items";
+import { ITEMS } from "../../shared/data/items";
+import { RESOURCE_NODES } from "../../shared/data/resources";
 import type { Audio } from "../audio/Audio";
 import type { Input } from "../core/Input";
 import type { NetClient } from "../net/NetClient";

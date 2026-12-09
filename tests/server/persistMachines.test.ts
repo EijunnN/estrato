@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { MachineSim } from "../../src/server/machines/MachineSim";
 import { RoomStore } from "../../src/server/persist/RoomStore";
 import { SAVE_VERSION } from "../../src/server/persist/roomSave";
+import type { MachineState } from "../../src/shared/net/protocol";
 import { roomSeed } from "../../src/shared/util/math";
 import { WorldGen } from "../../src/shared/world/worldgen";
 import { createRoom } from "../support/roomHarness";
@@ -84,6 +85,73 @@ test("a coal extractor keeps its ore across a save; older extractors drill what 
   ]);
   back.room.save();
   expect(store.load("carbon")?.machines.map((x) => x.ore)).toEqual(["coal", "coal", "ferrite_ore"]);
+  back.room.dispose();
+  store.close();
+});
+
+test("splitters and mergers, what they hold and their belts survive a save in SQLite", () => {
+  const store = new RoomStore(":memory:");
+  const sim = new MachineSim();
+  const ex = sim.add("extractor", 0, -16, -Math.PI / 2, 30, null, "coal");
+  const sp = sim.add("splitter", 0, 0, 0, 30, null);
+  sp.items = { coal: 1 };
+  const mg = sim.add("merger", 0, 14, 0, 30, null);
+  const st = sim.add("storage", 2.39, 27, 0, 30, null);
+  const belt = (id: number, from: number, fromPort: number, to: number, toPort: number) => ({
+    ...{ id, from, fromPort, to, toPort, length: 11, cost: 6 },
+    items: [{ id: id * 10, item: "coal" as const, d: 4 }],
+  });
+  const belts = [belt(1, ex.id, 0, sp.id, 0), belt(2, sp.id, 1, mg.id, 0), belt(3, mg.id, 3, st.id, 0)];
+  const m = sim.save();
+  const save = { v: SAVE_VERSION, deposits: [], branches: [], felled: [], players: {}, ...m, belts };
+  store.save("reparto", { ...save, next: { ...m.next, belt: 4 } });
+  const back = createRoom("reparto", store);
+  const w = back.join("A").last("welcome")!;
+  const kept = (x: MachineState) => [x.id, x.type, x.items];
+  expect(w.machines.filter((x) => x.type === "splitter" || x.type === "merger").map(kept)).toEqual([
+    [sp.id, "splitter", { coal: 1 }],
+    [mg.id, "merger", {}],
+  ]);
+  expect(w.belts).toEqual(belts);
+  back.room.save();
+  const again = store.load("reparto");
+  expect(again?.machines.find((x) => x.id === sp.id)?.items).toEqual({ coal: 1 });
+  expect(again?.belts?.map((b) => [b.from, b.fromPort, b.to, b.toPort])).toEqual([
+    [ex.id, 0, sp.id, 0],
+    [sp.id, 1, mg.id, 0],
+    [mg.id, 3, st.id, 0],
+  ]);
+  back.room.dispose();
+  store.close();
+});
+
+test("an assembler keeps its recipe, both ingredients, what it made and its progress through a save in SQLite", () => {
+  const store = new RoomStore(":memory:");
+  const sim = new MachineSim();
+  const asm = sim.add("assembler", 0, 0, 0, 30, null);
+  Object.assign(asm, { recipe: "circuit", input: { ferrite_ingot: 12, copper_ingot: 30 }, output: { circuit: 4 } });
+  asm.progress = 0.5;
+  const sm = sim.add("smelter", -16, 10, 0, 30, null);
+  const items = [{ id: 40, item: "copper_ingot" as const, d: 3 }];
+  const belt = { id: 1, from: sm.id, fromPort: 1, to: asm.id, toPort: 1, length: 12, cost: 6, items };
+  const m = sim.save();
+  // A second assembler as an older save would hold it: only the fields every machine has.
+  const bare = { id: 9, type: "assembler" as const, x: 20, z: 0, rot: 0, hue: 30, node: null };
+  const save = { v: SAVE_VERSION, deposits: [], branches: [], felled: [], players: {}, ...m, belts: [belt] };
+  store.save("taller", { ...save, machines: [...m.machines, bare], next: { ...m.next, belt: 2 } });
+  const back = createRoom("taller", store);
+  const w = back.join("A").last("welcome")!;
+  const kept = (x?: Partial<MachineState>) => x && [x.recipe, x.input, x.output, x.progress];
+  expect(kept(w.machines.find((x) => x.id === asm.id))).toEqual([
+    "circuit",
+    { ferrite_ingot: 12, copper_ingot: 30 },
+    { circuit: 4 },
+    0.5,
+  ]);
+  expect(kept(w.machines.find((x) => x.id === 9))).toEqual([null, {}, {}, 0]);
+  expect(w.belts).toEqual([belt]);
+  back.room.save();
+  expect(kept(store.load("taller")?.machines.find((x) => x.id === asm.id))?.[0]).toBe("circuit");
   back.room.dispose();
   store.close();
 });
