@@ -113,8 +113,8 @@ export class Game {
       locked: () => input.locked,
     });
 
-    const lock = () => this.input.requestLock();
-    this.renderer.canvas.addEventListener("click", lock);
+    this.renderer.canvas.addEventListener("click", () => this.input.requestLock());
+    this.renderer.beforeRender = (gl) => session.menu.backdrop.capture(gl, stage, camera, session.menu.root);
     document.addEventListener("pointerlockchange", () => {
       const paused = !this.input.locked && !this.chat?.isOpen; // typing in the chat is not a pause
       if (paused) this.pauseSync();

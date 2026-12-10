@@ -25,6 +25,8 @@ export class Renderer {
   private slowFrames = 0;
   private fastFrames = 0;
   dynamicResolution = true;
+  /** Offscreen work that must see this frame's camera, just before the main render (the menu's frosted glass). */
+  beforeRender: (gl: THREE.WebGLRenderer) => void = () => {};
 
   constructor(
     readonly canvas: HTMLCanvasElement,
@@ -89,6 +91,7 @@ export class Renderer {
 
   render(dt: number, frameMs: number) {
     this.gl.info.reset();
+    this.beforeRender(this.gl);
     this.composer.render(dt);
     if (this.dynamicResolution) this.adaptResolution(frameMs);
   }

@@ -1,6 +1,6 @@
 import { ITEMS, type ItemId } from "../../../../shared/data/items";
 import { MACHINES } from "../../../../shared/data/machines";
-import { ASSEMBLING, assembleRecipe } from "../../../../shared/data/production/assembling";
+import { ASSEMBLING, type AssembleRecipe, assembleRecipe } from "../../../../shared/data/production/assembling";
 import type { MachineState } from "../../../../shared/net/protocol";
 import type { NetworkStats } from "../../../../shared/rules/network";
 import { C } from "../../HoloUI";
@@ -10,6 +10,13 @@ import { rateLine } from "../tools/machineControls";
 import { powerBlock, units } from "./common";
 
 const PICK_FIRST = "Elige qué fabrica: luego llévale sus dos ingredientes por las bocas A y B (a mano o con cintas).";
+/** Recipe buttons: up to three a row inside the left column (36..632, clear of VISTA HOLO at 646). */
+const BTN_W = 190;
+const BTN_STEP = 203;
+
+/** What a recipe takes and gives: "2 Ling. Ferrita + 1 Ling. Cobre → 1 · 4 s". */
+const usesLine = (o: AssembleRecipe) =>
+  `${o.inputs.map((n) => `${n.count} ${ITEMS[n.item].short}`).join(" + ")} → ${o.outCount} · ${o.seconds} s`;
 
 /**
  * Assembler, left column: the recipe picker, both ingredients (each with its
@@ -22,20 +29,23 @@ export function assemblerPanel(c: HoloContext, m: MachineState, net: NetworkStat
   const r = assembleRecipe(m.recipe);
   label(ui, "RECETA", 36, 240);
   ASSEMBLING.forEach((option, i) => {
-    const x = 36 + i * 306;
-    const active = option.id === r?.id;
+    const x = 36 + (i % 3) * BTN_STEP;
+    const y = 252 + Math.floor(i / 3) * 50;
     const out = ITEMS[option.output];
-    if (active) {
+    if (option.id === r?.id) {
       // The recipe in use: lit in its part's color (picking it again changes nothing).
-      ui.fill(x, 252, 290, 42, `${out.color}40`);
-      ui.stroke(x, 252, 290, 42, out.color, 2);
-      ui.text(`● ${out.name.toUpperCase()}`, x + 145, 274, { size: 20, bold: true, align: "center" });
-    } else ui.button(`op:recipe:${option.id}`, out.name.toUpperCase(), x, 252, 290, 42, true, out.color);
-    const uses = option.inputs.map((n) => `${n.count} ${ITEMS[n.item].short}`).join(" + ");
-    ui.text(`${uses} → ${option.outCount} · ${option.seconds} s`, x, 314, { size: 13, color: C.dim });
+      ui.fill(x, y, BTN_W, 42, `${out.color}40`);
+      ui.stroke(x, y, BTN_W, 42, out.color, 2);
+      ui.text(`● ${out.name.toUpperCase()}`, x + BTN_W / 2, y + 22, { size: 15, bold: true, align: "center" });
+    } else ui.button(`op:recipe:${option.id}`, out.name.toUpperCase(), x, y, BTN_W, 42, true, out.color, 15);
   });
+  if (r) ui.text(usesLine(r), 36, 314, { size: 15, color: C.dim });
   if (!r) {
-    ui.wrap(PICK_FIRST, 36, 360, 596, 24, { size: 17, color: C.amber });
+    // Nothing picked yet: what each recipe takes, one line each, then the hint.
+    ASSEMBLING.forEach((o, i) => {
+      ui.text(`${ITEMS[o.output].name.toUpperCase()} · ${usesLine(o)}`, 36, 314 + i * 22, { size: 14, color: C.dim });
+    });
+    ui.wrap(PICK_FIRST, 36, 324 + ASSEMBLING.length * 22, 596, 24, { size: 17, color: C.amber });
     powerBlock(c, m, net, 552);
     return;
   }

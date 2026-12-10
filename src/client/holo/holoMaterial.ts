@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { type GlassUniforms, noGlass } from "./glass/HoloBackdrop";
 
 /** Depth squeezed into the nearest 5% so camera-attached holograms never clip into the world. */
 const NEAR_DEPTH = "gl_Position.z = gl_Position.z * 0.05 - 0.95 * gl_Position.w;";
@@ -6,13 +7,15 @@ const NEAR_DEPTH = "gl_Position.z = gl_Position.z * 0.05 - 0.95 * gl_Position.w;
 const HASH = "float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }";
 
 /**
- * The projected wrist panel: the UI canvas as light (additive), with scanlines,
- * a faint flicker and an "unfold" reveal that sweeps up from the projector with
- * glitching rows while `uOpen` goes 0 → 1.
+ * The projected wrist panel: the UI canvas as light, with scanlines, a faint
+ * flicker and an "unfold" reveal that sweeps up from the projector with
+ * glitching rows while `uOpen` goes 0 → 1. Behind the light sits frosted
+ * glass: the blurred world (`glass`, see HoloBackdrop), HDR-compressed and
+ * smoked, or plain smoked glass while there is no backdrop.
  */
-export function createPanelMaterial(map: THREE.Texture): THREE.ShaderMaterial {
+export function createPanelMaterial(map: THREE.Texture, glass: GlassUniforms = noGlass()): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    uniforms: { uMap: { value: map }, uTime: { value: 0 }, uOpen: { value: 0 } },
+    uniforms: { uMap: { value: map }, uTime: { value: 0 }, uOpen: { value: 0 }, ...glass },
     vertexShader: `
       varying vec2 vUv;
       void main() {
@@ -21,10 +24,23 @@ export function createPanelMaterial(map: THREE.Texture): THREE.ShaderMaterial {
         ${NEAR_DEPTH}
       }`,
     fragmentShader: `
-      uniform sampler2D uMap;
-      uniform float uTime, uOpen;
+      uniform sampler2D uMap, uBackdrop;
+      uniform float uTime, uOpen, uHasBackdrop;
+      uniform vec2 uResolution;
       varying vec2 vUv;
       ${HASH}
+      // The blurred world behind this pixel (5 taps smooth the quarter-res texels), with its
+      // HDR squeezed so a lit machine screen or the sun becomes a soft glow, never a glare.
+      vec3 frosted() {
+        vec2 s = gl_FragCoord.xy / uResolution;
+        vec2 d = 6.0 / uResolution;
+        vec3 bg = texture2D(uBackdrop, s).rgb * 0.4;
+        bg += texture2D(uBackdrop, s + d).rgb * 0.15;
+        bg += texture2D(uBackdrop, s - d).rgb * 0.15;
+        bg += texture2D(uBackdrop, s + vec2(d.x, -d.y)).rgb * 0.15;
+        bg += texture2D(uBackdrop, s + vec2(-d.x, d.y)).rgb * 0.15;
+        return bg / (1.0 + bg * 0.85);
+      }
       void main() {
         vec2 uv = vUv;
         float front = uOpen * 1.15;
@@ -38,10 +54,17 @@ export function createPanelMaterial(map: THREE.Texture): THREE.ShaderMaterial {
         col *= scan * band * flick;
         col += vec3(0.25, 0.85, 1.0) * exp(-abs(uv.y - front) * 70.0) * (1.0 - uOpen * 0.8);
         float shown = 1.0 - smoothstep(front - 0.02, front, uv.y);
-        // light on top of a smoked-glass backing: out = col + dst * (1 - alpha); fully opaque
-        // canvas areas (the map's terrain) hide the world behind almost completely
-        float back = 0.8 + 0.17 * smoothstep(0.9, 1.0, tex.a);
-        gl_FragColor = vec4(col * shown * 1.15, back * shown);
+        float opaque = smoothstep(0.9, 1.0, tex.a); // fully opaque canvas (the map's terrain, the guide's viewer)
+        // Premultiplied: out = rgb + dst * (1 - alpha). The UI is light on top of the glass.
+        if (uHasBackdrop < 0.5) {
+          gl_FragColor = vec4(col * shown * 1.15, (0.8 + 0.17 * opaque) * shown);
+          return;
+        }
+        // Frosted glass: about a quarter of the blurred world over a dark smoked tint (almost
+        // solid behind opaque canvas). It replaces the sharp world entirely once unfolded: even
+        // a 5 % leak of an HDR machine screen stays readable behind the text.
+        vec3 glass = mix(vec3(0.014, 0.045, 0.072), frosted(), mix(0.22, 0.03, opaque));
+        gl_FragColor = vec4((col * 1.15 + glass) * shown, shown);
       }`,
     blending: THREE.CustomBlending,
     blendSrc: THREE.OneFactor,

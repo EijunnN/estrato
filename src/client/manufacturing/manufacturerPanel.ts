@@ -38,7 +38,7 @@ export function manufacturerPanel(c: HoloContext, m: MachineState, net: NetworkS
     const text = open
       ? out.name.toUpperCase()
       : `🔒 ${out.name.toUpperCase()} · ${TECH_BY_ID[option.tech ?? "nuclear"].name}`;
-    ui.button(`op:recipe:${option.id}`, text, x, y, 290, 38, open, out.color);
+    ui.button(`op:recipe:${option.id}`, text, x, y, 290, 38, open, out.color, open ? 18 : 14);
   });
   if (!r) {
     ui.wrap(PICK_FIRST, 36, 370, 596, 24, { size: 17, color: C.amber });
@@ -48,16 +48,16 @@ export function manufacturerPanel(c: HoloContext, m: MachineState, net: NetworkS
   const uses = r.inputs.map((n) => `${n.count} ${ITEMS[n.item].short}`).join(" + ");
   ui.text(`${uses} → ${r.outCount} ${ITEMS[r.output].short} · ${r.seconds} s`, 36, 364, { size: 15, color: C.dim });
   r.inputs.forEach((need, i) => {
-    ingredient(c, m, need.item, need.count, MOUTHS[i] ?? "?", 396 + i * 46, perMin(r.seconds, need.count));
+    ingredient(c, m, need.item, need.count, MOUTHS[i] ?? "?", 396 + i * 42, perMin(r.seconds, need.count));
   });
-  ui.text(rateLine(m, net) ?? "", 36, 532, { size: 14, color: C.dim });
-  ui.bar(36, 540, 596, 6, m.progress, m.working ? C.ok : C.dim);
+  ui.text(rateLine(m, net) ?? "", 36, 524, { size: 14, color: C.dim });
+  ui.bar(36, 532, 596, 6, m.progress, m.working ? C.ok : C.dim);
   const made = units(m.output);
-  label(ui, `SALIDA · ${ITEMS[r.output].name.toUpperCase()} · ${perMin(r.seconds, r.outCount)}/min`, 36, 568);
-  ui.text(`${made} / ${cap}`, 476, 568, { size: 16, bold: true, align: "right" });
-  ui.bar(36, 578, 440, 14, made / cap, made >= cap ? C.amber : ITEMS[r.output].color);
-  ui.button("op:take", made > 0 ? `RECOGER ×${made}` : "VACÍA", 492, 560, 140, 36, made > 0, C.ok);
-  powerBlock(c, m, net, 618);
+  label(ui, `SALIDA · ${ITEMS[r.output].name.toUpperCase()} · ${perMin(r.seconds, r.outCount)}/min`, 36, 556);
+  ui.text(`${made} / ${cap}`, 476, 556, { size: 16, bold: true, align: "right" });
+  ui.bar(36, 566, 440, 14, made / cap, made >= cap ? C.amber : ITEMS[r.output].color);
+  ui.button("op:take", made > 0 ? `RECOGER ×${made}` : "VACÍA", 492, 548, 140, 36, made > 0, C.ok);
+  powerBlock(c, m, net, 600);
 }
 
 /** Items a minute at full power, to one decimal when under ten. */

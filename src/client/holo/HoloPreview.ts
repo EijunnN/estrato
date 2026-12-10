@@ -61,6 +61,10 @@ export class HoloPreview {
     this.machine = model.machine;
     fitModel(model.object, this.size);
     model.object.position.y += this.size * 0.02;
+    // Drawn after the panel's frosted glass (which covers what was drawn before it).
+    model.object.traverse((o) => {
+      o.renderOrder = 11;
+    });
     this.turntable.add(model.object);
   }
 

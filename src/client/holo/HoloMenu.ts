@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { damp } from "../../shared/util/math";
 import type { Audio } from "../audio/Audio";
 import type { Input } from "../core/Input";
+import { HoloBackdrop } from "./glass/HoloBackdrop";
 import { HoloBeam } from "./HoloBeam";
 import { HoloPreview } from "./HoloPreview";
 import { H, HoloUI, W } from "./HoloUI";
@@ -40,7 +41,8 @@ export class HoloMenu {
   onAction: (a: NonNullable<HoloAction>) => void = () => {};
   private readonly ui = new HoloUI();
   private readonly texture = new THREE.CanvasTexture(this.ui.canvas);
-  private readonly panelMat = createPanelMaterial(this.texture);
+  readonly backdrop = new HoloBackdrop();
+  private readonly panelMat = createPanelMaterial(this.texture, this.backdrop.uniforms);
   private readonly panel = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), this.panelMat);
   private readonly cursor = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 0.04), createCursorMaterial());
   private readonly preview = new HoloPreview(0.15);
@@ -94,8 +96,7 @@ export class HoloMenu {
 
   /** Open on a machine's page (E on a machine). */
   openMachine(id: number) {
-    this.sel.machine = id;
-    this.sel.page = "machine";
+    Object.assign(this.sel, { machine: id, page: "machine" });
     if (!this.isOpen) this.toggle();
     this.redrawIn = 0;
   }
@@ -112,8 +113,7 @@ export class HoloMenu {
   close() {
     if (!this.isOpen) return;
     this.isOpen = this.pinned = false;
-    this.sel.searching = false;
-    this.sel.machine = null;
+    Object.assign(this.sel, { searching: false, machine: null });
     if (this.sel.page === "machine") this.sel.page = "craft";
     this.audio.ui("close");
   }

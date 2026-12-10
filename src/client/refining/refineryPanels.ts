@@ -30,11 +30,11 @@ export function refineryPanel(c: HoloContext, m: MachineState, net: NetworkStats
     if (option.id === r?.id) {
       ui.fill(x, y, 190, 38, `${fluid}40`);
       ui.stroke(x, y, 190, 38, fluid, 2);
-      ui.text(`● ${option.name.toUpperCase()}`, x + 95, y + 24, { size: 14, bold: true, align: "center" });
+      ui.text(`● ${option.name.toUpperCase()}`, x + 95, y + 20, { size: 14, bold: true, align: "center" });
     } else {
       const open = !option.tech || techDone(c.tech, option.tech);
       const text = open ? option.name.toUpperCase() : `🔒 ${out.short.toUpperCase()}`;
-      ui.button(`op:recipe:${option.id}`, text, x, y, 190, 38, open, fluid);
+      ui.button(`op:recipe:${option.id}`, text, x, y, 190, 38, open, fluid, 15);
     }
   });
   if (!r) {

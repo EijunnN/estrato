@@ -137,12 +137,13 @@ export class HoloUI {
     h: number,
     enabled = true,
     accent = C.cyan,
+    size = 20,
   ): boolean {
     const hot = this.region(id, x, y, w, h) && enabled;
     this.fill(x, y, w, h, hot ? accent : enabled ? "rgba(79,224,255,0.12)" : "rgba(120,140,150,0.08)");
     this.stroke(x, y, w, h, enabled ? accent : "rgba(150,170,180,0.35)");
     this.text(label, x + w / 2, y + h / 2 + 1, {
-      size: 20,
+      size,
       bold: true,
       align: "center",
       color: hot ? "#02131a" : enabled ? C.text : C.dim,
