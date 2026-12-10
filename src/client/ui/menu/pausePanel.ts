@@ -17,6 +17,7 @@ export interface PauseActions {
 export function bindPausePanel(settings: Settings, apply: (s: Settings) => void, act: PauseActions) {
   const reload = [
     bindRange("p-vol", "volume", FORMAT.volume, settings, apply),
+    bindRange("p-music", "musicVolume", FORMAT.volume, settings, apply),
     bindRange("p-sens", "sensitivity", FORMAT.sensitivity, settings, apply),
   ];
   const pause = byId("pause");

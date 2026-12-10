@@ -1,10 +1,22 @@
 import { type GearSound, gearSound, type Pos, type UiSound, uiSound, type WoodSound, woodSound } from "./sfx";
 
-/** What looping voices (machine hums) hang off: the context, the master bus and a second of white noise. */
+/** What looping voices and music hang off: context, master bus, music sub-bus and white noise. */
 export interface AudioBus {
   ctx: AudioContext;
   master: GainNode;
+  music: GainNode;
   noise: AudioBuffer;
+}
+
+interface BurstOpts {
+  type: BiquadFilterType;
+  freq: number;
+  q?: number;
+  dur: number;
+  gain: number;
+  attack?: number;
+  sweepTo?: number;
+  pos?: Pos;
 }
 
 /**
@@ -14,7 +26,10 @@ export interface AudioBus {
 export class Audio {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
+  private musicGain!: GainNode;
   private noise!: AudioBuffer;
+  private masterVol = 0.8;
+  private musicVol = 0.65;
 
   /** Must be called from a user gesture. */
   init() {
@@ -22,7 +37,10 @@ export class Audio {
     const ctx = new AudioContext();
     this.ctx = ctx;
     this.master = ctx.createGain();
-    this.master.gain.value = 0.55;
+    this.master.gain.value = 0.55 * this.masterVol;
+    this.musicGain = ctx.createGain();
+    this.musicGain.gain.value = this.musicVol;
+    this.musicGain.connect(this.master);
     const comp = ctx.createDynamicsCompressor();
     this.master.connect(comp).connect(ctx.destination);
     this.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
@@ -33,50 +51,42 @@ export class Audio {
   /** The running context and master bus, or null until the first gesture has started it (or while suspended). */
   bus(): AudioBus | null {
     const ctx = this.ctx;
-    return ctx && ctx.state === "running" ? { ctx, master: this.master, noise: this.noise } : null;
+    return ctx && ctx.state === "running"
+      ? { ctx, master: this.master, music: this.musicGain, noise: this.noise }
+      : null;
   }
 
   setListener(x: number, y: number, z: number, fx: number, fy: number, fz: number) {
     const l = this.ctx?.listener;
     if (!l?.positionX) return;
     const t = this.ctx!.currentTime;
-    l.positionX.setTargetAtTime(x, t, 0.02);
-    l.positionY.setTargetAtTime(y, t, 0.02);
-    l.positionZ.setTargetAtTime(z, t, 0.02);
-    l.forwardX.setTargetAtTime(fx, t, 0.02);
-    l.forwardY.setTargetAtTime(fy, t, 0.02);
-    l.forwardZ.setTargetAtTime(fz, t, 0.02);
+    const set = (p: AudioParam, v: number) => p.setTargetAtTime(v, t, 0.02);
+    set(l.positionX, x);
+    set(l.positionY, y);
+    set(l.positionZ, z);
+    set(l.forwardX, fx);
+    set(l.forwardY, fy);
+    set(l.forwardZ, fz);
   }
 
-  private out(pos?: { x: number; y: number; z: number }): AudioNode {
+  private out(pos?: Pos): AudioNode {
     if (!pos) return this.master;
-    const p = this.ctx!.createPanner();
-    p.panningModel = "HRTF";
-    p.distanceModel = "inverse";
-    p.refDistance = 2;
-    p.maxDistance = 60;
-    p.rolloffFactor = 1.2;
-    p.positionX.value = pos.x;
-    p.positionY.value = pos.y;
-    p.positionZ.value = pos.z;
+    const p = new PannerNode(this.ctx!, {
+      panningModel: "HRTF",
+      distanceModel: "inverse",
+      refDistance: 2,
+      maxDistance: 60,
+      rolloffFactor: 1.2,
+      positionX: pos.x,
+      positionY: pos.y,
+      positionZ: pos.z,
+    });
     p.connect(this.master);
     return p;
   }
 
   /** @internal for sfx.ts */
-  burst(
-    opts: {
-      type: BiquadFilterType;
-      freq: number;
-      q?: number;
-      dur: number;
-      gain: number;
-      attack?: number;
-      sweepTo?: number;
-      pos?: { x: number; y: number; z: number };
-    },
-    delay = 0,
-  ) {
+  burst(opts: BurstOpts, delay = 0) {
     const ctx = this.ctx;
     if (!ctx) return;
     const t = ctx.currentTime + delay;
@@ -97,14 +107,7 @@ export class Audio {
   }
 
   /** @internal for sfx.ts */
-  tone(
-    freq: number,
-    dur: number,
-    gain: number,
-    type: OscillatorType = "sine",
-    pos?: { x: number; y: number; z: number },
-    delay = 0,
-  ) {
+  tone(freq: number, dur: number, gain: number, type: OscillatorType = "sine", pos?: Pos, delay = 0) {
     const ctx = this.ctx;
     if (!ctx) return;
     const t = ctx.currentTime + delay;
@@ -145,7 +148,7 @@ export class Audio {
   }
 
   /** Pick hitting ore: metallic ring + rock crunch. */
-  oreHit(pos?: { x: number; y: number; z: number }) {
+  oreHit(pos?: Pos) {
     this.burst({ type: "lowpass", freq: 1400, dur: 0.16, gain: 0.55, q: 0.9, pos });
     this.burst({ type: "highpass", freq: 3500, dur: 0.07, gain: 0.25, pos });
     const base = 1300 + Math.random() * 250;
@@ -153,12 +156,15 @@ export class Audio {
     this.tone(base * 2.76, 0.18, 0.04, "sine", pos);
   }
 
-  dullHit(pos?: { x: number; y: number; z: number }) {
+  dullHit(pos?: Pos) {
     this.burst({ type: "lowpass", freq: 600, dur: 0.15, gain: 0.35, pos });
   }
 
-  setVolume(v: number) {
+  setVolume(v: number, music?: number) {
+    this.masterVol = v;
+    if (music !== undefined) this.musicVol = music;
     if (this.master) this.master.gain.value = 0.55 * v;
+    if (this.musicGain && music !== undefined) this.musicGain.gain.value = music;
   }
 
   /** Dry wood rustle + snap. */
@@ -167,27 +173,19 @@ export class Audio {
     this.burst({ type: "highpass", freq: 3000, dur: 0.05, gain: 0.12 });
     this.burst({ type: "lowpass", freq: 600, dur: 0.12, gain: 0.15 });
   }
-
   splash(intensity: number) {
     this.burst({ type: "bandpass", freq: 900 + intensity * 600, dur: 0.18, gain: 0.12 + intensity * 0.15, q: 0.6 });
   }
-
   pickup() {
     this.tone(880, 0.12, 0.05, "sine");
     this.tone(1320, 0.18, 0.04, "sine", undefined, 0.06);
   }
-
-  /** Pick biting into a trunk, the trunk giving way, the tree hitting the ground. */
   wood(kind: WoodSound, pos?: Pos) {
     woodSound(this, kind, pos);
   }
-
-  /** Placing a machine, taking one down, clipping a cable or belt on. */
   gear(kind: GearSound, pos?: Pos) {
     gearSound(this, kind, pos);
   }
-
-  /** Wrist computer / hologram blips. */
   ui(kind: UiSound) {
     uiSound(this, kind);
   }

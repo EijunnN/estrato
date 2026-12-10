@@ -2,7 +2,7 @@ import { type Settings, saveSettings } from "../../app/settings";
 import type { QualityLevel } from "../../render/Quality";
 import { byId } from "../dom";
 
-type RangeKey = "sensitivity" | "fov" | "volume";
+type RangeKey = "sensitivity" | "fov" | "volume" | "musicVolume";
 const LEVELS: readonly QualityLevel[] = ["low", "medium", "high"];
 const isLevel = (v: string | undefined): v is QualityLevel => LEVELS.some((l) => l === v);
 
@@ -64,6 +64,7 @@ export function bindSettingsPanel(settings: Settings, activeLevel: QualityLevel,
   range("s-sens", "sensitivity", FORMAT.sensitivity);
   range("s-fov", "fov", (v) => `${v}°`);
   range("s-vol", "volume", FORMAT.volume);
+  range("s-music", "musicVolume", FORMAT.volume);
 
   const invert = byId("s-invert", HTMLInputElement);
   invert.checked = settings.invertY;

@@ -1,4 +1,5 @@
 import type { Audio } from "./Audio";
+import { playSynthUi } from "./music/synthUi";
 
 /** Procedural sound recipes built on Audio's tone/burst voices. */
 
@@ -47,37 +48,5 @@ export function woodSound(a: Audio, kind: WoodSound, pos?: Pos) {
 }
 
 export function uiSound(a: Audio, kind: UiSound) {
-  const T = (f: number, d: number, g: number, delay = 0, w: OscillatorType = "sine") =>
-    a.tone(f, d, g, w, undefined, delay);
-  if (kind === "open") {
-    T(520, 0.08, 0.035, 0, "triangle");
-    T(780, 0.1, 0.035, 0.05, "triangle");
-    T(1170, 0.16, 0.03, 0.1);
-    a.burst({ type: "bandpass", freq: 4200, dur: 0.22, gain: 0.03, q: 2, sweepTo: 900 });
-  } else if (kind === "close") {
-    T(900, 0.08, 0.03, 0, "triangle");
-    T(560, 0.12, 0.03, 0.05, "triangle");
-  } else if (kind === "hover") T(2400, 0.025, 0.008);
-  else if (kind === "click") T(1500, 0.05, 0.03, 0, "square");
-  else if (kind === "error") {
-    T(220, 0.12, 0.05, 0, "sawtooth");
-    T(180, 0.16, 0.05, 0.08, "sawtooth");
-  } else if (kind === "done") {
-    T(660, 0.1, 0.04);
-    T(990, 0.1, 0.04, 0.08);
-    T(1320, 0.2, 0.035, 0.16);
-  } else if (kind === "scan") {
-    // Sonar: a falling sweep and two fading echoes.
-    a.burst({ type: "bandpass", freq: 2400, q: 6, dur: 0.9, gain: 0.05, sweepTo: 500 });
-    for (let i = 0; i < 3; i++) T(1180, 0.35, 0.045 / (1 + i * 1.6), i * 0.32);
-  } else if (kind === "unlock") {
-    // Achievement: a rising C-major arpeggio over a held bass, then the full chord with a shimmer.
-    T(130.8, 1.6, 0.05, 0, "triangle");
-    for (const [i, f] of [523.3, 659.3, 784, 1046.5].entries()) T(f, 0.5, 0.04, i * 0.11, "triangle");
-    for (const f of [523.3, 659.3, 784, 1046.5, 1568]) T(f, 1.4, 0.022, 0.5);
-    a.burst({ type: "highpass", freq: 6000, dur: 1.2, gain: 0.02, attack: 0.3 });
-  } else {
-    T(1760, 0.09, 0.04);
-    T(2640, 0.14, 0.03, 0.07);
-  }
+  playSynthUi(a, kind);
 }

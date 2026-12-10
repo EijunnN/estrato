@@ -1,5 +1,6 @@
 import type { WorldGen } from "../../../shared/world/worldgen";
 import type { Audio, AudioBus } from "../Audio";
+import { SynthMusic } from "../music/SynthMusic";
 import { type AmbienceMix, ambienceMix, waterNear } from "./ambienceMix";
 
 /** How often the spot is sampled (s), and how slowly the sound follows it (s, time constant). */
@@ -28,27 +29,35 @@ interface Layers {
  */
 export class Ambience {
   private layers: Layers | null = null;
+  private readonly music: SynthMusic;
   private sampleIn = 0;
+  private lastToxic = 0;
 
   constructor(
     private readonly audio: Audio,
     private readonly world: WorldGen,
     private readonly night: () => number,
-  ) {}
+  ) {
+    this.music = new SynthMusic(audio);
+  }
 
   update(dt: number, pos: { x: number; y: number; z: number }) {
     const bus = this.audio.bus();
     if (!bus) return;
     this.layers ??= build(bus);
+    this.music.update(this.night(), this.lastToxic);
     this.sampleIn -= dt;
     if (this.sampleIn > 0) return;
     this.sampleIn = RESAMPLE;
+    const weights = this.world.biomeWeights(pos.x, pos.z);
+    this.lastToxic = weights[3];
     const water = waterNear((x, z) => this.world.height(x, z), pos);
-    const mix = ambienceMix(this.world.biomeWeights(pos.x, pos.z), water, this.night(), pos.y);
+    const mix = ambienceMix(weights, water, this.night(), pos.y);
     steer(this.layers, mix, bus.ctx.currentTime);
   }
 
   dispose() {
+    this.music.dispose();
     for (const s of this.layers?.sources ?? []) s.stop();
     this.layers?.out.disconnect();
     this.layers = null;
@@ -99,10 +108,10 @@ function build({ ctx, master, noise }: AudioBus): Layers {
   rumbleOsc.connect(rumble);
   rumbleNoise.connect(new BiquadFilterNode(ctx, { type: "lowpass", frequency: 110 })).connect(rumble);
   rumble.connect(out);
-  // Night pad: a soft fifth (A2 and E3) behind a lowpass.
+  // Night sub-drone: a soft D octave (D2 and D3) consonant with the night synthwave progression.
   const pad = new GainNode(ctx, { gain: 0 });
-  const padTone = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 420 });
-  const tones = [110, 164.8].map((f) => new OscillatorNode(ctx, { type: "triangle", frequency: f }));
+  const padTone = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 320 });
+  const tones = [73.42, 146.83].map((f) => new OscillatorNode(ctx, { type: "triangle", frequency: f }));
   for (const t of tones) t.connect(padTone);
   padTone.connect(pad).connect(out);
   const sources = [windNoise, gustLfo, surfNoise, swell, rumbleOsc, rumbleNoise, ...tones];

@@ -68,7 +68,7 @@ export class Game {
     this.settings = s;
     this.input.sensitivity = 0.0022 * s.sensitivity;
     this.input.invertY = s.invertY;
-    this.audio.setVolume(s.volume);
+    this.audio.setVolume(s.volume, s.musicVolume);
     if (this.session) this.session.rig.baseFov = s.fov;
   }
 
