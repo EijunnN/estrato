@@ -14,11 +14,13 @@ const world = (sim: MachineSim, over: Partial<CampaignWorld> = {}): CampaignWorl
 const add = (sim: MachineSim, type: MachineState["type"], x: number, fields: Partial<MachineState> = {}) =>
   Object.assign(sim.add(type, x, 0, 0, 30, null), fields);
 
-test("reconnaissance: a scanner pulse, or ferrite mined and branches picked up", () => {
+test("reconnaissance: a scanner pulse, ferrite mined and branches picked up, all three", () => {
   const sim = new MachineSim();
-  expect(objectiveMet("recon", world(sim, { flags: ["scan"] }))).toBe(true);
+  expect(objectiveMet("recon", world(sim, { flags: ["scan"] }))).toBe(false);
   expect(objectiveMet("recon", world(sim, { flags: ["ferrite"] }))).toBe(false);
-  expect(objectiveMet("recon", world(sim, { flags: ["ferrite", "branches"] }))).toBe(true);
+  expect(objectiveMet("recon", world(sim, { flags: ["ferrite", "branches"] }))).toBe(false);
+  expect(objectiveMet("recon", world(sim, { flags: ["scan", "ferrite"] }))).toBe(false);
+  expect(objectiveMet("recon", world(sim, { flags: ["branches", "scan", "ferrite"] }))).toBe(true);
   const players = [{ inventory: { ferrite_ore: 3, branches: 2 }, gear: emptyGear() }];
   expect(deedsSeen(world(sim, { players }))).toEqual(["ferrite", "branches"]);
   add(sim, "extractor", 0, { ore: "ferrite_ore", working: true });

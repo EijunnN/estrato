@@ -55,8 +55,12 @@ test("four phases launched in turn complete the campaign; play goes on and nothi
 test("objectives are detected from the room as it runs, latched, and announced by Orbital Control", () => {
   const { build, p, campaign, heard, run } = campaignRig({ ferrite_ore: 2, branches: 1 });
   run(1.2);
-  expect(campaign.state.done).toEqual(["recon"]);
+  expect(campaign.state.done).toEqual([]); // ferrite and branches, but nobody has scanned yet
   expect(campaign.state.flags).toEqual(expect.arrayContaining(["ferrite", "branches"]));
+  campaign.handle(p, { t: "scanned" });
+  expect(campaign.state.flags).toContain("scan");
+  run(1.2);
+  expect(campaign.state.done).toEqual(["recon"]);
   build.machines.add("smelter", 3, 0, 0, 30, null);
   const nexus = build.machines.add("nexus", 20, 0, 0, 30, null);
   run(1.2);
@@ -65,6 +69,4 @@ test("objectives are detected from the room as it runs, latched, and announced b
   run(1.2);
   expect(campaign.state.done).toContain("smelt_nexus"); // met once, met for good
   expect(heard.filter((m) => m.t === "comms").length).toBeGreaterThanOrEqual(2);
-  campaign.handle(p, { t: "scanned" });
-  expect(campaign.state.flags).toContain("scan");
 });

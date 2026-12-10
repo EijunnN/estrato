@@ -1,14 +1,7 @@
 import { COL, label, type P, polyline } from "./animKit";
 
-/** Props for the GUÍA schematics: mouths, key badges, smoke, water, bolts and the player's figure. */
+/** Props for the GUÍA schematics: key badges, smoke, water, bolts and the player's figure. */
 type G = CanvasRenderingContext2D;
-
-/** An item mouth: OUT (cyan, pointing out) or IN (amber). */
-export function mouth(g: G, x: number, y: number, kind: "in" | "out") {
-  g.fillStyle = kind === "out" ? COL.cyan : COL.amber;
-  g.fillRect(x - 5, y - 9, 10, 18);
-  label(g, kind === "out" ? "OUT" : "IN", x, y - 18, kind === "out" ? COL.cyan : COL.amber, 10);
-}
 
 /** A key badge, as on the keyboard. */
 export function key(g: G, k: string, x: number, y: number, pulse = 0) {

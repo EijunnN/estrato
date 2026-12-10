@@ -61,7 +61,7 @@ const DEFS = {
     kind: "resource",
     stackSize: 200,
     color: "#b58a55",
-    fuelMJ: 15,
+    fuelMJ: 8,
   },
   logs: {
     name: "Troncos",
@@ -70,7 +70,7 @@ const DEFS = {
     kind: "resource",
     stackSize: 100,
     color: "#8a5a32",
-    fuelMJ: 70,
+    fuelMJ: 40,
   },
   ferrite_ingot: {
     name: "Lingote de Ferrita",

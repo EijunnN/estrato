@@ -19,7 +19,7 @@ float sunPastSphere(vec3 p, vec3 c, float r) {
   float b = dot(oc, uSunDir);
   if (b < 0.0) return 1.0;
   float d = sqrt(max(dot(oc, oc) - b * b, 0.0));
-  return smoothstep(r * 0.97, r * 1.03, d);
+  return smoothstep(r * 0.992, r * 1.008, d);
 }
 
 float ringDensity(float rr) {
@@ -61,17 +61,35 @@ vec3 giantAlbedo(vec3 n) {
   return col;
 }
 
-// Faint stars: one per cell of a direction grid, at a random spot in it, some bluer, some warmer, twinkling.
-vec3 stars(vec3 d) {
-  vec3 g = d * 170.0;
+// One star per cell of a direction grid (at a random spot in it, a share keep of the cells lit), blue-white, white or golden.
+vec3 starLayer(vec3 d, float scale, float keep, float radius, float seed) {
+  vec3 g = d * scale;
   vec3 cell = floor(g);
-  float h = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-  if (h < 0.965) return vec3(0.0);
+  float h = fract(sin(dot(cell + seed, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+  if (h < 1.0 - keep) return vec3(0.0);
+  float k = (h - 1.0 + keep) / keep;
   vec3 spot = vec3(fract(h * 17.0), fract(h * 113.0), fract(h * 271.0)) * 0.6 + 0.2;
-  float r = length(fract(g) - spot);
-  float k = smoothstep(0.16, 0.0, r) * (h - 0.965) / 0.035;
-  float tw = 0.75 + 0.25 * sin(uTime * (1.5 + h * 3.0) + h * 40.0);
-  return mix(vec3(0.7, 0.8, 1.0), vec3(1.0, 0.86, 0.7), fract(h * 7.0)) * k * tw * 1.6;
+  float r = length(fract(g) - spot) / radius;
+  float s = (smoothstep(1.0, 0.0, r) + 0.12 * exp(-r * r * 0.9)) * k;
+  float tw = 0.72 + 0.28 * sin(uTime * (1.3 + h * 3.0) + h * 40.0);
+  float hue = fract(h * 7.0);
+  vec3 tint = hue < 0.4 ? vec3(0.72, 0.83, 1.0) : hue < 0.8 ? vec3(1.0, 0.98, 0.94) : vec3(1.0, 0.85, 0.62);
+  return tint * s * tw;
+}
+
+// Deep space: a faint galactic band across the sky (dust lanes, denser stars), a dense field of faint stars and a
+// few bright twinkling ones.
+vec3 stars(vec3 d) {
+  float lat = dot(d, normalize(vec3(0.62, 0.42, -0.66)));
+  float band = exp(-lat * lat * 22.0);
+  float dust = fbm3(d * 5.0);
+  float clumps = fbm3(d * 13.0 + 7.0);
+  float glow = band * (0.3 + 0.7 * smoothstep(0.3, 0.75, dust));
+  glow *= 1.0 - 0.7 * exp(-lat * lat * 260.0) * smoothstep(0.42, 0.68, clumps);
+  vec3 milky = mix(vec3(0.42, 0.48, 0.78), vec3(0.9, 0.8, 0.66), smoothstep(0.3, 0.8, clumps)) * glow * 0.085;
+  vec3 dense = starLayer(d, 230.0, 0.05 + 0.08 * band, 0.3, 0.0) * 0.55;
+  vec3 bright = starLayer(d, 70.0, 0.022, 0.12, 41.0) * 2.6;
+  return milky + dense + bright;
 }
 
 vec3 atmosphere(vec3 d) {

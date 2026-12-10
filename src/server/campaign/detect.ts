@@ -92,7 +92,7 @@ const is = (type: MachineState["type"]) => (m: MachineState) => m.type === type;
 export function objectiveMet(id: ObjectiveId, w: CampaignWorld): boolean {
   switch (id) {
     case "recon":
-      return w.flags.includes("scan") || (w.flags.includes("ferrite") && w.flags.includes("branches"));
+      return w.flags.includes("scan") && w.flags.includes("ferrite") && w.flags.includes("branches");
     case "first_power":
       return together(w, cableGroups(w), working("extractor"), is("generator"));
     case "smelt_nexus":

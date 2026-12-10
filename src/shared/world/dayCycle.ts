@@ -53,7 +53,7 @@ export const nightFactor = (t: number) => smooth(0.02, -0.5, sunHeight(t));
 
 /**
  * Unit vector toward the sun (Y up): it rises in the south-west (az -57°, from +X toward +Z), peaks 60° high at
- * az 33° and sets in the north-east (az 123°, under the gas giant), then runs below the horizon.
+ * az 33° and sets in the north-east (az 123°), then runs below the horizon.
  */
 export function sunDirection(t: number, out = { x: 0, y: 0, z: 0 }) {
   const a = wrapDay(t) * Math.PI * 2;

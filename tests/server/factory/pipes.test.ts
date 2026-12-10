@@ -107,7 +107,7 @@ test("primed once, a turbine keeps its own pump running after the generator dies
   m.addCable(tur.id, pump.id, 5);
   build.pipes.add(pump.id, tur.id, 30, 15);
   const ex = drills(build, 4, tur);
-  run(build, 240, empty(ex)); // the branch (15 MJ) burns out after a couple of minutes
+  run(build, 240, empty(ex)); // the branch (8 MJ) burns out after a couple of minutes
   expect(gen.powered).toBe(false);
   expect([pump.working, tur.working, ex.every((e) => e.working)]).toEqual([true, true, true]);
   expect(tur.water).toBeGreaterThan(20);

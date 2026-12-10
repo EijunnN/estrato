@@ -42,8 +42,8 @@ export const PHASES: readonly PhaseDef[] = [
     n: 1,
     name: "Infraestructura Inicial",
     objectives: [
-      o("recon", "Reconocimiento", "Extrae ferrita y recoge ramas, o escanea con V"),
-      o("first_power", "Primera energía", "Extractor y Generador unidos por cable, trabajando"),
+      o("recon", "Reconocimiento", "Escanea con V, extrae ferrita y recoge ramas del suelo"),
+      o("first_power", "Primera energía", "Fabrica (Q) Extractor, Generador y Cable; conéctalos y mete ramas (E)"),
       o("smelt_nexus", "Fundición y Nexo", "Coloca una Fundidora y un Nexo de investigación"),
       o(
         "first_belt",

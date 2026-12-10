@@ -1,10 +1,13 @@
 import { expect, test } from "bun:test";
+import { Glob } from "bun";
+import type { IconLookup } from "../../src/client/holo/guide/anim/animKit";
 import { ANIM, drawGuideAnim } from "../../src/client/holo/guide/guideAnim";
 import { guidePage, stepGuide } from "../../src/client/holo/guide/guidePage";
 import { GUIDES } from "../../src/client/holo/guide/guides";
 import type { HoloUI } from "../../src/client/holo/HoloUI";
 import type { HoloContext } from "../../src/client/holo/pages/context";
 import { FIRST_SELECTION } from "../../src/client/holo/pages/index";
+import type { ItemId } from "../../src/shared/data/items";
 import { freshTech, TECH_BY_ID } from "../../src/shared/data/tech";
 
 /** A 2D context that accepts every call and records how many draws it got and any non-finite number passed. */
@@ -94,13 +97,45 @@ test("a guide whose technology was just researched shows NUEVA until it is read"
   expect(texts).not.toContain("NUEVA");
 });
 
-test("every schematic draws at any moment of its loop without errors or broken numbers", () => {
-  for (const g of GUIDES)
-    for (const t of [0, 0.4, 1.7, 3.2, 6.5, 13.1, 47.9]) {
-      const { ctx, seen } = fakeCtx();
-      expect(() => drawGuideAnim(ctx, g.anim, t)).not.toThrow();
-      expect([g.anim, seen.bad]).toEqual([g.anim, []]);
-      expect(seen.draws).toBeGreaterThan(10);
-    }
+/** Icon lookups: none loaded (tests, first frames) and a stand-in canvas for every item, recording what was asked. */
+const NONE: IconLookup = () => null;
+function mockIcons() {
+  const asked = new Set<ItemId>();
+  const icon = {} as HTMLCanvasElement;
+  const lookup: IconLookup = (id) => {
+    asked.add(id);
+    return icon;
+  };
+  return { lookup, asked };
+}
+
+test("every schematic draws at any moment of its loop, with or without icons, without errors or broken numbers", () => {
+  const { lookup, asked } = mockIcons();
+  for (const icons of [NONE, lookup])
+    for (const g of GUIDES)
+      for (const t of [0, 0.4, 1.7, 3.2, 6.5, 13.1, 47.9]) {
+        const { ctx, seen } = fakeCtx();
+        expect(() => drawGuideAnim(ctx, g.anim, t, icons)).not.toThrow();
+        expect([g.anim, seen.bad]).toEqual([g.anim, []]);
+        expect(seen.draws).toBeGreaterThan(10);
+      }
   expect(ANIM.x + ANIM.w).toBeLessThanOrEqual(1280 - 30);
+  // The real models of each guide's machines and items are asked for (ids checked by the type).
+  const want: ItemId[] = ["extractor", "generator", "branches", "coal", "storage", "smelter", "ferrite_ore"];
+  want.push("splitter", "smart_splitter", "foundation", "ramp", "wall", "lift", "pump", "fluid_tank", "turbine");
+  want.push("gas_collector", "refinery", "respirator", "polymer", "solar", "battery", "jetpack", "power_tower");
+  want.push("zipline", "drone_port", "drone", "train_station", "train", "reactor", "manufacturer", "nexus");
+  want.push("fuel_rod", "heavy_frame", "quantum_cpu", "orbital_module");
+  expect(want.filter((id) => !asked.has(id))).toEqual([]);
+});
+
+test("the guide's files stay small and its folders tidy", async () => {
+  const perDir = new Map<string, number>();
+  for await (const path of new Glob("src/client/holo/guide/**/*.ts").scan(".")) {
+    const dir = path.replaceAll("\\", "/").replace(/\/[^/]+$/, "");
+    perDir.set(dir, (perDir.get(dir) ?? 0) + 1);
+    expect([path, (await Bun.file(path).text()).split("\n").length <= 200]).toEqual([path, true]);
+  }
+  expect([...perDir.values()].every((n) => n <= 8)).toBe(true);
+  expect(perDir.size).toBeGreaterThanOrEqual(2);
 });

@@ -38,11 +38,12 @@ export class Sky {
     const sun = sunDir.clone().normalize();
     const sunAz = THREE.MathUtils.radToDeg(Math.atan2(sun.z, sun.x));
 
-    // Layout relative to the sun so lighting is always dramatic (partial crescent + lit rim).
-    const giantDir = dirAzEl(sunAz + 112, 23);
+    // Layout relative to the sun: by night it shows a real phase (a crescent at dusk, half at midnight), by day a
+    // lit face over the blue.
+    const giantDir = dirAzEl(sunAz + 150, 24);
     this.giantDir = giantDir;
     this.sunNow = sun;
-    const moonDir = dirAzEl(sunAz + 96.5, 15.5);
+    const moonDir = dirAzEl(sunAz + 135, 16.5);
     const redDir = dirAzEl(sunAz - 70, 38);
     const giantDist = 1000,
       moonDist = 560,
@@ -58,7 +59,7 @@ export class Sky {
       uGround: { value: this.ground },
       uSunColor: { value: this.sunColor },
       uGiantPos: { value: giantDir.clone().multiplyScalar(giantDist) },
-      uGiantR: { value: giantDist * Math.sin(0.3) },
+      uGiantR: { value: giantDist * Math.sin(0.27) },
       uRingN: { value: new THREE.Vector3(0.18, 1.0, 0.55).normalize() },
       uMoonPos: { value: moonDir.clone().multiplyScalar(moonDist) },
       uMoonR: { value: moonDist * Math.sin(0.095) },

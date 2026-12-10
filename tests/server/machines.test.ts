@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { MachineSim } from "../../src/server/machines/MachineSim";
 import type { ServerPlayer } from "../../src/server/state/players";
 import { branchesFrom, hitsToFell, logsFrom, TreeLedger } from "../../src/server/state/TreeLedger";
+import { ITEMS } from "../../src/shared/data/items";
 import { MACHINES } from "../../src/shared/data/machines";
 import { networkStats } from "../../src/shared/rules/network";
 import { checkPlacement } from "../../src/shared/rules/placement";
@@ -26,7 +27,7 @@ test("a fueled generator powers the extractors wired to it; they fill and burn f
   expect(ex.working).toBe(true);
   expect(ex.stored).toBeCloseTo(10 * MACHINES.extractor.rate, 0);
   expect(gen.fuel.branches).toBe(0);
-  expect(gen.burn).toBeCloseTo(15 - (MACHINES.extractor.drawKW / 1000) * 10, 0);
+  expect(gen.burn).toBeCloseTo((ITEMS.branches.fuelMJ ?? 0) - (MACHINES.extractor.drawKW / 1000) * 10, 0);
   expect(lonely.powered).toBe(false);
   expect(lonely.stored).toBe(0);
 });

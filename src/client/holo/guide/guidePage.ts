@@ -37,6 +37,12 @@ export function stepGuide(c: Pick<HoloContext, "sel">, d: number) {
 }
 
 const ROW = 48;
+const CARD = "rgba(4,18,29,0.98)";
+
+function card({ ui }: HoloContext, x: number, y: number, w: number, h: number) {
+  ui.fill(x, y, w, h, CARD);
+  ui.stroke(x, y, w, h, "rgba(79,224,255,0.22)", 1);
+}
 const POINTS: Array<[keyof Pick<Guide, "what" | "how" | "why">, string, string]> = [
   ["what", "FUNCIÓN", C.cyan],
   ["how", "CÓMO MONTARLO", C.amber],
@@ -52,6 +58,9 @@ export const guidePage: Page = {
   draw(c) {
     const { ui, sel, tech } = c;
     sel.guide = Math.min(Math.max(0, sel.guide), GUIDES.length - 1);
+    // Solid cards behind the list and the three points: the text stays readable whatever the world shows behind.
+    card(c, 22, 90, 386, 122 + GUIDES.length * ROW - 90 + 4);
+    card(c, ANIM.x - 12, ANIM.y + ANIM.h + 8, ANIM.w + 24, 3 * 56 + 6);
     ui.text("GUÍAS TÁCTICAS · R·I·G", 36, 108, { size: 13, bold: true, color: C.dim });
     GUIDES.forEach((g, i) => {
       const y = 122 + i * ROW;
@@ -76,7 +85,7 @@ export const guidePage: Page = {
     markSeen(sel.guide);
     ui.text(g.title.toUpperCase(), ANIM.x, 112, { size: 24, bold: true });
     ui.text(g.tag, ANIM.x + ANIM.w, 112, { size: 13, bold: true, align: "right", color: C.amber });
-    drawGuideAnim(ui.ctx, g.anim, c.time);
+    drawGuideAnim(ui.ctx, g.anim, c.time, ui.icons);
     ui.brackets(ANIM.x, ANIM.y, ANIM.w, ANIM.h, C.cyan, 18, 2);
     POINTS.forEach(([field, name, color], i) => {
       const y = ANIM.y + ANIM.h + 22 + i * 56;
