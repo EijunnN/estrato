@@ -12,7 +12,7 @@ const isSlot = (s: unknown): s is GearSlot => SLOTS.includes(s as GearSlot);
 
 /**
  * Suit gear: equipping moves a gear item from the inventory into its own slot (face: respirator, back: jetpack,
- * hands: zipline; a worn one goes back), unequipping returns it if it fits. Like inventories, gear is parked under the player's name
+ * hands: zipline; a worn one goes back), unequipping returns it if it fits. Like inventories, gear is parked under the player's operator key
  * while they are away and saved with the room.
  */
 export class GearSystem {
@@ -32,21 +32,21 @@ export class GearSystem {
     else if (msg.t === "unequip" && isSlot(msg.slot)) this.unequip(p, msg.slot);
   }
 
-  claim(name: string): GearState {
-    const g = this.parked.get(name) ?? emptyGear();
-    this.parked.delete(name);
+  claim(key: string): GearState {
+    const g = this.parked.get(key) ?? emptyGear();
+    this.parked.delete(key);
     return g;
   }
 
   park(p: ServerPlayer) {
-    this.parked.set(p.info.name, { ...p.gear });
+    this.parked.set(p.ownerKey, { ...p.gear });
   }
 
   /** Everything to save: parked gear plus that of players online. */
   snapshot(online: Iterable<ServerPlayer>): Record<string, GearState> {
     const out: Record<string, GearState> = {};
     for (const [name, g] of this.parked) out[name] = { ...g };
-    for (const p of online) out[p.info.name] = { ...p.gear };
+    for (const p of online) out[p.ownerKey] = { ...p.gear };
     return out;
   }
 

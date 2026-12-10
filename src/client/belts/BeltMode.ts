@@ -38,20 +38,22 @@ const SHOW_PORTS = 40;
 const SUPPORT_OUT = 1;
 
 /**
- * Laying conveyor belt by hand: click an output port (cyan beacons) to start,
- * then a hologram belt curves from it to the input port under the crosshair
- * (amber beacons), or to a hologram support on the ground; click lays it (and
- * places the support, then carries on from it). Green with length and cost
- * when the server will accept it, red with the reason when not. E takes up the
- * belt under the crosshair. R switches between plain and Mk2 belt; laying Mk2,
- * a click on a plain belt upgrades it where it lies. T switches between a curve and square runs with 90° bends (a
- * support then lands square with the mouth). Right click or Q ends it.
+ * Laying conveyor belt by hand: click an output port (cyan beacons) to start, then a hologram belt curves from it to
+ * the input port under the crosshair (amber beacons), or to a hologram support on the ground; click lays it (and places
+ * the support, then carries on from it). Green with length and cost when the server will accept it, red with the
+ * reason when not. E takes up the belt under the crosshair. R switches between plain and Mk2 belt; laying Mk2, a click
+ * on a plain belt upgrades it where it lies. T switches between a curve and square runs with 90° bends (a support then
+ * lands square with the mouth). Right click or Q ends it.
  */
 export class BeltMode {
   active = false;
   prompt: InteractPrompt | null = null;
   readonly group = new THREE.Group();
   private from: { id: number; port: number } | null = null;
+  /** A span is under way (its first end picked): until then E on a machine opens it instead (playFrame). */
+  get midSpan() {
+    return this.from !== null;
+  }
   /** The belt being laid: 1 plain, 2 Mk2. */
   tier: BeltTier = 1;
   /** How the next belt runs: T switches. */

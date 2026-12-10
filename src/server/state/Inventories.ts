@@ -6,9 +6,9 @@ import type { ServerPlayer } from "./players";
 export const INVENTORY_CAP = 999;
 
 /**
- * Player inventories: the carry cap, and inventories parked by name while their
- * owner is away (there are no accounts: joining again with the same name gets
- * them back, and they are saved with the room).
+ * Player inventories: the carry cap, and inventories parked by operator key (`ownerKey`, from the player's secret
+ * token: see access/OperatorRegistry) while their owner is away, saved with the room. Saves before v20 keyed them
+ * by name; those entries are claimed by the first operator who joins under that name.
  */
 export class Inventories {
   readonly parked = new Map<string, Inventory>();
@@ -32,25 +32,25 @@ export class Inventories {
     return n;
   }
 
-  /** A player left: refund their queue and keep what they carried under their name. */
+  /** A player left: refund their queue and keep what they carried under their key. */
   park(p: ServerPlayer) {
     p.queue.refundAll(p.inventory);
-    this.parked.set(p.info.name, merge(this.parked.get(p.info.name) ?? {}, p.inventory));
+    this.parked.set(p.ownerKey, merge(this.parked.get(p.ownerKey) ?? {}, p.inventory));
   }
 
-  /** A player joined: hand back what was parked under their name. */
-  claim(name: string): Inventory {
-    const inv = this.parked.get(name) ?? {};
-    this.parked.delete(name);
+  /** A player joined: hand back what was parked under their key. */
+  claim(key: string): Inventory {
+    const inv = this.parked.get(key) ?? {};
+    this.parked.delete(key);
     return inv;
   }
 
   /** Everything to save: parked inventories plus those of players online (queued jobs counted as refunded). */
   snapshot(online: Iterable<ServerPlayer>): Record<string, Inventory> {
     const out: Record<string, Inventory> = {};
-    for (const [name, inv] of this.parked) out[name] = { ...inv };
+    for (const [key, inv] of this.parked) out[key] = { ...inv };
     for (const p of online)
-      out[p.info.name] = merge(out[p.info.name] ?? {}, merge({ ...p.inventory }, p.queue.pending()));
+      out[p.ownerKey] = merge(out[p.ownerKey] ?? {}, merge({ ...p.inventory }, p.queue.pending()));
     return out;
   }
 }

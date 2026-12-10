@@ -5,6 +5,7 @@ import type { Input } from "../core/Input";
 import { updateQuickKeys } from "../quick/eyedropper";
 import { zipPrompt } from "../quick/zipFrame";
 import { aimBeltItem, pickPrompt } from "../systems/beltPickup";
+import type { InteractPrompt } from "../systems/Interaction";
 import { floodlights } from "../utility/floodlightPool";
 import type { Session } from "./Session";
 import { stopModes } from "./tools";
@@ -46,22 +47,14 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
     if (s.build.active) {
       s.build.update(input, dt);
       s.interaction.prompt = s.build.prompt;
-    } else if (s.wire.active) {
-      s.wire.update(input, dt);
-      s.interaction.prompt = s.wire.prompt;
-    } else if (s.laying.active) {
-      s.laying.update(input, dt);
-      s.interaction.prompt = s.laying.prompt;
-    } else if (s.piping.active) {
-      s.piping.update(input, dt);
-      s.interaction.prompt = s.piping.prompt;
-    } else if (s.raising.active) {
+    } else if (s.wire.active) lay(s, s.wire, input, dt);
+    else if (s.laying.active) lay(s, s.laying, input, dt);
+    else if (s.piping.active) lay(s, s.piping, input, dt);
+    else if (s.raising.active) {
       s.raising.update(input, dt);
       s.interaction.prompt = s.raising.prompt;
-    } else if (s.railway.mode.active) {
-      s.railway.mode.update(input, dt);
-      s.interaction.prompt = s.railway.mode.prompt;
-    } else {
+    } else if (s.railway.mode.active) lay(s, s.railway.mode, input, dt);
+    else {
       const aboard = s.railway.ride.riding;
       const busy = s.zipline.riding || aboard;
       // A locomotive under the crosshair takes E before the station around it.
@@ -109,6 +102,34 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
   s.flashlight.update(dt);
   s.thruster.update(dt, s.jetpack.thrusting);
   s.zipFx.update(s, dt);
+}
+
+/** A mode that lays cable, belt, pipe or track span by span. */
+interface LayingMode {
+  readonly active: boolean;
+  readonly midSpan: boolean;
+  readonly prompt: InteractPrompt | null;
+  update(input: Input, dt: number): void;
+}
+
+/**
+ * One frame of a laying mode. Before its first end is picked, a machine under the crosshair can still be opened: E
+ * leaves the mode and opens it, and the hint says so (unless E already takes up the belt, pipe or rail aimed at).
+ */
+function lay(s: Session, mode: LayingMode, input: Input, dt: number) {
+  mode.update(input, dt);
+  const prompt = mode.prompt;
+  s.interaction.prompt = prompt;
+  if (!mode.active || mode.midSpan || prompt?.key === "E") return;
+  const m = s.machines.aim(_o, _d, USE_REACH + 2);
+  if (!m) return;
+  const exit = prompt?.label.includes("Clic der.") ? "" : " · Clic der. salir";
+  s.interaction.prompt = prompt
+    ? { ...prompt, label: `${prompt.label} · E abrir${exit}` }
+    : { key: "E", label: `Abrir ${MACHINES[m.type].name}${exit}` };
+  if (!input.pressed("interact")) return;
+  stopModes(s);
+  s.menu.openMachine(m.id);
 }
 
 /** What the local player is doing, as the flags of the state sent to the server. */

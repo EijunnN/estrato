@@ -68,6 +68,11 @@ input:not([type]):focus,
   padding-left: 26px;
 }
 
+/* No "#" prefix in these rows: the room password and the operator key. */
+.input-row input:is(#m-pass, #s-op) {
+  padding-left: 12px;
+}
+
 .hint {
   margin: 0;
   color: var(--faint);

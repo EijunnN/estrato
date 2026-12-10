@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { RoomStore } from "../../../src/server/persist/RoomStore";
 import { LOADABLE_VERSIONS, SAVE_VERSION } from "../../../src/server/persist/roomSave";
 import type { GearState } from "../../../src/shared/net/protocol";
-import { createRoom } from "../../support/roomHarness";
+import { createRoom, testKey } from "../../support/roomHarness";
 
 const blank = { deposits: [], branches: [], felled: [], cables: [], next: { machine: 9, cable: 1 } };
 const machine = (id: number, type: "extractor" | "power_tower" | "assembler", x: number) =>
@@ -25,7 +25,7 @@ test("paused machines, towers and the zipline in the hands survive SQLite (v11)"
   first.room.save();
   first.room.dispose();
   const saved = store.load("pausa");
-  expect([saved?.v, saved?.gear?.Ana, saved?.machines.map((m) => m.standby)]).toEqual([
+  expect([saved?.v, saved?.gear?.[testKey("Ana")], saved?.machines.map((m) => m.standby)]).toEqual([
     SAVE_VERSION,
     { face: null, back: null, hands: "zipline" },
     [true, undefined],

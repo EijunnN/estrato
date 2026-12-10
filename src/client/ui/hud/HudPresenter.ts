@@ -51,7 +51,9 @@ export class HudPresenter {
     hud.setTarget(s.mining.target);
     hud.setPrompt(s.interaction.prompt);
     this.hotbar ??= new Hotbar(this.renderer.gl, s.self.hue);
-    this.hotbar.update(s.hotbar.slots, s.inventory, s.hotbar.active, s.hotbar.placingItem !== null);
+    const placing = s.hotbar.placingItem !== null;
+    hud.setPlacing(placing);
+    this.hotbar.update(s.hotbar.slots, s.inventory, s.hotbar.active, placing);
     this.vitals.set(s.health);
     this.tech.set(s.tech);
     const jet = s.gear.back ? s.jetpack.charge : null;

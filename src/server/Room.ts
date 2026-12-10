@@ -1,8 +1,10 @@
 import { NET } from "../shared/data/constants";
 import type { ItemId } from "../shared/data/items";
-import { encodeSnapshot, type ServerMsg } from "../shared/net/protocol";
+import { type ClientMsg, encodeSnapshot, type ServerMsg } from "../shared/net/protocol";
 import { roomSeed } from "../shared/util/math";
 import { BIOME_NAMES, WorldGen } from "../shared/world/worldgen";
+import { isEphemeral } from "./access/OperatorRegistry";
+import { RoomGate } from "./access/RoomGate";
 import type { CampaignSystem } from "./campaign/CampaignSystem";
 import { nexusSink, roomCampaign } from "./campaign/roomCampaign";
 import { ChatSystem } from "./chat/ChatSystem";
@@ -15,7 +17,7 @@ import { DepositLedger } from "./state/DepositLedger";
 import { GatherSystem } from "./state/GatherSystem";
 import { Inventories } from "./state/Inventories";
 import { PlayerSpawns } from "./state/PlayerSpawns";
-import { newPlayer, PlayerIds, type ServerPlayer, sanitizeHue, sanitizeName, snapshotEntries } from "./state/players";
+import { newPlayer, PlayerIds, type ServerPlayer, snapshotEntries } from "./state/players";
 import { GearSystem } from "./survival/GearSystem";
 import { HazardSystem } from "./survival/HazardSystem";
 import { TechSystem } from "./tech/TechSystem";
@@ -43,6 +45,7 @@ export class Room {
   private readonly overclock: OverclockSystem;
   private readonly chat: ChatSystem;
   private readonly day = new DayClock();
+  readonly gate = new RoomGate(); // who may find and enter the room
   private saveIn = AUTOSAVE;
   private readonly ids = new PlayerIds();
   private readonly startedAt = performance.now();
@@ -99,11 +102,11 @@ export class Room {
 
   remove(ws: GameSocket) {
     const p = this.players.get(ws.data.playerId);
-    if (!p) return;
+    if (p?.ws !== ws) return; // gone already (replaced by a newer socket of theirs)
     this.players.delete(ws.data.playerId);
     ws.unsubscribe(this.topic);
     if (!p.joined) return;
-    for (const kept of [this.inventories, this.gear, this.spawns]) kept.park(p); // carried, worn, where
+    if (!isEphemeral(p.ownerKey)) for (const kept of [this.inventories, this.gear, this.spawns]) kept.park(p);
     this.hazards.forget(p.info.id);
     this.build.leave(p);
     this.broadcast({ t: "leave", id: p.info.id });
@@ -118,7 +121,7 @@ export class Room {
     const p = this.players.get(ws.data.playerId);
     const msg = p ? parseClientMsg(raw) : null;
     if (!p || !msg) return;
-    if (msg.t === "hello") return this.hello(p, msg.name, msg.hue);
+    if (msg.t === "hello") return this.hello(p, msg);
     if (msg.t === "ping") return this.send(p, { t: "pong", id: msg.id, time: this.now() });
     if (!p.joined) return;
     for (const s of [this.build, this.gather, this.gear, this.tech, this.campaign, this.overclock, this.chat])
@@ -128,7 +131,7 @@ export class Room {
   /** Write the room's changes to the store (if it has one). */
   save() {
     this.saveIn = AUTOSAVE;
-    const online = [...this.players.values()].filter((p) => p.joined);
+    const online = [...this.players.values()].filter((p) => p.joined && !isEphemeral(p.ownerKey));
     this.store?.save(this.name, collectRoom(this.parts(), online, this.now()));
   }
 
@@ -137,19 +140,18 @@ export class Room {
     this.timer = null;
   }
 
-  private hello(p: ServerPlayer, rawName: unknown, rawHue: unknown) {
+  /** Let a player in (right password, a name that is free or theirs) and hand back what they carried, wore, where. */
+  private hello(p: ServerPlayer, msg: Extract<ClientMsg, { t: "hello" }>) {
     if (p.joined) return;
-    p.info = { id: p.info.id, name: sanitizeName(rawName, p.info.name), hue: sanitizeHue(rawHue) };
-    p.inventory = this.inventories.claim(p.info.name);
-    p.gear = this.gear.claim(p.info.name);
-    const spawn = this.spawns.claim(p.info.name); // back where they left (a new player: by the origin)
-    if (spawn) p.state = { ...p.state, ...spawn };
+    const lobby = { players: this.players.values(), remove: (ws: GameSocket) => this.remove(ws), send: this.send };
+    const spawn = this.gate.letIn(p, msg, this.parts(), lobby);
+    if (spawn === false) return;
     p.joined = true;
     this.send(p, {
       t: "welcome",
       ...{ id: p.info.id, room: this.name, seed: this.seed, time: this.now() },
       players: [...this.players.values()].filter((o) => o.joined && o !== p).map((o) => o.info),
-      ...{ inventory: p.inventory, gear: { ...p.gear }, spawn },
+      ...{ inventory: p.inventory, gear: { ...p.gear }, spawn, access: this.gate.view() },
       ...roomView(this.parts()),
       chat: this.chat.history(),
     });
@@ -166,8 +168,8 @@ export class Room {
   }
 
   private parts(): RoomParts {
-    const { deposits, branches, inventories, gear, spawns, tech, campaign, day, overclock: cores } = this;
-    return { deposits, branches, inventories, gear, spawns, tech, campaign, day, cores, ...this.build.parts() };
+    const { deposits, branches, inventories, gear, spawns, tech, campaign, day, overclock: cores, gate } = this;
+    return { deposits, branches, inventories, gear, spawns, tech, campaign, day, cores, gate, ...this.build.parts() };
   }
 
   private tick(dt: number) {
@@ -186,9 +188,9 @@ export class Room {
     if (entries.length > 1) this.pub.publish(this.topic, encodeSnapshot(this.now(), entries));
   }
 
-  private send(p: ServerPlayer, msg: ServerMsg) {
+  private readonly send = (p: ServerPlayer, msg: ServerMsg) => {
     p.ws.send(JSON.stringify(msg));
-  }
+  };
 
   private broadcast(msg: ServerMsg) {
     this.pub.publish(this.topic, JSON.stringify(msg));

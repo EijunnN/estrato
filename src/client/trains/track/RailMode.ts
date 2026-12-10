@@ -21,9 +21,8 @@ import { describe, type Target } from "./railPrompt";
 
 const OK = new THREE.Color("#5dc8ff");
 const BAD = new THREE.Color("#ff5040");
-/** Stations and pillars can be picked from this far; X must be held this long to take a rail up. */
-const PICK_REACH = RAIL.MAX_SPAN + 8;
-const HOLD = 0.45;
+const PICK_REACH = RAIL.MAX_SPAN + 8; // stations and pillars can be picked from this far
+const HOLD = 0.45; // X must be held this long to take a rail up
 
 /**
  * Laying railway track by hand: click a station or pillar to start, then a hologram track follows to the station or
@@ -36,6 +35,10 @@ export class RailMode {
   prompt: InteractPrompt | null = null;
   readonly group = new THREE.Group();
   private from: number | null = null;
+  /** A span is under way (its first end picked): until then E on a machine opens it instead (playFrame). */
+  get midSpan() {
+    return this.from !== null;
+  }
   private readonly material = createHoloMaterial(OK, { opacity: 0.8 });
   private readonly doom = createHoloMaterial(BAD, { opacity: 0.6 });
   private readonly preview = new THREE.Mesh(new THREE.BufferGeometry(), this.material);
@@ -60,10 +63,7 @@ export class RailMode {
     private readonly inventory: () => Inventory,
     private readonly felled: (tree: number) => boolean,
   ) {
-    for (const m of [this.preview, this.marked]) {
-      m.frustumCulled = false;
-      m.visible = false;
-    }
+    for (const m of [this.preview, this.marked]) Object.assign(m, { frustumCulled: false, visible: false });
     this.marked.position.y = 0.03;
     this.group.add(this.preview, this.marked);
   }

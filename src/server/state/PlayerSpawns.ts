@@ -19,7 +19,7 @@ function spawnOf(raw: unknown): SavedSpawn | null {
 
 /**
  * Where each player comes back: like inventories and gear, the last spot of a player who left is parked under
- * their name, handed back when they join again and saved with the room (v19). A player never seen before (or with a
+ * their operator key (by name before v20), handed back when they join again and saved with the room (v19). A player never seen before (or with a
  * broken entry) starts at the usual spawn by the origin.
  */
 export class PlayerSpawns {
@@ -28,13 +28,13 @@ export class PlayerSpawns {
   /** A player left: keep where they stood. */
   park(p: ServerPlayer) {
     const at = spawnOf(p.state);
-    if (at) this.parked.set(p.info.name, at);
+    if (at) this.parked.set(p.ownerKey, at);
   }
 
   /** A player joined: where they left, if they ever did. */
-  claim(name: string): SavedSpawn | undefined {
-    const at = this.parked.get(name);
-    this.parked.delete(name);
+  claim(key: string): SavedSpawn | undefined {
+    const at = this.parked.get(key);
+    this.parked.delete(key);
     return at;
   }
 
@@ -44,7 +44,7 @@ export class PlayerSpawns {
     for (const [name, at] of this.parked) out[name] = { ...at };
     for (const p of online) {
       const at = spawnOf(p.state);
-      if (at) out[p.info.name] = at;
+      if (at) out[p.ownerKey] = at;
     }
     return out;
   }

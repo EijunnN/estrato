@@ -1,3 +1,4 @@
+import { getOperatorToken, setOperatorToken } from "../../app/identity";
 import { type Settings, saveSettings } from "../../app/settings";
 import type { QualityLevel } from "../../render/Quality";
 import { byId } from "../dom";
@@ -66,11 +67,50 @@ export function bindSettingsPanel(settings: Settings, activeLevel: QualityLevel,
   range("s-vol", "volume", FORMAT.volume);
   range("s-music", "musicVolume", FORMAT.volume);
 
+  bindOperatorKey(byId("panel-settings"));
   const invert = byId("s-invert", HTMLInputElement);
   invert.checked = settings.invertY;
   invert.addEventListener("change", () => {
     settings.invertY = invert.checked;
     saveSettings(settings);
     apply(settings);
+  });
+}
+
+const OPERATOR_HINT =
+  "Es tu identidad en todas las salas: no la compartas. Pégala en otro navegador o PC para seguir siendo tú.";
+
+/**
+ * "Clave de operador" (added at the end of Ajustes): the token that is this player's identity, hidden like a password,
+ * to copy it out and to paste one in (taken from another browser or PC: no accounts, no e-mail).
+ */
+function bindOperatorKey(panel: HTMLElement) {
+  const field = document.createElement("div");
+  field.className = "field operator-key";
+  field.innerHTML = `<label for="s-op">Clave de operador</label>
+    <div class="input-row"><input id="s-op" type="password" autocomplete="off" spellcheck="false" />
+    <button type="button" class="ghost" id="s-op-copy">Copiar</button>
+    <button type="button" class="ghost" id="s-op-apply">Pegar/Aplicar</button></div>
+    <p class="hint" id="s-op-hint"></p>`;
+  panel.append(field);
+  const input = byId("s-op", HTMLInputElement);
+  const hint = byId("s-op-hint");
+  input.value = getOperatorToken();
+  hint.textContent = OPERATOR_HINT;
+  byId("s-op-copy").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(getOperatorToken());
+      hint.textContent = "Copiada. Quien la tenga entra como tú: guárdala en un lugar seguro.";
+    } catch {
+      hint.textContent = "No se pudo copiar: el navegador no deja usar el portapapeles.";
+    }
+  });
+  byId("s-op-apply").addEventListener("click", async () => {
+    let raw = input.value;
+    if (raw === getOperatorToken()) raw = (await navigator.clipboard?.readText().catch(() => raw)) ?? raw; // nothing typed: paste
+    if (raw.trim() === getOperatorToken()) hint.textContent = "Esa ya es tu clave actual.";
+    else if (!setOperatorToken(raw)) hint.textContent = "Clave no válida: mínimo 16 caracteres, sin espacios.";
+    else hint.textContent = "Clave aplicada: a partir de ahora entras como ese operador.";
+    input.value = getOperatorToken();
   });
 }

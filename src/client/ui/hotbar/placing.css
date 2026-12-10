@@ -1,0 +1,35 @@
+/*
+ * Build and laying modes, at a glance: the crosshair (ui/styles/hud.css) turns into cyan brackets around a ring
+ * (HUD.setPlacing) while the quick bar's label says how to leave (Hotbar: "Colocando · Clic der. / Q salir").
+ */
+#crosshair.placing {
+  --c: #4fe0ff;
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+  border-radius: 0;
+  border-color: transparent;
+  background:
+    linear-gradient(var(--c) 0 0) 0 0 / 10px 2px,
+    linear-gradient(var(--c) 0 0) 0 0 / 2px 10px,
+    linear-gradient(var(--c) 0 0) 100% 0 / 10px 2px,
+    linear-gradient(var(--c) 0 0) 100% 0 / 2px 10px,
+    linear-gradient(var(--c) 0 0) 0 100% / 10px 2px,
+    linear-gradient(var(--c) 0 0) 0 100% / 2px 10px,
+    linear-gradient(var(--c) 0 0) 100% 100% / 10px 2px,
+    linear-gradient(var(--c) 0 0) 100% 100% / 2px 10px;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 0 3px rgba(79, 224, 255, 0.7)) drop-shadow(0 0 1px #000);
+}
+
+#crosshair.placing::after {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border: 1.5px solid rgba(79, 224, 255, 0.8);
+  border-radius: 50%;
+}
+
+#crosshair.placing i {
+  background: var(--c);
+}

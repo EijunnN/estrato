@@ -1,11 +1,31 @@
 import { sanitizeRoom } from "../../../shared/util/math";
+import { inviteUrl, MAX_PASS, roomKey } from "../../app/roomKeys";
 import { type Settings, saveSettings } from "../../app/settings";
 import { byId } from "../dom";
 
 const HUES = [24, 8, 45, 95, 160, 195, 220, 265, 300, 340];
 const ROOM_WORDS = ["basalto", "cobalto", "ambar", "cuarzo", "nebula", "zafiro", "magma", "ion", "orbita", "aurora"];
 
-/** "Expedición" panel: name, suit color, room selection and invite link. */
+/** The access fields, added under "Modo libre" from here (index.html stays short). */
+function accessFields(after: Element | null) {
+  const row = document.createElement("label");
+  row.className = "toggle";
+  row.innerHTML = '<input type="checkbox" id="m-private" /><span></span>Sala privada (oculta del listado público)';
+  const pass = document.createElement("input");
+  Object.assign(pass, { id: "m-pass", type: "password", maxLength: MAX_PASS, placeholder: "Contraseña (opcional)" });
+  Object.assign(pass, { autocomplete: "new-password", spellcheck: false });
+  const box = document.createElement("div");
+  box.className = "input-row";
+  box.append(pass);
+  after?.after(row, box);
+  return { row, box: row.querySelector("input") as HTMLInputElement, pass };
+}
+
+/**
+ * "Expedición" panel: name, suit color, room selection, access and invite link. A new room can be made private
+ * (off the public list) and locked with a password; a room already listed (public) or one of this browser's private
+ * ones keeps its access, so the toggle hides for them. The password field opens a locked room.
+ */
 export class PlayPanel {
   readonly name = byId("m-name", HTMLInputElement);
   readonly room = byId("m-room", HTMLInputElement);
@@ -16,6 +36,9 @@ export class PlayPanel {
   private readonly swatches = byId("m-swatches");
   private readonly copy = byId("m-copy", HTMLButtonElement);
   private readonly hint = byId("m-room-hint");
+  private readonly access = accessFields(this.sandbox.closest("label"));
+  /** Rooms on the public list right now. */
+  private listed = new Set<string>();
 
   constructor(
     private readonly settings: Settings,
@@ -40,11 +63,24 @@ export class PlayPanel {
     this.copy.addEventListener("click", () => this.copyInvite());
   }
 
-  /** Fill the room field and the free-mode box (a saved room picked from the list). */
+  /** Fill the room field and the free-mode box (a saved room picked from the list), and its password if kept. */
   pick(room: string, sandbox: boolean) {
     this.room.value = room;
     this.sandbox.checked = sandbox;
+    this.access.pass.value = roomKey(room)?.pass ?? "";
     this.updateHint();
+  }
+
+  /** The public list changed (ServerStatus). */
+  setListed(rooms: Iterable<string>) {
+    this.listed = new Set(rooms);
+    this.updateAccess();
+  }
+
+  /** What to ask the server: a password typed here, and privacy for a new room. */
+  requested(): { pass?: string; private: boolean } {
+    const pass = this.access.pass.value;
+    return { ...(pass ? { pass } : {}), private: !this.access.row.hidden && this.access.box.checked };
   }
 
   selectedRoom(): string {
@@ -72,11 +108,21 @@ export class PlayPanel {
       r === this.loadedRoom
         ? "Cada sala es un mundo distinto. Comparte su enlace para jugar en cooperativo."
         : `Al entrar se generará el mundo de «${r}».`;
+    this.updateAccess();
     this.onRoomChange();
   }
 
+  /** An existing public room or one of this browser's private ones: no "private" toggle (access never changes). */
+  private updateAccess() {
+    const r = this.selectedRoom();
+    const fixed = this.listed.has(r) || !!roomKey(r);
+    this.access.row.hidden = fixed;
+    if (fixed) this.access.box.checked = false;
+  }
+
   private async copyInvite() {
-    const url = `${location.origin}/?room=${encodeURIComponent(this.selectedRoom())}`;
+    const room = this.selectedRoom();
+    const url = inviteUrl(location.origin, room, this.access.pass.value || roomKey(room)?.pass);
     try {
       await navigator.clipboard.writeText(url);
       this.copy.textContent = "¡Copiado!";

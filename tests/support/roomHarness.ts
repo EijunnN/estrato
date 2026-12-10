@@ -1,3 +1,4 @@
+import { sha256Hex } from "../../src/server/access/OperatorRegistry";
 import type { RoomStore } from "../../src/server/persist/RoomStore";
 import { Room } from "../../src/server/Room";
 import type { GameSocket, Publisher, RoomOptions, SocketData } from "../../src/server/types";
@@ -20,7 +21,10 @@ export class FakeSocket implements GameSocket {
   unsubscribe(topic: string) {
     this.bus.leave(topic, this);
   }
-  close() {}
+  closed: number | null = null;
+  close(code = 1000) {
+    this.closed = code;
+  }
 
   all<T extends ServerMsg["t"]>(t: T): Msg<T>[] {
     return this.inbox.filter((m): m is Msg<T> => m.t === t);
@@ -49,14 +53,19 @@ export class FakeBus implements Publisher {
   }
 }
 
+/** The operator token the harness joins `name` with, and the key it is saved under. */
+export const testToken = (name: string) => `test-operator-token-${name}`;
+export const testKey = (name: string) => sha256Hex(testToken(name));
+
 /** A room plus helpers to connect players and move them around (a sandbox unless asked otherwise: all recipes known). */
 export function createRoom(name: string, store: RoomStore | null = null, opts: RoomOptions = { sandbox: true }) {
   const bus = new FakeBus();
   const room = new Room(name, bus, store, opts);
-  const join = (playerName: string, hue = 10) => {
+  /** Each name joins with its own operator token (as a browser would), unless `extra` says otherwise. */
+  const join = (playerName: string, hue = 10, extra: object = {}) => {
     const s = new FakeSocket(bus);
     room.add(s);
-    room.onText(s, JSON.stringify({ t: "hello", name: playerName, hue }));
+    room.onText(s, JSON.stringify({ t: "hello", name: playerName, hue, token: testToken(playerName), ...extra }));
     return s;
   };
   const moveTo = (s: FakeSocket, world: WorldGen, x: number, z: number) => {

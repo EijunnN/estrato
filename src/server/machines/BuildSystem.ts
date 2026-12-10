@@ -12,6 +12,7 @@ import { BeltSystem } from "../belts/BeltSystem";
 import { DroneSystem } from "../drones/DroneSystem";
 import { PipeSim } from "../pipes/PipeSim";
 import { PipeSystem } from "../pipes/PipeSystem";
+import { TeamSignals } from "../presence/TeamSignals";
 import { depositOre } from "../state/DepositLedger";
 import type { ServerPlayer } from "../state/players";
 import { TreeLedger } from "../state/TreeLedger";
@@ -58,11 +59,11 @@ export class BuildSystem {
   private readonly laying: BeltSystem;
   private readonly piping: PipeSystem;
   private readonly using: MachineUse;
-  private readonly lastGhost = new Map<number, number>();
-  private readonly lastMark = new Map<number, number>();
+  private readonly signals: TeamSignals;
 
   constructor(private readonly d: BuildDeps) {
     this.machines = new MachineSim(() => d.sun?.() ?? 1);
+    this.signals = new TeamSignals((m) => d.broadcast(m));
     this.trees = new TreeLedger(d.world);
     const machines = () => this.machines.all.values();
     this.structures = new StructureSystem({ ...d, machines, felled: (t) => this.trees.felled.has(t) });
@@ -93,16 +94,9 @@ export class BuildSystem {
     if (msg.t === "build" && isItemId(msg.item) && finite(msg.x, msg.z, msg.rot)) {
       const o = { aimY: finite(msg.y) ? msg.y : undefined, floors: finite(msg.floors) ? msg.floors : undefined };
       this.build(p, msg.item, msg.x, msg.z, msg.rot, { ...o, reversed: msg.reversed === true });
-    } else if (msg.t === "ghost" && now - (this.lastGhost.get(id) ?? 0) > 50) {
-      this.lastGhost.set(id, now);
-      const item = machineFor(msg.item) ? msg.item : null;
-      const y = finite(msg.y) ? msg.y : undefined;
-      if (item === null || finite(msg.x, msg.z, msg.rot))
-        this.d.broadcast({ t: "ghost", player: id, item, x: msg.x, z: msg.z, rot: msg.rot, ok: !!msg.ok, y });
-    } else if (msg.t === "mark" && finite(msg.x, msg.y, msg.z) && now - (this.lastMark.get(id) ?? 0) > 800) {
-      this.lastMark.set(id, now);
-      this.d.broadcast({ t: "mark", player: id, x: msg.x, y: msg.y, z: msg.z });
-    } else if (msg.t === "machine" && typeof msg.id === "number") this.using.use(p, msg.id, msg.op, msg);
+    } else if (msg.t === "ghost") this.signals.ghost(id, msg, now);
+    else if (msg.t === "mark") this.signals.mark(id, msg, now);
+    else if (msg.t === "machine" && typeof msg.id === "number") this.using.use(p, msg.id, msg.op, msg);
     else if (msg.t === "chop" && typeof msg.tree === "number") this.chop(p, msg.tree);
     else if (msg.t === "wire" && finite(msg.a, msg.b)) this.wires.wire(p, msg.a, msg.b);
     else if (msg.t === "wirePole" && finite(msg.from, msg.x, msg.z, msg.rot))
@@ -147,8 +141,10 @@ export class BuildSystem {
 
   private build(p: ServerPlayer, item: ItemId, x: number, z: number, rot: number, o: PlaceOpts) {
     const m = this.place(p, item, x, z, rot, o);
-    if (typeof m === "string") this.d.send(p, { t: "built", ok: false, reason: m });
-    else this.d.send(p, { t: "built", ok: true });
+    if (typeof m === "string") return this.d.send(p, { t: "built", ok: false, reason: m });
+    this.d.send(p, { t: "built", ok: true });
+    // Their last one: the preview goes as the machine appears (their own client's clear can come a frame late).
+    if (!(p.inventory[item] ?? 0)) this.signals.clearGhost(p.info.id);
   }
 
   /** Place a machine kit (validated like the client's ghost); returns it, or why not. */

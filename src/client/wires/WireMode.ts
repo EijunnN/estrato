@@ -36,6 +36,10 @@ export class WireMode {
   prompt: InteractPrompt | null = null;
   readonly group = new THREE.Group();
   private from: number | null = null;
+  /** A span is under way (its first end picked): until then E on a machine opens it instead (playFrame). */
+  get midSpan() {
+    return this.from !== null;
+  }
   private readonly material = createHoloMaterial(OK, { opacity: 0.9 });
   private readonly preview = new THREE.Mesh(new THREE.BufferGeometry(), this.material);
   private ghost: MachineView | null = null;

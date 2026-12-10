@@ -7,7 +7,7 @@ import { POWER } from "../../../src/shared/data/constants";
 import { ITEMS } from "../../../src/shared/data/items";
 import { PlayerFlags, type ServerMsg } from "../../../src/shared/net/protocol";
 import { DAY_START, DAY_SYNC } from "../../../src/shared/world/dayCycle";
-import { createRoom } from "../../support/roomHarness";
+import { createRoom, testKey } from "../../support/roomHarness";
 
 const blank = { deposits: [], branches: [], felled: [], machines: [], cables: [], next: { machine: 1, cable: 1 } };
 
@@ -59,7 +59,7 @@ test("the hour, the jetpack worn and what batteries hold survive a save in SQLit
   first.room.save();
   first.room.dispose();
   const saved = store.load("noche");
-  expect([saved?.v, saved?.gear?.Ana, saved?.machines[0]?.charge]).toEqual([
+  expect([saved?.v, saved?.gear?.[testKey("Ana")], saved?.machines[0]?.charge]).toEqual([
     SAVE_VERSION,
     { face: null, back: "jetpack", hands: null },
     42.5,

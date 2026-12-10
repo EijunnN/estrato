@@ -14,7 +14,8 @@ type NetEvents = {
   [K in ServerMsg["t"]]: Extract<ServerMsg, { t: K }>;
 } & {
   snapshot: { time: number; entries: SnapshotEntry[] };
-  disconnected: { reason: string };
+  /** `code`: the WebSocket close code (4005: the same operator joined from somewhere else). */
+  disconnected: { reason: string; code: number };
 };
 
 /**
@@ -36,27 +37,42 @@ export class NetClient extends Emitter<NetEvents> {
   rtt = 0;
   selfId = 0;
 
-  /** `sandbox`: ask for a room with every recipe unlocked (only a new room takes it; a saved one keeps its own). */
-  connect(room: string, name: string, hue: number, sandbox = false): Promise<Extract<ServerMsg, { t: "welcome" }>> {
+  /**
+   * `sandbox`: ask for a room with every recipe unlocked; `access.private`/`access.pass`: hide it from the public list
+   * and lock it (both only for a new room: a saved one keeps its own); `access.pass` also opens a locked room.
+   * `access.token` is the operator's secret identity (app/identity.ts). A refusal rejects with the server's reason.
+   */
+  connect(
+    room: string,
+    name: string,
+    hue: number,
+    sandbox = false,
+    access: { token: string; pass?: string; private?: boolean } = { token: "" },
+  ): Promise<Extract<ServerMsg, { t: "welcome" }>> {
     const proto = location.protocol === "https:" ? "wss" : "ws";
     const free = sandbox ? "&sandbox=1" : "";
     const ws = new WebSocket(`${proto}://${location.host}/ws?room=${encodeURIComponent(room)}${free}`);
     ws.binaryType = "arraybuffer";
     this.ws = ws;
+    let refused: string | null = null;
+    const offError = this.on("error", (m) => {
+      refused = m.message;
+    });
     return new Promise((resolve, reject) => {
       const off = this.on("welcome", (w) => {
+        offError();
         off();
         this.selfId = w.id;
         this.clockOffset = performance.now() - w.time;
         resolve(w);
       });
-      ws.onopen = () => this.send({ t: "hello", name, hue });
+      ws.onopen = () => this.send({ t: "hello", name, hue, ...access });
       ws.onerror = () => reject(new Error("No se pudo conectar al servidor."));
       ws.onclose = (e) => {
         clearInterval(this.pingTimer);
         document.removeEventListener("visibilitychange", this.onVisible);
-        reject(new Error(e.reason || "Conexión cerrada."));
-        this.emit("disconnected", { reason: e.reason || "Conexión perdida" });
+        reject(new Error(refused ?? (e.reason || "Conexión cerrada.")));
+        this.emit("disconnected", { reason: e.reason || "Conexión perdida", code: e.code });
       };
       ws.onmessage = (e) => this.onMessage(e.data);
       this.pingTimer = window.setInterval(() => this.ping(), 2000);

@@ -65,14 +65,14 @@ export class RoomStore {
       .run(name, Date.now(), JSON.stringify(save));
   }
 
-  /** The most recently saved rooms first (read with SQLite's JSON functions, without parsing whole saves). */
+  /** The most recently saved public rooms first (read with SQLite's JSON functions, without parsing whole saves). */
   list(limit = 30): SavedRoom[] {
     const rows = this.db
       .query(
         `SELECT name, saved_at, json_extract(state, '$.campaign.phase') AS phase,
           json_extract(state, '$.campaign.completed') AS completed, json_extract(state, '$.tech.sandbox') AS sandbox,
           json_array_length(state, '$.machines') AS machines
-        FROM rooms WHERE json_valid(state) ORDER BY saved_at DESC, name LIMIT ?1`,
+        FROM rooms WHERE json_valid(state) AND COALESCE(json_extract(state, '$.access.private'), 0) != 1 ORDER BY saved_at DESC, name LIMIT ?1`,
       )
       .all(limit) as SavedRow[];
     return rows.map((r) => ({

@@ -7,7 +7,7 @@ import { INVENTORY_CAP } from "../../src/server/state/Inventories";
 import type { ServerPlayer } from "../../src/server/state/players";
 import { depositRadius, WorldGen } from "../../src/shared/world/worldgen";
 import { buildRig } from "../support/buildRig";
-import { createRoom } from "../support/roomHarness";
+import { createRoom, testKey } from "../support/roomHarness";
 
 test("a room saved and opened again keeps its changes and each player's inventory", async () => {
   const store = new RoomStore(":memory:");
@@ -145,7 +145,7 @@ test("the respirator a player wears survives leaving and a save in SQLite (v5); 
   first.leave(ana);
   first.room.save();
   first.room.dispose();
-  expect(store.load("mascara")?.gear).toEqual({ Ana: { face: "respirator", back: null, hands: null } });
+  expect(store.load("mascara")?.gear).toEqual({ [testKey("Ana")]: { face: "respirator", back: null, hands: null } });
   const second = createRoom("mascara", store);
   const back = second.join("Ana");
   expect([back.last("welcome")?.gear, back.last("welcome")?.inventory]).toEqual([

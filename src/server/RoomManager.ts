@@ -60,7 +60,8 @@ export class RoomManager {
     this.rooms.clear();
   }
 
+  /** Open rooms for the public list: private ones are left out (only who knows their name can find them). */
   stats() {
-    return [...this.rooms.values()].map((r) => ({ room: r.name, players: r.size }));
+    return [...this.rooms.values()].filter((r) => !r.gate.isPrivate).map((r) => ({ room: r.name, players: r.size }));
   }
 }

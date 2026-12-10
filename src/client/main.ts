@@ -1,4 +1,6 @@
 import { roomSeed, sanitizeRoom } from "../shared/util/math";
+import { getOperatorToken } from "./app/identity";
+import { rememberRoom, roomKey, stashJoin, takeInviteKey, takeJoin } from "./app/roomKeys";
 import { loadSettings, saveSettings } from "./app/settings";
 import { Audio } from "./audio/Audio";
 import { loadCharacter } from "./character/characterLibrary";
@@ -19,6 +21,8 @@ import { ServerStatus } from "./ui/menu/serverStatus";
 import { bindSettingsPanel } from "./ui/menu/settingsPanel";
 import { loadModels } from "./world/models/modelLibrary";
 
+// An invite's password (#key=…) is kept for its room and wiped from the address bar before anything else.
+takeInviteKey(location, (url) => history.replaceState(null, "", url));
 const params = new URLSearchParams(location.search);
 const settings = loadSettings();
 const room = sanitizeRoom(params.get("room") ?? localStorage.getItem("estrato.room") ?? "default");
@@ -36,7 +40,10 @@ const saved = new SavedRooms(
 );
 const status = new ServerStatus(
   () => panel.selectedRoom(),
-  (rows) => saved.show(rows),
+  (rows) => {
+    saved.show(rows);
+    panel.setListed(rows.map((r) => r.room));
+  },
 );
 const panel = new PlayPanel(settings, room, () => status.refresh());
 bindSettingsPanel(settings, level, (s) => game.applySettings(s));
@@ -80,7 +87,10 @@ async function play() {
   settings.name = panel.name.value.trim().slice(0, 20) || settings.name || "Pionero";
   saveSettings(settings);
   localStorage.setItem("estrato.room", target);
+  // Asked before a reload into this room (a password never goes in the URL), else what the panel says now.
+  const asked = takeJoin(target) ?? panel.requested();
   if (target !== room) {
+    stashJoin({ room: target, ...panel.requested() });
     // A different room is a different world: reload into it.
     location.href = `/?room=${encodeURIComponent(target)}${panel.sandbox.checked ? "&sandbox=1" : ""}&autoplay`;
     return;
@@ -102,7 +112,12 @@ async function play() {
     audio.init();
     game.applySettings(settings);
     const net = new NetClient();
-    const welcome = await net.connect(target, settings.name, settings.hue, panel.sandbox.checked);
+    const pass = asked.pass || roomKey(target)?.pass;
+    const access = { token: getOperatorToken(), private: asked.private, ...(pass ? { pass } : {}) };
+    const welcome = await net.connect(target, settings.name, settings.hue, panel.sandbox.checked, access);
+    const kept = welcome.access;
+    if (kept?.private || kept?.locked)
+      rememberRoom({ room: target, ...(kept.locked && pass ? { pass } : {}), sandbox: welcome.tech.sandbox === true });
     history.replaceState(null, "", `?room=${encodeURIComponent(target)}`);
     game.join(net, welcome, settings.name, settings.hue);
     const free = panel.sandbox.checked ? "&sandbox=1" : "";

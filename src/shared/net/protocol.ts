@@ -60,7 +60,8 @@ export interface QueueState {
 }
 
 export type ClientMsg =
-  | { t: "hello"; name: string; hue: number }
+  /** `token`: the operator's secret (never shown to others); `pass`/`private`: a new room's access (or its password). */
+  | { t: "hello"; name: string; hue: number; token?: string; pass?: string; private?: boolean }
   | { t: "mine"; node: number }
   | { t: "pickup"; id: number }
   | { t: "craft"; recipe: string; count: number }
@@ -93,6 +94,8 @@ export type ServerMsg =
       gear: GearState;
       /** Where they stood when they last left (missing for a new player: they start by the origin). */
       spawn?: { x: number; y: number; z: number; yaw: number };
+      /** The room is hidden from the public list / needs a password (missing from older servers). */
+      access?: { private: boolean; locked: boolean };
       machines: MachineState[];
       cables: CableState[];
       belts: BeltState[];

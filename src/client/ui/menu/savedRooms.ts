@@ -1,3 +1,4 @@
+import { roomKeys } from "../../app/roomKeys";
 import { byId } from "../dom";
 
 /** A row of GET /api/rooms (server/http/api.ts). */
@@ -6,6 +7,8 @@ export interface RoomRow {
   players: number;
   online: boolean;
   saved: { savedAt: number; phase: number | null; completed: boolean; sandbox: boolean; machines: number } | null;
+  /** One of this browser's private rooms (app/roomKeys.ts): never on the public list. */
+  private?: { sandbox: boolean; at: number };
 }
 
 const ago = (t: number) => {
@@ -18,6 +21,7 @@ const ago = (t: number) => {
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function mode(r: RoomRow) {
+  if (r.private) return `🔒 Privada${r.private.sandbox ? " · Modo libre" : ""}`;
   const s = r.saved;
   if (!s) return "Sin guardar";
   if (s.sandbox) return "Modo libre";
@@ -26,7 +30,8 @@ function mode(r: RoomRow) {
 
 /**
  * "Salas guardadas" in the Expedición panel: open and saved rooms with their phase (or free mode), machines and who
- * is online; a click fills the Sala field and the free-mode box. Hidden while there are none.
+ * is online, after this browser's private rooms (marked 🔒, kept locally since the server never lists them); a click
+ * fills the Sala field and the free-mode box. Hidden while there are none.
  */
 export class SavedRooms {
   private readonly list = byId("m-saved");
@@ -40,13 +45,23 @@ export class SavedRooms {
     this.list.addEventListener("click", (e) => {
       const li = e.target instanceof HTMLElement ? e.target.closest<HTMLElement>("[data-room]") : null;
       const row = li ? this.rows.find((r) => r.room === li.dataset.room) : undefined;
-      if (row) this.pick(row.room, row.saved?.sandbox === true);
+      if (row) this.pick(row.room, (row.saved?.sandbox ?? row.private?.sandbox) === true);
       this.render();
     });
   }
 
   show(rows: RoomRow[]) {
-    this.rows = rows.slice(0, 8);
+    const listed = new Set(rows.map((r) => r.room));
+    const mine: RoomRow[] = roomKeys()
+      .filter((k) => !listed.has(k.room))
+      .map((k) => ({
+        room: k.room,
+        players: 0,
+        online: false,
+        saved: null,
+        private: { sandbox: k.sandbox, at: k.at },
+      }));
+    this.rows = [...mine.slice(0, 4), ...rows].slice(0, 8);
     this.render();
   }
 
@@ -57,7 +72,11 @@ export class SavedRooms {
       .map((r) => {
         const s = r.saved;
         const live =
-          r.players > 0 ? `<em class="live">● ${r.players} en línea</em>` : s ? `<em>${ago(s.savedAt)}</em>` : "";
+          r.players > 0
+            ? `<em class="live">● ${r.players} en línea</em>`
+            : s || r.private
+              ? `<em>${ago(s?.savedAt ?? r.private?.at ?? 0)}</em>`
+              : "";
         const machines = s ? ` · ${s.machines} máquina${s.machines === 1 ? "" : "s"}` : "";
         const on = r.room === here ? ' class="on"' : "";
         return `<li data-room="${esc(r.room)}"${on}><b>#${esc(r.room)}</b><span>${mode(r)}${machines}</span>${live}</li>`;

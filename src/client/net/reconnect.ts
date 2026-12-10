@@ -1,3 +1,6 @@
+/** Close code when the same operator joins the room from another tab or device: not a drop, never reconnect. */
+export const REPLACED = 4005;
+
 /** First check after the connection drops, and the longest wait between checks (ms). */
 const FIRST_CHECK = 1500;
 const MAX_WAIT = 8000;
@@ -23,7 +26,8 @@ const browser: Omit<ReconnectDeps, "show"> = {
   wait: (ms, then) => setTimeout(then, ms),
 };
 
-/** The page that joins `room` again as soon as it loads (the menu's autoplay). */
+/** The page that joins `room` again as soon as it loads (the menu's autoplay; a private room's password is kept
+ * on this device by app/roomKeys.ts, so it is never in the URL). */
 export const rejoinUrl = (room: string) => `/?room=${encodeURIComponent(room)}&autoplay`;
 
 /**

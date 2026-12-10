@@ -42,7 +42,7 @@ test("an extractor on uranium drills uranium ore", () => {
   const { build, p, sent } = buildRig({ extractor: 1 });
   Object.assign(p.state, { x: x + 5, z });
   build.handle(p, { t: "build", item: "extractor", x, z, rot: 0 });
-  expect(sent.at(-1)).toEqual({ t: "built", ok: true });
+  expect(sent.findLast((m) => m.t === "built")).toEqual({ t: "built", ok: true }); // then its preview clears
   const ex = [...build.machines.all.values()].find((m) => m.type === "extractor")!;
   powered(build, ex);
   run(build, 6);

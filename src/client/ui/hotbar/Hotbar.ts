@@ -6,6 +6,8 @@ import { HOTBAR_SIZE, placeMode, type Slots } from "./hotbarSlots";
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
+/** The state while a build or laying mode runs, with how to leave it. */
+export const PLACING = "Colocando · Clic der. / Q salir";
 /** Tier marks for items that come in grades (the icons alone already differ). */
 const TIER: Partial<Record<ItemId, string>> = { belt: "MK1", belt2: "MK2" };
 
@@ -76,7 +78,7 @@ export class Hotbar {
     if (!active) return;
     this.labelKey.textContent = slot >= 0 ? String(slot + 1) : "·";
     this.labelName.textContent = ITEMS[active].name;
-    this.labelState.textContent = placing ? "Colocando" : placeMode(active) ? "Listo" : "En mano";
+    this.labelState.textContent = placing ? PLACING : placeMode(active) ? "Listo" : "En mano";
   }
 }
 

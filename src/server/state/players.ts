@@ -14,6 +14,8 @@ import { CraftQueue } from "./CraftQueue";
 export interface ServerPlayer {
   ws: GameSocket;
   info: PlayerInfo;
+  /** Who they are: sha256 of their secret token (never the token itself; see access/OperatorRegistry). */
+  ownerKey: string;
   state: PlayerNetState;
   joined: boolean;
   lastMineAt: number;
@@ -40,7 +42,7 @@ export function newPlayer(ws: GameSocket, id: number, height: (x: number, z: num
     gear: emptyGear(),
     hp: HEALTH.MAX,
   };
-  return { ws, info, state, ...fresh };
+  return { ws, info, ownerKey: `~${id}`, state, ...fresh };
 }
 
 /** Flags the server owns (from gear) and those a client may only claim while wearing it. */

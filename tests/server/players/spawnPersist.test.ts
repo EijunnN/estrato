@@ -3,7 +3,7 @@ import { RoomStore } from "../../../src/server/persist/RoomStore";
 import { LOADABLE_VERSIONS, SAVE_VERSION } from "../../../src/server/persist/roomSave";
 import { encodeClientState, PlayerFlags } from "../../../src/shared/net/protocol";
 import { WorldGen } from "../../../src/shared/world/worldgen";
-import { createRoom, type FakeSocket } from "../../support/roomHarness";
+import { createRoom, type FakeSocket, testKey } from "../../support/roomHarness";
 
 const blank = { deposits: [], branches: [], felled: [], machines: [], cables: [], next: { machine: 1, cable: 1 } };
 
@@ -19,8 +19,8 @@ const near = (got: { x: number; y: number; z: number; yaw: number } | undefined,
 };
 
 test("a player comes back where they left, through a save in SQLite (v19); a new name starts by the origin", () => {
-  expect(SAVE_VERSION).toBe(19);
-  expect(LOADABLE_VERSIONS).toEqual(Array.from({ length: 19 }, (_, i) => i + 1));
+  expect(SAVE_VERSION).toBeGreaterThanOrEqual(19); // by operator key from v20
+  expect(LOADABLE_VERSIONS.slice(0, 19)).toEqual(Array.from({ length: 19 }, (_, i) => i + 1));
   const store = new RoomStore(":memory:");
   const first = createRoom("lejos", store);
   const world = new WorldGen(first.room.seed);
@@ -32,14 +32,14 @@ test("a player comes back where they left, through a save in SQLite (v19); a new
   first.leave(ana);
   first.room.save();
   first.room.dispose();
-  near(store.load("lejos")?.spawns?.Ana, spot);
+  near(store.load("lejos")?.spawns?.[testKey("Ana")], spot);
 
   const second = createRoom("lejos", store);
   near(second.join("Ana").last("welcome")?.spawn, spot);
   expect(second.join("Beto").last("welcome")?.spawn).toBeUndefined();
   // Online and not moved yet: the server already has them there, so a save keeps the spot.
   second.room.save();
-  near(store.load("lejos")?.spawns?.Ana, spot);
+  near(store.load("lejos")?.spawns?.[testKey("Ana")], spot);
   second.room.dispose();
   store.close();
 });

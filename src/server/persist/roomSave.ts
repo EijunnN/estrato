@@ -3,6 +3,8 @@ import type { TechState } from "../../shared/data/tech";
 import type { DroneState } from "../../shared/drones/flight";
 import type { BeltState, CableState, GearState, Inventory, PipeState } from "../../shared/net/protocol";
 import type { RailState } from "../../shared/trains/rails";
+import type { RoomGate } from "../access/RoomGate";
+import type { RoomAccess } from "../access/roomAccess";
 import type { BeltSim } from "../belts/BeltSim";
 import type { CampaignSystem } from "../campaign/CampaignSystem";
 import type { SavedMachine } from "../machines/consumers";
@@ -33,13 +35,14 @@ import type { DayClock } from "../world/DayClock";
  * manufacturer, v15 the co-op campaign (phase, objectives met, cargo, completed), v16 overclocking (Stratic Cores collected:
  * `cores`, and each machine's `overclock`), v17 stacked supports (a raised support's `y`) and lifts of 1 to 4 floors
  * (`floors`), v18 door and window walls, walkways, floodlights and radar towers, v19 where each player stood when they
- * left (`spawns`); older saves still load (missing fields start empty: no belts, pipes, gear or pieces, no research done; plain belts, splitter outputs open to any
+ * left (`spawns`), v20 the room's access (`access`: private, password hash) and who owns which name (`operators`),
+ * with players' things keyed by operator key instead of name; older saves still load (missing fields start empty: no belts, pipes, gear or pieces, no research done; plain belts, splitter outputs open to any
  * item, lifts going up; the morning, nothing on the back, empty batteries; no drones flying; nothing paused, empty
  * hands; no track, no trains; pipes and tanks work out their fluid on the first tick; every belt and pipe a curve; the campaign
  * at phase 1, its objectives checked against the room on the first tick; every core still in the world, no machine
- * overclocked; supports on the ground or a foundation, every lift one floor high; every player back by the origin).
+ * overclocked; supports on the ground or a foundation, every lift one floor high; every player back by the origin; public, no password, things by name until their operator claims them).
  */
-export const SAVE_VERSION = 19;
+export const SAVE_VERSION = 20;
 /** Every version this server reads: 1 to SAVE_VERSION. */
 export const LOADABLE_VERSIONS: readonly number[] = Array.from({ length: SAVE_VERSION }, (_, i) => i + 1);
 
@@ -68,9 +71,9 @@ export interface RoomSave {
     rail?: number;
     train?: number;
   };
-  /** Inventories by player name. */
+  /** Inventories by operator key (by player name before v20). */
   players: Record<string, Inventory>;
-  /** Gear worn, by player name (missing before v5; no `back` before v9). */
+  /** Gear worn, by operator key (by name before v20; missing before v5; no `back` before v9). */
   gear?: Record<string, Partial<GearState>>;
   /** Research: unlocked, active, delivered per technology, sandbox flag (missing before v6). */
   tech?: TechState;
@@ -85,8 +88,12 @@ export interface RoomSave {
   campaign?: CampaignState;
   /** Stratic Cores collected (missing before v16). */
   cores?: number[];
-  /** Where each player stood when they left, by player name (missing before v19). */
+  /** Where each player stood when they left, by operator key (by name before v20; missing before v19). */
   spawns?: Record<string, SavedSpawn>;
+  /** Who may find and enter the room (missing before v20: public, open). */
+  access?: RoomAccess;
+  /** Operator key → the name they last joined with (missing before v20). */
+  operators?: Record<string, string>;
 }
 
 /** The parts of a room that hold saved state. */
@@ -107,6 +114,7 @@ export interface RoomParts {
   day: DayClock;
   drones: { list(): DroneState[]; load(list: unknown[]): void };
   railway: Pick<Railway, "save" | "load">;
+  gate: Pick<RoomGate, "save" | "load">;
 }
 
 export function collectRoom(r: RoomParts, online: Iterable<ServerPlayer>, now: number): RoomSave {
@@ -136,6 +144,7 @@ export function collectRoom(r: RoomParts, online: Iterable<ServerPlayer>, now: n
     trains: rw.trains,
     campaign: r.campaign.save(),
     cores: r.cores.save(),
+    ...r.gate.save(),
   };
 }
 
@@ -175,6 +184,7 @@ export function restoreRoom(r: RoomParts, s: RoomSave, now: number) {
   for (const [name, inv] of Object.entries(s.players)) r.inventories.parked.set(name, { ...inv });
   r.gear.restore(s.gear ?? {});
   r.spawns.restore(s.spawns);
+  r.gate.load(s);
   r.tech.load(s.tech);
   r.campaign.load(s.campaign);
   r.cores.load(s.cores);

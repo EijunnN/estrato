@@ -38,6 +38,10 @@ export class PipeMode {
   prompt: InteractPrompt | null = null;
   readonly group = new THREE.Group();
   private from: number | null = null;
+  /** A span is under way (its first end picked): until then E on a machine opens it instead (playFrame). */
+  get midSpan() {
+    return this.from !== null;
+  }
   /** How the next pipe runs: T switches. */
   style: RouteStyle = "curve";
   /** How high a new support goes (Shift + wheel, Page Up / Down). */

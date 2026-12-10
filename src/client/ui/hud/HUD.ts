@@ -62,6 +62,11 @@ export class HUD {
     }
   }
 
+  /** A build or laying mode runs: the crosshair turns into cyan build brackets (you can't miss that you are in one). */
+  setPlacing(active: boolean) {
+    this.crosshair.classList.toggle("placing", active);
+  }
+
   setUnderwater(on: boolean) {
     this.underwater.classList.toggle("on", on);
   }
