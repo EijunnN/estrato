@@ -12,6 +12,7 @@ import type { PipeSim } from "../pipes/PipeSim";
 import type { BranchLedger } from "../state/BranchLedger";
 import type { DepositLedger } from "../state/DepositLedger";
 import type { Inventories } from "../state/Inventories";
+import type { PlayerSpawns, SavedSpawn } from "../state/PlayerSpawns";
 import type { ServerPlayer } from "../state/players";
 import type { TreeLedger } from "../state/TreeLedger";
 import type { SavedStructure, StructureSystem } from "../structures/StructureSystem";
@@ -31,14 +32,14 @@ import type { DayClock } from "../world/DayClock";
  * tanks, refineries and pipes) and the refining machines, uranium and reactors, v14 90° belts and pipes (`style`) and the
  * manufacturer, v15 the co-op campaign (phase, objectives met, cargo, completed), v16 overclocking (Stratic Cores collected:
  * `cores`, and each machine's `overclock`), v17 stacked supports (a raised support's `y`) and lifts of 1 to 4 floors
- * (`floors`), v18 door and window walls, walkways, floodlights and radar towers; older saves still load (missing
- * fields start empty: no belts, pipes, gear or pieces, no research done; plain belts, splitter outputs open to any
+ * (`floors`), v18 door and window walls, walkways, floodlights and radar towers, v19 where each player stood when they
+ * left (`spawns`); older saves still load (missing fields start empty: no belts, pipes, gear or pieces, no research done; plain belts, splitter outputs open to any
  * item, lifts going up; the morning, nothing on the back, empty batteries; no drones flying; nothing paused, empty
  * hands; no track, no trains; pipes and tanks work out their fluid on the first tick; every belt and pipe a curve; the campaign
  * at phase 1, its objectives checked against the room on the first tick; every core still in the world, no machine
- * overclocked; supports on the ground or a foundation, every lift one floor high).
+ * overclocked; supports on the ground or a foundation, every lift one floor high; every player back by the origin).
  */
-export const SAVE_VERSION = 18;
+export const SAVE_VERSION = 19;
 /** Every version this server reads: 1 to SAVE_VERSION. */
 export const LOADABLE_VERSIONS: readonly number[] = Array.from({ length: SAVE_VERSION }, (_, i) => i + 1);
 
@@ -84,6 +85,8 @@ export interface RoomSave {
   campaign?: CampaignState;
   /** Stratic Cores collected (missing before v16). */
   cores?: number[];
+  /** Where each player stood when they left, by player name (missing before v19). */
+  spawns?: Record<string, SavedSpawn>;
 }
 
 /** The parts of a room that hold saved state. */
@@ -96,6 +99,7 @@ export interface RoomParts {
   pipes: PipeSim;
   inventories: Inventories;
   gear: GearSystem;
+  spawns: PlayerSpawns;
   tech: TechSystem;
   campaign: Pick<CampaignSystem, "save" | "load">;
   cores: Pick<OverclockSystem, "save" | "load">;
@@ -124,6 +128,7 @@ export function collectRoom(r: RoomParts, online: Iterable<ServerPlayer>, now: n
     next: { ...m.next, belt: b.next, pipe: p.next, structure: s.next, ...rw.next },
     players: r.inventories.snapshot(online),
     gear: r.gear.snapshot(online),
+    spawns: r.spawns.snapshot(online),
     tech: r.tech.save(),
     day: r.day.time,
     drones: r.drones.list(),
@@ -169,6 +174,7 @@ export function restoreRoom(r: RoomParts, s: RoomSave, now: number) {
   r.pipes.load(s.pipes ?? [], s.next.pipe ?? 1);
   for (const [name, inv] of Object.entries(s.players)) r.inventories.parked.set(name, { ...inv });
   r.gear.restore(s.gear ?? {});
+  r.spawns.restore(s.spawns);
   r.tech.load(s.tech);
   r.campaign.load(s.campaign);
   r.cores.load(s.cores);

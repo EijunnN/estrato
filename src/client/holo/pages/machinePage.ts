@@ -1,4 +1,4 @@
-import { ITEMS, isItemId } from "../../../shared/data/items";
+import { ITEMS, type ItemId, isItemId } from "../../../shared/data/items";
 import { MACHINES, type MachineType } from "../../../shared/data/machines";
 import { isFilterRule } from "../../../shared/data/ports";
 import { OVERCLOCKABLE } from "../../../shared/overclock/overclock";
@@ -11,9 +11,10 @@ import { reactorPanel, refineryPanel } from "../../refining/refineryPanels";
 import { pillarPanel, stationClick, stationPanel } from "../../trains/ui/stationPanel";
 import { utilityPanel } from "../../utility/utilityPanel";
 import { C } from "../HoloUI";
+import type { HoloAction } from "../pageTypes";
 import { nexusPanel } from "../tech/nexusPanel";
 import { drawPreviewFrame } from "./chrome";
-import type { Page } from "./context";
+import type { HoloContext, Page } from "./context";
 import { assemblerPanel } from "./machine/assembler";
 import { beltPorts, portRows, supportPanel } from "./machine/belts";
 import { cables, header } from "./machine/common";
@@ -23,6 +24,7 @@ import { smelterPanel } from "./machine/smelter";
 import { storagePanel } from "./machine/storage";
 import { pipeBlock, pipeSupportPanel, pumpPanel, turbinePanel } from "./machine/water";
 import { controlClick, machineControls } from "./tools/machineControls";
+import { batchBar, batchClick, batchCount } from "./tools/transferBatch";
 
 /** Ops that carry an item, and whether the player must have some of it. */
 const ITEM_OPS = { fuel: true, load: true, store: true, withdraw: false } as const;
@@ -46,6 +48,7 @@ export const machinePage: Page = {
     const net = c.networkOf(m.id).stats;
     header(c, m, net);
     machineControls(c, m);
+    batchBar(c, m);
     if (m.type === "extractor") extractorPanel(c, m, net);
     else if (m.type === "generator") generatorPanel(c, m, net);
     else if (m.type === "smelter") smelterPanel(c, m, net);
@@ -117,17 +120,30 @@ export const machinePage: Page = {
     if (id.startsWith("phase:")) return cargoClick(id, m);
     if (id.startsWith("train:")) return stationClick(id, m);
     if (id.startsWith("oc:")) return overclockClick(id, c.machineById(m), c.inventory.overclock_core ?? 0);
+    if (batchClick(id)) return null;
     const control = controlClick(id, m);
     if (control) return control;
     if (!id.startsWith("op:")) return null;
     const [, op = "", item, rule] = id.split(":");
-    if (op === "take" || op === "dismantle" || op === "reverse" || op === "toggle_standby" || op === "drain")
+    if (op === "take") return lot(c, m, op, null);
+    if (op === "dismantle" || op === "reverse" || op === "toggle_standby" || op === "drain")
       return { t: "machine", id: m, op };
     if (op === "filter") return isFilterRule(rule) ? { t: "machine", id: m, op, port: Number(item), rule } : null;
     if (op === "contribute") return isItemId(item) ? { t: "machine", id: m, op, item } : { t: "machine", id: m, op };
     if (op === "recipe" && item) return { t: "machine", id: m, op, recipe: item };
     if (!isItemOp(op) || !isItemId(item)) return null;
     if (ITEM_OPS[op] && (c.inventory[item] ?? 0) <= 0) return null;
-    return { t: "machine", id: m, op, item };
+    return lot(c, m, op, item);
   },
 };
+
+/** A transfer with the lot picked (no `count`: all that fits); nothing when the lot would move none. */
+function lot(c: HoloContext, id: number, op: "take" | keyof typeof ITEM_OPS, item: ItemId | null): HoloAction | null {
+  const m = c.machineById(id);
+  const count = m ? batchCount(op, m, item, c.inventory) : undefined;
+  if (count === null) return null;
+  const action: HoloAction = { t: "machine", id, op };
+  if (item) action.item = item;
+  if (count !== undefined) action.count = count;
+  return action;
+}

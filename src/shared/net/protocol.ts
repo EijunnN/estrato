@@ -91,6 +91,8 @@ export type ServerMsg =
       inventory: Inventory;
       /** What the player wears. */
       gear: GearState;
+      /** Where they stood when they last left (missing for a new player: they start by the origin). */
+      spawn?: { x: number; y: number; z: number; yaw: number };
       machines: MachineState[];
       cables: CableState[];
       belts: BeltState[];

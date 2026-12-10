@@ -87,4 +87,32 @@ export class MapSource {
     }
     if (this.follow) this.view.centerOn(x, z);
   }
+
+  /** Is anything built yet (VER COLONIA needs a machine or a structure)? */
+  hasColony(): boolean {
+    return !firstOf(this.feeds.machines()).done || !firstOf(this.feeds.structures()).done;
+  }
+
+  /**
+   * VER COLONIA: stop following and frame every machine and structure in the room, and the players online (`self`
+   * among them), with a margin. False (nothing changes) while nothing is built.
+   */
+  frameColony(self: { x: number; z: number }): boolean {
+    if (!this.hasColony()) return false;
+    const box = [Infinity, Infinity, -Infinity, -Infinity];
+    const add = (x: number, z: number) => {
+      box[0] = Math.min(box[0]!, x);
+      box[1] = Math.min(box[1]!, z);
+      box[2] = Math.max(box[2]!, x);
+      box[3] = Math.max(box[3]!, z);
+    };
+    for (const m of this.feeds.machines()) add(m.x, m.z);
+    for (const s of this.feeds.structures()) add(s.x, s.z);
+    for (const p of [self, ...this.feeds.players()]) add(p.x, p.z);
+    this.follow = false;
+    this.view.frame(box[0]!, box[1]!, box[2]!, box[3]!);
+    return true;
+  }
 }
+
+const firstOf = <T>(list: Iterable<T>) => list[Symbol.iterator]().next();

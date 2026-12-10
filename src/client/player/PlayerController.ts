@@ -59,8 +59,9 @@ export class PlayerController {
     private readonly events: MovementEvents,
   ) {}
 
-  spawn(x: number, z: number, yaw = 0) {
-    this.pos.set(x, this.grid.height(x, z), z);
+  /** Stand at (x, z) facing `yaw`: on the ground, or at `y` when that is higher (a floor built over it). */
+  spawn(x: number, z: number, yaw = 0, y = -Infinity) {
+    this.pos.set(x, Math.max(this.grid.height(x, z), y), z);
     this.prevPos.copy(this.pos);
     this.vel.set(0, 0, 0);
     this.yaw = yaw;

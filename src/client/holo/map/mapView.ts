@@ -11,9 +11,11 @@ export interface Point {
   y: number;
 }
 
-/** Narrowest and widest the map shows across its width (m): a factory up close, a whole region. */
+/** Narrowest and widest the map shows across its width (m): a factory up close, a whole region with its outposts. */
 export const MIN_WIDTH = 100;
-export const MAX_WIDTH = 900;
+export const MAX_WIDTH = 2400;
+/** VER COLONIA leaves this much room around what it frames (25 %). */
+const FRAME_MARGIN = 1.25;
 /** Each wheel step widens (or narrows) the view by this factor. */
 const STEP = 1.2;
 
@@ -66,6 +68,14 @@ export class MapView {
   centerOn(x: number, z: number) {
     this.cx = x;
     this.cz = z;
+  }
+
+  /** Center on a world box and zoom (eased by `update`) until it fits with a margin, within MIN_WIDTH..MAX_WIDTH. */
+  frame(x0: number, z0: number, x1: number, z1: number) {
+    this.centerOn((x0 + x1) / 2, (z0 + z1) / 2);
+    const across = Math.max(x1 - x0, ((z1 - z0) * this.rect.w) / this.rect.h) * FRAME_MARGIN;
+    this.target = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, across));
+    this.anchor = null;
   }
 
   /** Wheel steps (+ = out) around a canvas pixel; eased by `update`. */

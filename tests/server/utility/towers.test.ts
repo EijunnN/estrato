@@ -74,8 +74,8 @@ test("a working radar reveals every deposit (titanium and uranium too) and uncol
 });
 
 test("v18 saves floodlights and radar towers (paused or not); saves from v1 to v17 still load", () => {
-  expect(SAVE_VERSION).toBe(18);
-  expect(LOADABLE_VERSIONS).toEqual([...Array(18).keys()].map((i) => i + 1));
+  expect(SAVE_VERSION).toBeGreaterThanOrEqual(18);
+  expect(LOADABLE_VERSIONS.slice(0, 18)).toEqual([...Array(18).keys()].map((i) => i + 1));
   const store = new RoomStore(":memory:");
   const sim = new MachineSim();
   sim.add("floodlight", 6, 0, 0, 30, null);
@@ -91,7 +91,7 @@ test("v18 saves floodlights and radar towers (paused or not); saves from v1 to v
     ["radar_tower", true],
   ]);
   back.room.save();
-  expect(store.load("torres")?.v).toBe(18);
+  expect(store.load("torres")?.v).toBe(SAVE_VERSION);
   back.room.dispose();
   const old = new MachineSim();
   old.add("storage", 6, 0, 0, 30, null);

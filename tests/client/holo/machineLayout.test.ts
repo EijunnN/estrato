@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import type { HoloContext } from "../../../src/client/holo/pages/context";
 import { FIRST_SELECTION } from "../../../src/client/holo/pages/index";
 import { machinePage } from "../../../src/client/holo/pages/machinePage";
+import { BATCH_TYPES, type BatchMode, batch } from "../../../src/client/holo/pages/tools/transferBatch";
 import { blankMachine } from "../../../src/server/machines/consumers";
 import type { MachineType } from "../../../src/shared/data/machines";
 import { ASSEMBLING } from "../../../src/shared/data/production/assembling";
@@ -42,7 +43,7 @@ function draw(m: MachineState): Box[] {
   const c = {
     ui,
     sel: { ...FIRST_SELECTION, page: "machine", machine: m.id },
-    inventory: { ferrite_ore: 5, ferrite_ingot: 9, copper_ingot: 9, steel_ingot: 9 },
+    inventory: { ferrite_ore: 5, ferrite_ingot: 9, copper_ingot: 9, logs: 697, coal: 40 },
     tech: freshTech(),
     time: 0,
     machineById: (id: number) => (id === m.id ? m : undefined),
@@ -90,4 +91,35 @@ test("the assembler offers every recipe (its third one, the energy cell, include
   const picked = draw(machine("assembler", ASSEMBLING[2]!.id));
   const row = Math.max(...boxes.map((b) => b.y + b.h));
   for (const b of picked.filter((p) => p.id.startsWith("op:load:"))) expect(b.y).toBeGreaterThan(row);
+});
+
+const overlap = (a: Box, b: Box) => !(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
+
+test("the LOTE bar sits on the title row of every machine that moves items, clear of everything else, in each lot", () => {
+  const offenders: string[] = [];
+  const types = [...BATCH_TYPES];
+  for (const mode of ["all", "10", "half"] as BatchMode[]) {
+    batch.mode = mode;
+    for (const type of types)
+      for (const recipe of CASES.find(([t]) => t === type)?.[1] ?? [null]) {
+        const m = machine(type, recipe);
+        Object.assign(m, { standby: true, items: { logs: 30 }, output: { ferrite_ingot: 12 }, stored: 20 });
+        const boxes = draw(m);
+        const bar = boxes.filter((b) => b.id.startsWith("batch:"));
+        if (bar.length !== 5) offenders.push(`${type}: ${bar.length} lot buttons`);
+        for (const b of bar) {
+          if (b.x < 0 || b.x + b.w > COLUMN_END || b.y + b.h > 168) offenders.push(`${type}: ${b.id} out of place`);
+          for (const o of boxes)
+            if (o !== b && !o.id.startsWith("batch:") && overlap(b, o)) offenders.push(`${type}: ${b.id} over ${o.id}`);
+        }
+        for (const b of boxes.filter((o) => /^op:(take|load:|fuel:|store:|withdraw:)/.test(o.id)))
+          if (b.x < 0 || b.x + b.w > COLUMN_END || b.y + b.h > PANEL_BOTTOM) offenders.push(`${type}: ${b.id} outside`);
+      }
+  }
+  batch.mode = "all";
+  expect(offenders).toEqual([]);
+  // The bar's buttons don't overlap each other; machines that move nothing have no bar.
+  const bar = draw(machine("assembler", null)).filter((b) => b.id.startsWith("batch:"));
+  for (const a of bar) for (const b of bar) if (a !== b) expect(overlap(a, b)).toBe(false);
+  expect(draw(machine("pole", null)).some((b) => b.id.startsWith("batch:"))).toBe(false);
 });

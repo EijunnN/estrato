@@ -9,6 +9,7 @@ import { C } from "../../HoloUI";
 import { label } from "../chrome";
 import type { HoloContext } from "../context";
 import { rateLine } from "../tools/machineControls";
+import { batchTag, batchTake } from "../tools/transferBatch";
 import { netLine, powerBlock, rows } from "./common";
 
 /** Fuel loaded, in units, and the energy left (MJ) counting what is burning (what it burns: shared fuelsFor). */
@@ -38,7 +39,8 @@ export function fuelButtons(c: HoloContext, m: MachineState, capacity: number) {
   const room = fuelUnits(m) < capacity;
   fuels.forEach((f, i) => {
     const have = c.inventory[f] ?? 0;
-    const text = `${ITEMS[f].short.toUpperCase()} · ${have}`;
+    const tag = batchTag("fuel", m, f, c.inventory);
+    const text = `${ITEMS[f].short.toUpperCase()}${tag && ` ${tag}`} · ${have}`;
     ui.button(`op:fuel:${f}`, text, 36 + i * (w + 12), 536, w, 52, have > 0 && room, ITEMS[f].color);
   });
 }
@@ -56,7 +58,7 @@ export function extractorPanel(c: HoloContext, m: MachineState, net: NetworkStat
   ui.text(`${rate} u/min ahora`, 632, 326, { size: 18, align: "right", color: C.dim });
   ui.text(rateLine(m, net) ?? "", 36, 350, { size: 15, color: C.dim });
   powerBlock(c, m, net, 374);
-  ui.button("op:take", n > 0 ? `RECOGER ×${n}` : "VACÍO", 36, 540, 596, 56, n > 0, C.ok);
+  ui.button("op:take", n > 0 ? `RECOGER ×${batchTake(n)}` : "VACÍO", 36, 540, 596, 56, n > 0, C.ok);
 }
 
 /** Generator: fuel loaded, load and autonomy, and buttons to add fuel. */

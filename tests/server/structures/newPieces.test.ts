@@ -141,8 +141,9 @@ test("the new pieces are built in a room, kept in SQLite as v18 and loaded back"
   expect(ana.last("structured")).toMatchObject({ ok: false, reason: "Hay una pasarela encima" });
   back.room.save();
   const saved = store.load("nave18");
+  expect(saved?.v).toBeGreaterThanOrEqual(18);
   expect([saved?.v, saved?.structures?.map((s) => s[1])]).toEqual([
-    18,
+    SAVE_VERSION,
     ["foundation", "door_wall", "window_wall", "walkway", "walkway"],
   ]);
   back.room.dispose();

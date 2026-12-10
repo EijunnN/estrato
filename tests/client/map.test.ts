@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { DISCOVER_RADIUS, Discovery, type DiscoveryStore } from "../../src/client/holo/map/Discovery";
-import { MapSource } from "../../src/client/holo/map/MapSource";
+import { type MapFeeds, MapSource } from "../../src/client/holo/map/MapSource";
+import { tilePx } from "../../src/client/holo/map/MapTiles";
 import { mapPage } from "../../src/client/holo/map/mapPage";
 import { MAX_WIDTH, MapView, MIN_WIDTH } from "../../src/client/holo/map/mapView";
 import type { HoloContext, HoloPointer } from "../../src/client/holo/pages/context";
@@ -36,7 +37,7 @@ test("dragging moves the ground with the cursor", () => {
   expect([v.cx, v.cz]).toEqual([-20, 10]);
 });
 
-test("zoom eases toward its target, keeps the point under the cursor in place and stays within 100–900 m", () => {
+test("zoom eases toward its target, keeps the point under the cursor in place and stays within 100–2400 m", () => {
   const v = new MapView(RECT);
   v.centerOn(500, 500);
   const spot = v.toWorld(800, 200);
@@ -55,6 +56,8 @@ test("zoom eases toward its target, keeps the point under the cursor in place an
   v.zoomAt(60, 480, 380);
   settle(v);
   expect(v.width).toBe(MAX_WIDTH);
+  expect(MAX_WIDTH).toBe(2400); // a whole region, with its far outposts
+  expect([tilePx(900), tilePx(1600), tilePx(2400)]).toEqual([64, 64, 32]); // coarser tiles far out
 });
 
 test("the view lists the 128 m tiles it overlaps", () => {
@@ -130,4 +133,47 @@ test("on the map page a short click pings that spot, a drag pans (and stops foll
   expect(map.view.width).toBeCloseTo(260 * 1.2 ** 2, 5);
   drive(at({ key: (a) => a === "jump" }));
   expect([map.follow, map.view.cx, map.view.cz]).toEqual([true, 10, 20]);
+});
+
+test("VER COLONIA frames everything built (a machine 800 m out included) and the players; off until something is built", () => {
+  const world = new WorldGen(5);
+  const machines: Array<{ id: number; x: number; z: number }> = [];
+  const structures: Array<{ x: number; z: number }> = [];
+  const none = () => [];
+  const feeds = {
+    ...{ players: () => [{ info: { id: 2, name: "Beto", hue: 0 }, x: -40, z: 30, yaw: 0 }] },
+    ...{ pings: none, cables: none, belts: none, pipes: none, drones: none, rails: none, trains: none },
+    machines: () => machines,
+    structures: () => structures,
+  } as unknown as MapFeeds;
+  const map = new MapSource(world, feeds, null);
+  map.update(0.1, 0, 0);
+  const player = { name: "Ana", hue: 0, room: "r", players: 1, x: 0, z: 0, yaw: 0 };
+  const c = { map, player } as HoloContext;
+  expect(map.hasColony()).toBe(false);
+  mapPage.click("map:colony", c);
+  expect([map.follow, map.view.cx]).toEqual([true, 0]); // nothing built: nothing changes
+  machines.push({ id: 1, x: 12, z: 8 }, { id: 2, x: 800, z: -60 });
+  structures.push({ x: 20, z: 14 });
+  expect(map.hasColony()).toBe(true);
+  mapPage.click("map:colony", c);
+  settle(map.view);
+  expect(map.follow).toBe(false);
+  expect([map.view.cx, map.view.cz]).toEqual([380, -15]); // middle of x −40..800, z −60..30
+  expect(map.view.width).toBeCloseTo(840 * 1.25, 6); // the box plus 25 %
+  for (const [x, z] of [
+    [800, -60],
+    [-40, 30],
+    [0, 0],
+  ] as const) {
+    const p = map.view.toScreen(x, z);
+    expect(map.view.contains(p.x, p.y)).toBe(true);
+  }
+  // Too far apart for one view: as wide as the map goes, still centered on the colony.
+  machines.push({ id: 3, x: 5000, z: 0 });
+  mapPage.click("map:colony", c);
+  settle(map.view);
+  expect([map.view.width, map.view.cx]).toEqual([MAX_WIDTH, 2480]);
+  mapPage.click("map:center", c);
+  expect([map.follow, map.view.cx, map.view.cz]).toEqual([true, 0, 0]);
 });

@@ -29,6 +29,10 @@ export class NetClient extends Emitter<NetEvents> {
   private pingId = 0;
   private pingSentAt = new Map<number, number>();
   private pingTimer = 0;
+  /** Back on the tab: ping at once (background tabs throttle the timer), so the clock and RTT catch up. */
+  private readonly onVisible = () => {
+    if (document.visibilityState === "visible") this.ping();
+  };
   rtt = 0;
   selfId = 0;
 
@@ -50,17 +54,20 @@ export class NetClient extends Emitter<NetEvents> {
       ws.onerror = () => reject(new Error("No se pudo conectar al servidor."));
       ws.onclose = (e) => {
         clearInterval(this.pingTimer);
+        document.removeEventListener("visibilitychange", this.onVisible);
         reject(new Error(e.reason || "Conexión cerrada."));
         this.emit("disconnected", { reason: e.reason || "Conexión perdida" });
       };
       ws.onmessage = (e) => this.onMessage(e.data);
       this.pingTimer = window.setInterval(() => this.ping(), 2000);
+      document.addEventListener("visibilitychange", this.onVisible);
     });
   }
 
   /** Leave the room on purpose: no "connection lost" afterwards. */
   close() {
     clearInterval(this.pingTimer);
+    document.removeEventListener("visibilitychange", this.onVisible);
     const ws = this.ws;
     this.ws = null;
     if (!ws) return;

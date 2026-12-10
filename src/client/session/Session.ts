@@ -24,6 +24,7 @@ import { Interaction } from "../systems/Interaction";
 import { MiningSystem } from "../systems/MiningSystem";
 import { radarScan } from "../utility/radarScan";
 import type { WorldScene } from "../world/WorldScene";
+import { spawnPoint } from "./spawnPoint";
 import { createTools, holoActionHandler, type Tools } from "./tools";
 
 export type Welcome = Extract<ServerMsg, { t: "welcome" }>;
@@ -85,7 +86,7 @@ export interface SessionDeps {
   fov: number;
 }
 
-/** Spawn the local player (facing the starter ore field) with its first-person rig and systems. */
+/** Spawn the local player (where they left, or facing the starter ore field) with its first-person rig and systems. */
 export function createSession(d: SessionDeps): Session {
   const { camera, scene, audio, net, welcome: w } = d;
   for (const [id, amount] of w.nodes) scene.nodes.setAmount(id, amount);
@@ -107,12 +108,6 @@ export function createSession(d: SessionDeps): Session {
     },
     onStep: (_foot, k) => (player.waterDepth > 0.05 ? audio.splash(k) : audio.footstep(k)),
   });
-
-  const a = Math.random() * Math.PI * 2;
-  const sx = Math.cos(a) * 3;
-  const sz = Math.sin(a) * 3;
-  const first = scene.world.depositsNear(0, 0, 60)[0];
-  player.spawn(sx, sz, first ? Math.atan2(-(first.x - sx), -(first.z - sz)) : 0);
 
   const rig = new CameraRig(camera, player);
   rig.baseFov = d.fov;
@@ -136,6 +131,8 @@ export function createSession(d: SessionDeps): Session {
   tools.belts.set(w.belts);
   tools.pipes.set(w.pipes);
   tools.structures.set(w.structures ?? []);
+  const at = spawnPoint(w.spawn, scene.world); // after the structures: back on the floor they left from
+  player.spawn(at.x, at.z, at.yaw, at.y);
   tools.railway.load(w.rails ?? [], w.trains ?? []);
   const drones = new Drones(tools.machines, audio, () => scene.day.night);
   d.stage.add(drones.group);

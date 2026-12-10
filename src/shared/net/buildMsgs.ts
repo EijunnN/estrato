@@ -148,7 +148,7 @@ export type BuildClientMsg =
   | { t: "build"; item: ItemId; x: number; z: number; rot: number; y?: number; reversed?: boolean; floors?: number }
   | ({ t: "ghost" } & GhostState)
   | { t: "mark"; x: number; y: number; z: number }
-  /** `count`: how many to store or withdraw (all that fits when left out); `recipe`: an assembler's (op "recipe"). */
+  /** `count`: how many to take, fuel, load, store or withdraw (all that fits when left out); `recipe`: (op "recipe"). */
   | {
       t: "machine";
       id: number;

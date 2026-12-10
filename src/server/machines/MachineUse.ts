@@ -34,12 +34,11 @@ interface UseArgs {
 }
 
 /**
- * What players do with a placed machine from its wrist-menu page: take its
- * output, fuel a generator, turbine or reactor, load ore into a smelter or ingredients into an assembler or
- * refinery, pick their recipe, empty a fluid tank, store and withdraw items in a
- * shared storage, hand materials to the room's research at a nexus, or
- * dismantle it. Every item id and amount comes from the network, so each is
- * checked; nothing is ever lost when an inventory is full.
+ * What players do with a placed machine from its wrist-menu page: take its output, fuel a generator, turbine or reactor,
+ * load ore into a smelter or ingredients into an assembler or refinery, pick their recipe, empty a fluid tank, store and
+ * withdraw items in a shared storage, hand materials to the room's research at a nexus, or dismantle it. Moving items
+ * takes an optional `count` (the wrist menu's lot: all that fits without it). Every item id and amount comes from the
+ * network, so each is checked; nothing is ever lost when an inventory is full.
  */
 export class MachineUse {
   constructor(
@@ -60,9 +59,10 @@ export class MachineUse {
     if (op === "dismantle") return this.dismantle(p, m);
     const it = isItemId(item) ? item : null;
     let changed = false;
-    if (op === "take") changed = this.take(p, m);
-    else if (op === "fuel" && it) changed = this.fuel(p, m, it);
-    else if (op === "load" && it) changed = m.type === "smelter" ? this.load(p, m, it) : this.ingredient(p, m, it);
+    if (op === "take") changed = this.take(p, m, count);
+    else if (op === "fuel" && it) changed = this.fuel(p, m, it, count);
+    else if (op === "load" && it)
+      changed = m.type === "smelter" ? this.load(p, m, it, count) : this.ingredient(p, m, it, count);
     else if (op === "recipe") changed = this.recipe(p, m, recipe);
     else if (op === "drain") changed = drainTank(m);
     else if (op === "store" && it) changed = this.store(p, m, it, count);
@@ -76,44 +76,42 @@ export class MachineUse {
     if (changed) this.machines.touch(m.id);
   }
 
-  /** Extractor ore, smelter ingots or assembled parts into the player's inventory (as much as fits). */
-  private take(p: ServerPlayer, m: MachineState): boolean {
+  /** Extractor ore, smelter ingots or assembled parts into the player's inventory (up to `count`, as much as fits). */
+  private take(p: ServerPlayer, m: MachineState, count: unknown): boolean {
     if (m.type === "extractor") {
       if (!m.ore) return false;
-      const n = this.d.give(p, m.ore, Math.floor(m.stored));
+      const n = this.d.give(p, m.ore, amount(count, Math.floor(m.stored)));
       m.stored -= n;
       return n > 0;
     }
-    return MAKERS.has(m.type) && this.drain(p, m.output);
+    return MAKERS.has(m.type) && this.drain(p, m.output, count);
   }
 
-  private fuel(p: ServerPlayer, m: MachineState, item: ItemId): boolean {
+  private fuel(p: ServerPlayer, m: MachineState, item: ItemId, count: unknown): boolean {
     if (!isGenerator(m) || !fuelsFor(m.type).includes(item)) return false;
-    return this.move(p, m.fuel, item, MACHINES[m.type].capacity - this.machines.fuelCount(m)) > 0;
+    return this.move(p, m.fuel, item, amount(count, MACHINES[m.type].capacity - this.machines.fuelCount(m))) > 0;
   }
 
   /** Ore into a smelter; what is loaded picks the recipe (one ore at a time). */
-  private load(p: ServerPlayer, m: MachineState, item: ItemId): boolean {
+  private load(p: ServerPlayer, m: MachineState, item: ItemId, count: unknown): boolean {
     const r = smeltingFor(item);
     if (m.type !== "smelter" || !r) return false;
     if (m.recipe !== r.id && total(m.input) > 0) return this.fail(p, "La fundidora aún tiene otro mineral dentro");
-    const n = this.move(p, m.input, item, MACHINES.smelter.capacity - total(m.input));
+    const n = this.move(p, m.input, item, amount(count, MACHINES.smelter.capacity - total(m.input)));
     if (n > 0) m.recipe = r.id;
     return n > 0;
   }
 
   /** An ingredient of its recipe into an assembler or a refinery, up to its capacity of that ingredient. */
-  private ingredient(p: ServerPlayer, m: MachineState, item: ItemId): boolean {
+  private ingredient(p: ServerPlayer, m: MachineState, item: ItemId, count: unknown): boolean {
     const uses = recipeInputs(m);
     if (!uses) return this.fail(p, "Elige antes una receta");
     if (!uses.includes(item)) return this.fail(p, `${ITEMS[item].name} no entra en esta receta`);
-    return this.move(p, m.input, item, MACHINES[m.type].capacity - (m.input[item] ?? 0)) > 0;
+    return this.move(p, m.input, item, amount(count, MACHINES[m.type].capacity - (m.input[item] ?? 0))) > 0;
   }
 
-  /**
-   * An assembler's or refinery's recipe (refining/recipeOps.ts): the old ingredients go back to the player, what it made
-   * stays; a refinery's must be allowed by the research and match the fluid its pipes carry.
-   */
+  /** An assembler's, manufacturer's or refinery's recipe (refining/recipeOps.ts): the old ingredients go back to the
+   * player, what it made stays; a refinery's must be allowed by the research and match the fluid its pipes carry. */
   private recipe(p: ServerPlayer, m: MachineState, id: unknown): boolean {
     const ctx: RecipeCtx = {
       tech: this.d.research?.state,
@@ -155,11 +153,13 @@ export class MachineUse {
     return n;
   }
 
-  /** Everything in `from` into the player's inventory, as far as it fits. */
-  private drain(p: ServerPlayer, from: Inventory): boolean {
+  /** Up to `count` items of `from` (all of them without it) into the player's inventory, as far as they fit. */
+  private drain(p: ServerPlayer, from: Inventory, count: unknown): boolean {
+    let left = amount(count, total(from));
     let moved = false;
     for (const [item, n] of Object.entries(from) as [ItemId, number][]) {
-      const got = this.d.give(p, item, n);
+      const got = this.d.give(p, item, Math.min(n, left));
+      left -= got;
       from[item] = n - got;
       if (!from[item]) delete from[item];
       moved ||= got > 0;

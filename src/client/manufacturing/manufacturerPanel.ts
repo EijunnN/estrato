@@ -9,6 +9,7 @@ import { label } from "../holo/pages/chrome";
 import type { HoloContext } from "../holo/pages/context";
 import { powerBlock, units } from "../holo/pages/machine/common";
 import { rateLine } from "../holo/pages/tools/machineControls";
+import { batchTag, batchTake, loadLabel } from "../holo/pages/tools/transferBatch";
 
 const PICK_FIRST =
   "Elige qué fabrica: luego llévale sus tres ingredientes por las bocas A, B y C (a mano o con cintas). Estas piezas solo las monta una máquina.";
@@ -56,7 +57,7 @@ export function manufacturerPanel(c: HoloContext, m: MachineState, net: NetworkS
   label(ui, `SALIDA · ${ITEMS[r.output].name.toUpperCase()} · ${perMin(r.seconds, r.outCount)}/min`, 36, 556);
   ui.text(`${made} / ${cap}`, 476, 556, { size: 16, bold: true, align: "right" });
   ui.bar(36, 566, 440, 14, made / cap, made >= cap ? C.amber : ITEMS[r.output].color);
-  ui.button("op:take", made > 0 ? `RECOGER ×${made}` : "VACÍA", 492, 548, 140, 36, made > 0, C.ok);
+  ui.button("op:take", made > 0 ? `RECOGER ×${batchTake(made)}` : "VACÍA", 492, 548, 140, 36, made > 0, C.ok);
   powerBlock(c, m, net, 600);
 }
 
@@ -83,5 +84,6 @@ function ingredient(
   ui.text(`${n} / ${cap}`, 476, y, { size: 16, bold: true, align: "right", color: n < per ? C.amber : C.text });
   ui.bar(36, y + 10, 440, 14, n / cap, ITEMS[item].color);
   const have = c.inventory[item] ?? 0;
-  ui.button(`op:load:${item}`, `CARGAR (${have})`, 492, y - 8, 140, 34, have > 0 && n < cap, ITEMS[item].color);
+  const [text, size] = loadLabel(batchTag("load", m, item, c.inventory), have);
+  ui.button(`op:load:${item}`, text, 492, y - 8, 140, 34, have > 0 && n < cap, ITEMS[item].color, size);
 }

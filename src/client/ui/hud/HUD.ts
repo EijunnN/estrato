@@ -66,9 +66,16 @@ export class HUD {
     this.underwater.classList.toggle("on", on);
   }
 
-  setStatus(text: string) {
+  /** A notice at the top (empty: none), with an optional button (`action`: its label and what it does). */
+  setStatus(text: string, action?: { label: string; run: () => void }) {
     this.status.textContent = text;
     this.status.hidden = !text;
+    if (!action) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = action.label;
+    button.addEventListener("click", action.run);
+    this.status.append(" ", button);
   }
 
   setTarget(t: MiningTarget | null) {

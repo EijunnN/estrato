@@ -7,6 +7,7 @@ import { C } from "../../HoloUI";
 import { label } from "../chrome";
 import type { HoloContext } from "../context";
 import { rateLine } from "../tools/machineControls";
+import { batchTag, batchTake, loadLabel } from "../tools/transferBatch";
 import { powerBlock, units } from "./common";
 
 const PICK_FIRST = "Elige qué fabrica: luego llévale sus dos ingredientes por las bocas A y B (a mano o con cintas).";
@@ -58,7 +59,7 @@ export function assemblerPanel(c: HoloContext, m: MachineState, net: NetworkStat
   label(ui, `SALIDA · ${ITEMS[r.output].name.toUpperCase()}`, 36, 514);
   ui.text(`${made} / ${cap}`, 476, 514, { size: 16, bold: true, align: "right" });
   ui.bar(36, 524, 440, 16, made / cap, made >= cap ? C.amber : ITEMS[r.output].color);
-  ui.button("op:take", made > 0 ? `RECOGER ×${made}` : "VACÍA", 492, 506, 140, 38, made > 0, C.ok);
+  ui.button("op:take", made > 0 ? `RECOGER ×${batchTake(made)}` : "VACÍA", 492, 506, 140, 38, made > 0, C.ok);
   powerBlock(c, m, net, 566);
 }
 
@@ -71,5 +72,6 @@ function ingredient(c: HoloContext, m: MachineState, item: ItemId, per: number, 
   ui.text(`${n} / ${cap}`, 476, y, { size: 16, bold: true, align: "right", color: n < per ? C.amber : C.text });
   ui.bar(36, y + 10, 440, 16, n / cap, ITEMS[item].color);
   const have = c.inventory[item] ?? 0;
-  ui.button(`op:load:${item}`, `CARGAR (${have})`, 492, y - 8, 140, 38, have > 0 && n < cap, ITEMS[item].color);
+  const [text, size] = loadLabel(batchTag("load", m, item, c.inventory), have);
+  ui.button(`op:load:${item}`, text, 492, y - 8, 140, 38, have > 0 && n < cap, ITEMS[item].color, size);
 }

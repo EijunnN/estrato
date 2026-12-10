@@ -7,6 +7,7 @@ import { C } from "../../HoloUI";
 import { label } from "../chrome";
 import type { HoloContext } from "../context";
 import { rateLine } from "../tools/machineControls";
+import { batchTag, batchTake } from "../tools/transferBatch";
 import { powerBlock, units } from "./common";
 
 /** Smelter: ore in, the cycle under way, ingots out; buttons to load ore and collect ingots. */
@@ -28,6 +29,16 @@ export function smelterPanel(c: HoloContext, m: MachineState, net: NetworkStats)
   powerBlock(c, m, net, 444);
   const have = c.inventory[r.input] ?? 0;
   const canLoad = have > 0 && units(m.input) < cap;
-  ui.button(`op:load:${r.input}`, `CARGAR MENA (${have})`, 36, 540, 290, 56, canLoad, ITEMS[r.input].color);
-  ui.button("op:take", made > 0 ? `RECOGER ×${made}` : "SIN LINGOTES", 342, 540, 290, 56, made > 0, C.ok);
+  const tag = batchTag("load", m, r.input, c.inventory);
+  ui.button(
+    `op:load:${r.input}`,
+    `CARGAR MENA${tag && ` ${tag}`} (${have})`,
+    36,
+    540,
+    290,
+    56,
+    canLoad,
+    ITEMS[r.input].color,
+  );
+  ui.button("op:take", made > 0 ? `RECOGER ×${batchTake(made)}` : "SIN LINGOTES", 342, 540, 290, 56, made > 0, C.ok);
 }

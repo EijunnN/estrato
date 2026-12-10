@@ -40,7 +40,9 @@ const server = Bun.serve({
   websocket: {
     data: {} as SocketData,
     maxPayloadLength: 16 * 1024,
-    idleTimeout: 60,
+    // Pings keep idle sockets alive through proxies (Caddy, Nginx) and background tabs, and drop dead ones.
+    idleTimeout: 120,
+    sendPings: true,
     open: (ws) => rooms.open(ws),
     message: (ws, msg) => rooms.message(ws, typeof msg === "string" ? msg : new Uint8Array(msg)),
     close: (ws) => rooms.close(ws),

@@ -14,6 +14,7 @@ import { BranchLedger } from "./state/BranchLedger";
 import { DepositLedger } from "./state/DepositLedger";
 import { GatherSystem } from "./state/GatherSystem";
 import { Inventories } from "./state/Inventories";
+import { PlayerSpawns } from "./state/PlayerSpawns";
 import { newPlayer, PlayerIds, type ServerPlayer, sanitizeHue, sanitizeName, snapshotEntries } from "./state/players";
 import { GearSystem } from "./survival/GearSystem";
 import { HazardSystem } from "./survival/HazardSystem";
@@ -23,10 +24,7 @@ import { DayClock } from "./world/DayClock";
 
 const AUTOSAVE = 15; // seconds between autosaves while players are in the room
 
-/**
- * One co-op session over an infinite procedural world (Gather, Build, Gear, Hazard, Tech, Campaign, Overclock and
- * Chat systems, DayClock). It stores only *changes* to the seed's world, loaded on open and saved every few seconds.
- */
+/** One co-op session over an infinite procedural world: only its *changes* are stored, loaded on open, saved often. */
 export class Room {
   readonly topic: string;
   readonly seed: number;
@@ -38,6 +36,7 @@ export class Room {
   private readonly gather: GatherSystem;
   private readonly inventories = new Inventories();
   private readonly gear: GearSystem;
+  private readonly spawns = new PlayerSpawns();
   private readonly hazards: HazardSystem;
   private readonly tech: TechSystem;
   private readonly campaign: CampaignSystem;
@@ -104,8 +103,7 @@ export class Room {
     this.players.delete(ws.data.playerId);
     ws.unsubscribe(this.topic);
     if (!p.joined) return;
-    this.inventories.park(p);
-    this.gear.park(p);
+    for (const kept of [this.inventories, this.gear, this.spawns]) kept.park(p); // carried, worn, where
     this.hazards.forget(p.info.id);
     this.build.leave(p);
     this.broadcast({ t: "leave", id: p.info.id });
@@ -129,6 +127,7 @@ export class Room {
 
   /** Write the room's changes to the store (if it has one). */
   save() {
+    this.saveIn = AUTOSAVE;
     const online = [...this.players.values()].filter((p) => p.joined);
     this.store?.save(this.name, collectRoom(this.parts(), online, this.now()));
   }
@@ -143,12 +142,14 @@ export class Room {
     p.info = { id: p.info.id, name: sanitizeName(rawName, p.info.name), hue: sanitizeHue(rawHue) };
     p.inventory = this.inventories.claim(p.info.name);
     p.gear = this.gear.claim(p.info.name);
+    const spawn = this.spawns.claim(p.info.name); // back where they left (a new player: by the origin)
+    if (spawn) p.state = { ...p.state, ...spawn };
     p.joined = true;
     this.send(p, {
       t: "welcome",
       ...{ id: p.info.id, room: this.name, seed: this.seed, time: this.now() },
       players: [...this.players.values()].filter((o) => o.joined && o !== p).map((o) => o.info),
-      ...{ inventory: p.inventory, gear: { ...p.gear } },
+      ...{ inventory: p.inventory, gear: { ...p.gear }, spawn },
       ...roomView(this.parts()),
       chat: this.chat.history(),
     });
@@ -165,8 +166,8 @@ export class Room {
   }
 
   private parts(): RoomParts {
-    const { deposits, branches, inventories, gear, tech, campaign, day, overclock: cores } = this;
-    return { deposits, branches, inventories, gear, tech, campaign, day, cores, ...this.build.parts() };
+    const { deposits, branches, inventories, gear, spawns, tech, campaign, day, overclock: cores } = this;
+    return { deposits, branches, inventories, gear, spawns, tech, campaign, day, cores, ...this.build.parts() };
   }
 
   private tick(dt: number) {
@@ -180,10 +181,7 @@ export class Room {
     this.campaign.tick(dt);
     this.day.tick(dt, (m) => this.broadcast(m));
     this.saveIn -= dt;
-    if (this.saveIn <= 0) {
-      this.saveIn = AUTOSAVE;
-      this.save();
-    }
+    if (this.saveIn <= 0) this.save();
     const entries = snapshotEntries(this.players.values());
     if (entries.length > 1) this.pub.publish(this.topic, encodeSnapshot(this.now(), entries));
   }

@@ -1,6 +1,7 @@
 import { ITEMS, type ItemId } from "../../shared/data/items";
 import { TECH_BY_ID, type TechId } from "../../shared/data/tech";
 import type { Audio } from "../audio/Audio";
+import { autoReconnect } from "../net/reconnect";
 import type { RemotePlayers } from "../remote/RemotePlayers";
 import type { HUD } from "../ui/hud/HUD";
 import type { WorldScene } from "../world/WorldScene";
@@ -151,5 +152,11 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio, rev
     const from = player === s.self.id ? s.player.pos : remotes.get(player)?.avatar.root.position;
     s.felling.fell(tree, from?.x ?? 0, from?.z ?? 0);
   });
-  net.on("disconnected", ({ reason }) => hud.setStatus(`Desconectado: ${reason}. Recarga para volver.`));
+  // Dropped without leaving (a restart, a proxy, the network): free the mouse and rejoin once the server answers.
+  net.on("disconnected", ({ reason }) => {
+    document.exitPointerLock?.();
+    autoReconnect(s.room, `Desconectado: ${reason}`, {
+      show: (text, now) => hud.setStatus(text, { label: "Reconectar", run: now }),
+    });
+  });
 }

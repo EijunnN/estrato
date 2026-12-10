@@ -96,12 +96,30 @@
 
 #status {
   position: absolute;
+  z-index: 5; /* over the pause screen: the reconnect notice stays visible and clickable */
   left: 50%;
   top: 14px;
   transform: translateX(-50%);
   padding: 6px 14px;
   background: rgba(160, 40, 40, 0.8);
   border-radius: 8px;
+}
+
+#status button {
+  margin-left: 8px;
+  padding: 3px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.14);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+#status button:hover {
+  background: rgba(255, 255, 255, 0.3);
 }
 
 #pause {

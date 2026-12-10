@@ -3,11 +3,15 @@ import { LruCache } from "../../../shared/util/lruCache";
 import { clamp, smoothstep } from "../../../shared/util/math";
 import { type BiomeWeights, TOXIC, type WorldGen } from "../../../shared/world/worldgen";
 
-/** Each tile covers this many meters a side and is drawn at TILE_PX pixels (2 m per pixel). */
+/** Each tile covers this many meters a side and is drawn at TILE_PX pixels (2 m per pixel)... */
 export const TILE_M = 128;
 const TILE_PX = 64;
-const STEP = TILE_M / TILE_PX;
-const N = TILE_PX + 1; // samples per side: the extra row and column give the slopes and contours
+/** ...or at half that (4 m per pixel, a quarter of the work) once the view is wider than COARSE_FROM meters. */
+const COARSE_PX = 32;
+const COARSE_FROM = 1600;
+
+/** The tile resolution (px a side) for a view `width` meters across. */
+export const tilePx = (width: number) => (width > COARSE_FROM ? COARSE_PX : TILE_PX);
 /** Topographic contour every 4 m of height, a stronger one every 20 m. */
 const CONTOUR = 4;
 
@@ -43,7 +47,8 @@ const mix = (a: RGB, b: RGB, t: number): RGB => [
   a[1] + (b[1] - a[1]) * t,
   a[2] + (b[2] - a[2]) * t,
 ];
-const key = (tx: number, tz: number) => (tx + 32768) * 65536 + (tz + 32768);
+const key = (tx: number, tz: number, px: number) =>
+  ((tx + 32768) * 65536 + (tz + 32768)) * 2 + (px === TILE_PX ? 0 : 1);
 
 /**
  * The tactical map's ground, drawn from the deterministic world in cached
@@ -51,10 +56,12 @@ const key = (tx: number, tz: number) => (tx + 32768) * 65536 + (tz + 32768);
  * biome (radar green meadows, ochre badlands, pale blue-grey tundra, dark
  * olive toxic land) with soft hill shading, faint contour lines and greener
  * forests; toxic air and toxic land hatched in acid green. Only a few new tiles are drawn
- * per frame (about 3 ms each) so zooming and dragging never stall.
+ * per frame (about 3 ms each, a quarter of that for the coarse ones far out) so zooming and dragging never stall;
+ * a tile not drawn yet shows the other resolution if that one is cached.
  */
 export class MapTiles {
-  private readonly cache = new LruCache<HTMLCanvasElement>(320);
+  /** Room for a whole 2400 m view (about 20 × 14 tiles) twice over, so panning it doesn't redraw what it just left. */
+  private readonly cache = new LruCache<HTMLCanvasElement>(640);
   private budget = 0;
   private readonly w: BiomeWeights = [1, 0, 0, 0];
   /** Tiles asked for this frame that were not drawn yet. */
@@ -68,36 +75,42 @@ export class MapTiles {
     this.pending = 0;
   }
 
-  /** The tile's canvas, or null if it is not drawn yet and this frame's budget is spent. */
-  get(tx: number, tz: number): HTMLCanvasElement | null {
-    const k = key(tx, tz);
+  /**
+   * The tile's canvas at `px` a side, or null if it is not drawn yet and this frame's budget is spent (then the other
+   * resolution, if cached, stands in). The budget counts full tiles: a coarse one costs a quarter.
+   */
+  get(tx: number, tz: number, px = TILE_PX): HTMLCanvasElement | null {
+    const k = key(tx, tz, px);
     const hit = this.cache.peek(k);
     if (hit) return this.cache.get(k, () => hit);
-    if (this.budget <= 0) {
+    const cost = (px * px) / (TILE_PX * TILE_PX);
+    if (this.budget < cost) {
       this.pending++;
-      return null;
+      return this.cache.peek(key(tx, tz, px === TILE_PX ? COARSE_PX : TILE_PX)) ?? null;
     }
-    this.budget--;
-    return this.cache.get(k, () => this.draw(tx, tz));
+    this.budget -= cost;
+    return this.cache.get(k, () => this.draw(tx, tz, px));
   }
 
-  private draw(tx: number, tz: number): HTMLCanvasElement {
+  private draw(tx: number, tz: number, px: number): HTMLCanvasElement {
     const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = TILE_PX;
+    canvas.width = canvas.height = px;
     const ctx = canvas.getContext("2d");
     if (!ctx) return canvas;
-    const img = ctx.createImageData(TILE_PX, TILE_PX);
+    const img = ctx.createImageData(px, px);
     const x0 = tx * TILE_M;
     const z0 = tz * TILE_M;
-    const h = new Float32Array(N * N);
-    for (let j = 0; j < N; j++)
-      for (let i = 0; i < N; i++) h[j * N + i] = this.world.height(x0 + i * STEP, z0 + j * STEP);
-    for (let j = 0; j < TILE_PX; j++)
-      for (let i = 0; i < TILE_PX; i++) {
-        const x = x0 + (i + 0.5) * STEP;
-        const z = z0 + (j + 0.5) * STEP;
-        const c = this.pixel(h, i, j, x, z);
-        const o = (j * TILE_PX + i) * 4;
+    const step = TILE_M / px;
+    const n = px + 1; // samples per side: the extra row and column give the slopes and contours
+    const h = new Float32Array(n * n);
+    for (let j = 0; j < n; j++)
+      for (let i = 0; i < n; i++) h[j * n + i] = this.world.height(x0 + i * step, z0 + j * step);
+    for (let j = 0; j < px; j++)
+      for (let i = 0; i < px; i++) {
+        const x = x0 + (i + 0.5) * step;
+        const z = z0 + (j + 0.5) * step;
+        const c = this.pixel(h, n, i, j, x, z, step);
+        const o = (j * px + i) * 4;
         img.data[o] = c[0];
         img.data[o + 1] = c[1];
         img.data[o + 2] = c[2];
@@ -107,10 +120,10 @@ export class MapTiles {
     return canvas;
   }
 
-  private pixel(h: Float32Array, i: number, j: number, x: number, z: number): RGB {
-    const here = h[j * N + i]!;
-    const right = h[j * N + i + 1]!;
-    const down = h[(j + 1) * N + i]!;
+  private pixel(h: Float32Array, n: number, i: number, j: number, x: number, z: number, step: number): RGB {
+    const here = h[j * n + i]!;
+    const right = h[j * n + i + 1]!;
+    const down = h[(j + 1) * n + i]!;
     const sea = WORLD.SEA_LEVEL;
     let c: RGB;
     if (here <= sea) {
@@ -138,7 +151,7 @@ export class MapTiles {
     const tox = Math.max(this.world.toxicity(x, z), this.w[3] > 0.3 && here > sea ? TOXIC.THRESHOLD + 0.01 : 0);
     if (tox > TOXIC.THRESHOLD) {
       // Hatching on global pixel rows, so it runs on across tile borders.
-      const hatch = (((Math.floor(x / STEP) + Math.floor(z / STEP)) % 6) + 6) % 6 < 2;
+      const hatch = (((Math.floor(x / step) + Math.floor(z / step)) % 6) + 6) % 6 < 2;
       c = mix(c, ACID, (hatch ? 0.55 : 0.28) * (0.7 + 0.3 * smoothstep(TOXIC.THRESHOLD, 1, tox)));
     }
     return c;

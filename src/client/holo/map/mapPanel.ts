@@ -14,7 +14,7 @@ const BIOME_COLORS = { meadow: "#2e5a50", arid: "#9c7440", tundra: "#9eb0be", to
 
 /**
  * The map's side panel: CAPAS (legend, layer switches, what lies under the cursor) or COLONIA (power and production
- * over the whole colony), and CENTRAR.
+ * over the whole colony), and CENTRAR (on you, following) beside VER COLONIA (everything the team built at a glance).
  */
 export function drawMapPanel(c: HoloContext) {
   const { ui, map } = c;
@@ -31,7 +31,9 @@ export function drawMapPanel(c: HoloContext) {
   }
   if (map.panel === "colony") drawColonyPanel(c, X, RIGHT, 152);
   else layers(c);
-  ui.button("map:center", map.follow ? "CENTRADO" : "CENTRAR", X, 616, RIGHT - X, 44, !map.follow);
+  const half = (RIGHT - X - 8) / 2;
+  ui.button("map:center", map.follow ? "CENTRADO" : "CENTRAR", X, 616, half, 44, !map.follow, C.cyan, 17);
+  ui.button("map:colony", "VER COLONIA", X + half + 8, 616, half, 44, map.hasColony(), C.ok, 17);
 }
 
 function layers(c: HoloContext) {

@@ -37,7 +37,17 @@ export interface PointerResult {
 export type HoloAction =
   | { t: "craft"; recipe: string; count: number }
   | { t: "cancel"; slot: number }
-  | { t: "machine"; id: number; op: MachineOp; item?: ItemId; recipe?: string; port?: number; rule?: FilterRule }
+  /** `count`: how many a transfer moves (the lot picked: all that fits when left out). */
+  | {
+      t: "machine";
+      id: number;
+      op: MachineOp;
+      item?: ItemId;
+      count?: number;
+      recipe?: string;
+      port?: number;
+      rule?: FilterRule;
+    }
   | { t: "place"; item: ItemId }
   /** Start running cable (from a machine, or pick both ends in the world). */
   | { t: "wire"; from: number | null }

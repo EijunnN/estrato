@@ -11,6 +11,7 @@ import { label } from "../holo/pages/chrome";
 import type { HoloContext } from "../holo/pages/context";
 import { netLine, powerBlock, rows, units } from "../holo/pages/machine/common";
 import { fuelButtons, fuelMJ, fuelRows, fuelUnits } from "../holo/pages/machine/power";
+import { batchTag, batchTake, loadLabel } from "../holo/pages/tools/transferBatch";
 import { duration } from "../machines/machineStatus";
 
 const PICK_FIRST =
@@ -54,7 +55,8 @@ export function refineryPanel(c: HoloContext, m: MachineState, net: NetworkStats
   ui.text(`${n} / ${cap}`, 476, 398, { size: 16, bold: true, align: "right", color: n < r.inCount ? C.amber : C.text });
   ui.bar(36, 408, 440, 14, n / cap, ITEMS[r.input].color);
   const have = c.inventory[r.input] ?? 0;
-  ui.button(`op:load:${r.input}`, `CARGAR (${have})`, 492, 390, 140, 36, have > 0 && n < cap, ITEMS[r.input].color);
+  const [text, size] = loadLabel(batchTag("load", m, r.input, c.inventory), have);
+  ui.button(`op:load:${r.input}`, text, 492, 390, 140, 36, have > 0 && n < cap, ITEMS[r.input].color, size);
   const tank = MACHINES.refinery.tank;
   label(ui, `${kind.upper} · ${m.water.toFixed(1)} / ${tank} L`, 36, 446);
   ui.bar(36, 456, 596, 10, m.water / tank, m.water < r.litres ? C.amber : kind.color);
@@ -63,7 +65,7 @@ export function refineryPanel(c: HoloContext, m: MachineState, net: NetworkStats
   label(ui, `SALIDA · ${ITEMS[r.output].name.toUpperCase()}`, 36, 510);
   ui.text(`${made} / ${cap}`, 476, 510, { size: 16, bold: true, align: "right" });
   ui.bar(36, 520, 440, 14, made / cap, made >= cap ? C.amber : ITEMS[r.output].color);
-  ui.button("op:take", made > 0 ? `RECOGER ×${made}` : "VACÍA", 492, 502, 140, 36, made > 0, C.ok);
+  ui.button("op:take", made > 0 ? `RECOGER ×${batchTake(made)}` : "VACÍA", 492, 502, 140, 36, made > 0, C.ok);
   powerBlock(c, m, net, 562);
 }
 

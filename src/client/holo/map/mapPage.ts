@@ -4,7 +4,7 @@ import { drawRadar } from "../../utility/radarMap";
 import { C } from "../HoloUI";
 import type { HoloContext, HoloPointer, Page, PointerResult } from "../pages/context";
 import { MAP_RECT, type MapLayer, type MapSource } from "./MapSource";
-import { TILE_M } from "./MapTiles";
+import { TILE_M, tilePx } from "./MapTiles";
 import { drawDrones } from "./mapDrones";
 import { drawDeposits, drawMachines, drawNets, drawPings, drawPlayer, drawStructures } from "./mapLayers";
 import { drawMapPanel } from "./mapPanel";
@@ -12,7 +12,7 @@ import { drawMapPanel } from "./mapPanel";
 /** A press that moves less than this (px) is a click (a ping); more, a drag. */
 const DRAG_PX = 6;
 /** Scale bar lengths to choose from (m). */
-const BARS = [10, 20, 25, 50, 100, 200, 250, 500];
+const BARS = [10, 20, 25, 50, 100, 200, 250, 500, 1000];
 
 /** Mapa (M): the world around the player as a terrain map with live factories, deposits, players and pings. */
 export const mapPage: Page = {
@@ -53,6 +53,7 @@ export const mapPage: Page = {
   click(id, c) {
     const map = c.map;
     if (id === "map:center") recenter(c);
+    else if (id === "map:colony") map.frameColony(c.player);
     else if (id === "map:panel:layers" || id === "map:panel:colony")
       map.panel = id === "map:panel:layers" ? "layers" : "colony";
     else if (id.startsWith("map:layer:")) {
@@ -108,9 +109,10 @@ function ground(g: CanvasRenderingContext2D, map: MapSource) {
   const v = map.view;
   map.tiles.beginFrame();
   const size = Math.ceil(TILE_M * v.scale) + 1;
+  const px = tilePx(v.width); // coarser far out: a whole region fills in fast
   g.imageSmoothingEnabled = true;
   for (const [tx, tz] of v.tiles(TILE_M)) {
-    const tile = map.tiles.get(tx, tz);
+    const tile = map.tiles.get(tx, tz, px);
     const p = v.toScreen(tx * TILE_M, tz * TILE_M);
     if (tile) g.drawImage(tile, Math.floor(p.x), Math.floor(p.y), size, size);
   }
@@ -125,6 +127,6 @@ function scaleBar({ ui, map }: HoloContext) {
   ui.fill(x, y, w, 3, C.text);
   ui.fill(x, y - 6, 2, 9, C.text);
   ui.fill(x + w - 2, y - 6, 2, 9, C.text);
-  ui.text(`${m} m`, x + w + 10, y + 1, { size: 14, bold: true });
+  ui.text(m >= 1000 ? `${m / 1000} km` : `${m} m`, x + w + 10, y + 1, { size: 14, bold: true });
   ui.text("N ▲", MAP_RECT.x + MAP_RECT.w - 18, MAP_RECT.y + 22, { size: 15, bold: true, align: "right" });
 }
