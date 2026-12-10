@@ -3,11 +3,14 @@ import { Audio } from "../../../src/client/audio/Audio";
 import {
   ARP_MASK,
   BASS_PATTERN,
+  DRUM_PATTERNS,
+  LEAD_STEPS,
   type MusicTheme,
   midiHz,
   musicMood,
   PHRASE_CHORDS,
   PROGRESSIONS,
+  sectionOf,
   silenceDuration,
 } from "../../../src/client/audio/music/chords";
 import { playSynthUi } from "../../../src/client/audio/music/synthUi";
@@ -23,9 +26,13 @@ test("midiHz maps standard reference pitches accurately", () => {
   expect(midiHz(60)).toBeCloseTo(261.6256, 3);
 });
 
-test("every synthwave progression has valid chords, bass roots and 16-step masks", () => {
+test("every chillsynth progression has valid chords, lead motifs and 16-step masks", () => {
   expect(BASS_PATTERN.length).toBe(16);
-  expect(PHRASE_CHORDS).toBeGreaterThanOrEqual(4);
+  expect(DRUM_PATTERNS.kick.length).toBe(16);
+  expect(DRUM_PATTERNS.snare.length).toBe(16);
+  expect(DRUM_PATTERNS.hat.length).toBe(16);
+  expect(LEAD_STEPS.length).toBe(4);
+  expect(PHRASE_CHORDS).toBe(16);
   for (const theme of THEMES) {
     const chords = PROGRESSIONS[theme];
     expect(chords.length).toBe(4);
@@ -35,11 +42,34 @@ test("every synthwave progression has valid chords, bass roots and 16-step masks
       expect(c.bass).toBeLessThanOrEqual(55);
       expect(c.pad.length).toBeGreaterThanOrEqual(4);
       expect(c.arp.length).toBeGreaterThanOrEqual(4);
+      expect(c.lead.length).toBe(4);
       for (const n of c.pad) expect(n).toBeGreaterThan(c.bass);
       for (const n of c.arp) expect(n).toBeGreaterThanOrEqual(55);
+      for (const n of c.lead) expect(n).toBeGreaterThanOrEqual(60);
     }
     for (const v of ARP_MASK[theme]) expect(v >= 0 && v <= 1).toBe(true);
   }
+});
+
+test("song wave arrangement progresses cleanly through intro, groove, peak and outro", () => {
+  const intro = sectionOf(0);
+  const groove = sectionOf(4);
+  const peak = sectionOf(8);
+  const outroFade = sectionOf(15);
+  expect([intro.section, groove.section, peak.section, outroFade.section]).toEqual([
+    "intro",
+    "groove",
+    "peak",
+    "outro",
+  ]);
+  expect(intro.drums).toBe(0);
+  expect(intro.lead).toBe(0);
+  expect(groove.drums).toBeGreaterThan(0);
+  expect(groove.lead).toBe(0);
+  expect(peak.drums).toBeGreaterThan(0);
+  expect(peak.lead).toBeGreaterThan(0);
+  expect(outroFade.drums).toBe(0);
+  expect(outroFade.pad).toBeGreaterThan(0);
 });
 
 test("musicMood shifts cleanly between day, night and toxic biomes with bounded parameters", () => {
@@ -51,25 +81,28 @@ test("musicMood shifts cleanly between day, night and toxic biomes with bounded 
   expect(night.theme).toBe("night");
   expect(toxic.theme).toBe("toxic");
 
-  // Night leans harder into the classic synthwave pulsing bass & arpeggio than daytime.
-  expect(night.bassGain).toBeGreaterThan(day.bassGain * 2);
-  expect(night.arpGain).toBeGreaterThan(day.arpGain);
+  // Night leans into 96 BPM nostalgic dreamwave with deeper bass, groove and lead than daytime.
+  expect(night.bpm).toBeCloseTo(96, 1);
   expect(night.bpm).toBeGreaterThan(day.bpm);
-  // Toxic stays darker (lower pad cutoff) and slower.
+  expect(night.bassGain).toBeGreaterThan(day.bassGain);
+  expect(night.drumGain).toBeGreaterThan(day.drumGain);
+  expect(night.leadGain).toBeGreaterThan(day.leadGain);
   expect(toxic.padCutoff).toBeLessThan(day.padCutoff);
-  expect(toxic.bpm).toBeLessThan(night.bpm);
+  expect(toxic.bpm).toBeLessThan(day.bpm);
 
   for (const m of [day, night, toxic, musicMood(-1, 2)]) {
-    for (const v of [m.bpm, m.padCutoff, m.bassCutoff, m.arpCutoff]) expect(Number.isFinite(v) && v > 0).toBe(true);
-    for (const g of [m.padGain, m.bassGain, m.arpGain]) expect(g >= 0 && g <= 1).toBe(true);
+    for (const v of [m.bpm, m.padCutoff, m.bassCutoff, m.arpCutoff, m.leadCutoff])
+      expect(Number.isFinite(v) && v > 0).toBe(true);
+    for (const g of [m.padGain, m.bassGain, m.arpGain, m.drumGain, m.leadGain, m.duck])
+      expect(g >= 0 && g <= 1).toBe(true);
   }
 });
 
 test("phrase breathing silences stay in a comfortable window", () => {
   for (let i = 0; i < 10; i++) {
     const s = silenceDuration(i);
-    expect(s).toBeGreaterThanOrEqual(16);
-    expect(s).toBeLessThanOrEqual(28);
+    expect(s).toBeGreaterThanOrEqual(14);
+    expect(s).toBeLessThanOrEqual(22);
   }
 });
 

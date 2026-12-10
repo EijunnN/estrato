@@ -1,118 +1,159 @@
 /**
- * Musical theory, progressions and breathing schedule for the procedural Synthwave / Space-Synth soundtrack.
- * Pure data and math (no Web Audio / DOM) so it is deterministic and unit-testable.
+ * Musical theory, Chillsynth / Dreamwave progressions and section arrangement for the procedural soundtrack.
+ * Inspired by nostalgic 90–97 BPM analog Dreamwave (warm Maj7/Min9 voicings, sidechained pads, soft 80s groove
+ * and gliding synth leads). Pure data and math (no Web Audio / DOM) so it is deterministic and unit-testable.
  */
 
 export type MusicTheme = "day" | "night" | "toxic";
+export type MusicSection = "intro" | "groove" | "peak" | "outro";
 
 export interface Chord {
   /** Bass root note (MIDI). */
   bass: number;
   /** Warm analog pad voicing (MIDI notes). */
   pad: readonly number[];
-  /** Arpeggio / glassy pluck pitch pool (MIDI notes). */
+  /** Arpeggio pitch pool (MIDI notes). */
   arp: readonly number[];
+  /** Nostalgic lead motif notes over this chord (MIDI, 0 = rest). */
+  lead: readonly number[];
 }
 
 export interface MusicMood {
   theme: MusicTheme;
-  /** Beats per minute (one chord = 8 beats, one arp step = 1/2 beat). */
+  /** Beats per minute (1 chord = 8 beats = 16 eighth-notes). */
   bpm: number;
-  /** Base lowpass cutoff for pads (Hz). */
   padCutoff: number;
-  /** Base lowpass cutoff for bass pulse (Hz). */
   bassCutoff: number;
-  /** Base lowpass cutoff for arpeggio plucks (Hz). */
   arpCutoff: number;
-  /** Relative layer levels (0..1, scaled by the music master level). */
+  leadCutoff: number;
+  /** Relative layer levels (0..1, scaled by section and master music level). */
   padGain: number;
   bassGain: number;
   arpGain: number;
+  drumGain: number;
+  leadGain: number;
+  /** Pad sidechain ducking depth on each kick hit (0..0.6). */
+  duck: number;
+}
+
+export interface SectionMix {
+  section: MusicSection;
+  pad: number;
+  bass: number;
+  arp: number;
+  drums: number;
+  snare: number;
+  lead: number;
 }
 
 /** Convert a MIDI note number (A4 = 69 -> 440 Hz) to frequency in Hz. */
 export const midiHz = (midi: number): number => 440 * 2 ** ((midi - 69) / 12);
 
 /**
- * Three synthwave progressions with Maj7 / Min9 / Sus2 color:
- * - day: warm, hopeful Satisfactory / Tycho horizon (Am9 -> Fmaj7 -> Cmaj9 -> G6)
- * - night: nostalgic Home - Resonance / Blade Runner orbit (Dm9 -> Bbmaj7 -> Fmaj7 -> Csus2)
- * - toxic: deep moody synth drone over alien haze (Em9 -> Cmaj7#11 -> Am9 -> Bsus4)
+ * Three original Chillsynth / Dreamwave progressions:
+ * - night: dreamy F#m9 -> Dmaj7 -> Amaj7 -> Eadd9 (~96 BPM, lush nostalgic orbit vibe)
+ * - day:   sunlit Dmaj7 -> Aadd9 -> F#m9 -> E6/9 (~90 BPM, warm bright horizon)
+ * - toxic: brooding Em9 -> Cmaj7#11 -> Am9 -> Bsus4 (~84 BPM, hazy half-time)
  */
 export const PROGRESSIONS: Record<MusicTheme, readonly Chord[]> = {
-  day: [
-    { bass: 45, pad: [57, 60, 64, 67, 71], arp: [69, 72, 76, 79, 83, 76] }, // Am9
-    { bass: 41, pad: [53, 57, 60, 64, 69], arp: [65, 69, 72, 76, 81, 72] }, // Fmaj7
-    { bass: 48, pad: [55, 60, 64, 67, 74], arp: [72, 76, 79, 83, 86, 79] }, // Cmaj9
-    { bass: 43, pad: [55, 59, 62, 64, 69], arp: [67, 71, 74, 76, 81, 74] }, // G6/9
-  ],
   night: [
-    { bass: 38, pad: [50, 53, 57, 60, 64], arp: [62, 65, 69, 72, 76, 69] }, // Dm9
-    { bass: 34, pad: [46, 53, 57, 58, 62], arp: [58, 62, 65, 69, 74, 65] }, // Bbmaj7
-    { bass: 41, pad: [53, 57, 60, 64, 67], arp: [65, 69, 72, 76, 79, 72] }, // Fmaj9
-    { bass: 36, pad: [48, 55, 58, 62, 67], arp: [60, 62, 67, 72, 74, 67] }, // Csus2/9
+    { bass: 42, pad: [54, 57, 61, 64, 68], arp: [66, 69, 73, 76, 80, 73], lead: [73, 76, 78, 76] }, // F#m9
+    { bass: 38, pad: [50, 54, 57, 61, 64], arp: [62, 66, 69, 73, 76, 69], lead: [73, 71, 69, 73] }, // Dmaj7
+    { bass: 45, pad: [52, 57, 61, 64, 68], arp: [69, 73, 76, 80, 81, 76], lead: [76, 78, 80, 76] }, // Amaj7
+    { bass: 40, pad: [52, 56, 59, 61, 66], arp: [64, 68, 71, 73, 78, 71], lead: [71, 73, 68, 71] }, // Eadd9
+  ],
+  day: [
+    { bass: 38, pad: [50, 54, 57, 61, 66], arp: [66, 69, 73, 76, 78, 73], lead: [78, 76, 73, 76] }, // Dmaj7
+    { bass: 45, pad: [52, 57, 59, 61, 64], arp: [69, 71, 73, 76, 81, 76], lead: [73, 76, 81, 76] }, // Aadd9
+    { bass: 42, pad: [54, 57, 61, 64, 68], arp: [66, 69, 73, 76, 78, 73], lead: [73, 71, 69, 71] }, // F#m9
+    { bass: 40, pad: [52, 56, 59, 61, 66], arp: [64, 68, 71, 73, 76, 71], lead: [73, 71, 68, 66] }, // E6/9
   ],
   toxic: [
-    { bass: 40, pad: [52, 55, 59, 62, 66], arp: [64, 67, 71, 74, 78, 71] }, // Em9
-    { bass: 36, pad: [48, 55, 59, 64, 66], arp: [60, 64, 66, 71, 76, 66] }, // Cmaj7#11
-    { bass: 45, pad: [52, 57, 60, 64, 71], arp: [69, 72, 76, 79, 83, 76] }, // Am9
-    { bass: 35, pad: [47, 54, 59, 64, 66], arp: [59, 64, 66, 71, 76, 66] }, // Bsus4
+    { bass: 40, pad: [52, 55, 59, 62, 66], arp: [64, 67, 71, 74, 78, 71], lead: [71, 74, 71, 67] }, // Em9
+    { bass: 36, pad: [48, 55, 59, 64, 66], arp: [60, 64, 66, 71, 76, 66], lead: [71, 66, 64, 66] }, // Cmaj7#11
+    { bass: 45, pad: [52, 57, 60, 64, 71], arp: [69, 72, 76, 79, 83, 76], lead: [76, 74, 72, 71] }, // Am9
+    { bass: 35, pad: [47, 54, 59, 64, 66], arp: [59, 64, 66, 71, 76, 66], lead: [66, 71, 66, 64] }, // Bsus4
   ],
 };
 
-/** Classic 16-step eighth-note synthwave bass velocity pattern (8 beats per chord). */
+/** Driving 16-step eighth-note chillsynth bass velocity pattern (8 beats per chord). */
 export const BASS_PATTERN: readonly number[] = [
-  1.0, 0.45, 0.72, 0.45, 0.92, 0.45, 0.75, 0.55, 0.95, 0.45, 0.72, 0.5, 0.88, 0.48, 0.76, 0.6,
+  1.0, 0.55, 0.78, 0.52, 0.94, 0.55, 0.8, 0.62, 0.96, 0.55, 0.78, 0.56, 0.9, 0.54, 0.82, 0.66,
 ];
 
-/** Sparse, hypnotic arpeggio trigger mask over 16 eighth-note steps (0 = rest, >0 = velocity). */
-export const ARP_MASK: Record<MusicTheme, readonly number[]> = {
-  day: [0.8, 0, 0, 0.55, 0, 0, 0.7, 0, 0, 0.5, 0, 0, 0.75, 0, 0.45, 0],
-  night: [0.85, 0, 0.6, 0.45, 0, 0.7, 0, 0.5, 0.8, 0, 0.58, 0, 0.72, 0.45, 0.62, 0],
-  toxic: [0.7, 0, 0, 0, 0.5, 0, 0, 0, 0.65, 0, 0, 0.45, 0, 0, 0, 0],
+/** Classic 80s chillsynth drum step patterns over 16 eighth-notes (2 bars of 4/4). */
+export const DRUM_PATTERNS = {
+  kick: [1, 0, 0, 0, 0.92, 0, 0, 0.35, 1, 0, 0, 0, 0.92, 0, 0.4, 0] as readonly number[],
+  snare: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0] as readonly number[],
+  hat: [
+    0.55, 0.35, 0.65, 0.4, 0.55, 0.35, 0.72, 0.45, 0.55, 0.35, 0.65, 0.4, 0.55, 0.4, 0.75, 0.5,
+  ] as readonly number[],
 };
+
+/** Arpeggio trigger mask over 16 eighth-notes. */
+export const ARP_MASK: Record<MusicTheme, readonly number[]> = {
+  day: [0.8, 0, 0.5, 0, 0.65, 0, 0.45, 0, 0.75, 0, 0.5, 0, 0.7, 0, 0.55, 0],
+  night: [0.85, 0, 0.62, 0.48, 0, 0.72, 0, 0.52, 0.82, 0, 0.6, 0.45, 0.74, 0, 0.64, 0],
+  toxic: [0.7, 0, 0, 0, 0.55, 0, 0, 0, 0.68, 0, 0, 0.45, 0, 0, 0.4, 0],
+};
+
+/** Lead note trigger steps inside each 16-step chord (long breathing melodic phrases). */
+export const LEAD_STEPS: readonly number[] = [0, 4, 8, 12];
+
+/** Full musical wave: 4 cycles × 4 chords = 16 chords (~80 s), followed by a calm breathing pause. */
+export const PHRASE_CHORDS = 16;
+
+/** Map chord index (0..15) to an evolving song section: intro → groove → peak (with lead) → outro. */
+export function sectionOf(chordIndex: number): SectionMix {
+  const c = ((chordIndex % PHRASE_CHORDS) + PHRASE_CHORDS) % PHRASE_CHORDS;
+  if (c < 4) return { section: "intro", pad: 0.9, bass: 0.55 + c * 0.1, arp: 0.6, drums: 0, snare: 0, lead: 0 };
+  if (c < 8) return { section: "groove", pad: 1.0, bass: 1.0, arp: 0.9, drums: 0.9, snare: 0.85, lead: 0 };
+  if (c < 12) return { section: "peak", pad: 1.0, bass: 1.0, arp: 0.78, drums: 1.0, snare: 1.0, lead: 1.0 };
+  if (c < 14) return { section: "outro", pad: 0.92, bass: 0.68, arp: 0.65, drums: 0.55, snare: 0, lead: 0.5 };
+  return { section: "outro", pad: 0.78, bass: 0, arp: 0.42, drums: 0, snare: 0, lead: 0 };
+}
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 
-/**
- * Pick the active synthwave mood from night factor (0..1) and toxic biome weight (0..1).
- * Night leans deeper into classic pulsing bass + shimmering arps; day stays airy and bright.
- */
+/** Pick the active Chillsynth / Dreamwave mood from night (0..1) and toxic biome weight (0..1). */
 export function musicMood(night: number, toxic: number): MusicMood {
   const n = clamp(night);
   const tx = clamp(toxic);
   if (tx > 0.45) {
     return {
       theme: "toxic",
-      bpm: 74,
-      padCutoff: 620 + 180 * (1 - n),
-      bassCutoff: 280,
+      bpm: 84,
+      padCutoff: 640 + 160 * (1 - n),
+      bassCutoff: 300,
       arpCutoff: 1150,
-      padGain: 0.72,
-      bassGain: 0.32,
-      arpGain: 0.35,
+      leadCutoff: 1050,
+      padGain: 0.74,
+      bassGain: 0.48,
+      arpGain: 0.36,
+      drumGain: 0.42,
+      leadGain: 0.42,
+      duck: 0.34,
     };
   }
-  const theme: MusicTheme = n >= 0.45 ? "night" : "day";
+  const theme: MusicTheme = n >= 0.42 ? "night" : "day";
   return {
     theme,
-    bpm: 78 + 8 * n,
-    padCutoff: 1180 - 300 * n,
-    bassCutoff: 340 + 260 * n,
-    arpCutoff: 1750 + 550 * n,
-    padGain: 0.68 + 0.16 * n,
-    bassGain: 0.22 + 0.58 * n,
-    arpGain: 0.44 + 0.38 * n,
+    bpm: 90 + 6 * n, // 90 BPM sunlit day -> 96 BPM nostalgic dreamwave night
+    padCutoff: 1220 - 240 * n,
+    bassCutoff: 420 + 240 * n,
+    arpCutoff: 1750 + 500 * n,
+    leadCutoff: 1850 + 450 * n,
+    padGain: 0.74 + 0.16 * n,
+    bassGain: 0.42 + 0.44 * n,
+    arpGain: 0.48 + 0.32 * n,
+    drumGain: 0.48 + 0.38 * n,
+    leadGain: 0.55 + 0.35 * n,
+    duck: 0.32 + 0.18 * n,
   };
 }
 
-/**
- * Phrase breathing schedule: plays 2 full chord cycles (8 chords = 128 eighth-notes, ~45–50 s),
- * then pauses for a natural silent breather (~18–26 s) so the factory and wind can breathe.
- */
-export const PHRASE_CHORDS = 8;
-
+/** Calm silent breather between musical waves (~14–22 s) so wind and factory sounds shine through. */
 export function silenceDuration(phraseIndex: number): number {
   const k = Math.abs(Math.sin(phraseIndex * 2.17 + 0.7));
-  return 16 + k * 12;
+  return 14 + k * 8;
 }

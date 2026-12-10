@@ -108,10 +108,10 @@ function build({ ctx, master, noise }: AudioBus): Layers {
   rumbleOsc.connect(rumble);
   rumbleNoise.connect(new BiquadFilterNode(ctx, { type: "lowpass", frequency: 110 })).connect(rumble);
   rumble.connect(out);
-  // Night sub-drone: a soft D octave (D2 and D3) consonant with the night synthwave progression.
+  // Night sub-drone: a soft F# octave (F#2 and F#3) consonant with both day and night Chillsynth progressions.
   const pad = new GainNode(ctx, { gain: 0 });
   const padTone = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 320 });
-  const tones = [73.42, 146.83].map((f) => new OscillatorNode(ctx, { type: "triangle", frequency: f }));
+  const tones = [92.5, 185.0].map((f) => new OscillatorNode(ctx, { type: "triangle", frequency: f }));
   for (const t of tones) t.connect(padTone);
   padTone.connect(pad).connect(out);
   const sources = [windNoise, gustLfo, surfNoise, swell, rumbleOsc, rumbleNoise, ...tones];
