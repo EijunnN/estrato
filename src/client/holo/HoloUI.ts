@@ -32,6 +32,17 @@ export interface TextStyle {
   color?: string;
   bold?: boolean;
   align?: CanvasTextAlign;
+  /** Widest the text may be: past it the font shrinks (down to MIN_FONT px), then the text is squeezed to fit. */
+  maxW?: number;
+}
+
+/** Smallest font a fitted text shrinks to. */
+export const MIN_FONT = 11;
+
+/** The font size at which a text `width` px wide at `size` fits `maxW` (never below MIN_FONT, nor above `size`). */
+export function fitSize(size: number, width: number, maxW: number): number {
+  if (width <= maxW || width <= 0) return size;
+  return Math.max(Math.min(size, MIN_FONT), Math.floor((size * maxW) / width));
 }
 
 export class HoloUI {
@@ -73,11 +84,18 @@ export class HoloUI {
 
   text(s: string, x: number, y: number, st: TextStyle = {}) {
     const c = this.ctx;
-    c.font = `${st.bold ? 700 : 500} ${st.size ?? 18}px ${FONT}`;
+    const font = (px: number) => `${st.bold ? 700 : 500} ${px}px ${FONT}`;
+    const size = st.size ?? 18;
+    c.font = font(size);
+    if (st.maxW !== undefined && typeof c.measureText === "function") {
+      const fit = fitSize(size, c.measureText(s).width, st.maxW);
+      if (fit !== size) c.font = font(fit);
+    }
     c.fillStyle = st.color ?? C.text;
     c.textAlign = st.align ?? "left";
     c.textBaseline = "middle";
-    c.fillText(s, x, y);
+    if (st.maxW !== undefined) c.fillText(s, x, y, Math.max(1, st.maxW));
+    else c.fillText(s, x, y);
   }
 
   /** Word-wrapped text; returns the y after the last line. */
@@ -147,6 +165,7 @@ export class HoloUI {
       bold: true,
       align: "center",
       color: hot ? "#02131a" : enabled ? C.text : C.dim,
+      maxW: Math.max(w - 16, w * 0.75), // a label never spills out of its button (tiny glyph buttons keep their glyph)
     });
     return hot;
   }

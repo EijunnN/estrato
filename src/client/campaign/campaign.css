@@ -87,6 +87,14 @@
   gap: 12px;
 }
 
+/* Where a missing material is made ("Refinería · Carbón + Gas"), under its name. */
+#campaign-cargo > div > span small {
+  display: block;
+  margin-bottom: 2px;
+  font: 500 9.5px / 1.2 var(--display);
+  color: var(--rig-dim);
+}
+
 #campaign-cargo > div.done {
   color: var(--rig-green);
 }

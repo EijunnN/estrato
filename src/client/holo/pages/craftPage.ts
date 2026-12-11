@@ -92,7 +92,7 @@ function detail(c: HoloContext) {
   requirements(c, r);
   const tech = lockedBy(r, c);
   if (tech) {
-    ui.button("make:1", `REQUIERE: ${tech.name.toUpperCase()}`, 656, 530, 362, 52, false);
+    lockedBox(c, tech.name);
     ui.button(`tree:${tech.id}`, "VER EN EL ÁRBOL", 1030, 530, 214, 52, true, "#b48cff");
     return;
   }
@@ -100,6 +100,24 @@ function detail(c: HoloContext) {
   ui.button("make:1", "FABRICAR ×1", 656, 530, 250, 52, n >= 1);
   ui.button("make:5", "×5", 918, 530, 100, 52, n >= 5);
   ui.button("make:max", n > 1 ? `MÁX ×${n}` : "MÁX", 1030, 530, 214, 52, n >= 1);
+}
+
+/** In place of FABRICAR, a blueprint not researched yet: what it waits for, on two lines inside the box. */
+export const LOCKED_BOX = { x: 656, y: 530, w: 362, h: 52 };
+function lockedBox({ ui }: HoloContext, techName: string) {
+  const { x, y, w, h } = LOCKED_BOX;
+  ui.region("make:1", x, y, w, h); // a click says why it can't be made (craftRefusal)
+  ui.fill(x, y, w, h, "rgba(120,140,150,0.08)");
+  ui.stroke(x, y, w, h, "rgba(150,170,180,0.35)");
+  const cx = x + w / 2;
+  ui.text("REQUIERE INVESTIGACIÓN", cx, y + 15, {
+    size: 11,
+    bold: true,
+    color: C.amber,
+    align: "center",
+    maxW: w - 20,
+  });
+  ui.text(techName.toUpperCase(), cx, y + 35, { size: 18, bold: true, color: C.text, align: "center", maxW: w - 20 });
 }
 
 function queue(c: HoloContext) {

@@ -1,0 +1,46 @@
+import { ITEMS, type ItemId } from "../items";
+import { ASSEMBLING } from "./assembling";
+import { MANUFACTURING } from "./manufacturing";
+import { REFINING } from "./refining";
+import { SMELTING } from "./smelting";
+
+/** The machines that turn materials into products (each is also its kit's item id). */
+export type Producer = "smelter" | "assembler" | "refinery" | "manufacturer";
+
+const FLUID_SHORT = { water: "Agua", gas: "Gas" } as const;
+
+/**
+ * What each producer makes, in the order a player meets the machines (the first one is an item's usual source). A
+ * refinery's rows carry their ingredients ("Carbón + Gas"): the same machine makes very different things.
+ */
+const OUTPUTS: Record<Producer, readonly { output: ItemId; via?: string }[]> = {
+  smelter: SMELTING,
+  assembler: ASSEMBLING,
+  refinery: REFINING.map((r) => ({ output: r.output, via: `${ITEMS[r.input].short} + ${FLUID_SHORT[r.fluid]}` })),
+  manufacturer: MANUFACTURING,
+};
+const PRODUCERS = Object.keys(OUTPUTS) as Producer[];
+
+const isProducer = (v: string): v is Producer => (PRODUCERS as string[]).includes(v);
+
+/** The machines that make `item` (none: it is gathered, or only made by hand). */
+export const producersOf = (item: ItemId): Producer[] =>
+  PRODUCERS.filter((m) => OUTPUTS[m].some((r) => r.output === item));
+
+/** What a machine kit's machine makes, each item once (none: not a producer). */
+export const productsOf = (machine: ItemId): ItemId[] =>
+  isProducer(machine) ? [...new Set(OUTPUTS[machine].map((r) => r.output))] : [];
+
+/** The name of the machine that usually makes `item` ("Refinería"), or null. */
+export function producerName(item: ItemId): string | null {
+  const m = producersOf(item)[0];
+  return m ? ITEMS[m].name : null;
+}
+
+/** A short hint of where `item` is made: "Fundidora", "Refinería · Carbón + Gas"... (null: not made by a machine). */
+export function itemSource(item: ItemId): string | null {
+  const m = producersOf(item)[0];
+  if (!m) return null;
+  const via = OUTPUTS[m].find((r) => r.output === item)?.via;
+  return via ? `${ITEMS[m].name} · ${via}` : ITEMS[m].name;
+}

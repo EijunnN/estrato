@@ -1,6 +1,7 @@
 import type { CampaignState } from "../../../shared/campaign/phases";
 import { ITEMS, type ItemDef, type ItemId } from "../../../shared/data/items";
 import { MACHINES } from "../../../shared/data/machines";
+import { productsOf } from "../../../shared/data/production/itemSource";
 import { type Cost, QUEUE_MAX, RECIPES, type Recipe, type RecipeCategory } from "../../../shared/data/recipes";
 import { recipeUnlocked, TECH_BY_ID, type TechId, type TechState, techUnlocks } from "../../../shared/data/tech";
 import type {
@@ -97,17 +98,39 @@ export function recipeById(id: string): Recipe | undefined {
   return RECIPES.find((r) => r.id === id);
 }
 
-const fold = (s: string) =>
+/** Text as the search compares it: no accents, lower case ("Polímero" and "polimero" match). */
+export const fold = (s: string) =>
   s
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase();
 
-/** Recipes shown in the list: the search across every category, or the selected category. */
+/** How a blueprint matches a search: rank 0 by its name, 1 by a product its machine makes (`product`), 2 by its text. */
+export interface SearchMatch {
+  rank: number;
+  product?: string;
+}
+
+/** Whether recipe `r` matches the search `raw` (null: it doesn't). */
+export function searchMatch(r: Recipe, raw: string): SearchMatch | null {
+  const q = fold(raw.trim());
+  if (!q) return null;
+  const def = ITEMS[r.output];
+  if (fold(def.name).includes(q)) return { rank: 0 };
+  const product = productsOf(r.output)
+    .map((id) => ITEMS[id].name)
+    .find((name) => fold(name).includes(q));
+  if (product) return { rank: 1, product };
+  return fold(def.description).includes(q) ? { rank: 2 } : null;
+}
+
+/** Recipes shown in the list: the search across every category (best matches first), or the selected category. */
 export function visibleRecipes(sel: Selection): Recipe[] {
-  const q = fold(sel.search.trim());
-  if (q) return RECIPES.filter((r) => fold(ITEMS[r.output].name).includes(q));
-  return RECIPES.filter((r) => r.category === sel.category);
+  if (!sel.search.trim()) return RECIPES.filter((r) => r.category === sel.category);
+  return RECIPES.map((r) => [r, searchMatch(r, sel.search)] as const)
+    .filter((e): e is readonly [Recipe, SearchMatch] => e[1] !== null)
+    .sort((a, b) => a[1].rank - b[1].rank)
+    .map(([r]) => r);
 }
 
 /** How many times `cost` can be paid from `inv`, also limited by free queue slots. */

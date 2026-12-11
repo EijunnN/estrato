@@ -3,7 +3,7 @@ import { CATEGORIES, type Recipe, type RecipeCategory } from "../../../../shared
 import { recipeUnlocked, TECH_BY_ID } from "../../../../shared/data/tech";
 import { C } from "../../HoloUI";
 import { label } from "../chrome";
-import { affordable, type HoloContext, visibleRecipes } from "../context";
+import { affordable, type HoloContext, searchMatch, visibleRecipes } from "../context";
 import { ScrollList } from "../scroll/scrollList";
 
 /** The research a recipe still waits for (null: it can be made). */
@@ -56,13 +56,18 @@ function card(c: HoloContext, r: Recipe, x: number, y: number) {
   if (active) ui.brackets(x, y, CARD.w, CARD.h, C.cyan, 12, 2);
   ui.itemIcon(r.output, x + 18, y + 18, 56);
   const tech = lockedBy(r, c);
-  ui.text(def.name, x + 92, y + 30, { size: 21, bold: true, color: tech ? C.dim : C.text });
+  // Found by what its machine makes: say so on a third line ("Produce: Polímero industrial").
+  const made = sel.search ? searchMatch(r, sel.search)?.product : undefined;
+  const [top, mid] = made ? [y + 24, y + 50] : [y + 30, y + 60];
+  const textW = right - x - 92;
+  ui.text(def.name, x + 92, top, { size: 21, bold: true, color: tech ? C.dim : C.text, maxW: textW });
+  if (made) ui.text(`Produce: ${made}`, x + 92, y + 74, { size: 13, bold: true, color: C.cyan, maxW: textW });
   if (tech) {
-    ui.text(`Requiere: ${tech.name}`, x + 92, y + 60, { size: 14, color: C.amber });
+    ui.text(`Requiere: ${tech.name}`, x + 92, mid, { size: 14, color: C.amber, maxW: textW });
     ui.text("BLOQUEADO", right, y + 12, { size: 11, bold: true, align: "right", color: C.amber });
     return;
   }
-  ui.text(`×${r.count} · ${r.seconds} s`, x + 92, y + 60, { size: 15, color: C.dim });
+  ui.text(`×${r.count} · ${r.seconds} s`, x + 92, mid, { size: 15, color: C.dim });
   const ok = affordable(r.inputs, c.inventory, c.queue) > 0;
-  ui.text(ok ? "LISTO" : "FALTA", right, y + 60, { size: 14, bold: true, align: "right", color: ok ? C.ok : C.bad });
+  ui.text(ok ? "LISTO" : "FALTA", right, mid, { size: 14, bold: true, align: "right", color: ok ? C.ok : C.bad });
 }

@@ -1,5 +1,6 @@
 import { cargoFraction, cargoNeeds, phaseDef, phaseReady } from "../../shared/campaign/phases";
 import { ITEMS, type ItemId, isItemId } from "../../shared/data/items";
+import { producerName } from "../../shared/data/production/itemSource";
 import { C } from "../holo/HoloUI";
 import { label } from "../holo/pages/chrome";
 import type { HoloAction, HoloContext } from "../holo/pages/context";
@@ -16,7 +17,13 @@ export function chip(c: HoloContext, item: ItemId, need: number, got: number, x:
   ui.fill(x, y, 290, 34, "rgba(79,224,255,0.05)");
   ui.itemIcon(item, x + 6, y + 6, 22);
   ui.text(ITEMS[item].short, x + 36, y + 11, { size: 13, bold: true });
-  ui.text(`llevas ${have}`, x + 36, y + 26, { size: 11, color: have > 0 ? C.dim : C.bad });
+  // Carrying none of a missing material: say which machine makes it instead ("en Refinería").
+  const where = have === 0 && got < need ? producerName(item) : null;
+  ui.text(where ? `en ${where}` : `llevas ${have}`, x + 36, y + 26, {
+    size: 11,
+    color: where ? C.amber : have > 0 ? C.dim : C.bad,
+    maxW: 80,
+  });
   ui.text(`${got}/${need}`, x + 214, y + 18, {
     size: 14,
     bold: true,

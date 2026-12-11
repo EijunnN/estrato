@@ -1,5 +1,6 @@
 import { type CampaignState, cargoNeeds, phaseDef, phaseReady } from "../../shared/campaign/phases";
 import { ITEMS } from "../../shared/data/items";
+import { itemSource } from "../../shared/data/production/itemSource";
 import { escapeHtml } from "../ui/hud/HUD";
 import { showCard } from "../ui/hud/TechHud";
 import { COMPLETE_LINE, cargoPct, objectiveCount, phaseTag } from "./campaignText";
@@ -53,7 +54,9 @@ function cargoRows(s: CampaignState): string {
   if (phaseReady(s)) return `<div class="ready">LISTO PARA LANZAR EN EL NEXO</div>`;
   const rows = cargoNeeds(s).map(([item, need, got]) => {
     const done = got >= need ? ' class="done"' : "";
-    return `<div${done}><span>${escapeHtml(ITEMS[item].short)}</span><b>${got}/${need}</b></div>`;
+    const from = got < need ? itemSource(item) : null; // where a missing material is made
+    const hint = from ? `<small>${escapeHtml(from)}</small>` : "";
+    return `<div${done}><span>${escapeHtml(ITEMS[item].short)}${hint}</span><b>${got}/${need}</b></div>`;
   });
   const share = cargoNeeds(s).reduce((a, [, n, g]) => a + Math.min(n, g), 0);
   const total = cargoNeeds(s).reduce((a, [, n]) => a + n, 0);
