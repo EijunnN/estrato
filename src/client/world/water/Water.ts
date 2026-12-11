@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { WORLD } from "../../../shared/data/constants";
+import { aerial, solar } from "../../render/atmo/air";
 import { GLSL_NOISE } from "../../render/glsl";
 import { GLSL_HEIGHTMAP, type LocalHeightmap } from "../streaming/LocalHeightmap";
 
@@ -13,17 +14,18 @@ export class Water {
   readonly mesh: THREE.Mesh;
   private readonly uniforms: Record<string, THREE.IUniform>;
 
-  constructor(heightmap: LocalHeightmap) {
-    this.uniforms = { ...heightmap.uniforms, uTime: { value: 0 } };
+  constructor(heightmap: LocalHeightmap, giant: THREE.Vector3, low: boolean) {
+    this.uniforms = { ...heightmap.uniforms, uSolar: solar, uGiant: { value: giant }, uTime: { value: 0 } };
     const mat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      roughness: 0.06,
+      roughness: 0.145,
       metalness: 0,
       transparent: true,
       side: THREE.DoubleSide,
       envMapIntensity: 1.15,
     });
     mat.onBeforeCompile = (s) => {
+      aerial(s);
       Object.assign(s.uniforms, this.uniforms);
       s.vertexShader = s.vertexShader
         .replace("#include <common>", "#include <common>\nvarying vec3 vWaterW;")
@@ -39,7 +41,8 @@ export class Water {
           uniform float uTime;
           ${GLSL_NOISE}
           ${GLSL_HEIGHTMAP}
-          float wFoam;`,
+          uniform vec3 uSolar,uGiant;
+          float wFoam,wCaustic;`,
         )
         .replace(
           "#include <color_fragment>",
@@ -49,15 +52,26 @@ export class Water {
             bool inside = all(greaterThan(rel, vec2(1.0))) && all(lessThan(rel, vec2(uHMVerts - 2.0)));
             float depth = inside ? max(${WORLD.SEA_LEVEL.toFixed(2)} - terrainHeight(vWaterW.xz), 0.0) : 30.0;
             float k = 1.0 - exp(-depth * 0.45);
-            vec3 shallow = vec3(0.10, 0.42, 0.42);
-            vec3 deep = vec3(0.015, 0.07, 0.10);
-            diffuseColor.rgb = mix(shallow, deep, k);
-            float n = vnoise2(vWaterW.xz * 1.6 + vec2(uTime * 0.35, -uTime * 0.2)) * 0.6 + vnoise2(vWaterW.xz * 4.0 - uTime * 0.5) * 0.4;
-            float band = smoothstep(0.45, 0.0, depth + (n - 0.5) * 0.25);
-            float wave = sin(depth * 10.0 - uTime * 2.2 + n * 3.0) * 0.5 + 0.5;
-            wFoam = clamp(band * (0.6 + 0.4 * wave), 0.0, 1.0);
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.95, 0.95), wFoam);
-            diffuseColor.a = mix(mix(0.35, 0.94, 1.0 - exp(-depth * 0.9)), 1.0, wFoam * 0.8);
+            diffuseColor.rgb=mix(vec3(.052,.48,.42),vec3(.009,.06,.105),k);
+            wFoam=0.;
+            wCaustic=0.;
+            float footprint=max(length(dFdx(vWaterW)),length(dFdy(vWaterW)));
+            if(depth<3.2){
+              vec2 p=vWaterW.xz;
+              float a=vnoise2(p*1.43+vec2(.31,-.23)*uTime);
+              float b=vnoise2(p*2.16+vec2(-.24,.19)*uTime);
+              float lines=abs(sin(5.2*a+3.4*b+.65*sin(p.x*3.+uTime)));
+              float threads=abs(sin(6.1*b-4.6*a+.7*sin(p.y*3.1-uTime*.7)));
+              float light=1.-smoothstep(.015,.22,min(lines,threads));
+              float closeRange=1.-smoothstep(.022,.17,footprint);
+              wCaustic=light*closeRange*(.36+.35*a)*(1.-smoothstep(.48,3.2,depth))*smoothstep(.02,.36,uSolar.y);
+              float chop=mix(a,b,.38);
+              float band=1.-smoothstep(.015,.55,depth+.34*(chop-.5));
+              float curl=abs(sin(depth*11.-uTime*1.51+chop*5.));
+              wFoam=band*smoothstep(.22,.62,chop)*(.24+.76*(1.-smoothstep(.09,.61,curl)));
+              diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.85,.96,1.),wFoam);
+            }
+            diffuseColor.a=mix(.29,.965,1.-exp(-depth*.73));
           }`,
         )
         .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(roughness, 0.7, wFoam);")
@@ -67,17 +81,41 @@ export class Water {
           {
             vec2 p = vWaterW.xz;
             float t = uTime;
-            float e = 0.06;
-            float h0 = vnoise2(p * 0.9 + vec2(t * 0.25, t * 0.11)) + vnoise2(p * 2.7 - vec2(t * 0.4, -t * 0.3)) * 0.5;
-            float hx = vnoise2((p + vec2(e, 0.0)) * 0.9 + vec2(t * 0.25, t * 0.11)) + vnoise2((p + vec2(e, 0.0)) * 2.7 - vec2(t * 0.4, -t * 0.3)) * 0.5;
-            float hz = vnoise2((p + vec2(0.0, e)) * 0.9 + vec2(t * 0.25, t * 0.11)) + vnoise2((p + vec2(0.0, e)) * 2.7 - vec2(t * 0.4, -t * 0.3)) * 0.5;
-            vec3 pw = vec3(-(hx - h0) / e, 0.0, -(hz - h0) / e) * 0.12;
+            vec2 q=p*.79+vec2(.25,.11)*t;
+            vec2 n=vec2(vnoise2(q),vnoise2(q+37.))-.5;
+            float details=1.-smoothstep(14.,53.,length(vViewPosition));
+            vec2 r=p*2.74-vec2(.43,-.32)*t;
+            n+=.59*(vec2(vnoise2(r),vnoise2(r+67.))-.5);
+            ${low ? "" : "n+=.27*details*(vec2(vnoise2(p*6.3+t*.47),vnoise2(p*6.3-t*.38+9.))-.5);"}
+            vec3 pw=vec3(n.x,0.,n.y)*.29;
             float fade = 1.0 - smoothstep(30.0, 200.0, length(vViewPosition));
             normal = normalize(normal + (viewMatrix * vec4(pw, 0.0)).xyz * fade);
           }`,
+        )
+        .replace(
+          "#include <opaque_fragment>",
+          `
+          vec3 Nw=normalize((vec4(normal,0.)*viewMatrix).xyz);
+          vec3 Vw=normalize(cameraPosition-vWaterW);
+          float grazing=1.-clamp(dot(Nw,Vw),0.,1.);
+          float fresnel=.0204+.9796*pow(grazing,5.);
+          vec3 ray=reflect(-Vw,Nw);
+          float day=smoothstep(0.,.14,uSolar.y);
+          float night=1.-smoothstep(-.32,.0,uSolar.y);
+          float spec=pow(clamp(dot(ray,uSolar),0.,1.),270.);
+          float planet=pow(clamp(dot(ray,uGiant),0.,1.),46.);
+          vec3 sunTint=mix(vec3(1.,.42,.12),vec3(1.,.85,.53),smoothstep(.0,.55,uSolar.y));
+          vec3 glint=sunTint*spec*day*3.7+vec3(.12,.14,.34)*planet*night;
+          float openWater=1.-wFoam;
+          diffuseColor.a=mix(diffuseColor.a,1.,max(fresnel,wFoam));
+          outgoingLight+=openWater*(vec3(.28,.53,.38)*wCaustic+glint*(.36+fresnel));
+          #ifdef USE_FOG
+            outgoingLight+=fogColor*fresnel*.37*openWater;
+          #endif
+          #include <opaque_fragment>`,
         );
     };
-    mat.customProgramCacheKey = () => "water-v1";
+    mat.customProgramCacheKey = () => `water-v3-${low}`;
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), mat);
     this.mesh.position.y = WORLD.SEA_LEVEL;
     this.mesh.receiveShadow = true;

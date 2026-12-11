@@ -68,9 +68,9 @@ test("the same operator reconnecting replaces their old socket instead of being 
   room.dispose();
 });
 
-test("saves are v20 and every version from v1 still loads (legacy names claimed on first join)", () => {
-  expect(SAVE_VERSION).toBe(20);
-  expect(LOADABLE_VERSIONS).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+test("saves are v21 and every version from v1 still loads (legacy names claimed on first join)", () => {
+  expect(SAVE_VERSION).toBe(21);
+  expect(LOADABLE_VERSIONS).toEqual(Array.from({ length: 21 }, (_, i) => i + 1));
   const store = new RoomStore(":memory:");
   for (const v of [1, 5, 19]) {
     store.save(`v${v}`, { v, ...blank, players: { Ana: { logs: v } } });
@@ -81,7 +81,7 @@ test("saves are v20 and every version from v1 still loads (legacy names claimed 
       locked: false,
     });
     r.room.save();
-    expect(store.load(`v${v}`)?.v).toBe(20);
+    expect(store.load(`v${v}`)?.v).toBe(21);
     r.room.dispose();
   }
   store.close();

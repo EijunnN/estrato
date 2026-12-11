@@ -55,6 +55,54 @@ export const STRUCTURE_ITEMS = {
     stackSize: 100,
     color: "#e0a54a",
   },
+  belt_wall: {
+    name: "Muro pasacintas",
+    short: "Pasacintas",
+    description: "Dos vanos blindados a 0,9 m para cintas. Los centros quedan a 2 m de cada lado del eje.",
+    kind: "structure",
+    stackSize: 100,
+    color: "#e9b340",
+  },
+  pipe_wall: {
+    name: "Muro pasatuberías",
+    short: "Pasatubos",
+    description: "Dos bridas a 1,2 m para llevar agua o gas al interior de la nave.",
+    kind: "structure",
+    stackSize: 100,
+    color: "#5bcde4",
+  },
+  roof: {
+    name: "Techo industrial",
+    short: "Techo",
+    description: "Cubierta transitable de 8 × 8 m con cerchas y dos tiras luminosas sin cableado.",
+    kind: "structure",
+    stackSize: 100,
+    color: "#92a6b0",
+  },
+  skylight_roof: {
+    name: "Techo con tragaluz",
+    short: "Tragaluz",
+    description: "Techo de 8 × 8 m con un panel central de cristal transitable para ver el cielo.",
+    kind: "structure",
+    stackSize: 100,
+    color: "#82e1ea",
+  },
+  stairs: {
+    name: "Escalera industrial",
+    short: "Escalera",
+    description: "Tramo de 3 × 8 m con barandillas. Sube un piso de 4 m desde un borde libre.",
+    kind: "structure",
+    stackSize: 100,
+    color: "#eac071",
+  },
+  pillar: {
+    name: "Columna estructural",
+    short: "Columna",
+    description: "Columna de acero de 4 m. Encaja en esquinas y centros de borde y admite otra columna encima.",
+    kind: "structure",
+    stackSize: 100,
+    color: "#98c5ce",
+  },
 } satisfies Record<string, ItemBody>;
 
 /** Every piece is made by hand, after Arquitectura industrial: cheap, so a whole hall is a matter of ingots. */
@@ -66,13 +114,19 @@ export const STRUCTURE_RECIPES: Recipe[] = (
     ["door_wall", { ferrite_ingot: 3 }],
     ["window_wall", { ferrite_ingot: 3, copper_ingot: 1 }],
     ["walkway", { ferrite_ingot: 2 }],
+    ["belt_wall", { ferrite_ingot: 3, steel_beam: 1 }, 2],
+    ["pipe_wall", { ferrite_ingot: 3, copper_ingot: 1 }, 2],
+    ["roof", { ferrite_ingot: 3, steel_beam: 1 }, 2],
+    ["skylight_roof", { ferrite_ingot: 2, steel_beam: 2 }, 2.5],
+    ["stairs", { ferrite_ingot: 4, steel_beam: 1 }, 2],
+    ["pillar", { ferrite_ingot: 2, steel_beam: 1 }, 1.5],
   ] as const
-).map(([id, inputs]) => ({
+).map(([id, inputs, seconds = 1.5]) => ({
   id,
   tech: "architecture",
   category: "building",
   output: id,
   count: 1,
   inputs,
-  seconds: 1.5,
+  seconds,
 }));

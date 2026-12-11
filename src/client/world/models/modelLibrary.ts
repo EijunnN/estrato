@@ -24,6 +24,12 @@ export const VARIANTS = {
   tallgrass: 2,
   flowers: 2,
   mushrooms: 2,
+  reeds: 2,
+  cactus: 2,
+  frost_bulb: 2,
+  spore_pod: 2,
+  arch: 1,
+  monolith: 1,
 } as const;
 
 export type ModelLibrary = (name: string) => THREE.BufferGeometry;

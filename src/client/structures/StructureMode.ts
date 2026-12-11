@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { ITEMS, type ItemId } from "../../shared/data/items";
 import { BUILD_REACH } from "../../shared/data/machines";
 import {
-  isWall,
+  isUpright,
   STRUCTURE_FOR_ITEM,
   STRUCTURES,
   type StructureState,
@@ -148,7 +148,7 @@ export class StructureMode {
       type,
       structureGeometry(type),
       aim,
-      isWall(type) && this.d.y > 0.3,
+      isUpright(type) && this.d.y > 0.3,
       {
         ...{ from: this.player.pos, structures: this.structures.all.values(), machines: this.machines.footprints() },
         ...{ felled: (id: number) => this.vegetation.felled.has(id), inventory: this.inventory() },

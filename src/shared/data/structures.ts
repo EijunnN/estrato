@@ -1,10 +1,5 @@
-import type { ItemId } from "./items";
-
-/**
- * Building pieces snapped together on an 8 m grid: flat foundations, ramps between floors, walls (plain, with a door or
- * glazed) and walkways (a railed catwalk, 8 m long and 2.5 m wide, along its local Z).
- */
-export type StructureType = "foundation" | "ramp" | "wall" | "door_wall" | "window_wall" | "walkway";
+import type { STRUCTURE_ITEMS } from "./catalog/structures";
+export type StructureType = keyof typeof STRUCTURE_ITEMS;
 
 /**
  * A placed piece as the server keeps it. `y`: top of a foundation's slab, the foot (low end) of a ramp, the bottom of
@@ -32,6 +27,10 @@ export const STRUCTURE = {
   /** What one ramp climbs over its 8 m (14°). */
   RISE: 2,
   WALL_THICK: 0.4,
+  ROOF: 0.5,
+  PILLAR: 1.2,
+  STAIR_W: 3,
+  STAIR_DECK: 0.24,
   /** A piece placed on its own (not against another) snaps to this grid (m). */
   FREE_GRID: 2,
   /** A door wall's opening: half its width and its clear height (m). */
@@ -47,36 +46,13 @@ const HALF = STRUCTURE.GRID / 2;
 /** A floor piece counts as under a point if its top is at most this far above the given level (m). */
 export const STEP_UP = 1.5;
 
-export interface StructureDef {
-  type: StructureType;
-  item: ItemId;
-  name: string;
-}
+export { isStructureType, STRUCTURE_FOR_ITEM, STRUCTURES, type StructureDef } from "../structures/catalog";
 
-export const STRUCTURES: Record<StructureType, StructureDef> = {
-  foundation: { type: "foundation", item: "foundation", name: "Cimiento" },
-  ramp: { type: "ramp", item: "ramp", name: "Rampa" },
-  wall: { type: "wall", item: "wall", name: "Muro" },
-  door_wall: { type: "door_wall", item: "door_wall", name: "Muro con puerta" },
-  window_wall: { type: "window_wall", item: "window_wall", name: "Muro acristalado" },
-  walkway: { type: "walkway", item: "walkway", name: "Pasarela" },
-};
-
-/** The piece each building item places (the same id). */
-export const STRUCTURE_FOR_ITEM: Partial<Record<ItemId, StructureType>> = {
-  foundation: "foundation",
-  ramp: "ramp",
-  wall: "wall",
-  door_wall: "door_wall",
-  window_wall: "window_wall",
-  walkway: "walkway",
-};
-
-/** Walls of every kind: they stand on a foundation's edge or on another wall, 8 × 4 m. */
-export const isWall = (t: StructureType) => t === "wall" || t === "door_wall" || t === "window_wall";
-
-export const isStructureType = (x: unknown): x is StructureType =>
-  typeof x === "string" && Object.hasOwn(STRUCTURES, x);
+export const isRoof = (t: StructureType) => t === "roof" || t === "skylight_roof";
+export const isDeck = (t: StructureType) => t === "foundation" || isRoof(t);
+export const isWall = (t: StructureType) => t === "wall" || t.endsWith("_wall");
+export const isUpright = (t: StructureType) => isWall(t) || t === "pillar";
+export const riseOf = (t: StructureType) => (t === "stairs" ? STRUCTURE.FLOOR : t === "ramp" ? STRUCTURE.RISE : 0);
 
 /** A multiple of π/2 in [0, 2π): the turns a piece may take. */
 export const quarterTurn = (rot: number) => (((Math.round(rot / (Math.PI / 2)) % 4) + 4) % 4) * (Math.PI / 2);
@@ -99,16 +75,16 @@ export function toWorld(s: Pick<StructureState, "x" | "z" | "rot">, lx: number, 
 
 /** Height of a floor piece's walking surface at (x, z); null off it (or for a wall). `margin` widens it. */
 export function pieceTop(s: StructureState, x: number, z: number, margin = 0): number | null {
-  if (isWall(s.type)) return null;
+  if (isUpright(s.type)) return null;
   const [lx, lz] = toLocal(s, x, z);
   const [hx, hz] = pieceHalf(s.type);
   if (Math.abs(lx) > hx + margin || Math.abs(lz) > hz + margin) return null;
-  if (s.type === "foundation" || s.type === "walkway") return s.y;
-  return s.y + STRUCTURE.RISE * Math.min(1, Math.max(0, (lz + HALF) / STRUCTURE.GRID));
+  return s.y + riseOf(s.type) * Math.min(1, Math.max(0, (lz + HALF) / STRUCTURE.GRID));
 }
 
 /** Bottom and top of what a piece fills (the footings left out: they only reach down to the ground). */
 export function pieceSpan(s: StructureState): [number, number] {
+  if (isRoof(s.type)) return [s.y - STRUCTURE.ROOF, s.y];
   if (s.type === "foundation") return [s.y - STRUCTURE.SLAB, s.y];
   if (s.type === "ramp") return [s.y - 0.5, s.y + STRUCTURE.RISE];
   if (s.type === "walkway") return [s.y - STRUCTURE.WALKWAY_DECK, s.y];
@@ -117,6 +93,8 @@ export function pieceSpan(s: StructureState): [number, number] {
 
 /** Half sizes of a piece's footprint along its own X and Z. */
 export function pieceHalf(type: StructureType): [number, number] {
+  if (type === "pillar") return [STRUCTURE.PILLAR / 2, STRUCTURE.PILLAR / 2];
+  if (type === "stairs") return [STRUCTURE.STAIR_W / 2, HALF];
   if (type === "walkway") return [STRUCTURE.WALKWAY_W / 2, HALF];
   return isWall(type) ? [HALF, STRUCTURE.WALL_THICK / 2] : [HALF, HALF];
 }
@@ -171,5 +149,5 @@ export function floorTop(
   level: number,
 ): number | undefined {
   const f = floorUnder(structures, x, z, level);
-  return f?.type === "foundation" ? f.y : undefined;
+  return f && isDeck(f.type) ? f.y : undefined;
 }

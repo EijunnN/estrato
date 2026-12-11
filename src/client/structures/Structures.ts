@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import {
-  isWall,
+  isRoof,
+  isUpright,
   pieceHalf,
   pieceTop,
   STRUCTURE,
@@ -11,10 +12,17 @@ import {
 import type { Heightfield } from "../../shared/rules/beltCurve";
 import type { Machines } from "../machines/Machines";
 import { structureMaterial } from "../materials/industrialMaterial";
+import { nearestRoofs } from "../materials/roofLight";
 import type { Colliders } from "../world/physics/Colliders";
-import { nearestFloors } from "./floorMask";
+import { indexSites, nearestSites } from "../world/terrain/siteMask";
 import { pieceColliders } from "./pieceColliders";
-import { glassMaterial, STRUCTURE_MESHES, type StructurePart, structureGeometry } from "./structureLibrary";
+import {
+  glassMaterial,
+  STRUCTURE_MESHES,
+  type StructurePart,
+  skylightFit,
+  structureGeometry,
+} from "./structureLibrary";
 
 const { SLAB, FOOTING, FLOOR, GRID } = STRUCTURE;
 const PARTS = Object.keys(STRUCTURE_MESHES) as StructurePart[];
@@ -42,7 +50,10 @@ export class Structures {
   readonly all = new Map<number, StructureState>();
   private readonly meshes = new Map<StructurePart, THREE.InstancedMesh>();
   private dirty = false;
-  private frame = 0;
+  private siteX = Infinity;
+  private siteZ = Infinity;
+  private siteY = Infinity;
+  private revision = -1;
 
   constructor(
     private readonly ground: Heightfield,
@@ -83,7 +94,7 @@ export class Structures {
       const [x, z] = toWorld(s, lx, lz);
       hi = Math.max(hi, this.ground.height(x, z));
     }
-    return hi > s.y - SLAB - FOOTING - 0.5;
+    return hi > s.y - SLAB - FOOTING;
   }
 
   /** The first piece along a ray (from `o`, unit `d`) within `reach`, stopping at the ground. */
@@ -95,7 +106,7 @@ export class Structures {
       const y = o.y + d.y * t;
       const z = o.z + d.z * t;
       for (const s of near) {
-        if (isWall(s.type)) {
+        if (isUpright(s.type)) {
           const [lx, lz] = toLocal(s, x, z);
           const [hx, hz] = pieceHalf(s.type);
           if (Math.abs(lx) <= hx && Math.abs(lz) <= hz + 0.05 && y >= s.y && y <= s.y + FLOOR)
@@ -103,7 +114,8 @@ export class Structures {
           continue;
         }
         const top = pieceTop(s, x, z);
-        if (top !== null && y <= top + 0.02 && y >= top - SLAB) return { piece: s, x, y: top, z };
+        const depth = isRoof(s.type) ? STRUCTURE.ROOF : s.type === "stairs" ? STRUCTURE.STAIR_DECK : SLAB;
+        if (top !== null && y <= top + 0.02 && y >= top - depth) return { piece: s, x, y: top, z };
       }
       if (y < this.ground.height(x, z)) return null;
     }
@@ -111,8 +123,22 @@ export class Structures {
   }
 
   /** Rebuild the instances after a change (once a frame at most); keep the grass off the floors near `eye`. */
-  update(eye: { x: number; z: number }) {
-    if (this.frame++ % 15 === 0 || this.dirty) nearestFloors(this.all.values(), eye.x, eye.z);
+  update(eye: { x: number; z: number; y?: number }) {
+    if (
+      this.dirty ||
+      this.revision !== this.machines.siteRevision ||
+      Math.abs((eye.y ?? 0) - this.siteY) >= 2 ||
+      (eye.x - this.siteX) ** 2 + (eye.z - this.siteZ) ** 2 >= 4
+    ) {
+      if (this.dirty || this.revision !== this.machines.siteRevision)
+        indexSites(this.machines.footprints(), this.all.values());
+      nearestSites(this.ground, this.machines.footprints(), this.all.values(), eye.x, eye.z);
+      this.revision = this.machines.siteRevision;
+      nearestRoofs(this.all.values(), eye);
+      this.siteY = eye.y ?? 0;
+      this.siteX = eye.x;
+      this.siteZ = eye.z;
+    }
     if (!this.dirty) return;
     this.dirty = false;
     const counts = new Map<StructurePart, number>();
@@ -121,13 +147,15 @@ export class Structures {
       const mesh = this.mesh(part, n + 1);
       _p.set(s.x, s.y, s.z);
       _q.setFromAxisAngle(UP, s.rot);
-      mesh.setMatrixAt(n, _m.compose(_p, _q, _s));
+      _m.compose(_p, _q, _s);
+      if (part === "window_glass" && s.type === "skylight_roof") _m.multiply(skylightFit);
+      mesh.setMatrixAt(n, _m);
       counts.set(part, n + 1);
     };
     for (const s of this.all.values()) {
       put(s.type, s);
       if (this.footed(s)) put("footing", s);
-      if (s.type === "window_wall") put("window_glass", s);
+      if (s.type === "window_wall" || s.type === "skylight_roof") put("window_glass", s);
     }
     for (const part of PARTS) {
       const mesh = this.meshes.get(part);

@@ -1,5 +1,8 @@
 import type * as THREE from "three";
 import { createSuitMaterial } from "../character/suitMaterial";
+import { aerial } from "../render/atmo/air";
+import { cloudShadow } from "../render/atmo/cloudShadow";
+import { roofLight } from "./roofLight";
 
 /**
  * Procedural micro-detail for machines, structures and steelwork, added to any MeshStandardMaterial: the roughness
@@ -10,8 +13,10 @@ import { createSuitMaterial } from "../character/suitMaterial";
  */
 const VERT_HEAD = /* glsl */ `
 varying vec3 vIndPos;
-varying vec3 vIndNrm;`;
+varying vec3 vIndNrm;
+varying float vBaseHeight;`;
 const VERT_BODY = /* glsl */ `
+vBaseHeight = transformed.y;
 vec4 indP = vec4(transformed, 1.0);
 vec3 indN = objectNormal;
 #ifdef USE_INSTANCING
@@ -23,6 +28,7 @@ vIndNrm = normalize(indN);`;
 const FRAG_HEAD = /* glsl */ `
 varying vec3 vIndPos;
 varying vec3 vIndNrm;
+varying float vBaseHeight;
 uniform float uIndPanel;
 float indHash(vec3 p) {
   p = fract(p * 0.3183099 + 0.1);
@@ -57,9 +63,22 @@ const FRAG_BODY = /* glsl */ `
   float px = fwidth(cell.x) + fwidth(cell.y);
   float seam = (1.0 - smoothstep(0.0, 0.012 + px, 0.5 - max(g.x, g.y))) * indNear * (1.0 - smoothstep(0.04, 0.12, px));
   float n = indNoise(vIndPos * 1.3) * 0.6 + indNoise(vIndPos * 5.1) * 0.4;
-  diffuseColor.rgb *= 1.0 - 0.3 * seam - 0.08 * (n - 0.5) * indNear;
-  roughnessFactor = clamp(roughnessFactor * (0.78 + 0.44 * n) + 0.2 * seam, 0.05, 1.0);
-  float h = (indNoise(vIndPos * 11.0) * 0.5 - seam * 1.4) * indNear;
+  float metal = smoothstep(0.26,0.78,metalnessFactor);
+  float concrete = (1.0-metal)*smoothstep(0.68,0.9,roughnessFactor);
+  float base = (1.0-smoothstep(-0.08,0.93,vBaseHeight+0.32*(n-0.5)))*(1.0-0.72*an.y);
+  float dirt = base*(0.52+0.48*n);
+  float panelTint = (indHash(vec3(floor(cell),2.3))-0.5)*0.12;
+  float detail = indNear*(1.0-smoothstep(0.004,0.026,px*uIndPanel));
+  float brush=0.0, pores=0.0;
+  if(detail>0.0) {
+    brush = (indNoise(vec3(indUv*vec2(2.4,92.0),3.0))-0.5)*metal*detail;
+    pores = smoothstep(0.6,0.88,indNoise(vIndPos*36.0))*concrete*detail;
+  }
+  diffuseColor.rgb *= 1.0 + panelTint - 0.32*seam - 0.13*(n-0.5)*indNear + 0.14*brush - 0.34*pores;
+  diffuseColor.rgb = mix(diffuseColor.rgb* (1.0-0.26*dirt),vec3(0.14,0.093,0.056),0.17*dirt);
+  roughnessFactor = clamp(roughnessFactor*(0.78+0.44*n)+0.19*seam+0.23*dirt+0.16*brush
+    -0.085*metal*(1.0-base)+0.1*pores,0.08,1.0);
+  float h = (indNoise(vIndPos*11.0)*0.45-seam*1.4)*indNear+0.1*brush-0.38*pores;
   normal = indBump(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)) * 0.5, faceDirection);
 }
 #include <lights_physical_fragment>`;
@@ -71,6 +90,8 @@ export function applyIndustrial<T extends THREE.MeshStandardMaterial>(m: T, pane
   m.envMapIntensity = 1.45;
   m.onBeforeCompile = (s, r) => {
     before(s, r);
+    aerial(s);
+    cloudShadow(s);
     s.uniforms.uIndPanel = { value: panel };
     s.vertexShader = s.vertexShader
       .replace("#include <common>", `#include <common>${VERT_HEAD}`)
@@ -79,7 +100,7 @@ export function applyIndustrial<T extends THREE.MeshStandardMaterial>(m: T, pane
       .replace("#include <common>", `#include <common>${FRAG_HEAD}`)
       .replace("#include <lights_physical_fragment>", FRAG_BODY);
   };
-  m.customProgramCacheKey = () => `${key()}-industrial1`;
+  m.customProgramCacheKey = () => `${key()}-industrial2`;
   return m;
 }
 
@@ -89,6 +110,6 @@ export const machineMaterial = (hue: number) => applyIndustrial(createSuitMateri
 let structure: THREE.MeshStandardMaterial | null = null;
 /** Foundations, ramps and walls: the item material's look with larger panels. */
 export function structureMaterial(): THREE.MeshStandardMaterial {
-  structure ??= applyIndustrial(createSuitMaterial(0, false), 2);
+  structure ??= roofLight(applyIndustrial(createSuitMaterial(0, false), 2));
   return structure;
 }

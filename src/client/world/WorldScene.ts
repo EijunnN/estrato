@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { WorldGen } from "../../shared/world/worldgen";
+import { cloudTime } from "../render/atmo/cloudShadow";
 import { DayNight } from "../render/DayNight";
 import { Lighting } from "../render/Lighting";
 import type { QualitySettings } from "../render/Quality";
@@ -9,6 +10,9 @@ import { Particles } from "../systems/Particles";
 import { ResourceNodes } from "./deposits/ResourceNodes";
 import { Grass } from "./grass/Grass";
 import { ToxicGas } from "./hazards/ToxicGas";
+import { AmbientMotes } from "./life/AmbientMotes";
+import { Landmarks } from "./life/Landmarks";
+import { SkyFlock } from "./life/SkyFlock";
 import { Colliders } from "./physics/Colliders";
 import { depositUniform } from "./rock/rockMaterial";
 import { ChunkManager } from "./streaming/ChunkManager";
@@ -41,6 +45,9 @@ export class WorldScene {
   private readonly grass: Grass;
   private readonly water: Water;
   private readonly gas: ToxicGas;
+  private readonly motes: AmbientMotes;
+  private readonly flock: SkyFlock;
+  private readonly landmarks: Landmarks;
   private frameCount = 0;
   private depositTimer = 0;
 
@@ -63,7 +70,11 @@ export class WorldScene {
     this.chunks = new ChunkManager(this.world, this.ground, terrain, this.vegetation, viewRadius, vegRadius);
     this.heightmap = new LocalHeightmap(this.ground);
     this.grass = new Grass(this.heightmap, quality);
-    this.water = new Water(this.heightmap);
+    this.water = new Water(this.heightmap, this.sky.giantDir, quality.level === "low");
+    this.motes = new AmbientMotes(this.world, this.heightmap, quality);
+    this.flock = new SkyFlock(seed, quality);
+    this.landmarks = new Landmarks(this.world);
+    scene.add(this.motes.mesh, this.flock.mesh, this.landmarks.group);
     this.nodes = new ResourceNodes(this.colliders);
     this.particles = new Particles(this.ground);
     this.gas = new ToxicGas(this.world, this.ground, fog);
@@ -99,6 +110,10 @@ export class WorldScene {
     this.nodes.update(dt, time, eye);
     this.particles.update(dt);
     this.day.update(dt);
+    cloudTime.value = time;
+    this.motes.update(time, eye, this.day.night);
+    this.flock.update(time);
+    this.landmarks.update();
     this.gas.light = 1 - 0.75 * this.day.night;
     this.gas.update(dt, eye);
     this.sky.update(time, eye);

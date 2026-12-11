@@ -36,13 +36,13 @@ import type { DayClock } from "../world/DayClock";
  * `cores`, and each machine's `overclock`), v17 stacked supports (a raised support's `y`) and lifts of 1 to 4 floors
  * (`floors`), v18 door and window walls, walkways, floodlights and radar towers, v19 where each player stood when they
  * left (`spawns`), v20 the room's access (`access`: private, password hash) and who owns which name (`operators`),
- * with players' things keyed by operator key instead of name; older saves still load (missing fields start empty: no belts, pipes, gear or pieces, no research done; plain belts, splitter outputs open to any
+ * with players' things keyed by operator key instead of name. v21 adds hall modules to the same structure tuples. Older saves still load (missing fields start empty: no belts, pipes, gear or pieces, no research done; plain belts, splitter outputs open to any
  * item, lifts going up; the morning, nothing on the back, empty batteries; no drones flying; nothing paused, empty
  * hands; no track, no trains; pipes and tanks work out their fluid on the first tick; every belt and pipe a curve; the campaign
  * at phase 1, its objectives checked against the room on the first tick; every core still in the world, no machine
  * overclocked; supports on the ground or a foundation, every lift one floor high; every player back by the origin; public, no password, things by name until their operator claims them).
  */
-export const SAVE_VERSION = 20;
+export const SAVE_VERSION = 21;
 /** Every version this server reads: 1 to SAVE_VERSION. */
 export const LOADABLE_VERSIONS: readonly number[] = Array.from({ length: SAVE_VERSION }, (_, i) => i + 1);
 

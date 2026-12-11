@@ -60,7 +60,7 @@ export const GUIDES: readonly Guide[] = [
     title: "Arquitectura en Pisos",
     tag: "FASE 2 · CONSTRUCCIÓN",
     tech: "architecture",
-    what: "Cimientos 8×8 con zapatas que salvan la pendiente, rampas que suben 2 m, muros de 4 m y elevadores de cinta entre pisos.",
+    what: "Naves de varios pisos con cimientos, muros pasacintas y pasatuberías, columnas, escaleras y techos transitables.",
     how: "Encadena cimientos en su rejilla de 8 m; dos rampas suben un piso. El elevador lleva objetos 4 m arriba (F lo invierte).",
     why: "Una base plana y por pisos deja ordenar líneas largas, ahorrar suelo y cumplir el objetivo de Fase 2 (4 cimientos).",
   },

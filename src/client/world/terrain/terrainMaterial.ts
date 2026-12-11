@@ -1,14 +1,20 @@
 import * as THREE from "three";
 import { WORLD } from "../../../shared/data/constants";
+import { aerial, solar } from "../../render/atmo/air";
+import { cloudShadow } from "../../render/atmo/cloudShadow";
 import { GLSL_NOISE } from "../../render/glsl";
 import { depositUniform, GLSL_DEPOSITS } from "../deposits/depositMask";
 import { GLSL_BIOME_PALETTE } from "./biomePalette";
 import { GLSL_TERRAIN_MASKS } from "./masks";
+import { GLSL_RELIEF } from "./relief";
+import { GLSL_SITES, GRAVEL_EDGE, siteUniforms } from "./siteMask";
 
 export function createTerrainMaterial(): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0 });
   mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uDeposits = depositUniform;
+    aerial(shader);
+    cloudShadow(shader);
+    Object.assign(shader.uniforms, siteUniforms, { uDeposits: depositUniform, uSolar: solar });
     shader.vertexShader = shader.vertexShader
       .replace(
         "#include <common>",
@@ -27,6 +33,9 @@ export function createTerrainMaterial(): THREE.MeshStandardMaterial {
         varying vec3 vWNormal;
         ${GLSL_NOISE}
         ${GLSL_BIOME_PALETTE}
+        ${GLSL_RELIEF}
+        ${GLSL_SITES}
+        uniform vec3 uSolar;
         ${GLSL_TERRAIN_MASKS}
         ${GLSL_DEPOSITS}
         float tRough;
@@ -40,61 +49,68 @@ export function createTerrainMaterial(): THREE.MeshStandardMaterial {
           vec3 wp = vWPos;
           vec3 wn = normalize(vWNormal);
           float up = wn.y;
-          float n1 = fbm2(wp.xz * 0.08);
-          float n2 = vnoise2(wp.xz * 0.9);
-          float n3 = vnoise2(wp.xz * 4.0);
-
-          // Each surface in its biome's palette (meadow, arid, tundra, toxic), blended by the vertex weights.
-          vec4 bw = vBiome / max(vBiome.x + vBiome.y + vBiome.z + vBiome.w, 0.001);
-          float tone = smoothstep(0.3, 0.7, n1);
-          vec3 grass = biomeGrass(bw, tone) * (0.85 + 0.3 * n2);
-          vec3 dirt = biomeDirt(bw, n2) * (0.9 + 0.2 * n3);
-
-          // Stratified rock — horizontal bands warped by noise.
-          // Strata fade out with distance to avoid moiré.
-          float bandFade = 1.0 - smoothstep(40.0, 140.0, length(vViewPosition));
-          float bands = mix(0.5, sin(wp.y * 1.6 + fbm2(wp.xz * 0.05) * 6.0) * 0.5 + 0.5, bandFade);
-          vec3 rock = biomeRock(bw, bands);
-          rock = mix(rock, vec3(0.45, 0.25, 0.14), smoothstep(0.65, 0.9, fbm2(wp.xz * 0.02 + 40.0)) * 0.6 * (1.0 - bw.w));
-          rock *= 0.8 + 0.35 * vnoise2(vec2(wp.x + wp.z, wp.y) * 1.7);
-
-          vec3 sand = mix(vec3(0.62, 0.55, 0.40), vec3(0.74, 0.52, 0.32), bw.y) * (0.92 + 0.1 * n3);
-
+          vec4 bw = vBiome / max(dot(vBiome,vec4(1.0)),0.001);
+          float dist = length(vViewPosition);
+          float pixel = max(length(dFdx(wp)),length(dFdy(wp)));
+          float fine = (1.0-smoothstep(9.0,34.0,dist))*(1.0-smoothstep(0.012,0.055,pixel));
+          float sandFine=1.0-smoothstep(0.003,0.013,pixel);
+          float broad = vnoise2(wp.xz/35.0);
+          float patchNoise = vnoise2(wp.xz/6.0+broad);
+          float soil = vnoise2(wp.xz*1.8+patchNoise);
+          float moisture = smoothstep(0.23,0.8,broad*0.62+patchNoise*0.38);
+          float stone = 1.0-smoothstep(0.70,0.89,up+(soil-0.5)*0.065);
+          float sea = wp.y - ${WORLD.SEA_LEVEL.toFixed(1)};
+          float wet = 1.0-smoothstep(0.0,1.2,sea+(soil-0.5)*0.36);
           float apron;
-          float g = grassMask(wp, up) * depositClear(wp.xz, apron);
-          g *= 1.0 - bw.y * (0.9 - 0.6 * smoothstep(0.5, 0.8, n1)) - bw.w * 0.45; // sparse dry tufts, bare toxic soil
-          float rockMask = 1.0 - smoothstep(0.66, 0.80, up);
-          float sandMask = 1.0 - smoothstep(${(WORLD.SEA_LEVEL + 0.4).toFixed(2)}, ${(WORLD.SEA_LEVEL + 1.4).toFixed(2)}, wp.y);
-
-          vec3 col = mix(dirt, grass, g);
-          col = mix(col, sand, sandMask);
-          col = mix(col, rock, rockMask);
-          // Trampled gravel + rusty ore dust around deposits.
-          vec3 gravel = mix(vec3(0.24, 0.20, 0.17), vec3(0.36, 0.22, 0.14), vnoise2(wp.xz * 2.3)) * (0.8 + 0.35 * n3);
-          col = mix(col, gravel, apron * 0.9);
-
-          // Cheap cavity darkening from large-scale noise.
-          col *= 0.85 + 0.15 * smoothstep(0.2, 0.8, n1);
-
-          // Tundra: snow on the flats of the high ground, frost speckles lower down. Toxic: glowing green veins.
-          float snow = bw.z * smoothstep(3.0, 9.0, wp.y + (n1 - 0.5) * 6.0) * smoothstep(0.72, 0.9, up);
-          snow = max(snow, bw.z * 0.45 * smoothstep(0.6, 0.85, n3) * smoothstep(0.8, 0.95, up));
-          col = mix(col, vec3(0.86, 0.9, 0.96) * (0.93 + 0.07 * n3), snow);
-          float vein = bw.w * (1.0 - smoothstep(0.012, 0.045, abs(fbm2(wp.xz * 0.11 + 13.0) - 0.5)));
-          vein *= 1.0 - rockMask * 0.5;
-          col = mix(col, vec3(0.32, 0.86, 0.14), vein * 0.85);
-          tEmit = vec3(0.12, 0.5, 0.05) * vein * 0.7;
-
-          diffuseColor.rgb = col;
-          tRough = mix(mix(mix(0.95, 0.82, g), 0.78, rockMask), 0.55, snow);
-
-          // Micro normal perturbation from noise gradient (detail without textures).
-          float e = 0.08;
-          float hC = vnoise2(wp.xz * 3.0);
-          float hX = vnoise2((wp.xz + vec2(e, 0.0)) * 3.0);
-          float hZ = vnoise2((wp.xz + vec2(0.0, e)) * 3.0);
-          float amp = mix(0.6, 1.8, rockMask);
-          tNormalPerturb = vec3(-(hX - hC), 0.0, -(hZ - hC)) * amp;
+          float g = grassMask(wp,up)*depositClear(wp.xz,apron);
+          g *= dot(bw,vec4(1.0,0.065,0.75,0.32))*smoothstep(0.12,0.5,patchNoise*0.65+soil*0.35);
+          vec3 col = mix(biomeDirt(bw,patchNoise),biomeGrass(bw,1.0-moisture),g);
+          vec3 sand = mix(vec3(0.61,0.49,0.32),vec3(0.68,0.32,0.14),bw.y);
+          col=mix(sand,col,smoothstep(0.35,1.6,sea+0.3*(soil-0.5)));
+          vec4 bed = vec4(0.5,0.0,0.0,0.0);
+          float geological = 1.0-smoothstep(55.0,145.0,dist);
+          if(stone>0.001 && geological>0.0) bed=strata(wp,wn,fine);
+          vec3 rock=biomeRock(bw,smoothstep(0.04,0.88,mix(0.5,bed.x,geological)));
+          col=mix(col,rock,stone);
+          col *= (0.78+0.42*soil)*(1.04-0.22*moisture);
+          float snow=bw.z*smoothstep(2.5,8.0,wp.y+3.0*(patchNoise-0.5)+soil)*smoothstep(0.73,0.94,up);
+          col=mix(col,vec3(0.75,0.84,0.95)*(0.86+0.18*soil),snow);
+          float vein=0.0;
+          if(bw.w>0.001) vein=bw.w*(1.0-stone)*(1.0-smoothstep(0.009,0.052,abs(fbm2(wp.xz*0.15+13.0)-0.48)));
+          col=mix(col,vec3(0.22,0.42,0.037),vein);
+          tEmit=vec3(0.08,0.38,0.012)*vein;
+          float edge = siteDistance(wp.xz);
+          float yard = (1.0-smoothstep(0.04,${GRAVEL_EDGE},edge+0.45*(soil-0.5)))*smoothstep(0.0,0.25,sea);
+          float gravel=max(yard,apron*0.93);
+          col=mix(col,mix(vec3(0.072,0.058,0.052),vec3(0.25,0.22,0.18),soil),gravel);
+          col*=1.0-0.35*yard*(1.0-smoothstep(0.05,0.62,edge));
+          tRough=mix(mix(0.9,0.74,stone),0.54,snow);
+          tRough=mix(mix(tRough,0.29,vein),0.96,gravel);
+          tNormalPerturb=-clamp(bed.yzw,vec3(-3),vec3(3))*stone*geological*0.105;
+          if(fine>0.0){
+            vec3 grain=relief(wp.xz*17.0);
+            vec3 fleck=relief(wp.xz*63.0+grain.x*0.27);
+            float gritLight=(fleck.x-0.5)*sandFine;
+            vec3 grit=relief(wp.xz*4.5);
+            float pebble=smoothstep(0.65,0.88,grit.x);
+            float ripple=wp.x*19.0+wp.z*6.0+soil*3.0;
+            float dune=bw.y*(1.0-gravel);
+            float flatDetail=fine*(1.0-stone);
+            col*=1.0+flatDetail*(gritLight*0.52+(grain.x-0.5)*0.46+(pebble-0.15)*(0.33+0.4*gravel)+0.089*sin(ripple)*dune);
+            vec2 micro=fleck.yz*0.16*sandFine+grain.yz*0.15+grit.yz*(0.12+0.3*pebble)+vec2(0.16,0.05)*cos(ripple)*dune;
+            tNormalPerturb.xz-=micro*flatDetail*(1.0-snow*0.62);
+            vec3 halfSun=normalize(uSolar+normalize(cameraPosition-wp));
+            float glint=pow(max(dot(normalize(wn+tNormalPerturb),halfSun),0.0),48.0);
+            tEmit+=vec3(0.75,0.9,1.0)*smoothstep(0.76,0.94,fleck.x)*sandFine*glint*snow*fine*smoothstep(0.02,0.3,uSolar.y);
+          }
+          // Filter the last centimetres of stone grain at grazing angles.
+          if(stone*sandFine>0.0) {
+            float dust=vnoise3(wp*43.0)-0.5;
+            col*=1.0+0.48*dust*stone*sandFine;
+          }
+          tNormalPerturb-=wn*dot(wn,tNormalPerturb);
+          tRough=mix(tRough,0.22,wet);
+          diffuseColor.rgb=col*(1.0-0.37*wet);
         }`,
       )
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor = tRough;")
@@ -105,11 +121,11 @@ export function createTerrainMaterial(): THREE.MeshStandardMaterial {
         {
           vec3 pw = tNormalPerturb;
           // Convert world-space perturbation to view space and fade with distance.
-          float fade = 1.0 - smoothstep(15.0, 60.0, length(vViewPosition));
+          float fade = 1.0 - smoothstep(35.0, 100.0, length(vViewPosition));
           normal = normalize(normal + (viewMatrix * vec4(pw, 0.0)).xyz * fade);
         }`,
       );
   };
-  mat.customProgramCacheKey = () => "terrain-v2";
+  mat.customProgramCacheKey = () => "terrain-v3";
   return mat;
 }

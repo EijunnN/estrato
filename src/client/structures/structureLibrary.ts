@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import type { StructureType } from "../../shared/data/structures";
+import { isRoof, isWall, type StructureType } from "../../shared/data/structures";
 
 /** Served by the game server (server/http/assets.ts: gzipped, revalidated by ETag). */
 const structuresUrl = "/assets/structures/structures.glb";
@@ -19,9 +19,19 @@ export const STRUCTURE_MESHES = {
   window_wall: "structure_window_wall",
   window_glass: "structure_window_glass",
   walkway: "structure_walkway",
+  belt_wall: "structure_belt_wall",
+  pipe_wall: "structure_pipe_wall",
+  roof: "structure_roof",
+  skylight_roof: "structure_skylight_roof",
+  stairs: "structure_stairs",
+  pillar: "structure_pillar",
 } as const satisfies Record<StructureType | "footing" | "window_glass", string>;
 
 export type StructurePart = keyof typeof STRUCTURE_MESHES;
+
+// Both glass nodes share a single geometry. Blender stores the skylight fit on its node.
+export const SKYLIGHT_GLASS = "structure_skylight_glass";
+export const skylightFit = new THREE.Matrix4();
 
 let loading: Promise<void> | null = null;
 const geometries = new Map<string, THREE.BufferGeometry>();
@@ -29,7 +39,9 @@ const geometries = new Map<string, THREE.BufferGeometry>();
 export function loadStructures(): Promise<void> {
   loading ??= new GLTFLoader().loadAsync(structuresUrl).then((gltf) => {
     gltf.scene.traverse((o) => {
-      if (o instanceof THREE.Mesh) geometries.set(o.name, o.geometry);
+      if (!(o instanceof THREE.Mesh)) return;
+      if (o.name === SKYLIGHT_GLASS) skylightFit.copy(o.matrix);
+      else geometries.set(o.name, o.geometry);
     });
   });
   return loading;
@@ -39,11 +51,15 @@ export function loadStructures(): Promise<void> {
 export function structureGeometry(part: StructurePart): THREE.BufferGeometry {
   const g = geometries.get(STRUCTURE_MESHES[part]);
   if (g) return g;
-  if (part === "wall" || part === "door_wall" || part === "window_wall")
-    return new THREE.BoxGeometry(8, 4, 0.4).translate(0, 2, 0);
+
   if (part === "window_glass") return new THREE.BoxGeometry(5.6, 2.2, 0.06).translate(0, 2.1, 0);
   if (part === "walkway") return new THREE.BoxGeometry(2.5, 0.3, 8).translate(0, -0.15, 0);
   if (part === "footing") return new THREE.BoxGeometry(7.4, 3, 7.4).translate(0, -2.5, 0);
+  if (isWall(part)) return new THREE.BoxGeometry(8, 4, 0.4).translate(0, 2, 0);
+  if (isRoof(part)) return new THREE.BoxGeometry(8, 0.5, 8).translate(0, -0.25, 0);
+  if (part === "pillar") return new THREE.BoxGeometry(1.2, 4, 1.2).translate(0, 2, 0);
+  if (part === "stairs")
+    return new THREE.BoxGeometry(3, 0.24, Math.hypot(8, 4)).rotateX(-Math.atan(0.5)).translate(0, 2, 0);
   return new THREE.BoxGeometry(8, 1, 8).translate(0, part === "ramp" ? 0.5 : -0.5, 0);
 }
 

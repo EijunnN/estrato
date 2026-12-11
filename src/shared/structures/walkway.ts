@@ -1,6 +1,15 @@
-import { isWall, quarterTurn, STRUCTURE, type StructureState, toWorld, worldHalf } from "../data/structures";
+import {
+  isDeck,
+  isWall,
+  quarterTurn,
+  riseOf,
+  STRUCTURE,
+  type StructureState,
+  toWorld,
+  worldHalf,
+} from "../data/structures";
 
-const { GRID, FLOOR, RISE } = STRUCTURE;
+const { GRID, FLOOR } = STRUCTURE;
 const HALF = GRID / 2;
 
 type Spot = { x: number; y: number; z: number; rot: number };
@@ -19,15 +28,15 @@ export function walkwaySpots(list: StructureState[]): Spot[] {
   };
   for (const n of list) {
     if (isWall(n.type)) at(n, 0, 0, n.y + FLOOR, n.rot + Math.PI / 2);
-    else if (n.type === "foundation") {
+    else if (isDeck(n.type)) {
       for (const side of [-1, 1]) {
         at(n, side * GRID, 0, n.y, n.rot + Math.PI / 2);
         at(n, 0, side * GRID, n.y, n.rot);
       }
-    } else if (n.type === "ramp") {
-      at(n, 0, GRID, n.y + RISE, n.rot);
+    } else if (riseOf(n.type)) {
+      at(n, 0, GRID, n.y + riseOf(n.type), n.rot);
       at(n, 0, -GRID, n.y, n.rot);
-    } else for (const side of [-1, 1]) at(n, 0, side * GRID, n.y, n.rot);
+    } else if (n.type === "walkway") for (const side of [-1, 1]) at(n, 0, side * GRID, n.y, n.rot);
   }
   return out;
 }
@@ -45,7 +54,7 @@ export function footprintsOverlap(a: StructureState, b: StructureState): boolean
 /** True if walkway `w` rests on `base`: on top of a wall, or at a foundation's edge (it goes with them). */
 export function walkwayRestsOn(w: StructureState, base: StructureState): boolean {
   if (isWall(base.type)) return Math.abs(w.y - (base.y + FLOOR)) < 0.05 && Math.hypot(w.x - base.x, w.z - base.z) < 0.5;
-  if (base.type !== "foundation" || Math.abs(w.y - base.y) > 0.05) return false;
+  if (!isDeck(base.type) || Math.abs(w.y - base.y) > 0.05) return false;
   return [-HALF, HALF].some((lz) => {
     const [x, z] = toWorld(w, 0, lz);
     const [bx, bz] = worldHalf(base);

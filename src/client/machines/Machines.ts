@@ -36,17 +36,14 @@ const cableMaterial = new THREE.MeshStandardMaterial({ color: "#1b1d22", roughne
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
 
-/**
- * Machines standing in the world (server state): their models with animated
- * parts and live displays, box colliders, and the sagging power cables players ran
- * between them (whatever cables join is one power network).
- */
+/** Placed machines, their colliders and connected cables. */
 export class Machines {
   readonly group = new THREE.Group();
   readonly placed = new Map<number, Placed>();
   readonly cables = new Map<number, Hung>();
   /** The foundations, ramps and walls machines may stand on (kept current by Structures), for placement checks. */
   floors: readonly StructureState[] = [];
+  siteRevision = 0;
   private screensIn = 0;
 
   constructor(
@@ -83,6 +80,7 @@ export class Machines {
     this.colliders.removeOwner(`machine:${id}`);
     if (p.state.node !== null) this.nodes.setOccupied(p.state.node, false);
     this.placed.delete(id);
+    this.siteRevision++;
     this.removeCables(this.cablesOf(id).map((c) => c.id));
   }
 
@@ -176,6 +174,7 @@ export class Machines {
     if (m.node !== null) this.nodes.setOccupied(m.node, true);
     const p: Placed = { state: m, view, body };
     this.placed.set(m.id, p);
+    this.siteRevision++;
     return p;
   }
 

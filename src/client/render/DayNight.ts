@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { advanceDay, DAY_START, nightFactor, sunDirection, sunHeight, wrapDay } from "../../shared/world/dayCycle";
+import { solar } from "./atmo/air";
 import type { Lighting } from "./Lighting";
 import type { Sky } from "./sky/Sky";
 
@@ -11,7 +12,6 @@ const LOOK = {
   horizon: [c("#b5cfe3"), c("#f2a477"), c("#2c2858")],
   ground: [c("#5d6a6e"), c("#5a4a50"), c("#151422")],
   sun: [c("#fff1d6"), c("#ffb070"), c("#ffb070")],
-  fog: [c("#a9c2d6"), c("#d6a283"), c("#1f2246")],
   hemiSky: [c("#bcd6ff"), c("#e2a894"), c("#4656b0")],
   hemiGround: [c("#6b5a44"), c("#5a4038"), c("#221c36")],
   clouds: [c("#ffffff"), c("#ffc29a"), c("#262b4a")],
@@ -66,7 +66,8 @@ export class DayNight {
     tint("sun", this.sky.sunColor);
     tint("clouds", this.sky.cloudLight);
     this.sky.uniforms.uNight!.value = night;
-    tint("fog", this.fog);
+    this.fog.copy(this.sky.horizon);
+    solar.value.copy(this.sky.sunNow);
 
     const L = this.lighting;
     tint("hemiSky", L.hemi.color);

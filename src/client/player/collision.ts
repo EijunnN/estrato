@@ -102,8 +102,9 @@ export function pushOutOfCylinders(
   const r = PLAYER.RADIUS;
   for (const c of near) {
     const top = topAt(c, pos.x, pos.z); // up a ramp, only the slope just ahead counts
-    if (pos.y >= top - 0.05 || pos.y + height <= c.bottom) continue;
-    if (c.full && pos.y > c.bottom && over(c, pos.x, pos.z, 1)) {
+    const bottom = c.ramp?.depth === undefined ? c.bottom : top - c.ramp.depth;
+    if (pos.y >= top - 0.05 || pos.y + height <= bottom) continue;
+    if (c.full && pos.y > bottom && over(c, pos.x, pos.z, 1)) {
       // Inside a floor (one was built where the player stood): climb onto it rather than squeeze out sideways.
       pos.y = top;
       vel.y = Math.max(vel.y, 0);

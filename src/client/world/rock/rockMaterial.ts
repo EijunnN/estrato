@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { aerial } from "../../render/atmo/air";
+import { cloudShadow } from "../../render/atmo/cloudShadow";
 import { GLSL_NOISE } from "../../render/glsl";
 
 export interface RockMaterialOptions {
@@ -31,6 +33,8 @@ export function createRockMaterial(opts: RockMaterialOptions, uniforms?: RockUni
   };
   const veinColor = opts.veinColor ?? new THREE.Color("#ff6a1f");
   mat.onBeforeCompile = (shader) => {
+    aerial(shader);
+    cloudShadow(shader);
     Object.assign(shader.uniforms, u, { uVeinColor: { value: veinColor }, uVeins: { value: opts.veins } });
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vObjPos;")

@@ -1,10 +1,13 @@
 import * as THREE from "three";
 import { mulberry32 } from "../../../shared/util/math";
+import { aerial, solar } from "../../render/atmo/air";
+import { cloudShadow } from "../../render/atmo/cloudShadow";
 import type { QualitySettings } from "../../render/Quality";
-import { floorUniform } from "../../structures/floorMask";
 import { depositUniform } from "../rock/rockMaterial";
 import type { LocalHeightmap } from "../streaming/LocalHeightmap";
+import { siteUniforms } from "../terrain/siteMask";
 import { patchGrassShader } from "./grassShader";
+import { tuftGeometry } from "./tuft";
 
 /**
  * GPU grass field: ONE instanced draw call, zero CPU work per frame.
@@ -19,42 +22,9 @@ export class Grass {
   constructor(heightmap: LocalHeightmap, q: QualitySettings) {
     const radius = q.grassRadius;
     const side = radius * 2;
-    const count = Math.floor(side * side * q.grassDensity * 0.785); // ~circle area
-
-    // Blade: 7 verts tapered strip, uv.y = height along blade.
-    const segs = 3;
-    const bladePos: number[] = [];
-    const bladeUv: number[] = [];
-    for (let i = 0; i <= segs; i++) {
-      const t = i / segs;
-      const w = 0.038 * (1 - t * 0.8);
-      if (i < segs) {
-        bladePos.push(-w, t, 0, w, t, 0);
-        bladeUv.push(0, t, 1, t);
-      } else {
-        bladePos.push(0, 1, 0);
-        bladeUv.push(0.5, 1);
-      }
-    }
-    const index: number[] = [];
-    for (let i = 0; i < segs - 1; i++) {
-      const a = i * 2;
-      index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-    }
-    const lastBase = (segs - 1) * 2;
-    index.push(lastBase, lastBase + 1, segs * 2);
-
-    const geo = new THREE.InstancedBufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(bladePos, 3));
-    geo.setAttribute("uv", new THREE.Float32BufferAttribute(bladeUv, 2));
-    geo.setAttribute(
-      "normal",
-      new THREE.Float32BufferAttribute(
-        new Array(bladePos.length).fill(0).map((_, i) => (i % 3 === 2 ? 1 : 0)),
-        3,
-      ),
-    );
-    geo.setIndex(index);
+    // Each tuft replaces three individual blades at the same vertex and triangle budget.
+    const count = Math.floor((side * side * q.grassDensity * 0.785) / 3);
+    const geo = tuftGeometry();
 
     const rand = mulberry32(1337);
     const offsets = new Float32Array(count * 4);
@@ -78,10 +48,12 @@ export class Grass {
 
     const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75, side: THREE.DoubleSide });
     mat.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, this.uniforms, { uDeposits: depositUniform, uFloors: floorUniform });
+      aerial(shader);
+      cloudShadow(shader);
+      Object.assign(shader.uniforms, this.uniforms, { uDeposits: depositUniform, ...siteUniforms, uSolar: solar });
       patchGrassShader(shader);
     };
-    mat.customProgramCacheKey = () => "grass-v3";
+    mat.customProgramCacheKey = () => "grass-v4";
 
     this.mesh = new THREE.Mesh(geo, mat);
     this.mesh.frustumCulled = false;

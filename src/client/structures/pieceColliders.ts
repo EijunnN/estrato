@@ -1,4 +1,4 @@
-import { pieceHalf, STRUCTURE, type StructureState } from "../../shared/data/structures";
+import { isRoof, isUpright, pieceHalf, STRUCTURE, type StructureState } from "../../shared/data/structures";
 import type { CylinderCollider } from "../world/physics/Colliders";
 
 const { SLAB, FOOTING, RISE, FLOOR, DOOR_HALF, DOOR_H, WALKWAY_W, RAIL_H } = STRUCTURE;
@@ -29,7 +29,19 @@ export function pieceColliders(s: StructureState, footed: boolean): CylinderColl
       box(s, 0, 0, DOOR_HALF, WALL_HZ, y + DOOR_H, y + FLOOR),
     ];
   }
-  if (s.type === "wall" || s.type === "window_wall") return [box(s, 0, 0, hx, hz, y, y + FLOOR)];
+  if (isUpright(s.type)) return [box(s, 0, 0, hx, hz, y, y + FLOOR)];
+  if (isRoof(s.type)) return [{ ...box(s, 0, 0, hx, hz, y - STRUCTURE.ROOF, y), full: true }];
+  if (s.type === "stairs") {
+    const slope = (x: number, width: number, offset: number, depth: number) => ({
+      ...box(s, x, 0, width, hz, y + offset - depth, y + FLOOR + offset),
+      ramp: { low: y + offset, high: y + FLOOR + offset, depth },
+    });
+    return [
+      { ...slope(0, hx, 0, STRUCTURE.STAIR_DECK), full: true },
+      slope(-hx + 0.07, 0.07, RAIL_H, RAIL_H),
+      slope(hx - 0.07, 0.07, RAIL_H, RAIL_H),
+    ];
+  }
   if (s.type === "walkway") {
     const rail = WALKWAY_W / 2 - 0.06;
     return [

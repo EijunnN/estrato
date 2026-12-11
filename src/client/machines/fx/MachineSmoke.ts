@@ -92,9 +92,9 @@ export class MachineSmoke {
       this.smoke.emit(_p);
     }
     // An ember now and then, carried up by the hot air and burning out on the way.
-    if (Math.random() < dt * 2.2) {
+    if (Math.random() < dt * 3.1) {
       place(m, y0, MACHINE_ANCHORS.smelterSmoke, 0.12);
-      shoot(rnd(-0.3, 0.3), rnd(1.8, 3), rnd(-0.3, 0.3), rnd(1.2, 2.2), rnd(0.1, 0.16), 0.03);
+      shoot(rnd(-0.3, 0.3), rnd(1.8, 3), rnd(-0.3, 0.3), rnd(1.2, 2.2), rnd(0.14, 0.22), 0.03);
       tint(7, 2.4, 0.5, 1, 0.7, 0.35);
       this.sparks.emit(_p);
     }

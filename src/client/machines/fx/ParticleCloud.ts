@@ -120,7 +120,9 @@ export class ParticleCloud {
       data[d] = s[o]!;
       data[d + 1] = s[o + 1]!;
       data[d + 2] = s[o + 2]!;
-      data[d + 3] = s[o + 8]! + (s[o + 9]! - s[o + 8]!) * Math.sqrt(t);
+      // Pack the stable pool slot above the size (all billboards are <32 m).
+      // gl_InstanceID changes when an older puff expires and the upload compacts.
+      data[d + 3] = i * 32 + s[o + 8]! + (s[o + 9]! - s[o + 8]!) * Math.sqrt(t);
       for (let c = 0; c < 3; c++) tint[d + c] = this.lighten > 0 ? Math.min(1, s[o + 10 + c]! * light) : s[o + 10 + c]!;
       tint[d + 3] = s[o + 13]! * fade;
       n++;

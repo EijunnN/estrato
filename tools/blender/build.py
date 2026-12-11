@@ -18,6 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import crystal  # noqa: E402
+import life
 import props  # noqa: E402
 import rocks  # noqa: E402
 from atlas import render_atlas  # noqa: E402
@@ -81,6 +82,10 @@ def main():
         others.append([pile])
     for name, obj in props.ground_cover().items():
         report(name, obj)
+        others.append([obj])
+
+    for obj in life.build():
+        report(obj.name, obj)
         others.append([obj])
 
     print("crystal:")

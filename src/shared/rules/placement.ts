@@ -1,6 +1,15 @@
 import { WORLD } from "../data/constants";
 import { BUILD_REACH, DEPOSIT_SNAP, MACHINES, type MachineType, SKIRT_DEPTH } from "../data/machines";
-import { floorUnder, isWall, pieceTop, STRUCTURES, type StructureState, toLocal, toWorld } from "../data/structures";
+import {
+  floorUnder,
+  isDeck,
+  isWall,
+  pieceTop,
+  STRUCTURES,
+  type StructureState,
+  toLocal,
+  toWorld,
+} from "../data/structures";
 import { isStackable, snapRise, stacksWith } from "../stacking/stacks";
 import { treeInTheWay } from "../world/vegetation";
 import { depositRadius, TOXIC, type WorldGen } from "../world/worldgen";
@@ -145,15 +154,17 @@ function onFloor(
   const rot = q.rot === undefined ? undefined : Math.round(q.rot / (Math.PI / 4)) * (Math.PI / 4);
   const fail = (reason: string): Placement => ({ ok: false, x, z, reason });
   if (floor.type === "ramp") return fail("No se puede construir sobre una rampa");
+  if (!isDeck(floor.type)) return fail("Necesitas un cimiento o un techo");
   const y = floor.y;
   const top = y + (isStackable(q.type) ? snapRise(q.rise) : 0); // a raised support stands this high
   const flush = (px: number, pz: number) =>
-    floors.some((s) => s.type === "foundation" && Math.abs(s.y - y) < 0.05 && pieceTop(s, px, pz) !== null);
+    floors.some((s) => isDeck(s.type) && Math.abs(s.y - y) < 0.05 && pieceTop(s, px, pz) !== null);
   for (let k = 0; k < 8; k++)
     if (!flush(x + Math.cos(k * 0.785) * def.radius * 0.8, z + Math.sin(k * 0.785) * def.radius * 0.8))
       return fail("No cabe en el cimiento");
   for (const m of q.machines) if (clash(world, m, q.type, x, top, z)) return fail("Choca con otra máquina");
   for (const s of floors)
-    if (isWall(s.type) && machineInPiece(s, { type: q.type, x, z, y: top }, top)) return fail("Choca con un muro");
+    if (machineInPiece(s, { type: q.type, x, z, y: top }, top))
+      return fail(isWall(s.type) ? "Choca con un muro" : "Choca con otra estructura");
   return { ok: true, x, z, node: null, y: top, rot } satisfies Placement;
 }

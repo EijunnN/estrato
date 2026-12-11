@@ -8,6 +8,7 @@ import { bindModel, VARIANTS } from "../models/modelLibrary";
 import type { Colliders } from "../physics/Colliders";
 import { RockPools } from "../rock/RockPools";
 import type { ChunkListener } from "../streaming/ChunkManager";
+import { siteVersion } from "../terrain/siteMask";
 import { createBranchGeometry, createBranchHighlight } from "./branchGeometry";
 import { chunkKey, type PackedChunk, packChunk } from "./chunkData";
 import { TreePools } from "./TreePools";
@@ -40,6 +41,7 @@ export class Vegetation implements ChunkListener {
   private readonly branchGeos: THREE.BufferGeometry[] = [];
   private readonly highlight: THREE.Mesh;
   private readonly lastFocus = new THREE.Vector3(1e9, 0, 0);
+  private coverVersion = -1;
   private dirty = true;
   private timer = 0;
 
@@ -109,7 +111,14 @@ export class Vegetation implements ChunkListener {
   update(dt: number, focus: THREE.Vector3) {
     this.time.value += dt;
     this.timer += dt;
-    if (!this.dirty && (this.timer < 0.2 || focus.distanceToSquared(this.lastFocus) < 4)) return;
+    if (!this.dirty && (this.timer < 0.2 || focus.distanceToSquared(this.lastFocus) < 4)) {
+      if (this.coverVersion !== siteVersion) {
+        this.cover.rebucket(focus);
+        this.coverVersion = siteVersion;
+      }
+      return;
+    }
+    this.coverVersion = siteVersion;
     this.timer = 0;
     this.dirty = false;
     this.lastFocus.copy(focus);

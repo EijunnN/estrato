@@ -1,5 +1,6 @@
 import { BUILD_REACH } from "../../shared/data/machines";
 import {
+  isRoof,
   isStructureType,
   quarterTurn,
   STRUCTURE,
@@ -111,8 +112,8 @@ export class StructureSystem {
     if (Math.hypot(s.x - p.state.x, s.z - p.state.z) > BUILD_REACH + STRUCTURE.GRID / 2) return "Demasiado lejos";
     for (const m of this.d.machines()) if (machineOnTop(s, m)) return "Hay una máquina encima: desmóntala antes";
     for (const o of this.all.values())
-      if (restsOn(o, s))
-        return `Hay ${o.type === "ramp" || o.type === "walkway" ? "una" : "un"} ${STRUCTURES[o.type].name.toLowerCase()} encima`;
+      if (restsOn(o, s) && !(isRoof(o.type) && this.list().some((other) => other.id !== id && restsOn(o, other))))
+        return `Hay ${["ramp", "walkway", "stairs", "pillar"].includes(o.type) ? "una" : "un"} ${STRUCTURES[o.type].name.toLowerCase()} encima`;
     if (!this.d.fits(p, [[s.type, 1]])) return "No cabe en el inventario";
     this.all.delete(id);
     this.d.give(p, s.type, 1);

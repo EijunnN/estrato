@@ -1,10 +1,20 @@
 import { BUILD_REACH } from "../data/machines";
-import { isWall, STRUCTURE, STRUCTURES, type StructureState, type StructureType, toWorld } from "../data/structures";
+import {
+  isDeck,
+  isUpright,
+  isWall,
+  riseOf,
+  STRUCTURE,
+  STRUCTURES,
+  type StructureState,
+  type StructureType,
+  toWorld,
+} from "../data/structures";
 import type { Inventory } from "../net/protocol";
 import { type Standing, type StructurePlacement, snapStructure } from "../rules/structures";
 import type { WorldGen } from "../world/worldgen";
 
-const { GRID, FLOOR, RISE } = STRUCTURE;
+const { GRID, FLOOR } = STRUCTURE;
 /** How far a row piece may sit from the one before it: one grid step across, one storey up (and a metre of slack). */
 const NEXT = { ACROSS: GRID + 1, UP: FLOOR + 1 };
 const apart = (a: Aim, b: Aim) => Math.hypot(a.x - b.x, a.z - b.z) > NEXT.ACROSS || Math.abs(a.y - b.y) > NEXT.UP;
@@ -36,13 +46,13 @@ export function rowAims(type: StructureType, a: Aim, to: { x: number; y: number;
   const dx = to.x - a.x;
   const dz = to.z - a.z;
   const wall = isWall(type);
-  if (wall && up) {
+  if (isUpright(type) && up) {
     const n = Math.max(1, Math.min(ZOOP_MAX, Math.round((to.y - a.y) / FLOOR) + 1));
     return Array.from({ length: n }, (_, k) => ({ ...a, y: a.y + k * FLOOR + FLOOR / 2 }));
   }
   let ux: number;
   let uz: number;
-  if (type === "foundation")
+  if (isDeck(type) || type === "pillar")
     [ux, uz] = Math.abs(dx) >= Math.abs(dz) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dz) || 1];
   else {
     // Walls run along their length (local x), ramps along their slope (local z: uphill), walkways along theirs (z).
@@ -50,13 +60,13 @@ export function rowAims(type: StructureType, a: Aim, to: { x: number; y: number;
     [ux, uz] = [ex - a.x, ez - a.z];
   }
   // Going against the slope chains a ramp downhill.
-  const climb = type === "ramp" ? Math.sign(ux * dx + uz * dz) || 1 : 0;
+  const climb = riseOf(type) ? Math.sign(ux * dx + uz * dz) || 1 : 0;
   if (ux * dx + uz * dz < 0) [ux, uz] = [-ux, -uz];
   const n = count(Math.abs(ux * dx + uz * dz));
-  const mid = wall ? FLOOR / 2 : type === "ramp" ? RISE / 2 : 0;
+  const mid = (isUpright(type) ? FLOOR : riseOf(type)) / 2;
   return Array.from({ length: n }, (_, k) => ({
     x: a.x + ux * GRID * k,
-    y: a.y + k * RISE * climb + mid,
+    y: a.y + k * riseOf(type) * climb + mid,
     z: a.z + uz * GRID * k,
     rot: a.rot,
   }));

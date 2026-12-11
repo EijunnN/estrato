@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { STRUCTURE_MESHES } from "../../src/client/structures/structureLibrary";
+import * as THREE from "three";
+import { glassMaterial, SKYLIGHT_GLASS, STRUCTURE_MESHES } from "../../src/client/structures/structureLibrary";
 import { STRUCTURE } from "../../src/shared/data/structures";
 import { attributesOf, boundsOf, readGlb } from "../support/glb";
 
@@ -37,4 +38,49 @@ test("structures.glb holds every building piece with the attributes the shader r
   const [kmin, kmax] = boundsOf(gltf, STRUCTURE_MESHES.walkway);
   near([kmin[0]!, kmin[2]!, kmax[0]!, kmax[1]!, kmax[2]!], [-WALKWAY_W / 2, -h, WALKWAY_W / 2, RAIL_H, h]);
   expect(kmin[1]!).toBeCloseTo(-STRUCTURE.WALKWAY_DECK, 1);
+});
+
+test("hall modules match the grid, share a glass mesh and have emissive roof strips", async () => {
+  const gltf = await readGlb(PATH);
+  const size = (name: string, expected: number[]) => {
+    const [lo, hi] = boundsOf(gltf, name);
+    for (const [i, v] of [...lo, ...hi].entries()) expect(v).toBeCloseTo(expected[i]!, 2);
+    expect([...lo, ...hi]).toHaveLength(6);
+  };
+  for (const name of ["belt_wall", "pipe_wall"]) size(`structure_${name}`, [-4, 0, -0.2, 4, 4, 0.2]);
+  for (const name of ["roof", "skylight_roof"]) size(`structure_${name}`, [-4, -0.5, -4, 4, 0, 4]);
+  size("structure_pillar", [-0.6, 0, -0.6, 0.6, 4, 0.6]);
+  size("structure_stairs", [-1.5, 0, -4, 1.5, 4 + STRUCTURE.RAIL_H, 4]);
+  const node = (name: string) => gltf.nodes.find((n) => n.name === name)!;
+  const glass = node(SKYLIGHT_GLASS);
+  expect(glass.mesh).toBe(node(STRUCTURE_MESHES.window_glass).mesh);
+  expect(glassMaterial().transparent).toBe(true);
+  const fit = new THREE.Matrix4().compose(
+    new THREE.Vector3().fromArray(glass.translation!),
+    new THREE.Quaternion().fromArray(glass.rotation!),
+    new THREE.Vector3().fromArray(glass.scale!),
+  );
+  const [a, b] = boundsOf(gltf, SKYLIGHT_GLASS);
+  const pane = new THREE.Box3(new THREE.Vector3().fromArray(a), new THREE.Vector3().fromArray(b)).applyMatrix4(fit);
+  expect(pane.max.y).toBeCloseTo(0, 4);
+  expect(pane.min.y).toBeCloseTo(-0.04, 4);
+  for (const axis of ["x", "z"] as const) {
+    expect(pane.min[axis]).toBeCloseTo(-2.8, 4);
+    expect(pane.max[axis]).toBeCloseTo(2.8, 4);
+  }
+  const roof = gltf.meshes[node("structure_roof").mesh!]!.primitives[0]!;
+  const bytes = await Bun.file(PATH).arrayBuffer();
+  const view = new DataView(bytes);
+  const bin = 28 + view.getUint32(12, true);
+  function attribute(name: string) {
+    const accessor = gltf.accessors![roof.attributes[name]!]!;
+    const buffer = gltf.bufferViews[accessor.bufferView]!;
+    const start = bin + (buffer.byteOffset ?? 0) + (accessor.byteOffset ?? 0);
+    return (i: number) => view.getFloat32(start + i * (buffer.byteStride ?? (name === "POSITION" ? 12 : 4)), true);
+  }
+  const glow = attribute("_GLOW"),
+    x = attribute("POSITION");
+  const sides = new Set<number>();
+  for (let i = 0; i < gltf.accessors![roof.attributes._GLOW!]!.count; i++) if (glow(i) > 0) sides.add(Math.sign(x(i)));
+  expect(sides).toEqual(new Set([-1, 1]));
 });

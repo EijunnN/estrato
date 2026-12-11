@@ -1,10 +1,14 @@
 import * as THREE from "three";
+import { aerial } from "../../render/atmo/air";
+import { cloudShadow } from "../../render/atmo/cloudShadow";
 import { GLSL_NOISE } from "../../render/glsl";
 
 /** Bark: vertical fibrous streaks in object space (vertex colors carry baked tones/AO when present). */
 export function createBarkMaterial(color = "#56432f", vertexColors = false): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color, roughness: 0.95, vertexColors });
   m.onBeforeCompile = (s) => {
+    aerial(s);
+    cloudShadow(s);
     s.vertexShader = s.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vBarkP;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvBarkP = position;");
@@ -50,6 +54,8 @@ export function createFoliageMaterial(
     roughness: 0.82,
   });
   m.onBeforeCompile = (s) => {
+    aerial(s);
+    cloudShadow(s);
     s.uniforms.uTime = time;
     s.uniforms.uFade = fade ?? { value: 1e9 };
     s.vertexShader = s.vertexShader
@@ -79,7 +85,7 @@ export function createFoliageMaterial(
         vLeafW = (modelMatrix * lw).xyz;`,
       );
     s.fragmentShader = s.fragmentShader
-      .replace("#include <common>", `#include <common>\nvarying vec3 vLeafW;\n${GLSL_NOISE}`)
+      .replace("#include <common>", `#include <common>\nvarying vec3 vLeafW;\nuniform vec3 uSolar;\n${GLSL_NOISE}`)
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
@@ -101,7 +107,9 @@ export function createFoliageMaterial(
       .replace(
         "#include <emissivemap_fragment>",
         `#include <emissivemap_fragment>
-        totalEmissiveRadiance += diffuseColor.rgb * 0.07;`,
+        float back=clamp(dot(normalize(vLeafW-cameraPosition),uSolar),0.,1.);
+        float through=back*back*back*smoothstep(0.,.17,uSolar.y);
+        totalEmissiveRadiance += diffuseColor.rgb * vec3(1.42,1.13,.47)*through*vCloud;`,
       );
   };
   m.customProgramCacheKey = () => `foliage-v3-${windHeight}`;

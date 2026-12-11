@@ -136,3 +136,35 @@ test("a walkway carries the player along its deck between its railings, and play
   const turned = pieceColliders({ id: 4, type: "walkway", x: 0, y: 4, z: 0, rot: Math.PI / 2 }, false);
   expect(standingTop(turned, pos.set(3.5, 4, 0.5))).toBe(4);
 });
+
+test("stairs climb one floor at a run, with sloping side rails and clearance underneath", () => {
+  const at = { x: 0, y: 0, z: 0, rot: 0, id: 91 };
+  const stairs = pieceColliders({ ...at, type: "stairs" }, false);
+  const landing = pieceColliders({ ...at, type: "roof", z: 8, y: 4 }, false);
+  const path = [...stairs, ...landing];
+  const pos = new THREE.Vector3(0, 0, -4);
+  for (let i = 1; i <= 44; i++) {
+    const z = -4 + i * 0.2;
+    pos.z = z;
+    pushOutOfCylinders(path, pos, new THREE.Vector3(0, 0, 10), 1.8);
+    expect(pos.z).toBeCloseTo(z, 5);
+    pos.y = standingTop(path, pos);
+    expect(pos.y).toBeCloseTo(Math.min(4, i * 0.1), 5);
+  }
+  expect(walk(stairs, -3, 0, 3, 0.15, 0).x).toBeCloseTo(3);
+  expect(walk(stairs, 0, 2, 0, 0.1, 0).x).toBeCloseTo(1.36 - PLAYER.RADIUS);
+  expect(walk(stairs, 0, 2, 0, -0.1, 0).x).toBeCloseTo(-1.36 + PLAYER.RADIUS);
+  const rotated = pieceColliders({ ...at, type: "stairs", rot: yaw }, false);
+  expect(standingTop(rotated, new THREE.Vector3(2, 3, 0))).toBe(3);
+});
+test("both roof decks support the full footprint including glass, posts and service walls block players", () => {
+  const at = { x: 0, y: 0, z: 0, rot: 0, id: 92 };
+  for (const type of ["roof", "skylight_roof"] as const) {
+    const deck = pieceColliders({ ...at, type, y: 4 }, false);
+    for (let i = -40; i <= 40; i++) expect(standingTop(deck, new THREE.Vector3(i / 10, 4, 0))).toBe(4);
+    expect(walk(deck, 0, 0, -5, 0, 0.25).z).toBe(5);
+  }
+  expect(walk(pieceColliders({ ...at, type: "pillar" }, false), -2, 0, 0, 0.1, 0).x).toBeCloseTo(-0.6 - PLAYER.RADIUS);
+  for (const type of ["belt_wall", "pipe_wall"] as const)
+    expect(walk(pieceColliders({ ...at, type }, false), 2, 0, 2, 0, -0.1).z).toBeCloseTo(0.2 + PLAYER.RADIUS);
+});

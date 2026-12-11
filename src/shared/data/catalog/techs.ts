@@ -32,7 +32,7 @@ export const TECHS: TechDef[] = [
   {
     id: "architecture",
     name: "Arquitectura industrial",
-    description: "Cimientos, rampas y muros en rejilla de 8 m: suelos planos, varios pisos y naves cerradas.",
+    description: "Naves de varios pisos con muros de servicio, columnas, escaleras y techos con tragaluz.",
     requires: ["logistics"],
     cost: { ferrite_ingot: 40, logs: 10 },
     col: 1,

@@ -15,8 +15,8 @@ export interface CylinderCollider {
   box?: ColliderBox;
   /** A floor to walk on (foundation, ramp): stood on right up to its edges, so floors laid side by side join seamlessly. */
   full?: boolean;
-  /** A ramp: its top rises from `low` at the box's local -Z edge to `high` at +Z (`top` is the high end). */
-  ramp?: { low: number; high: number };
+  /** Rises from local -Z to +Z. With finite depth the underside follows the slope too. */
+  ramp?: { low: number; high: number; depth?: number };
 }
 
 /** A box's half sizes along its own axes and its turn (cos / sin of the yaw, as three.js rotation.y). */

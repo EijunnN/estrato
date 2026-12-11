@@ -30,6 +30,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.dirname(HERE)]
 
 from common import tris  # noqa: E402
+import hall  # noqa: E402
 from kit import M, Part, at, box, export_glb, hull, mat  # noqa: E402
 
 OUT = os.path.normpath(os.path.join(HERE, "..", "..", "..", "assets", "structures"))
@@ -230,7 +231,10 @@ def main():
     t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     os.makedirs(OUT, exist_ok=True)
-    pieces = (foundation(), footing(), ramp(), wall(), door_wall(), window_wall(), window_glass(), walkway())
+    glass = window_glass()
+    pieces = (foundation(), footing(), ramp(), wall(), door_wall(), window_wall(), glass, walkway())
+    pieces += (hall.portal(False), hall.portal(True), hall.roof(False), hall.roof(True),
+               hall.skylight_glass(glass), hall.stairs(), hall.pillar())
     parts = {o.name: o for o in pieces}
     for name, obj in parts.items():
         print(f"  {name:<22} {tris(obj):>6} tris")
