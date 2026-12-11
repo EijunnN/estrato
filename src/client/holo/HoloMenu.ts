@@ -68,10 +68,10 @@ export class HoloMenu {
     this.texture.minFilter = THREE.LinearFilter;
     this.panel.position.copy(CENTER);
     this.panel.rotation.x = 0.06;
-    this.panel.renderOrder = 10;
+    this.panel.renderOrder = 91;
     this.panel.add(this.cursor);
     this.preview.mount(this.panel, PW, PH);
-    this.cursor.renderOrder = 12;
+    this.cursor.renderOrder = 93;
     this.root.add(this.panel, this.beam.mesh);
     this.root.visible = false;
     input.textSink = (e) => this.onKey(e);

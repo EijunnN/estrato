@@ -74,10 +74,12 @@ export function playSnare(bus: SynthBus, at: number, gain: number) {
   nEnv.gain.setValueAtTime(peak * 0.68, at + 0.13); // gated plateau
   nEnv.gain.exponentialRampToValueAtTime(0.0001, at + 0.24); // gate closes
 
-  const sendWet = new GainNode(ctx, { gain: 0.38 });
+  const sendWet = new GainNode(ctx, { gain: 0.35 });
+  const sendSpace = new GainNode(ctx, { gain: 0.72 });
   src.connect(band).connect(shelf).connect(nEnv);
   nEnv.connect(bus.dry);
   nEnv.connect(sendWet).connect(bus.wet);
+  nEnv.connect(sendSpace).connect(bus.space);
   src.start(at, Math.random() * 0.4, 0.28);
 }
 

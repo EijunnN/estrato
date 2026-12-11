@@ -57,7 +57,7 @@ export class HoloBeam {
     });
     this.mesh = new THREE.Mesh(geo, this.material);
     this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = 9;
+    this.mesh.renderOrder = 90;
   }
 
   private readonly a = new THREE.Vector3();

@@ -39,7 +39,7 @@ export class HoloPreview {
     this.group.position.set(x * pw, y * ph, 0.03);
     this.group.rotation.x = 0.32;
     this.group.traverse((o) => {
-      o.renderOrder = 11;
+      o.renderOrder = 92;
     });
     panel.add(this.group);
   }
@@ -63,7 +63,7 @@ export class HoloPreview {
     model.object.position.y += this.size * 0.02;
     // Drawn after the panel's frosted glass (which covers what was drawn before it).
     model.object.traverse((o) => {
-      o.renderOrder = 11;
+      o.renderOrder = 92;
     });
     this.turntable.add(model.object);
   }

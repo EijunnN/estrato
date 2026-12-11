@@ -4,7 +4,6 @@ import {
   ARP_MASK,
   BASS_PATTERN,
   DRUM_PATTERNS,
-  LEAD_STEPS,
   type MusicTheme,
   midiHz,
   musicMood,
@@ -26,12 +25,11 @@ test("midiHz maps standard reference pitches accurately", () => {
   expect(midiHz(60)).toBeCloseTo(261.6256, 3);
 });
 
-test("every chillsynth progression has valid chords, lead motifs and 16-step masks", () => {
+test("every chillsynth progression has valid chords, syncopated lead phrases and 16-step masks", () => {
   expect(BASS_PATTERN.length).toBe(16);
   expect(DRUM_PATTERNS.kick.length).toBe(16);
   expect(DRUM_PATTERNS.snare.length).toBe(16);
   expect(DRUM_PATTERNS.hat.length).toBe(16);
-  expect(LEAD_STEPS.length).toBe(4);
   expect(PHRASE_CHORDS).toBe(16);
   for (const theme of THEMES) {
     const chords = PROGRESSIONS[theme];
@@ -42,10 +40,14 @@ test("every chillsynth progression has valid chords, lead motifs and 16-step mas
       expect(c.bass).toBeLessThanOrEqual(55);
       expect(c.pad.length).toBeGreaterThanOrEqual(4);
       expect(c.arp.length).toBeGreaterThanOrEqual(4);
-      expect(c.lead.length).toBe(4);
+      expect(c.lead.length).toBeGreaterThanOrEqual(3);
       for (const n of c.pad) expect(n).toBeGreaterThan(c.bass);
       for (const n of c.arp) expect(n).toBeGreaterThanOrEqual(55);
-      for (const n of c.lead) expect(n).toBeGreaterThanOrEqual(60);
+      for (const [step, midi, dur] of c.lead) {
+        expect(step >= 0 && step < 16).toBe(true);
+        expect(midi).toBeGreaterThanOrEqual(60);
+        expect(dur).toBeGreaterThanOrEqual(1);
+      }
     }
     for (const v of ARP_MASK[theme]) expect(v >= 0 && v <= 1).toBe(true);
   }
@@ -53,8 +55,8 @@ test("every chillsynth progression has valid chords, lead motifs and 16-step mas
 
 test("song wave arrangement progresses cleanly through intro, groove, peak and outro", () => {
   const intro = sectionOf(0);
-  const groove = sectionOf(4);
-  const peak = sectionOf(8);
+  const groove = sectionOf(2);
+  const peak = sectionOf(4);
   const outroFade = sectionOf(15);
   expect([intro.section, groove.section, peak.section, outroFade.section]).toEqual([
     "intro",
@@ -81,8 +83,8 @@ test("musicMood shifts cleanly between day, night and toxic biomes with bounded 
   expect(night.theme).toBe("night");
   expect(toxic.theme).toBe("toxic");
 
-  // Night leans into 96 BPM nostalgic dreamwave with deeper bass, groove and lead than daytime.
-  expect(night.bpm).toBeCloseTo(96, 1);
+  // Night cruises at 97 BPM Dreamwave with deeper bass, groove and lead than daytime.
+  expect(night.bpm).toBeCloseTo(97, 1);
   expect(night.bpm).toBeGreaterThan(day.bpm);
   expect(night.bassGain).toBeGreaterThan(day.bassGain);
   expect(night.drumGain).toBeGreaterThan(day.drumGain);
@@ -98,11 +100,11 @@ test("musicMood shifts cleanly between day, night and toxic biomes with bounded 
   }
 });
 
-test("phrase breathing silences stay in a comfortable window", () => {
+test("phrase breathing silences stay in a brief comfortable window", () => {
   for (let i = 0; i < 10; i++) {
     const s = silenceDuration(i);
-    expect(s).toBeGreaterThanOrEqual(14);
-    expect(s).toBeLessThanOrEqual(22);
+    expect(s).toBeGreaterThanOrEqual(6);
+    expect(s).toBeLessThanOrEqual(10);
   }
 });
 
