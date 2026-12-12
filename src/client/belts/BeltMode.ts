@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { nextVariant } from "../../shared/build/families";
 import { BELT_ITEM, type BeltTier } from "../../shared/data/ports";
 import type { BeltState, Inventory, MachineState } from "../../shared/net/protocol";
 import type { RouteStyle } from "../../shared/routing/route";
@@ -37,14 +38,6 @@ const SHOW_PORTS = 40;
 /** A support's output port (MACHINES.support.ports). */
 const SUPPORT_OUT = 1;
 
-/**
- * Laying conveyor belt by hand: click an output port (cyan beacons) to start, then a hologram belt curves from it to
- * the input port under the crosshair (amber beacons), or to a hologram support on the ground; click lays it (and places
- * the support, then carries on from it). Green with length and cost when the server will accept it, red with the
- * reason when not. E takes up the belt under the crosshair. R switches between plain and Mk2 belt; laying Mk2, a click
- * on a plain belt upgrades it where it lies. T switches between a curve and square runs with 90° bends (a support then
- * lands square with the mouth). Right click or Q ends it.
- */
 export class BeltMode {
   active = false;
   prompt: InteractPrompt | null = null;
@@ -165,7 +158,13 @@ export class BeltMode {
     this.preview.hide();
     const port = aimed ? nearestPort(aimed, this.o, this.d, this.world) : null;
     const taken = !!aimed && port !== null && portTaken(belts, aimed.id, port);
+    const next = nextVariant(BELT_ITEM[this.tier], this.inventory());
+    if (!aimed && next && input.pressed("interact")) {
+      this.tier = next === "belt2" ? 2 : 1;
+      this.audio.ui("click");
+    }
     this.prompt = startPrompt(aimed, port, taken, this.inventory(), this.tier);
+    if (!aimed && next) this.prompt.subtitle = `E variante · ${this.tier === 1 ? "Cinta → Mk2" : "Mk2 → Cinta"}`;
     if (aimed && port !== null && !taken && input.pressed("primary")) {
       this.from = { id: aimed.id, port };
       this.audio.ui("click");

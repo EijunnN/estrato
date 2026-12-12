@@ -37,6 +37,7 @@ export interface MapPing {
 
 /** Where the map reads the live game from. */
 export interface MapFeeds extends RailFeeds {
+  rovers?(): Iterable<import("../../../shared/vehicles/rover").RoverState>;
   players(): Iterable<MapPlayer>;
   pings(): Iterable<MapPing>;
   cables(): Iterable<CableState>;

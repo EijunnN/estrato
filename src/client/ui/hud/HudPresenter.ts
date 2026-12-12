@@ -71,6 +71,8 @@ export class HudPresenter {
       }));
     const cores = s.cores.marks(s.player.pos);
     const marks = compassMarks(s.player.pos, s.machines.footprints(), s.marks.active(), deposits, cores);
+    for (const r of s.rovers.all.values())
+      if (r.driver !== s.self.id) marks.push({ kind: "rover", tag: "ROVER", x: r.x, z: r.z, color: "#ffc04a" });
     this.compass.update(s.player.pos, s.player.yaw, marks);
     hud.setPlayers(s.self, this.remotes.list(), this.showPlayers, s.room);
 

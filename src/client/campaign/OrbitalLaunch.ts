@@ -2,12 +2,13 @@ import * as THREE from "three";
 import type { Audio } from "../audio/Audio";
 import type { MachineView } from "../machines/MachineView";
 import { launchSound } from "./campaignAudio";
+import type { OrbitalStation } from "./finale/OrbitalStation";
 
 /** Seconds: the charge, the climb, the fade; how high the capsule climbs (m). */
 const CHARGE = 1.2;
 const CLIMB = 6;
 const FADE = 1.4;
-const ALTITUDE = 820;
+
 const CYAN = new THREE.Color(1.6, 5.2, 7);
 const AMBER = new THREE.Color(7, 3.6, 0.9);
 
@@ -54,15 +55,16 @@ export class OrbitalLaunch {
   readonly group = new THREE.Group();
   private readonly runs: Run[] = [];
   private readonly tex = glowTexture();
-  private readonly drift: THREE.Vector3;
+  get approaching() {
+    return this.runs.some((r) => r.t < CHARGE + CLIMB);
+  }
 
   constructor(
     stage: THREE.Object3D,
-    giantDir: THREE.Vector3,
+    private readonly station: OrbitalStation,
     private readonly audio: Audio,
   ) {
     stage.add(this.group);
-    this.drift = new THREE.Vector3(giantDir.x, 0, giantDir.z).normalize();
   }
 
   /** Launch from a nexus whose top stands at `top` (`height`: its tower, m). */
@@ -100,6 +102,7 @@ export class OrbitalLaunch {
 
   update(dt: number) {
     for (const r of [...this.runs]) {
+      if (r.t < CHARGE + CLIMB && r.t + dt >= CHARGE + CLIMB) this.station.pulseDock(false);
       r.t += dt;
       this.place(r);
       if (r.t < CHARGE + CLIMB + FADE) continue;
@@ -119,10 +122,13 @@ export class OrbitalLaunch {
     const fade = 1 - Math.max(0, Math.min(1, (r.t - CHARGE - CLIMB) / FADE));
     if (r.view) r.view.ringBoost = r.t < CHARGE + 2 ? 14 * charge : 14 * fade;
     // The capsule: on the tower while it charges, then up (eased in) and over toward the giant.
-    const pos = r.top.clone().add(new THREE.Vector3(0, 1.2 + ALTITUDE * s * s, 0));
-    pos.addScaledVector(this.drift, ALTITUDE * 0.42 * s * s * s);
-    const ahead = r.top.clone().add(new THREE.Vector3(0, 1.2 + ALTITUDE * (s + 0.01) ** 2, 0));
-    ahead.addScaledVector(this.drift, ALTITUDE * 0.42 * (s + 0.01) ** 3);
+    const path = (t: number) => {
+      const p = r.top.clone().lerp(this.station.root.position, t ** 3);
+      p.y += 1.2 + 680 * t * t * (1 - t);
+      return p;
+    };
+    const pos = path(s),
+      ahead = path(s + 0.01);
     r.capsule.position.copy(pos);
     r.capsule.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), ahead.sub(pos).normalize());
     r.capsule.scale.setScalar(1 + 0.25 * charge);

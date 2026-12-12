@@ -127,6 +127,8 @@ function card({ ui, inventory, gear, sel }: HoloContext, item: ItemId) {
       size: 15,
       color: C.dim,
     });
+  } else if (item === "rover") {
+    ui.button("place", "DESPLEGAR ROVER", 656, 510, 350, 52, n > 0);
   } else if (type) {
     label(ui, "DESPLIEGUE", 656, 420);
     ui.wrap(DEPLOY[type], 658, 454, 580, 26, { size: 17 });

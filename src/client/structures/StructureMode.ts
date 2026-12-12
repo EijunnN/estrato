@@ -1,4 +1,5 @@
 import * as THREE from "three";
+
 import { ITEMS, type ItemId } from "../../shared/data/items";
 import { BUILD_REACH } from "../../shared/data/machines";
 import {
@@ -9,9 +10,10 @@ import {
   type StructureType,
 } from "../../shared/data/structures";
 import type { Inventory } from "../../shared/net/protocol";
-import { snapStructure } from "../../shared/rules/structures";
+
 import type { WorldGen } from "../../shared/world/worldgen";
 import type { Audio } from "../audio/Audio";
+import { StructureLock } from "../build/structureAim";
 import type { Input } from "../core/Input";
 import { createHoloMaterial } from "../holo/holoMaterial";
 import type { Machines } from "../machines/Machines";
@@ -30,18 +32,11 @@ const BAD = new THREE.Color("#ff5040");
 /** Seconds X must be held to take a piece down. */
 const HOLD = 0.35;
 
-/**
- * Placing building pieces: a hologram of the piece snaps where it would go (against a neighbor on the 8 m grid, on a
- * foundation's edge or a wall's top, or on its own on the ground), green or red with the reason, exactly as the server
- * will snap it. R / wheel turn it a quarter, click places; holding X takes down the piece under the crosshair (it
- * glows red); right click leaves. Z switches to rows (Zoop, zoop/ZoopRow.ts): a click anchors the first piece, the row
- * follows the aim (1–10 pieces) and a second click places it all at once; right click drops the row. The mode stays
- * open with no pieces left, to take pieces down.
- */
 export class StructureMode {
   type: StructureType | null = null;
   prompt: InteractPrompt | null = null;
   readonly group = new THREE.Group();
+  readonly nudge = new StructureLock(this.group);
   private readonly material = createHoloMaterial(OK, { opacity: 0.8 });
   private readonly doom = createHoloMaterial(BAD, { opacity: 0.55 });
   private readonly ghost = new THREE.Mesh(undefined, this.material);
@@ -86,6 +81,7 @@ export class StructureMode {
   }
 
   stop() {
+    this.nudge.reset();
     this.type = null;
     this.item = null;
     this.prompt = null;
@@ -94,6 +90,8 @@ export class StructureMode {
   }
 
   update(input: Input, dt: number) {
+    const next = this.item && !this.row.anchor && this.nudge.variant(input, this.item, this.inventory());
+    if (next) this.start(next);
     const { type, item } = this;
     if (!type || !item) return;
     if (input.pressed("secondary")) return this.row.anchor ? this.row.cancel() : this.stop();
@@ -104,23 +102,32 @@ export class StructureMode {
     this.camera.getWorldPosition(this.o);
     this.camera.getWorldDirection(this.d);
     const hit = this.structures.aim(this.o, this.d, BUILD_REACH);
-    const aim = hit ?? groundAim(this.camera, this.ground, this.player.pos, this.machines.floors, this.o, this.d);
-    const p = snapStructure(this.world, {
-      ...{ type, x: aim.x, y: aim.y, z: aim.z, rot: this.rot, from: this.player.pos },
-      ...{ structures: this.structures.all.values(), machines: this.machines.footprints() },
-      felled: (id) => this.vegetation.felled.has(id),
-    });
-    const have = (this.inventory()[item] ?? 0) > 0;
     if (input.pressed("zoop")) {
+      this.nudge.reset();
       this.row.toggle();
       this.audio.ui("click");
     }
-    if (this.row.anchor) return this.rowFrame(input, type, item, aim);
+    const raw = hit ?? groundAim(this.camera, this.ground, this.player.pos, this.machines.floors, this.o, this.d);
+    if (this.row.anchor) return this.rowFrame(input, type, item, raw);
+    const { p, swap, aim } = this.nudge.resolve(this.world, input, this.player.yaw, this.row.enabled, hit?.piece, {
+      type,
+      x: raw.x,
+      y: raw.y,
+      z: raw.z,
+      rot: this.rot,
+      from: this.player.pos,
+      structures: this.structures.all.values(),
+      machines: this.machines.footprints(),
+      felled: (id) => this.vegetation.felled.has(id),
+    });
+    const have = (this.inventory()[item] ?? 0) > 0;
     this.ghost.visible = have;
     this.ghost.position.set(p.x, p.y + 0.01, p.z);
     this.ghost.rotation.y = p.rot;
+    this.nudge.show(p);
+    this.ghost.scale.setScalar(swap ? 1.008 : 1);
     for (const m of [this.material, this.doom]) m.uniforms.uTime!.value = this.time;
-    this.material.uniforms.uColor!.value.copy(p.ok ? OK : BAD);
+    this.material.uniforms.uColor!.value.set(swap ? 0xffb539 : p.ok ? OK : BAD);
     this.dismantle(input, dt, hit?.piece ?? null);
     const name = ITEMS[item].name;
     const target = hit ? STRUCTURES[hit.piece.type].name.toLowerCase() : null;
@@ -133,9 +140,13 @@ export class StructureMode {
       };
     else if (p.ok) this.prompt = { key: "CLIC", label: `${place} · R girar${x} · Clic der. salir` };
     else this.prompt = { key: "✕", label: `${p.reason}${x} · Clic der. salir` };
+    if (swap && have) this.prompt.label = `Reemplazar ${ITEMS[swap.type].name} por ${name}`;
+    if (!this.row.enabled) this.prompt.subtitle = this.nudge.hint;
     if (input.pressed("primary") && have) {
+      if (swap) return this.net.send({ t: "structure_swap", id: swap.id, type });
       if (p.ok && this.row.enabled) this.row.anchor = { x: p.x, y: p.y, z: p.z, rot: p.rot };
-      else if (p.ok) this.net.send({ t: "structure", type, x: aim.x, y: aim.y, z: aim.z, rot: this.rot });
+      else if (p.ok)
+        this.net.send({ t: "structure", type, x: aim.x, y: aim.y, z: aim.z, rot: aim.rot, exact: this.nudge.locked });
       this.audio.ui(p.ok ? "click" : "error");
     }
   }

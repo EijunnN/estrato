@@ -107,13 +107,4 @@ export function runConsumer(m: MachineState, power: number, dt: number): boolean
   return done || Math.floor(m.progress * 10) !== before;
 }
 
-/** Everything inside a machine, as it goes back to whoever dismantles it. */
-export function contents(m: MachineState): Array<[ItemId, number]> {
-  const out: Array<[ItemId, number]> = [];
-  if (m.stored >= 1 && m.ore) out.push([m.ore, Math.floor(m.stored)]);
-  if (m.hasDrone) out.push(["drone", 1]);
-  if (m.overclock) out.push(["overclock_core", m.overclock]);
-  for (const inv of [m.fuel, m.input, m.output, m.items])
-    for (const [item, n] of Object.entries(inv) as [ItemId, number][]) if (n > 0) out.push([item, n]);
-  return out;
-}
+export { contents } from "../../shared/build/dismantle";

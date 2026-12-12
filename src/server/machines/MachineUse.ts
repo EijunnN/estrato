@@ -7,6 +7,7 @@ import { fuelsFor } from "../../shared/refining/machines";
 import { isGenerator } from "../../shared/rules/network";
 import { MAKERS } from "../../shared/rules/production";
 import type { BeltSystem } from "../belts/BeltSystem";
+import { setSmelt } from "../build/setSmelt";
 import { manufacturerRecipe } from "../manufacturing/manufacturerOps";
 import type { PipeRemoval, PipeSystem } from "../pipes/PipeSystem";
 import { assemblerRecipe, drainTank, type RecipeCtx, recipeInputs, refineryRecipe } from "../refining/recipeOps";
@@ -33,13 +34,6 @@ interface UseArgs {
   rule?: unknown;
 }
 
-/**
- * What players do with a placed machine from its wrist-menu page: take its output, fuel a generator, turbine or reactor,
- * load ore into a smelter or ingredients into an assembler or refinery, pick their recipe, empty a fluid tank, store and
- * withdraw items in a shared storage, hand materials to the room's research at a nexus, or dismantle it. Moving items
- * takes an optional `count` (the wrist menu's lot: all that fits without it). Every item id and amount comes from the
- * network, so each is checked; nothing is ever lost when an inventory is full.
- */
 export class MachineUse {
   constructor(
     private readonly machines: MachineSim,
@@ -113,6 +107,7 @@ export class MachineUse {
   /** An assembler's, manufacturer's or refinery's recipe (refining/recipeOps.ts): the old ingredients go back to the
    * player, what it made stays; a refinery's must be allowed by the research and match the fluid its pipes carry. */
   private recipe(p: ServerPlayer, m: MachineState, id: unknown): boolean {
+    if (m.type === "smelter") return setSmelt(m, id, (reason) => this.fail(p, reason));
     const ctx: RecipeCtx = {
       tech: this.d.research?.state,
       around: () => fluidAround(m.id, this.machines.all.values(), this.pipes.sim.all.values()),

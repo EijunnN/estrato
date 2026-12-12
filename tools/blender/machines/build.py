@@ -49,6 +49,7 @@ import train_model  # noqa: E402
 import train_station  # noqa: E402
 import turbine  # noqa: E402
 from common import decimate_to, tris  # noqa: E402
+import rover_model
 from kit import export_glb  # noqa: E402
 
 OUT = os.path.normpath(os.path.join(HERE, "..", "..", "..", "assets", "machines"))
@@ -91,6 +92,7 @@ def main():
             print(f"LOD {name}: {tris(low)}/{tris(obj)}")
     parts.update({o.name: o for o in drone_model.build_parts()})
     parts.update({o.name: o for o in train_model.build_parts()})
+    parts.update({o.name: o for o in rover_model.build_parts()})
     for name, obj in parts.items():
         print(f"  {name:<20} {tris(obj):>6} tris")
     path = os.path.join(OUT, "machines.glb")

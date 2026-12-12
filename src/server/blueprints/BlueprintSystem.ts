@@ -25,7 +25,7 @@ export class BlueprintSystem {
     return msg.t === "bp_save" || msg.t === "bp_delete" || msg.t === "bp_stamp";
   }
   handle(p: ServerPlayer, msg: BlueprintClientMsg) {
-    if (msg.t === "bp_stamp") return this.stamp(p, msg.id, msg.x, msg.y, msg.z, msg.rot);
+    if (msg.t === "bp_stamp") return this.stamp(p, msg.id, msg.x, msg.y, msg.z, msg.rot, msg.fine === true);
     if (msg.t === "bp_save") {
       if (!isBlueprint(msg.bp)) return this.result(p, "Plano no válido · máximo 80 piezas en 24 × 24 × 16 m");
       if (this.plans.size >= LIMIT.plans && !this.plans.has(msg.bp.id))
@@ -38,7 +38,7 @@ export class BlueprintSystem {
   private result(p: ServerPlayer, reason?: string, placed?: number) {
     this.d.send(p, { t: "bp_result", ok: !reason, reason, placed });
   }
-  stamp(p: ServerPlayer, id: string, x: number, y: number, z: number, rot: number) {
+  stamp(p: ServerPlayer, id: string, x: number, y: number, z: number, rot: number, fine = false) {
     const bp = this.plans.get(id);
     if (!bp) return this.result(p, "El plano ya no existe");
     if (
@@ -51,7 +51,7 @@ export class BlueprintSystem {
     const { machines, belts, pipes, trees, structures } = this.build;
     const plan = planStamp(
       bp,
-      { x, y, z, rot },
+      { x, y, z, rot, fine },
       {
         world: this.d.world,
         inventory: p.inventory,

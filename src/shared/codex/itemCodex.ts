@@ -61,6 +61,8 @@ function usesOf(id: ItemId) {
   if (id === "drone") role("Instalar en un puerto de drones", "TRANSPORTE", "drone_port");
   if (id === "train") role("Desplegar en una estación", "TRANSPORTE", "train_station");
   for (const m of Object.values(MACHINES)) if (m.item === id && m.type !== type) role(machineRole(m.type), m.name);
+  if (id === "rover") role("E conducir · F maletero y combustible · X desmontar", "TRANSPORTE");
+  if (ITEMS[id].fuelMJ || id === "power_cell") role("Reposta el Rover con F", "TRANSPORTE", "rover");
   if (id === "belt2") role("Mejora una cinta existente con un clic", "TENDIDO");
   if (id === "cable") role("Une generadores y consumidores", "RED ELÉCTRICA", "generator");
   for (const { output, source } of production) {

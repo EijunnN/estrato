@@ -44,6 +44,12 @@ export const mapPage: Page = {
     }
     const { x, z, yaw } = c.player;
     drawPlayer(g, map.view, { id: 0, name: c.player.name, hue: c.player.hue }, x, z, yaw, true);
+    for (const rover of map.feeds.rovers?.() ?? []) {
+      const pt = map.view.toScreen(rover.x, rover.z, { x: 0, y: 0 });
+      ui.stroke(pt.x - 8, pt.y - 8, 16, 16, C.amber, 2);
+      ui.fill(pt.x + 10, pt.y + 10, 70, 23, "#082331");
+      ui.text("ROVER", pt.x + 14, pt.y + 22, { color: C.amber, size: 15, bold: true });
+    }
     g.restore();
     ui.stroke(r.x, r.y, r.w, r.h, C.faint, 1);
     ui.brackets(r.x, r.y, r.w, r.h, C.cyan, 18, 2);

@@ -4,11 +4,12 @@ import { liftFloors } from "../../shared/data/ports";
 import { floorTop } from "../../shared/data/structures";
 import type { ClientMsg } from "../../shared/net/protocol";
 import type { TrainClientMsg } from "../../shared/net/trainMsgs";
-import type { RouteStyle } from "../../shared/routing/route";
 import { checkPlacement } from "../../shared/rules/placement";
-import { type SupportAt, snapRise, whyCarries } from "../../shared/stacking/stacks";
+import { whyCarries } from "../../shared/stacking/stacks";
 import { BeltSim } from "../belts/BeltSim";
 import { BeltSystem } from "../belts/BeltSystem";
+import { finite, type PlaceOpts, styleOf, supportOf } from "../build/options";
+import { execute, precision } from "../build/precision";
 import { DroneSystem } from "../drones/DroneSystem";
 import { PipeSim } from "../pipes/PipeSim";
 import { PipeSystem } from "../pipes/PipeSystem";
@@ -30,23 +31,9 @@ const KINDS = [
 ] as const;
 
 export type { BuildDeps } from "./buildDeps";
-export type BuildMsg = Extract<ClientMsg, { t: (typeof KINDS)[number] }>;
-const finite = (...v: unknown[]) => v.every((n) => typeof n === "number" && Number.isFinite(n));
-const styleOf = (s: unknown): RouteStyle => (s === "straight" ? "straight" : "curve");
-/** How a new support is laid, from the network: belt tier and route, a rise in steps, or the support to stack it on. */
-const supportOf = (m: SupportAt): SupportAt => ({
-  ...{ tier: m.tier === 2 ? 2 : 1, style: styleOf(m.style) },
-  ...{ rise: snapRise(m.rise), on: finite(m.on) ? m.on : undefined },
-});
-/** How a machine is placed: the height aimed at (on a floor), a lift's way and floors, a support's rise and floor level. */
-type PlaceOpts = { aimY?: number; reversed?: boolean; floors?: number; rise?: number; level?: number };
-
-/**
- * Everything a player builds or changes in the world beyond mining: placing
- * machines (validated with the same rules as the client's ghost), sharing build
- * previews and pings with teammates, wiring (WireSystem), laying belts
- * (BeltSystem) and water pipes (PipeSystem), using machines (MachineUse), drone ports (DroneSystem), felling trees.
- */
+export type BuildMsg =
+  | import("../../shared/build/msgs").PrecisionMsg
+  | Extract<ClientMsg, { t: (typeof KINDS)[number] }>;
 export class BuildSystem {
   readonly machines: MachineSim;
   readonly trees: TreeLedger;
@@ -84,15 +71,23 @@ export class BuildSystem {
   }
 
   handles(msg: ClientMsg): msg is BuildMsg | TrainClientMsg {
-    return (KINDS as readonly string[]).includes(msg.t) || this.railway.handles(msg);
+    return precision(msg) || (KINDS as readonly string[]).includes(msg.t) || this.railway.handles(msg);
   }
 
   handle(p: ServerPlayer, msg: BuildMsg | TrainClientMsg) {
     if (this.railway.handles(msg)) return this.railway.handle(p, msg);
+    if (precision(msg)) {
+      const reason = execute(this, this.d, p, msg);
+      return this.d.send(p, { t: "precision_result", action: msg.t, ok: !reason, reason });
+    }
     const id = p.info.id;
     const now = this.d.now();
     if (msg.t === "build" && isItemId(msg.item) && finite(msg.x, msg.z, msg.rot)) {
-      const o = { aimY: finite(msg.y) ? msg.y : undefined, floors: finite(msg.floors) ? msg.floors : undefined };
+      const o = {
+        precise: msg.precise === true,
+        aimY: finite(msg.y) ? msg.y : undefined,
+        floors: finite(msg.floors) ? msg.floors : undefined,
+      };
       this.build(p, msg.item, msg.x, msg.z, msg.rot, { ...o, reversed: msg.reversed === true });
     } else if (msg.t === "ghost") this.signals.ghost(id, msg, now);
     else if (msg.t === "mark") this.signals.mark(id, msg, now);
@@ -163,7 +158,12 @@ export class BuildSystem {
       from: level === undefined ? p.state : { ...p.state, y: level },
       machines: this.machines.all.values(),
       felled: (t) => this.trees.felled.has(t),
-      ...{ structures: this.structures.all.values(), aimY, rise, rot: aimY === undefined ? undefined : rot },
+      ...{
+        structures: this.structures.all.values(),
+        aimY,
+        rise,
+        rot: aimY === undefined || o.precise ? undefined : rot,
+      },
     });
     if (!at.ok) return at.reason;
     p.inventory[item] = (p.inventory[item] ?? 0) - 1;

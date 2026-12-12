@@ -53,7 +53,9 @@ export const DRONE_PARTS = ["drone_body", "drone_rotor", "drone_pod", "drone_lig
 export const TRAIN_PARTS = [
   ...["train_loco", "train_loco_lights", "train_wagon", "train_wagon_fill", "train_bogie", "rail_pillar_leg"],
 ] as const;
+export const ROVER_PARTS = ["rover_body", "rover_wheel"] as const;
 export type MachinePart =
+  | (typeof ROVER_PARTS)[number]
   | (typeof MACHINE_PARTS)[MachineType][number]
   | (typeof DRONE_PARTS)[number]
   | (typeof TRAIN_PARTS)[number];

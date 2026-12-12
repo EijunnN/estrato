@@ -37,6 +37,9 @@ export class Blueprints {
       d.toast(message, ok ? "#6dffb0" : "#ff6a50");
     });
   }
+  get locked() {
+    return this.mode instanceof StampMode && this.mode.nudge.locked;
+  }
   get active() {
     return !!this.mode;
   }

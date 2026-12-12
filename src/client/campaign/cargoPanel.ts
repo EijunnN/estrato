@@ -49,6 +49,7 @@ export function cargoPanel(c: HoloContext, top: number) {
       size: 15,
       color: C.dim,
     });
+    ui.button("phase:replay", "VER LANZAMIENTO ORBITAL", 36, top + 140, 596, 52, true, C.amber);
     return;
   }
   label(ui, `CARGAMENTO DE FASE ${s.phase} · ${phaseDef(s).name.toUpperCase()}`, 36, top);
@@ -88,6 +89,7 @@ export function cargoPanel(c: HoloContext, top: number) {
 
 /** A click on the cargo block of nexus `id`. */
 export function cargoClick(id: string, nexusId: number): HoloAction {
+  if (id === "phase:replay") return { t: "replay", nexusId };
   if (id === "phase:launch") return { t: "phase_launch", nexusId };
   if (id === "phase:deliver") return { t: "phase_deliver", nexusId };
   const item = id.slice("phase:deliver:".length);

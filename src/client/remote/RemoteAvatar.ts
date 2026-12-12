@@ -48,7 +48,7 @@ export class RemoteAvatar {
   /** @param vel world-space velocity estimated from interpolation */
   update(dt: number, pos: THREE.Vector3, yaw: number, pitch: number, flags: number, vel: THREE.Vector3) {
     this.root.position.copy(pos);
-    this.root.rotation.y = yaw;
+    this.root.rotation.set(0, yaw, 0);
     this.animator.update(this.joints, dt, yaw, pitch, flags, vel);
     const masked = (flags & PlayerFlags.Masked) !== 0;
     if (masked && !this.mask) this.wearMask();

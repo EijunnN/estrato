@@ -31,6 +31,9 @@ const KEYS: Array<[string, string]> = [
   ["CLIC CENTRAL", "Cuentagotas: construir otro de lo apuntado"],
   ["SHIFT+C / V", "Copiar / pegar config. de la máquina apuntada"],
   ["R / RUEDA · X", "Girar al construir · mantén X: desmontar pieza"],
+  ["H (CONSTRUYENDO)", "Bloquear y mover con flechas · Shift paso fino"],
+  ["E (CONSTRUYENDO)", "Cambiar variante disponible"],
+  ["X", "Desmontaje masivo · Ctrl barrer · F filtro · E confirmar"],
   ["Z (EN ESTRUCTURAS)", "Modo Fila (Zoop)"],
   ["T", "Marcar un punto para todos"],
   ["T (TENDIENDO)", "Trazado 90°: cinta o tubería recta / curva"],
@@ -132,10 +135,10 @@ function gearSlot(
 function controls({ ui }: HoloContext) {
   label(ui, "CONTROLES", 676, 110);
   KEYS.forEach(([key, what], i) => {
-    const y = 124 + i * 22;
-    ui.fill(672, y, 576, 21, i % 2 ? "rgba(79,224,255,0.03)" : "rgba(79,224,255,0.07)");
-    ui.stroke(684, y + 3, 136, 15, C.dim, 1);
-    ui.text(key, 752, y + 11, { size: 11, bold: true, align: "center" });
+    const y = 124 + i * 19;
+    ui.fill(672, y, 576, 18, i % 2 ? "rgba(79,224,255,0.03)" : "rgba(79,224,255,0.07)");
+    ui.stroke(684, y + 2, 136, 15, C.dim, 1);
+    ui.text(key, 752, y + 11, { size: 11, bold: true, align: "center", maxW: 132 });
     ui.text(what, 836, y + 11, { size: 14 });
   });
 }

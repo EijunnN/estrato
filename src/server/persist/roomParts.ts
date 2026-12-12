@@ -18,6 +18,7 @@ import type { Railway } from "../trains/Railway";
 import type { DayClock } from "../world/DayClock";
 /** The parts of a room that hold saved state. */
 export interface RoomParts {
+  rovers: import("../vehicles/RoverSystem").RoverSystem;
   blueprints: BlueprintSystem;
   deposits: DepositLedger;
   branches: BranchLedger;

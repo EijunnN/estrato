@@ -187,6 +187,7 @@ function mapFeeds(t: Tools, remotes: RemotePlayers) {
     cables: () => t.machines.cableStates(),
     belts: () => [...t.belts.laid.values()].map((l) => l.state),
     pipes: () => [...t.pipes.laid.values()].map((l) => l.state),
+    rovers: () => t.rovers.all.values(),
     structures: () => t.structures.all.values(),
   };
 }

@@ -4,11 +4,15 @@ import type { FilterRule, Filters } from "../../shared/data/ports";
 import { assembleRecipe } from "../../shared/data/production/assembling";
 import { manufactureRecipe } from "../../shared/data/production/manufacturing";
 import { refineRecipe } from "../../shared/data/production/refining";
+import { SMELTING, smeltRecipe } from "../../shared/data/production/smelting";
 import type { DroneMode } from "../../shared/net/droneMsgs";
 import type { ClientMsg, MachineState } from "../../shared/net/protocol";
+import type { TrainMode } from "../../shared/net/trainMsgs";
 
 /** What COPIAR CONFIG takes from a machine: an assembler's or refinery's recipe, a smart splitter's rules, a drone port's settings. */
 export type MachineConfig =
+  | { type: "smelter"; recipe: string }
+  | { type: "train_station"; trainMode: TrainMode; trainLine: number }
   | { type: "assembler"; recipe: string }
   | { type: "refinery"; recipe: string }
   | { type: "manufacturer"; recipe: string }
@@ -16,8 +20,14 @@ export type MachineConfig =
   | { type: "drone_port"; mode: DroneMode; channel: number };
 
 /** Machines whose settings can be copied and pasted. */
-export const CONFIGURABLE: ReadonlySet<MachineType> = new Set([
-  ...(["assembler", "refinery", "manufacturer", "smart_splitter", "drone_port"] as const),
+export const CONFIGURABLE: ReadonlySet<MachineType> = new Set<MachineType>([
+  "smelter",
+  "train_station",
+  "assembler",
+  "refinery",
+  "manufacturer",
+  "smart_splitter",
+  "drone_port",
 ]);
 
 /** The settings on the suit's clipboard (one for the whole session, like a real clipboard). */
@@ -25,6 +35,9 @@ export const configClipboard: { value: MachineConfig | null } = { value: null };
 
 /** A machine's settings, or why there is nothing to copy. */
 export function copyConfig(m: MachineState): MachineConfig | string {
+  if (m.type === "smelter") return { type: m.type, recipe: m.recipe ?? SMELTING[0].id };
+  if (m.type === "train_station")
+    return { type: m.type, trainMode: m.trainMode ?? "load", trainLine: m.trainLine ?? 1 };
   if (m.type === "assembler" || m.type === "refinery")
     return m.recipe ? { type: m.type, recipe: m.recipe } : "Sin receta que copiar";
   if (m.type === "manufacturer") return m.recipe ? { type: m.type, recipe: m.recipe } : "Sin receta que copiar";
@@ -38,7 +51,12 @@ export function pasteConfig(cfg: MachineConfig | null, m: MachineState): ClientM
   if (!cfg) return "No hay ninguna configuración copiada";
   if (cfg.type !== m.type) return `La configuración copiada es de un ${MACHINES[cfg.type].name.toLowerCase()}`;
   const id = m.id;
-  if (cfg.type === "assembler" || cfg.type === "refinery" || cfg.type === "manufacturer")
+  if (cfg.type === "train_station")
+    return [
+      { t: "train", id, op: "mode", mode: cfg.trainMode },
+      { t: "train", id, op: "line", line: cfg.trainLine },
+    ];
+  if (cfg.type === "smelter" || cfg.type === "assembler" || cfg.type === "refinery" || cfg.type === "manufacturer")
     return [{ t: "machine", id, op: "recipe", recipe: cfg.recipe }];
   if (cfg.type === "smart_splitter")
     return cfg.filters.map((rule, port): ClientMsg => ({ t: "machine", id, op: "filter", port, rule }));
@@ -51,6 +69,9 @@ export function pasteConfig(cfg: MachineConfig | null, m: MachineState): ClientM
 /** One line saying what the clipboard holds (the page shows it under the buttons). */
 export function describeConfig(cfg: MachineConfig | null): string {
   if (!cfg) return "Portapapeles vacío";
+  if (cfg.type === "train_station")
+    return `Estación · ${cfg.trainMode === "load" ? "Carga" : "Descarga"} · línea ${cfg.trainLine}`;
+  if (cfg.type === "smelter") return `Fundidora · ${ITEMS[smeltRecipe(cfg.recipe)?.output ?? "ferrite_ingot"].name}`;
   const r = cfg.type === "assembler" ? assembleRecipe(cfg.recipe) : undefined;
   if (cfg.type === "assembler") return `Ensamblador · ${r ? ITEMS[r.output].name : cfg.recipe}`;
   if (cfg.type === "refinery") return `Refinería · ${refineRecipe(cfg.recipe)?.name ?? cfg.recipe}`;

@@ -3,9 +3,12 @@ import { ITEMS, type ItemId } from "../../shared/data/items";
 import { MACHINE_FOR_ITEM, type MachineType } from "../../shared/data/machines";
 import { LIFT, type LiftFloors } from "../../shared/data/ports";
 import type { Inventory } from "../../shared/net/protocol";
-import { checkPlacement, machineGroundY } from "../../shared/rules/placement";
+import { machineGroundY } from "../../shared/rules/placement";
 import type { WorldGen } from "../../shared/world/worldgen";
 import type { Audio } from "../audio/Audio";
+import type { Belts } from "../belts/Belts";
+import { AlignmentGuides } from "../build/AlignmentGuides";
+import { MachineLock, placement } from "../build/machineAim";
 import type { Input } from "../core/Input";
 import { createHoloMaterial } from "../holo/holoMaterial";
 import type { Machines } from "../machines/Machines";
@@ -22,16 +25,12 @@ const OK = new THREE.Color("#5dffa8");
 const BAD = new THREE.Color("#ff5040");
 const STEP = Math.PI / 4;
 
-/**
- * Placing a machine kit: a hologram of the machine follows the crosshair on the
- * ground (extractors snap onto deposits), green where the server will accept it
- * and red with the reason where not, with arrows on its item mouths (input /
- * output, see PortMarkers). R / wheel rotate, click places, right click cancels. Teammates see the same preview (sent ~10 times a second).
- */
 export class BuildMode {
   item: ItemId | null = null;
   prompt: InteractPrompt | null = null;
   readonly group = new THREE.Group();
+  readonly nudge = new MachineLock(this.group);
+  private guides = new AlignmentGuides(this.group);
   private view: MachineView | null = null;
   private ports: PortMarkers | null = null;
   private readonly material = createHoloMaterial(OK, { opacity: 0.85 });
@@ -53,6 +52,7 @@ export class BuildMode {
     private readonly player: PlayerController,
     private readonly net: NetClient,
     private readonly audio: Audio,
+    private readonly belts: Belts,
     private readonly inventory: () => Inventory,
   ) {}
 
@@ -73,6 +73,8 @@ export class BuildMode {
 
   stop() {
     if (!this.item) return;
+    this.nudge.reset();
+    this.guides.clear();
     this.item = null;
     this.prompt = null;
     if (this.view) {
@@ -86,6 +88,11 @@ export class BuildMode {
   }
 
   update(input: Input, dt: number) {
+    const next = this.item && this.nudge.variant(input, this.item, this.inventory());
+    if (next && MACHINE_FOR_ITEM[next]) {
+      this.item = next;
+      this.hologram(MACHINE_FOR_ITEM[next]);
+    }
     const item = this.item;
     const type = item ? MACHINE_FOR_ITEM[item] : undefined;
     if (!item || !type || !this.view) return;
@@ -106,17 +113,27 @@ export class BuildMode {
       this.audio.ui("click");
     }
     this.rot += input.consumeWheel() * (STEP / 3);
-    const aim = this.aim();
-    const p = checkPlacement(this.world, {
-      ...{ type, x: aim.x, z: aim.z, from: this.player.pos, machines: this.machines.footprints() },
-      ...{ felled: (id: number) => this.vegetation.felled.has(id), structures: this.machines.floors },
-      ...{ aimY: aim.y, rot: this.rot },
-    });
-    const rot = p.ok && p.rot !== undefined ? p.rot : this.rot;
+    const { p, aim, rot, precise, inline } = placement(
+      type,
+      this.rot,
+      this.world,
+      this.machines,
+      this.belts,
+      (id) => this.vegetation.felled.has(id),
+      this.player.pos,
+      this.player.yaw,
+      this.aim(),
+      this.o,
+      this.d,
+      input,
+      this.nudge,
+      this.guides,
+    );
     const y = p.ok && p.y !== undefined ? p.y : undefined;
     const g = this.view.group;
     g.position.set(p.x, machineGroundY({ type, x: p.x, z: p.z, y }, this.ground) + 0.02, p.z);
     g.rotation.y = rot;
+    this.nudge.show(g.position);
     this.material.uniforms.uColor!.value.copy(p.ok ? OK : BAD);
     this.material.uniforms.uTime!.value = this.time;
     this.view.apply({ working: p.ok, powered: true, fill: 0, load: 0, reversed: this.reversed }, dt);
@@ -126,10 +143,15 @@ export class BuildMode {
     this.prompt = p.ok
       ? { key: "CLIC", label: `Colocar ${name} · R girar${turn} · Clic der. cancelar` }
       : { key: "✕", label: `${p.reason} · Clic der. cancelar` };
+    if (inline && p.ok) this.prompt.label = `Insertar sobre cinta · ${name}`;
+    this.prompt.subtitle = this.nudge.hint;
     if (input.pressed("primary")) {
       const reversed = type === "lift" && this.reversed ? true : undefined;
       const floors = type === "lift" && this.floors > 1 ? this.floors : undefined;
-      if (p.ok) this.net.send({ t: "build", item, x: aim.x, z: aim.z, rot: this.rot, y: aim.y, reversed, floors });
+      if (p.ok)
+        this.net.send(
+          inline ?? { t: "build", precise, item, x: aim.x, z: aim.z, rot: this.rot, y: aim.y, reversed, floors },
+        );
       this.audio.ui(p.ok ? "click" : "error");
     }
     this.sendIn -= dt;
@@ -151,6 +173,7 @@ export class BuildMode {
       this.view.dispose();
     }
     this.view = new MachineView(type, this.material, this.material, { floors: this.floors });
+    this.ports?.dispose();
     this.ports = null;
     this.markPorts(type);
     this.group.add(this.view.group);

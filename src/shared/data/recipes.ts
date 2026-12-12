@@ -69,6 +69,15 @@ export const RECIPES: Recipe[] = [
     seconds: 6,
   },
   {
+    id: "rover",
+    category: "logistics",
+    output: "rover",
+    tech: "assembly",
+    count: 1,
+    inputs: { steel_beam: 16, circuit: 8, ferrite_ingot: 24 },
+    seconds: 8,
+  },
+  {
     id: "generator",
     category: "power",
     output: "generator",

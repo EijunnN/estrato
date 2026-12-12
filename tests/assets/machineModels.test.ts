@@ -1,5 +1,11 @@
 import { expect, test } from "bun:test";
-import { DRONE_PARTS, isScreen, MACHINE_PARTS, TRAIN_PARTS } from "../../src/client/machines/machineLibrary";
+import {
+  DRONE_PARTS,
+  isScreen,
+  MACHINE_PARTS,
+  ROVER_PARTS,
+  TRAIN_PARTS,
+} from "../../src/client/machines/machineLibrary";
 import { MACHINES } from "../../src/shared/data/machines";
 import { attributesOf, boundsOf, readGlb } from "../support/glb";
 
@@ -15,13 +21,24 @@ test("machines.glb holds every machine part with the attributes the shaders read
     expect(attributesOf(gltf, name)).toEqual(expect.arrayContaining(["NORMAL", "COLOR_0", "_ROUGH", "_METAL"]));
 });
 
-test("the cargo drone's and the train's meshes are in machines.glb with the attributes the shaders read", async () => {
+test("rover, cargo drone and train meshes are in machines.glb with the attributes the shaders read", async () => {
   const gltf = await readGlb(PATH);
-  for (const name of [...DRONE_PARTS, ...TRAIN_PARTS])
+  for (const name of [...ROVER_PARTS, ...DRONE_PARTS, ...TRAIN_PARTS])
     expect([name, attributesOf(gltf, name)]).toEqual([
       name,
       expect.arrayContaining(["NORMAL", "COLOR_0", "_GLOW", "_ROUGH", "_METAL"]),
     ]);
+});
+
+test("Rover chassis, operator tint and tyre contact radius match the driving rig", async () => {
+  const g = await readGlb(PATH);
+  const [min, max] = boundsOf(g, "rover_body");
+  expect(attributesOf(g, "rover_body")).toContain("_TINT");
+  expect(max[2] - min[2]).toBeCloseTo(4.4, 1);
+  expect(max[0] - min[0]).toBeCloseTo(2.5, 1);
+  const [lo, hi] = boundsOf(g, "rover_wheel");
+  expect(lo[1]).toBeCloseTo(-0.54, 2);
+  expect(hi[1]).toBeCloseTo(0.54, 2);
 });
 
 test("every powered or storing machine has a status display with UVs for its canvas", async () => {

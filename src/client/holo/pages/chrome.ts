@@ -40,7 +40,13 @@ export function drawChrome(c: HoloContext, message: { text: string; color: strin
     ui.fill(x, 24, tw, 48, active ? "rgba(79,224,255,0.22)" : hot ? "rgba(79,224,255,0.12)" : "rgba(79,224,255,0.04)");
     if (active) ui.fill(x, 68, tw, 4, C.cyan);
     const size = n > 7 ? 13 : 14;
-    ui.text(label, x + tw / 2, 48, { size, bold: true, align: "center", maxW: tw - 6, color: active ? C.text : C.dim });
+    ui.text(id === "machine" && (c.sel.machine ?? 0) < 0 ? "ROVER" : label, x + tw / 2, 48, {
+      size,
+      bold: true,
+      align: "center",
+      maxW: tw - 6,
+      color: active ? C.text : C.dim,
+    });
   });
   const up = sunHeight(c.day) > 0; // the room's hour, with the sun or the moon
   ui.text(`${up ? "☀" : "☾"} ${dayClock(c.day)}`, W - 40, 42, {

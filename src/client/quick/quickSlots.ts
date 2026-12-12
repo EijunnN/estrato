@@ -6,6 +6,7 @@ import { assignSlots, HOTBAR_SIZE, placeMode, pressSlot, type Slots } from "../u
 
 /** The build modes the bar starts (BuildMode, StructureMode, BeltMode, PipeMode, WireMode, RailMode). */
 export interface QuickModes {
+  rovers?: { active: boolean; start(): void };
   build: { item: ItemId | null; start(item: ItemId): void };
   raising: { item: ItemId | null; start(item: ItemId): void };
   laying: { active: boolean; tier: BeltTier; start(from: null, port: null, tier: BeltTier): void };
@@ -37,6 +38,7 @@ export class QuickSlots {
 
   get placingItem(): ItemId | null {
     const m = this.modes;
+    if (m.rovers?.active) return "rover";
     if (m.build.item) return m.build.item;
     if (m.raising.item) return m.raising.item;
     if (m.laying.active) return BELT_ITEM[m.laying.tier];
@@ -64,7 +66,8 @@ export class QuickSlots {
   private place(item: ItemId) {
     const m = this.modes;
     const mode = placeMode(item);
-    if (mode === "machine") m.build.start(item);
+    if (mode === "rover") m.rovers?.start();
+    else if (mode === "machine") m.build.start(item);
     else if (mode === "structure") m.raising.start(item);
     else if (mode === "belt") m.laying.start(null, null, item === "belt2" ? 2 : 1);
     else if (mode === "pipe") m.piping.start();

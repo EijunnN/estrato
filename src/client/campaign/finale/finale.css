@@ -1,0 +1,127 @@
+#orbital-cue {
+  position: fixed;
+  z-index: 9;
+  left: 50%;
+  top: 9%;
+  transform: translateX(-50%);
+  text-align: center;
+  color: #b2f5ff;
+  font: 700 clamp(9px, 1vw, 13px) var(--display);
+  letter-spacing: 0.19em;
+  text-shadow: 0 2px 5px black;
+  background: linear-gradient(90deg, transparent, #011522bb 22% 78%, transparent);
+  padding: 6px 5vw;
+  pointer-events: none;
+}
+#orbital-cue b {
+  display: block;
+  color: #ffd686;
+  font-size: clamp(16px, 2vw, 28px);
+  letter-spacing: 0.12em;
+}
+#colony-summary {
+  margin: auto;
+  width: min(850px, 92vw);
+  max-height: 92dvh;
+  overflow: auto;
+  padding: clamp(18px, 4vh, 44px) clamp(18px, 4vw, 52px);
+  border: 1px solid #6bddf6a8;
+  border-top: 3px solid #82f5ff;
+  background: radial-gradient(ellipse at top, #123746e8, transparent 67%), #051521ee;
+  box-shadow:
+    0 30px 140px #001322aa,
+    inset 0 0 44px #41b5ff0a;
+  font-family: var(--display);
+  color: #eafaff;
+  text-align: center;
+}
+#colony-summary[open] {
+  animation: orbital-arrival 1.2s ease-out both;
+}
+#colony-summary::backdrop {
+  background: linear-gradient(#02101e55, #020b18a8);
+  backdrop-filter: blur(4px);
+}
+#colony-summary header {
+  color: #85edff;
+  font-size: 12px;
+  letter-spacing: 0.24em;
+}
+#colony-summary h1 {
+  margin: 2.4vh 0 0.8vh;
+  font-size: clamp(22px, 3.3vw, 41px);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+#colony-summary strong {
+  color: #ffcf72;
+}
+#colony-summary p {
+  color: #ffe7b9;
+  margin: 0;
+  text-transform: uppercase;
+  font-size: clamp(11px, 1.2vw, 15px);
+  letter-spacing: 0.08em;
+  overflow-wrap: anywhere;
+}
+#colony-summary dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px 2.4vw;
+  margin: 3vh 0;
+}
+#colony-summary dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+  padding: clamp(6px, 1.5vh, 16px) 6px;
+  border-bottom: 1px solid #7ad7ff33;
+}
+#colony-summary dt {
+  color: #c0d6df;
+  text-align: left;
+  font-size: clamp(12px, 1.3vw, 16px);
+}
+#colony-summary dd {
+  color: #8bf5ff;
+  font-size: clamp(15px, 1.7vw, 23px);
+  margin: 0;
+  font-weight: 700;
+}
+#colony-summary button {
+  border: none;
+  color: #042031;
+  background: #8bf5ff;
+  padding: 15px 36px;
+  letter-spacing: 0.08em;
+  font: 700 16px var(--display);
+  cursor: pointer;
+}
+#colony-summary button:hover {
+  background: #ffd586;
+}
+@keyframes orbital-arrival {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 600px) {
+  #colony-summary dl {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #colony-summary[open] {
+    animation: none;
+  }
+}
+
+body:has(#orbital-cue:not([hidden])) #comms {
+  visibility: hidden;
+}

@@ -1,5 +1,6 @@
 /* Entry stylesheet: one small file per UI area. */
 @import "./ui/styles/base.css";
+@import "./vehicles/drive.css";
 @import "./ui/styles/menu.css";
 @import "./ui/styles/menu-panel.css";
 @import "./ui/styles/fields.css";
@@ -11,7 +12,15 @@
 @import "./ui/hud/suit.css";
 @import "./ui/hud/tech.css";
 @import "./campaign/campaign.css";
+@import "./campaign/finale/finale.css";
 @import "./ui/compass/compass.css";
 @import "./ui/hotbar/hotbar.css";
 @import "./ui/hotbar/placing.css";
 @import "./chat/chat.css";
+
+#crosshair.salvage {
+  outline: 2px solid #ff552c;
+  outline-offset: 5px;
+  border-radius: 50%;
+  filter: drop-shadow(0 0 4px #ff3214);
+}

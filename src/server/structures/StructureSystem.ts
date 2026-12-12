@@ -50,7 +50,7 @@ export class StructureSystem {
   handle(p: ServerPlayer, msg: StructureClientMsg) {
     let result: string | null = "Pieza desconocida";
     if (msg.t === "structure" && isStructureType(msg.type) && finite(msg.x, msg.y, msg.z, msg.rot))
-      result = this.build(p, msg.type, msg.x, msg.y, msg.z, msg.rot);
+      result = this.build(p, msg.type, msg.x, msg.y, msg.z, msg.rot, msg.exact === true);
     else if (msg.t === "unstructure" && finite(msg.id)) result = this.dismantle(p, msg.id);
     else if (msg.t === "structure_zoop" && isStructureType(msg.type) && Array.isArray(msg.pieces))
       result = this.buildRow(p, msg.type, msg.pieces);
@@ -62,11 +62,19 @@ export class StructureSystem {
   }
 
   /** Place a piece; null when done, else why not. */
-  build(p: ServerPlayer, type: StructureType, x: number, y: number, z: number, rot: number): string | null {
+  build(
+    p: ServerPlayer,
+    type: StructureType,
+    x: number,
+    y: number,
+    z: number,
+    rot: number,
+    exact = false,
+  ): string | null {
     const item = STRUCTURES[type].item;
     if ((p.inventory[item] ?? 0) < 1) return `No te quedan piezas de ${STRUCTURES[type].name.toLowerCase()}`;
     const at = snapStructure(this.d.world, {
-      ...{ type, x, y, z, rot, from: p.state, structures: this.all.values() },
+      ...{ type, x, y, z, rot, exact, from: p.state, structures: this.all.values() },
       ...{ machines: this.d.machines(), felled: (t: number) => this.d.felled(t) },
     });
     if (!at.ok) return at.reason;

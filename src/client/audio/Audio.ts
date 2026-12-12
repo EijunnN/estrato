@@ -164,7 +164,10 @@ export class Audio {
     this.masterVol = v;
     if (music !== undefined) this.musicVol = music;
     if (this.master) this.master.gain.value = 0.55 * v;
-    if (this.musicGain && music !== undefined) this.musicGain.gain.value = music;
+    if (this.musicGain && music !== undefined) {
+      this.musicGain.gain.cancelScheduledValues(0);
+      this.musicGain.gain.value = music;
+    }
   }
 
   /** Dry wood rustle + snap. */

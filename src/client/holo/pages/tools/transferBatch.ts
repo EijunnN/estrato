@@ -82,8 +82,8 @@ export function batchCount(
 }
 
 /** LOTE: [×1] [×10] [×50] [½] [TODO], on the title row (clear of COPIAR CONFIG at 392 and of the status bar). */
-export function batchBar(c: HoloContext, m: MachineState) {
-  if (!BATCH_TYPES.has(m.type)) return;
+export function batchBar(c: HoloContext, m?: MachineState) {
+  if (m && !BATCH_TYPES.has(m.type)) return;
   const { ui } = c;
   ui.text("LOTE", 178, 151, { size: 13, bold: true, align: "right", color: C.dim });
   let x = 182;

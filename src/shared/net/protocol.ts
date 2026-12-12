@@ -27,7 +27,7 @@ export type { GearState, HealthState } from "./survivalMsgs";
 
 /** Building pieces: place one where the player aims (the server snaps it like the client), or take one down. */
 export type StructureClientMsg =
-  | { t: "structure"; type: StructureType; x: number; y: number; z: number; rot: number }
+  | { t: "structure"; exact?: boolean; type: StructureType; x: number; y: number; z: number; rot: number }
   /** A row (Zoop): the aim of each piece in order, placed all at once or not at all (rules/zoop.ts). */
   | { t: "structure_zoop"; type: StructureType; pieces: Array<{ x: number; y: number; z: number; rot: number }> }
   | { t: "unstructure"; id: number };
@@ -78,12 +78,15 @@ export type ClientMsg =
   | TrainClientMsg
   | CampaignClientMsg
   | OverclockClientMsg
+  | import("../vehicles/msgs").RoverClientMsg
+  | import("../build/msgs").PrecisionMsg
   | BlueprintClientMsg
   | ChatClientMsg;
 
 export type ServerMsg =
   | {
       t: "welcome";
+      rovers?: import("../vehicles/rover").RoverState[];
       blueprints?: Blueprint[];
       id: number;
       room: string;
@@ -139,5 +142,7 @@ export type ServerMsg =
   | TrainServerMsg
   | CampaignServerMsg
   | OverclockServerMsg
+  | import("../vehicles/msgs").RoverServerMsg
+  | { t: "precision_result"; ok: boolean; reason?: string; action: import("../build/msgs").PrecisionMsg["t"] }
   | BlueprintServerMsg
   | ChatServerMsg;

@@ -15,6 +15,10 @@ export class CameraRig {
   private readonly landDip = new Spring(170, 15);
   private readonly pitchKick = new Spring(220, 18);
   private trauma = 0;
+  private shake = 0;
+  addShake(amount: number) {
+    this.shake = Math.min(1, this.shake + Math.max(0, amount));
+  }
   private time = 0;
   private readonly eye = new THREE.Vector3();
   private readonly euler = new THREE.Euler(0, 0, 0, "YXZ");
@@ -71,7 +75,8 @@ export class CameraRig {
 
     // Shake (smooth noise via sum of sines, scaled by trauma²).
     this.trauma = Math.max(0, this.trauma - dt * 1.8);
-    const sh = this.trauma * this.trauma;
+    this.shake *= Math.exp(-1.45 * dt);
+    const sh = this.trauma * this.trauma + this.shake;
     const t = this.time * 22;
     const shakeP = (Math.sin(t * 1.3) + Math.sin(t * 2.7 + 1.1) * 0.5) * 0.012 * sh;
     const shakeY = (Math.sin(t * 1.7 + 2.0) + Math.sin(t * 3.1) * 0.5) * 0.012 * sh;

@@ -10,6 +10,7 @@ import { collectorPanel, tankPanel } from "../../refining/fluidPanels";
 import { reactorPanel, refineryPanel } from "../../refining/refineryPanels";
 import { pillarPanel, stationClick, stationPanel } from "../../trains/ui/stationPanel";
 import { utilityPanel } from "../../utility/utilityPanel";
+import { roverClick, roverPanel } from "../../vehicles/roverPanel";
 import { C } from "../HoloUI";
 import type { HoloAction } from "../pageTypes";
 import { nexusPanel } from "../tech/nexusPanel";
@@ -40,6 +41,7 @@ const PIPE_Y: Partial<Record<MachineType, number>> = {
  */
 export const machinePage: Page = {
   draw(c) {
+    if ((c.sel.machine ?? 0) < 0) return roverPanel(c);
     const m = c.sel.machine === null ? undefined : c.machineById(c.sel.machine);
     if (!m) {
       c.ui.text("La máquina ya no existe.", 40, 160, { size: 22, color: C.amber });
@@ -102,6 +104,7 @@ export const machinePage: Page = {
   click(id, c) {
     const m = c.sel.machine;
     if (m === null) return null;
+    if (m < 0) return roverClick(c, id);
     if (id === "wire") return (c.inventory.cable ?? 0) > 0 ? { t: "wire", from: m } : null;
     if (id.startsWith("unwire:")) return { t: "unwire", cable: Number(id.slice(7)) };
     if (id.startsWith("lay:"))

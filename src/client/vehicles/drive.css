@@ -1,0 +1,36 @@
+#drive {
+  position: absolute;
+  bottom: 4%;
+  right: 3%;
+  padding: 14px 18px;
+  width: min(374px, 94%);
+  background: linear-gradient(110deg, #04131df5, #091d2ae6);
+  border-left: 3px solid #56eafa;
+  color: #dffbff;
+  font: 600 15px monospace;
+}
+#drive strong {
+  font-size: 25px;
+}
+#drive span {
+  float: right;
+  color: #ffd583;
+  line-height: 30px;
+}
+#drive div {
+  background: #294352;
+  margin: 9px 0;
+}
+#drive i {
+  display: block;
+  height: 4px;
+  background: #ffbc51;
+}
+#drive small {
+  font: 13px sans-serif;
+  color: #b3dce7;
+}
+
+#hud:has(#drive:not([hidden])) :is(#keyguide, #hotbar, #hotbar-label, #crosshair) {
+  display: none;
+}

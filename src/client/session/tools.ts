@@ -10,6 +10,7 @@ import { Ambience } from "../audio/world/Ambience";
 import { BeltMode } from "../belts/BeltMode";
 import { Belts } from "../belts/Belts";
 import { Blueprints } from "../blueprints/Blueprints";
+import { DismantleMode } from "../build/DismantleMode";
 import { SupportLegs } from "../elevation/SupportLegs";
 import type { HoloMenu } from "../holo/HoloMenu";
 import type { HoloAction } from "../holo/pages/context";
@@ -30,11 +31,14 @@ import { BuildMode } from "../systems/BuildMode";
 import { Marks } from "../systems/Marks";
 import { TreeFelling } from "../systems/TreeFelling";
 import { Railway } from "../trains/Railway";
+import { Rovers } from "../vehicles/Rovers";
 import { WireMode } from "../wires/WireMode";
 import type { WorldScene } from "../world/WorldScene";
 
 /** What players build and leave in the world: machines (with their smoke and sound), build previews, cables, belts, water pipes, pings, scanner pulses, felled trees. */
 export interface Tools {
+  salvage: DismantleMode;
+  rovers: Rovers;
   blueprints: Blueprints;
   machines: Machines;
   smoke: MachineSmoke;
@@ -48,16 +52,13 @@ export interface Tools {
   laying: BeltMode;
   pipes: Pipes;
   piping: PipeMode;
-  /** The railway: track, trains, laying track and riding. */
   railway: Railway;
   structures: Structures;
   raising: StructureMode;
   marks: Marks;
   scanner: Scanner;
   felling: TreeFelling;
-  /** Stratic Cores floating in the world. */
   cores: CoreCrystals;
-  /** The quick bar (keys 1–8). */
   hotbar: QuickSlots;
   /** Legs and gantries under raised belt and pipe supports. */
   legs: SupportLegs;
@@ -75,7 +76,7 @@ export interface ToolDeps {
   /** A short HUD message. */
   toast: (text: string, color: string) => void;
   /** Who we are and the cores already collected (the welcome). */
-  welcome?: { id: number; cores?: number[]; blueprints?: import("../../shared/blueprints/blueprint").Blueprint[] };
+  welcome?: Pick<import("./Session").Welcome, "id" | "cores" | "blueprints" | "rovers">;
 }
 
 export function createTools(d: ToolDeps): Tools {
@@ -91,10 +92,10 @@ export function createTools(d: ToolDeps): Tools {
   const veg = scene.vegetation;
   const eye = [d.camera, scene.world, scene.ground] as const;
   const raising = new StructureMode(...eye, structures, machines, veg, d.player, net, audio, d.inventory);
-  const build = new BuildMode(...eye, machines, scene.vegetation, d.player, net, audio, d.inventory);
   const felled = (tree: number) => scene.vegetation.felled.has(tree);
   const wire = new WireMode(d.camera, scene.world, scene.ground, machines, d.player, net, audio, d.inventory, felled);
   const belts = new Belts(scene.world, (id) => machines.placed.get(id)?.state);
+  const build = new BuildMode(...eye, machines, scene.vegetation, d.player, net, audio, belts, d.inventory);
   const laying = new BeltMode(...eye, machines, belts, d.player, net, audio, d.inventory, felled);
   const pipes = new Pipes(scene.world, (id) => machines.placed.get(id)?.state);
   const piping = new PipeMode(...eye, machines, pipes, d.player, net, audio, d.inventory, felled);
@@ -126,6 +127,8 @@ export function createTools(d: ToolDeps): Tools {
     cores.group,
   );
   const all = {
+    salvage: new DismantleMode(d),
+    rovers: new Rovers(d, machines),
     blueprints: new Blueprints(d),
     ...{ machines, smoke, machineAudio, ghosts, build, wire, belts, laying, pipes, piping, structures, raising },
     railway,
@@ -134,14 +137,14 @@ export function createTools(d: ToolDeps): Tools {
   return { ...all, marks, scanner, felling, hotbar, cores, ambience, legs };
 }
 
-type Modes = Pick<Tools, "blueprints" | "build" | "wire" | "laying" | "piping" | "raising" | "railway">;
+type Modes = Pick<
+  Tools,
+  "salvage" | "rovers" | "blueprints" | "build" | "wire" | "laying" | "piping" | "raising" | "railway"
+>;
 
-/**
- * Carry out a wrist-menu action (most go to the server; "place", "wire", "lay", "pipe" and "track" start a mode here, and
- * copying or pasting a machine's settings is the suit's own clipboard).
- */
 export function holoActionHandler(menu: HoloMenu, net: NetClient, tools: Modes & Pick<Tools, "machines">) {
   return (a: NonNullable<HoloAction>) => {
+    if (a.t === "replay") return menu.onReplay?.(a.nexusId);
     if (a.t === "blueprint") {
       menu.close();
       stopModes(tools);
@@ -156,7 +159,8 @@ export function holoActionHandler(menu: HoloMenu, net: NetClient, tools: Modes &
     if (a.t === "place" || a.t === "wire" || a.t === "lay" || a.t === "pipe" || a.t === "track") {
       menu.close();
       stopModes(tools);
-      if (a.t === "place" && STRUCTURE_FOR_ITEM[a.item]) tools.raising.start(a.item);
+      if (a.t === "place" && a.item === "rover") tools.rovers.start();
+      else if (a.t === "place" && STRUCTURE_FOR_ITEM[a.item]) tools.raising.start(a.item);
       else if (a.t === "place") tools.build.start(a.item);
       else if (a.t === "wire") tools.wire.start(a.from);
       else if (a.t === "pipe") tools.piping.start(a.from);
@@ -165,6 +169,7 @@ export function holoActionHandler(menu: HoloMenu, net: NetClient, tools: Modes &
       return;
     }
     net.send(a);
+    if (a.t === "rover_pickup") menu.close();
     if (a.t === "cancel") menu.say("Trabajo cancelado: materiales devueltos", "#ffc04a");
     else if (a.t === "machine" && a.op === "dismantle") menu.close();
     else if (a.t === "research") menu.say(`Investigación activa: ${TECH_BY_ID[a.tech].name}`, "#c9a6ff");
@@ -179,7 +184,9 @@ export function holoActionHandler(menu: HoloMenu, net: NetClient, tools: Modes &
 export function stopModes(t: Modes): boolean {
   const was =
     t.build.active || t.wire.active || t.laying.active || t.piping.active || t.raising.active || t.railway.mode.active;
-  const bp = t.blueprints.active;
+  const bp = t.blueprints.active || t.rovers.active || t.salvage.active;
+  t.salvage.stop();
+  t.rovers.stop();
   t.blueprints.stop();
   t.raising.stop();
   t.build.stop();

@@ -20,11 +20,6 @@ import { HUD } from "./ui/hud/HUD";
 import { HudPresenter } from "./ui/hud/HudPresenter";
 import { WorldScene } from "./world/WorldScene";
 
-/**
- * Composition root. The world is built from the room seed *before* connecting,
- * so the main menu shows the real, live world behind it (cinematic camera);
- * joining drops the player into it and wires the network.
- */
 export class Game {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(78, 1, 0.05, 1500);
@@ -107,7 +102,8 @@ export class Game {
     const revived = () => this.presenter?.vitals.revived();
     const unlocked = (tech: TechId, by: string | null) => this.presenter?.tech.unlocked(tech, by);
     bindSessionNetwork({ session, scene, remotes: this.remotes, hud: this.hud, audio, revived, unlocked });
-    this.campaign = new CampaignClient(session, scene, stage, audio, this.hud);
+    const players = () => this.remotes.list().length + 1;
+    this.campaign = new CampaignClient(session, scene, stage, audio, this.hud, input, players);
     this.chat = new ChatClient(net, welcome.chat, {
       ...{ canOpen: () => input.locked && !session.menu.isOpen, lock: () => input.requestLock() },
       locked: () => input.locked,
@@ -116,7 +112,7 @@ export class Game {
     this.renderer.canvas.addEventListener("click", () => this.input.requestLock());
     this.renderer.beforeRender = (gl) => session.menu.backdrop.capture(gl, stage, camera, session.menu.root);
     document.addEventListener("pointerlockchange", () => {
-      const paused = !this.input.locked && !this.chat?.isOpen; // typing in the chat is not a pause
+      const paused = !this.input.locked && !this.chat?.isOpen && !this.campaign?.summary.dialog.open;
       if (paused) this.pauseSync();
       this.hud.setPaused(paused);
     });
@@ -124,14 +120,12 @@ export class Game {
     this.hud.setPaused(!this.input.locked);
   }
 
-  /** Debug/automation hook (used by the screenshot script). */
   debugSetView(x: number, z: number, yaw: number, pitch: number) {
     if (!this.session) return;
     this.session.player.spawn(x, z, yaw);
     this.session.player.pitch = pitch;
   }
 
-  /** Debug/automation hook: open the wrist menu on a page. */
   debugMenu(page: "craft" | "inventory" | "gear" | "map" | "tech" | "guide", x?: number, y?: number) {
     this.session?.menu.pin(page, x, y);
   }
@@ -140,7 +134,7 @@ export class Game {
     const s = this.session;
     if (s) {
       s.player.sprintBlocked = s.mining.active || s.anim.swinging;
-      s.player.fixed(dt, this.input);
+      if (!s.rovers.driving) s.player.fixed(dt, this.input);
     }
     this.input.endFixed();
   }
@@ -183,8 +177,10 @@ export class Game {
       networkOf: (id) => s.machines.networkOf(id),
     });
     s.viewModel.screen.update(dt, { x: p.pos.x, z: p.pos.z, yaw: p.yaw, inventory: s.inventory });
-    s.net.sendState(dt, { x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw, pitch: p.pitch, flags: netFlags(s) });
+    if (!s.rovers.driving)
+      s.net.sendState(dt, { x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw, pitch: p.pitch, flags: netFlags(s) });
     this.remotes.update(dt, s.net.renderTime());
+    s.rovers.seat(this.remotes);
     this.campaign?.update(dt);
     this.chat?.update(dt);
 

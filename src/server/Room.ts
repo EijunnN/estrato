@@ -23,6 +23,7 @@ import { GearSystem } from "./survival/GearSystem";
 import { HazardSystem } from "./survival/HazardSystem";
 import { TechSystem } from "./tech/TechSystem";
 import { type GameSocket, moveTo, type Publisher, parseClientMsg, type RoomOptions } from "./types";
+import { RoverSystem } from "./vehicles/RoverSystem";
 import { DayClock } from "./world/DayClock";
 
 const AUTOSAVE = 15; // seconds between autosaves while players are in the room
@@ -36,6 +37,7 @@ export class Room {
   private readonly deposits: DepositLedger;
   private readonly branches: BranchLedger;
   private readonly build: BuildSystem;
+  private readonly rovers: RoverSystem;
   private readonly blueprints: BlueprintSystem;
   private readonly gather: GatherSystem;
   private readonly inventories = new Inventories();
@@ -72,6 +74,7 @@ export class Room {
     this.campaign = roomCampaign(deps, this.tech, () => this.build, this.players);
     deps.research = nexusSink(this.tech, this.campaign);
     this.build = new BuildSystem(deps);
+    this.rovers = new RoverSystem(this.build, deps);
     this.blueprints = new BlueprintSystem(this.build, deps);
     this.gather = new GatherSystem(this.deposits, this.branches, deps, this.tech);
     this.gear = new GearSystem(this.inventories, deps.send);
@@ -86,11 +89,9 @@ export class Room {
   get size() {
     return this.players.size;
   }
-
   now() {
     return performance.now() - this.startedAt;
   }
-
   /** Returns false if the room is full. */
   add(ws: GameSocket): boolean {
     if (this.players.size >= NET.MAX_PLAYERS_PER_ROOM) return false;
@@ -100,24 +101,22 @@ export class Room {
     this.players.set(id, player);
     return true;
   }
-
   remove(ws: GameSocket) {
     const p = this.players.get(ws.data.playerId);
     if (p?.ws !== ws) return; // gone already (replaced by a newer socket of theirs)
     this.players.delete(ws.data.playerId);
     ws.unsubscribe(this.topic);
     if (!p.joined) return;
+    this.rovers.leave(p);
     if (!isEphemeral(p.ownerKey)) for (const kept of [this.inventories, this.gear, this.spawns]) kept.park(p);
     this.hazards.forget(p.info.id);
     this.build.leave(p);
     this.broadcast({ t: "leave", id: p.info.id });
   }
-
   onBinary(ws: GameSocket, data: Uint8Array) {
     const p = this.players.get(ws.data.playerId);
-    if (p?.joined) moveTo(p, data, (x, z) => this.world.height(x, z));
+    if (p?.joined && !this.rovers.driving(p)) moveTo(p, data, (x, z) => this.world.height(x, z));
   }
-
   onText(ws: GameSocket, raw: string) {
     const p = this.players.get(ws.data.playerId);
     const msg = p ? parseClientMsg(raw) : null;
@@ -125,23 +124,20 @@ export class Room {
     if (msg.t === "hello") return this.hello(p, msg);
     if (msg.t === "ping") return this.send(p, { t: "pong", id: msg.id, time: this.now() });
     if (!p.joined) return;
-    if (this.blueprints.handles(msg)) return this.blueprints.handle(p, msg);
-    for (const s of [this.build, this.gather, this.gear, this.tech, this.campaign, this.overclock, this.chat])
+    const { rovers, blueprints, build, gather, gear, tech, campaign, overclock, chat } = this;
+    for (const s of [rovers, blueprints, build, gather, gear, tech, campaign, overclock, chat])
       if (s.handles(msg)) return s.handle(p, msg as never);
   }
-
   /** Write the room's changes to the store (if it has one). */
   save() {
     this.saveIn = AUTOSAVE;
     const online = [...this.players.values()].filter((p) => p.joined && !isEphemeral(p.ownerKey));
     this.store?.save(this.name, collectRoom(this.parts(), online, this.now()));
   }
-
   dispose() {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
   }
-
   /** Let a player in (right password, a name that is free or theirs) and hand back what they carried, wore, where. */
   private hello(p: ServerPlayer, msg: Extract<ClientMsg, { t: "hello" }>) {
     if (p.joined) return;
@@ -161,22 +157,22 @@ export class Room {
     this.broadcast({ t: "join", player: p.info });
     p.ws.subscribe(this.topic); // after the join event: the joining player doesn't get their own
   }
-
   private parts(): RoomParts {
     const { deposits, branches, inventories, gear, spawns, tech, campaign, day, overclock: cores, gate } = this;
     return {
       ...{ deposits, branches, inventories, gear, spawns, tech, campaign, day, cores, gate },
+      rovers: this.rovers,
       blueprints: this.blueprints,
       ...this.build.parts(),
     };
   }
-
   private tick(dt: number) {
     this.deposits.tick(dt, (id, amount) => this.broadcast({ t: "node", id, amount }));
     const back = this.branches.regrow(this.now());
     if (back.length) this.broadcast({ t: "respawn", ids: back });
     this.gather.tick(this.players.values(), dt);
     this.build.tick(dt);
+    this.rovers.tick();
     this.hazards.tick(this.players.values(), dt);
     this.tech.tick(dt);
     this.campaign.tick(dt);
@@ -186,11 +182,10 @@ export class Room {
     const entries = snapshotEntries(this.players.values());
     if (entries.length > 1) this.pub.publish(this.topic, encodeSnapshot(this.now(), entries));
   }
-
   private readonly send = (p: ServerPlayer, msg: ServerMsg) => {
+    if (msg.t === "revive") this.rovers.leave(p, true);
     p.ws.send(JSON.stringify(msg));
   };
-
   private broadcast(msg: ServerMsg) {
     this.pub.publish(this.topic, JSON.stringify(msg));
     this.chat.observe(msg);

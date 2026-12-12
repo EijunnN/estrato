@@ -35,6 +35,8 @@ export interface PointerResult {
 
 /** What a click asks the menu to do beyond changing the selection. */
 export type HoloAction =
+  | import("../../shared/vehicles/msgs").RoverClientMsg
+  | { t: "replay"; nexusId: number }
   | { t: "blueprint"; bp?: import("../../shared/blueprints/blueprint").Blueprint }
   | { t: "craft"; recipe: string; count: number }
   | { t: "cancel"; slot: number }

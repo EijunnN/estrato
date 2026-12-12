@@ -2,7 +2,7 @@ import type { Blueprint } from "./blueprint";
 export type BlueprintClientMsg =
   | { t: "bp_save"; bp: Blueprint }
   | { t: "bp_delete"; id: string }
-  | { t: "bp_stamp"; id: string; x: number; y: number; z: number; rot: number };
+  | { t: "bp_stamp"; id: string; x: number; y: number; z: number; rot: number; fine?: boolean };
 export type BlueprintServerMsg =
   | { t: "blueprints"; list: Blueprint[] }
   | { t: "bp_result"; ok: boolean; reason?: string; placed?: number };

@@ -8,6 +8,7 @@ import { attributesOf, readGlb } from "../support/glb";
 const PATH = "assets/items/items.glb";
 
 test("items.glb holds a model for every item that is not a machine kit or a building piece, with the attributes the shader reads", async () => {
+  expect(ITEM_MESHES.rover).toBe("item_rover");
   const gltf = await readGlb(PATH);
   const present = new Set(gltf.nodes.map((n) => n.name));
   const loose = (Object.keys(ITEMS) as ItemId[]).filter(

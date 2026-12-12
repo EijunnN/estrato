@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { Blueprint } from "../../shared/blueprints/blueprint";
 import { planStamp } from "../../shared/blueprints/plan";
 import type { Vec3 } from "../../shared/rules/beltCurve";
+import { lockHint, Nudge } from "../build/nudge";
 import type { Input } from "../core/Input";
 import { hangCable } from "../machines/cableGeometry";
 import { MachineView } from "../machines/MachineView";
@@ -13,6 +14,7 @@ import type { WorldScene } from "../world/WorldScene";
 type Plan = ReturnType<typeof planStamp>;
 export class StampMode {
   readonly group = new THREE.Group();
+  readonly nudge = new Nudge(this.group);
   private material = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.41, depthWrite: false });
   private views: MachineView[];
   private pieces: THREE.Mesh[];
@@ -33,8 +35,10 @@ export class StampMode {
     if (input.pressed("rotate")) this.rot = (this.rot + 1) % 4;
     const step = Number(input.pressed("raise")) - Number(input.pressed("lower")) - input.consumeWheel();
     this.floor = THREE.MathUtils.clamp(this.floor + Math.sign(step), -4, 4);
-    const a = { ...aim, rot: this.rot };
-    const key = [Math.round(a.x), Math.round(a.z), Math.round(a.y * 4), a.rot, this.floor].join("/");
+    const anchor = this.plan && input.pressed("holster") ? { x: this.plan.x, y: aim.y, z: this.plan.z } : aim;
+    const pos = this.nudge.update(input, s.player.yaw, anchor, this.bp.structures.length ? 8 : 1);
+    const a = { ...pos, rot: this.rot, fine: this.nudge.locked };
+    const key = [a.fine, Math.round(a.x * 2), Math.round(a.z * 2), Math.round(a.y * 4), a.rot, this.floor].join("/");
     const click = input.pressed("primary");
     if (!this.plan || key !== this.last || performance.now() > this.age || click) {
       this.last = key;
@@ -71,6 +75,8 @@ export class StampMode {
       this.pending = true;
       s.net.send({ t: "bp_stamp", id: this.bp.id, ...this.plan.request });
     }
+    this.nudge.show(this.plan);
+    if (this.nudge.locked) return (this.plan.reason ? `${this.plan.reason} · ` : "") + lockHint;
     return `${this.plan.reason ?? `Estampar · ${this.bp.name}`} · R ${this.rot * 90}° · Rueda piso ${this.floor} · Clic der. salir`;
   }
   private clear() {
@@ -106,6 +112,7 @@ export class StampMode {
   }
   dispose() {
     this.clear();
+    this.nudge.dispose();
     this.material.dispose();
     for (const v of this.views) v.dispose();
   }

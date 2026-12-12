@@ -1,13 +1,17 @@
 import * as THREE from "three";
-import { type CampaignState, COLONY_BADGE } from "../../shared/campaign/phases";
+import type { CampaignState } from "../../shared/campaign/phases";
 import { MACHINES } from "../../shared/data/machines";
 import type { Audio } from "../audio/Audio";
+import type { Input } from "../core/Input";
 import type { Session } from "../session/Session";
 import type { HUD } from "../ui/hud/HUD";
 import type { WorldScene } from "../world/WorldScene";
 import { CampaignHud } from "./CampaignHud";
 import { CommsBand } from "./CommsBand";
 import { campaignNow } from "./campaignText";
+import { ColonySummary } from "./finale/ColonySummary";
+import { FinaleSequence } from "./finale/FinaleSequence";
+import { OrbitalStation, stationStage } from "./finale/OrbitalStation";
 import { OrbitalLaunch } from "./OrbitalLaunch";
 
 /**
@@ -18,6 +22,9 @@ import { OrbitalLaunch } from "./OrbitalLaunch";
 export class CampaignClient {
   private readonly hud = new CampaignHud();
   private readonly comms: CommsBand;
+  readonly summary: ColonySummary;
+  readonly station: OrbitalStation;
+  private readonly finale: FinaleSequence;
   private readonly launch: OrbitalLaunch;
   /** The scanner's age last frame (a pulse makes it drop); none yet, so the first frame never counts as a pulse. */
   private hintIn = 0;
@@ -30,21 +37,33 @@ export class CampaignClient {
     stage: THREE.Object3D,
     audio: Audio,
     hud: HUD,
+    input: Input,
+    players: () => number,
   ) {
     this.comms = new CommsBand(audio);
-    this.launch = new OrbitalLaunch(stage, scene.sky.giantDir, audio);
+    this.station = new OrbitalStation(stage, scene.sky.giantDir);
+    this.summary = new ColonySummary(() => {
+      hud.setPaused(!input.locked);
+      input.requestLock();
+    });
+    this.finale = new FinaleSequence(stage, this.station, s, audio, this.summary, players);
+    this.launch = new OrbitalLaunch(stage, this.station, audio);
+    s.menu.onReplay = (id) => {
+      if (s.campaign.completed) this.finale.start(id, s.self.name, true);
+    };
     campaignNow.state = s.campaign;
     const net = s.net;
     net.on("campaign", ({ campaign }) => this.set(campaign));
     net.on("comms", ({ text }) => this.comms.say(text));
     net.on("phaseLaunched", ({ phase, nexusId, by }) => {
+      if (phase === 4) return this.finale.start(nexusId, by);
       const p = s.machines.placed.get(nexusId);
       if (p) {
         const h = MACHINES.nexus.height;
         const top = new THREE.Vector3(p.state.x, p.view.group.position.y + h, p.state.z);
         this.launch.start(top, h, p.view);
       }
-      const what = phase >= 4 ? COLONY_BADGE : `Fase ${phase} lanzada a órbita`;
+      const what = `Fase ${phase} lanzada a órbita`;
       hud.toast(`${what} · ${by}`, "#ffb547");
     });
   }
@@ -57,8 +76,12 @@ export class CampaignClient {
       this.hintIn = 0.2;
       this.hud.set(s);
     }
-    this.comms.update(dt);
+    if (!this.finale.approaching) this.comms.update(dt);
+    const level = s.tech.sandbox ? 4 : stationStage(s.campaign);
+    const hold = this.finale.approaching || this.launch.approaching;
+    this.station.update(dt, s.rig.eyePosition, hold ? Math.max(0, level - 1) : level);
     this.launch.update(dt);
+    this.finale.update();
     // A scanner pulse restarts its age: tell the server once (it only counts for the first phase).
     const age = s.scanner.age;
     if (age < this.scanAge && !this.scanned && s.campaign.phase === 1) {

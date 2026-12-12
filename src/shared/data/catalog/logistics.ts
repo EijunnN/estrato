@@ -2,6 +2,15 @@ import type { ItemBody } from "../items";
 
 /** Advanced logistics (unlocked by research): the Mk2 belt, the filtering splitter and the belt lift. */
 export const LOGISTICS_ITEMS = {
+  rover: {
+    name: "Rover 4×4",
+    short: "Rover",
+    description:
+      "Colocar en el suelo para conducir y transportar hasta 600 uds. E para conducir, F para cargar y repostar.",
+    kind: "part",
+    stackSize: 1,
+    color: "#5bd8ef",
+  },
   belt2: {
     name: "Cinta Mk2",
     short: "Cinta Mk2",

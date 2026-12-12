@@ -8,7 +8,7 @@ export interface CompassMark {
   z: number;
   color: string;
   tag: string;
-  kind: "nexus" | "port" | "station" | "ping" | "deposit" | "core";
+  kind: "rover" | "nexus" | "port" | "station" | "ping" | "deposit" | "core";
 }
 
 /** Drone ports and train stations beyond the nearest few would only clutter the bar. */

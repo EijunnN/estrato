@@ -30,13 +30,14 @@ export type { RoomParts } from "./roomParts";
  * at phase 1, its objectives checked against the room on the first tick; every core still in the world, no machine
  * overclocked; supports on the ground or a foundation, every lift one floor high; every player back by the origin; public, no password, things by name until their operator claims them).
  */
-export const SAVE_VERSION = 22;
+export const SAVE_VERSION = 23;
 /** Every version this server reads: 1 to SAVE_VERSION. */
 export const LOADABLE_VERSIONS: readonly number[] = Array.from({ length: SAVE_VERSION }, (_, i) => i + 1);
 
 /** Everything a room has changed in its world, as saved. Times are relative (ms left). */
 export interface RoomSave {
   v: number;
+  rovers?: import("../../shared/vehicles/rover").SavedRover[];
   blueprints?: Blueprint[]; // v22
   /** [deposit id, amount] for deposits not full. */
   deposits: Array<[number, number]>;
@@ -96,6 +97,7 @@ export function collectRoom(r: RoomParts, online: Iterable<ServerPlayer>, now: n
     deposits: r.deposits.save(),
     branches: r.branches.save(now),
     felled: [...r.trees.felled],
+    rovers: r.rovers.save(),
     blueprints: r.blueprints.list(),
     machines: m.machines,
     cables: m.cables,
@@ -127,6 +129,7 @@ export function roomView(r: RoomParts) {
     belts: r.belts.list(),
     pipes: r.pipes.list(),
     felled: [...r.trees.felled],
+    rovers: r.rovers.list(),
     blueprints: r.blueprints.list(),
     tech: r.tech.save(),
     campaign: r.campaign.save(),
@@ -139,6 +142,7 @@ export function roomView(r: RoomParts) {
 }
 
 export function restoreRoom(r: RoomParts, s: RoomSave, now: number) {
+  r.rovers.load(s.v >= 23 ? s.rovers : undefined);
   r.blueprints.load(s.v >= 22 ? s.blueprints : undefined);
   r.deposits.load(s.deposits);
   r.branches.load(s.branches, now);

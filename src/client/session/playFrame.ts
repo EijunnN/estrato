@@ -23,6 +23,11 @@ const _d = new THREE.Vector3();
  */
 export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: number, alpha: number) {
   const menu = s.menu;
+  if (
+    input.pressed("escape") ||
+    (!input.locked && (s.build.nudge.locked || s.raising.nudge.locked || s.blueprints.locked || s.salvage.active))
+  )
+    stopModes(s);
   if (input.pressed("menu")) {
     if (!stopModes(s)) menu.toggle();
   }
@@ -34,22 +39,36 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
   if (input.pressed("tech") && !stopModes(s)) menu.togglePage("tech");
   if (input.pressed("guide") && !stopModes(s)) menu.togglePage("guide");
   s.map.update(dt, s.player.pos.x, s.player.pos.z);
-  if (!menu.isOpen) {
+  if (!menu.isOpen && !s.rovers.driving) {
     const [dx, dy] = input.consumeLook();
     s.player.look(dx, dy);
     s.anim.addLook(dx, dy);
     // F turns a lift while building, and hooks on to or lets go of a cable with the zipline.
-    if (input.pressed("inspect") && !s.build.active && !s.zipline.riding && !s.zipline.near) s.anim.inspect();
-    if (input.pressed("holster")) s.anim.toggleHolster();
+    if (input.pressed("inspect") && !s.build.active && !s.salvage.active && !s.zipline.riding && !s.zipline.near)
+      s.anim.inspect();
+    if (input.pressed("holster") && !s.build.active && !s.raising.active && !s.blueprints.active)
+      s.anim.toggleHolster();
     if (input.pressed("light")) s.flashlight.toggle();
   }
   s.rig.update(dt, alpha);
+  s.rovers.update(input, dt, menu);
+  s.viewModel.root.visible = !s.rovers.driving || menu.isOpen;
   camera.getWorldPosition(_o);
   camera.getWorldDirection(_d);
-  if (!menu.isOpen && !s.blueprints.active) updateQuickKeys(s, input, _o, _d);
-  if (!menu.isOpen && !s.blueprints.active) s.hotbar.update(input, s.inventory);
+  if (!menu.isOpen && !s.blueprints.active && !s.rovers.driving) updateQuickKeys(s, input, _o, _d);
+  if (!menu.isOpen && !s.blueprints.active && !s.rovers.driving) s.hotbar.update(input, s.inventory);
+  if ((s.build.active || s.raising.active) && input.pressed("interact") && !menu.isOpen) {
+    const open = s.machines.aim(_o, _d, USE_REACH + 2);
+    if (open) {
+      stopModes(s);
+      menu.openMachine(open.id);
+    }
+  }
   if (!menu.isOpen) {
-    if (s.blueprints.active) s.interaction.prompt = s.blueprints.update(s, input);
+    if (s.rovers.driving) s.interaction.prompt = null;
+    else if (s.salvage.active) s.interaction.prompt = s.salvage.update(s, input, _o, _d);
+    else if (s.rovers.active) s.interaction.prompt = s.rovers.place(input);
+    else if (s.blueprints.active) s.interaction.prompt = s.blueprints.update(s, input);
     else if (s.build.active) {
       s.build.update(input, dt);
       s.interaction.prompt = s.build.prompt;
@@ -64,12 +83,18 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
       const aboard = s.railway.ride.riding;
       const busy = s.zipline.riding || aboard;
       // A locomotive under the crosshair takes E before the station around it.
-      const board = busy ? null : s.railway.ride.offer(s.railway.trains.aim(_o, _d, USE_REACH + 4), input);
+      const board = busy
+        ? null
+        : (s.rovers.offer(_o, _d, input, menu) ??
+          s.railway.ride.offer(s.railway.trains.aim(_o, _d, USE_REACH + 4), input));
       const m = busy || board ? null : s.machines.aim(_o, _d, USE_REACH + 2);
       const zip = m || board ? null : zipPrompt(s, input, _o, _d);
       // Machines keep E; past them, an item riding a belt can be picked off it.
       const pick = m || board || zip || busy ? null : aimBeltItem(s.belts, _o, _d);
-      if (aboard) s.interaction.prompt = { key: "E", label: "Bajar del tren · ESPACIO" };
+      if (!busy && !board && input.pressed("dismantle")) {
+        s.salvage.start();
+        s.interaction.prompt = { key: "X", label: "Desmontaje masivo" };
+      } else if (aboard) s.interaction.prompt = { key: "E", label: "Bajar del tren · ESPACIO" };
       else if (board) s.interaction.prompt = board;
       else if (m) {
         s.interaction.prompt = { key: "E", subtitle: machineRole(m.type), label: `Abrir ${MACHINES[m.type].name}` };
@@ -82,13 +107,15 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
           s.interaction.grab();
         }
       } else s.interaction.update(input);
-      if (!busy) s.mining.update(input);
+      if (!busy && !board) s.mining.update(input);
     }
     s.marks.update(input, dt, !s.laying.active && !s.piping.active && !s.build.usesT);
   } else {
     s.interaction.prompt = null;
     s.marks.update(input, dt);
   }
+  input.nudging = s.build.nudge.locked || s.raising.nudge.locked || s.blueprints.locked;
+  input.sweeping = s.salvage.active;
   s.scanner.update(input, dt, !menu.isOpen);
   s.cores.update(dt, s.player.pos);
   camera.getWorldPosition(_o);

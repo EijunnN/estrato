@@ -32,6 +32,7 @@ export const ITEM_MESHES = {
   jetpack: "item_jetpack",
   drone: "item_drone",
   rail: "item_rail",
+  rover: "item_rover",
   train: "item_train",
   uranium_ore: "item_uranium_ore",
   polymer: "item_polymer",

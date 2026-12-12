@@ -145,7 +145,11 @@ export interface GhostState {
 
 export type BuildClientMsg =
   /** `y`: height of the point aimed at, to pick between floors; `floors`: how many floors a lift climbs (1..4). */
-  | { t: "build"; item: ItemId; x: number; z: number; rot: number; y?: number; reversed?: boolean; floors?: number }
+  | ({ t: "build"; item: ItemId; x: number; z: number; rot: number; y?: number } & {
+      precise?: boolean;
+      reversed?: boolean;
+      floors?: number;
+    })
   | ({ t: "ghost" } & GhostState)
   | { t: "mark"; x: number; y: number; z: number }
   /** `count`: how many to take, fuel, load, store or withdraw (all that fits when left out); `recipe`: (op "recipe"). */

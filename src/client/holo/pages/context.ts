@@ -32,6 +32,7 @@ export interface Selection {
   item: ItemId;
   search: string;
   searching: boolean;
+  cargoPages?: number[];
   compareFuel?: boolean;
   /** Machine whose page is open (E on a machine). */
   machine: number | null;
@@ -89,6 +90,7 @@ export function inventoryItem(sel: Selection, inv: Inventory): ItemId | null {
 /** Item previewed as a hologram on the current page (null: none, e.g. an empty inventory). */
 export function previewItem(sel: Selection, c: Pick<HoloContext, "machineById" | "inventory">): ItemId | null {
   if (sel.page === "blueprints" || sel.page === "gear" || sel.page === "map" || sel.page === "guide") return null;
+  if (sel.page === "machine" && (sel.machine ?? 0) < 0) return null;
   if (sel.page === "tech") return techUnlocks(sel.tech)[0]?.output ?? null;
   if (sel.page === "inventory") return inventoryItem(sel, c.inventory);
   const m = sel.page === "machine" && sel.machine !== null ? c.machineById(sel.machine) : undefined;

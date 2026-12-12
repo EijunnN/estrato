@@ -32,6 +32,7 @@ export class HoloMenu {
   readonly root = new THREE.Group();
   /** 0..1 how far the menu is open (drives the wrist raise). */
   openT = 0;
+  onReplay?: (id: number) => void;
   isOpen = false;
   onAction: (a: NonNullable<HoloAction>) => void = () => {};
   readonly book = new Codex();

@@ -19,7 +19,7 @@ export interface Site {
   inventory: Inventory;
   tech: TechState;
 }
-export type Anchor = Vec3 & { rot: number };
+export type Anchor = Vec3 & { rot: number; fine?: boolean };
 export function missing(cost: Inventory, inv: Inventory) {
   const items = [];
   for (const id of Object.keys(cost) as ItemId[]) {
@@ -93,7 +93,10 @@ export function planStamp(bp: Blueprint, a: Anchor, site: Site, floors = 0) {
   const distance = (s: StructureState) => Math.hypot(a.x - s.x, a.z - s.z, a.y - s.y);
   const grid = nearby.sort((l, r) => distance(l) - distance(r))[0];
   // A wall-only selection has no deck center. Translate its pivot to the closest parallel edge.
-  const origin = grid && { x: grid.x, z: grid.z };
+  const origin =
+    a.fine && !bp.structures.length
+      ? { x: Math.round(a.x * 2) / 2, z: Math.round(a.z * 2) / 2 }
+      : grid && { x: grid.x, z: grid.z };
   const first = bp.structures[0];
   if (origin && first && isWall(first.type) && !bp.structures.some((o) => isDeck(o.type))) {
     const part = rotateBlueprint(bp, 0, 0, 0, a.rot).structures[0]!;
