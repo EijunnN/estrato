@@ -1,0 +1,108 @@
+#hotbar::before {
+  content: attr(data-bar);
+  position: absolute;
+  right: calc(100% + 8px);
+  bottom: 0;
+  padding: 6px;
+  color: #72f6ff;
+  background: #041622dd;
+  font: bold 13px monospace;
+}
+#hotbar .slot.pinned::after {
+  content: "◆";
+  position: absolute;
+  bottom: 4px;
+  left: 5px;
+  color: #ffcd73;
+  font-size: 10px;
+}
+#hotbar .slot.spent {
+  opacity: 0.49;
+  filter: saturate(0.4);
+}
+#finder,
+#warning,
+#jobs {
+  position: absolute;
+  z-index: 12;
+  background: linear-gradient(115deg, #041622f7, #0a2534e8);
+  border: 1px solid #67e8ff42;
+  border-left: 3px solid #69eaff;
+  color: #edfaff;
+  font: 600 14px / 1.45 system-ui;
+  box-shadow: 0 6px 25px #00151f33;
+}
+#finder {
+  left: 50%;
+  top: 17%;
+  transform: translateX(-50%);
+  width: min(530px, 80vw);
+  padding: 14px;
+  z-index: 45;
+}
+#finder div,
+#jobs div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+#finder div {
+  padding: 8px 12px;
+  overflow-wrap: anywhere;
+}
+#finder small {
+  color: #a3c3cd;
+  white-space: nowrap;
+}
+#finder div:first-child,
+#jobs b {
+  font: 700 12px monospace;
+  color: #6ce8fa;
+  letter-spacing: 1px;
+  white-space: pre;
+}
+#finder div:nth-child(2) {
+  font-size: 22px;
+  border-bottom: 1px solid #65eaff55;
+  margin-bottom: 9px;
+}
+#finder .chosen {
+  color: #87fff6;
+  background: #14d9f623;
+  box-shadow: inset 2px 0 #65eaff;
+}
+#warning {
+  top: 14%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  color: #ffcf82;
+  border-color: #fdb35488;
+  font-size: 12px;
+}
+#jobs {
+  left: 18px;
+  top: 32%;
+  min-width: 214px;
+  padding: 10px 14px;
+  font-size: 13px;
+}
+#jobs strong {
+  display: block;
+  margin: 4px 0;
+  max-width: 228px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#jobs div {
+  color: #c3d6e0;
+  font-weight: 500;
+}
+#jobs span {
+  font: 600 12px monospace;
+}
+#jobs .ready {
+  color: #82ffb0;
+}

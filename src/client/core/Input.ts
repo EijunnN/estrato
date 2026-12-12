@@ -8,6 +8,8 @@ export class Input {
   private fixedEdges = new Set<Action>();
   private mdx = 0;
   private mdy = 0;
+  modal?: () => boolean;
+  barWheel?: (dir: number) => void;
   private wheel = 0;
   /** While set, key presses go here first (e.g. typing in the wrist menu's search); return true to swallow. */
   textSink: ((e: KeyboardEvent) => boolean) | null = null;
@@ -24,6 +26,8 @@ export class Input {
     document.addEventListener("mousemove", this.onMouseMove);
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
     const wheel = (e: WheelEvent) => {
+      if (this.modal?.()) return;
+      if (this.locked && e.altKey && this.barWheel) return this.barWheel(e.deltaY);
       if (this.locked) this.wheel += Math.sign(e.deltaY);
     };
     window.addEventListener("wheel", wheel, { passive: true });
@@ -118,7 +122,7 @@ export class Input {
 
   private onMouseDown = (e: MouseEvent) => {
     const a = BUTTONS[e.button];
-    if (!this.locked || !a) return;
+    if (!this.locked || !a || this.modal?.()) return;
     if (a === "pick") e.preventDefault(); // no autoscroll
     this.press(a);
   };

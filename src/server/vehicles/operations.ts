@@ -2,6 +2,7 @@ import { type ItemId, isItemId } from "../../shared/data/items";
 import type { Drive, RoverClientMsg } from "../../shared/vehicles/msgs";
 import { burn, energy, entries, fuelValue, type RoverState, TANK, TRUNK, units } from "../../shared/vehicles/rover";
 import { type Road, surface } from "../../shared/vehicles/roverPhysics";
+import { bulk } from "../control/bulk";
 import type { BuildDeps } from "../machines/buildDeps";
 import type { ServerPlayer } from "../state/players";
 
@@ -13,6 +14,11 @@ export function unload(d: BuildDeps, p: ServerPlayer, r: RoverState) {
 }
 export function transfer(d: BuildDeps, p: ServerPlayer, r: RoverState, m: Extract<RoverClientMsg, { t: "rover_op" }>) {
   const { item: i, count = 1, op } = m;
+  if (op === "same" || op === "collect") {
+    if (!bulk(p.inventory, r.trunk, TRUNK, op)) return "Sin espacio o materiales para transferir";
+    d.syncInventory(p);
+    return;
+  }
   if (
     !isItemId(i) ||
     !Number.isSafeInteger(count) ||

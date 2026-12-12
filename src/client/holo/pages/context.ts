@@ -146,7 +146,11 @@ export function affordable(cost: Cost, inv: Inventory, queue: QueueState): numbe
 }
 
 /** Fold a "Fabricar" click for `count` units into a craft action, clamped to what can be paid (none if not researched). */
-export function craftAction(recipe: Recipe, count: number, c: HoloContext): HoloAction {
+export function craftAction(
+  recipe: Recipe,
+  count: number,
+  c: Pick<HoloContext, "tech" | "queue" | "inventory">,
+): HoloAction {
   if (!recipeUnlocked(recipe, c.tech)) return null;
   const n = Math.min(count, affordable(recipe.inputs, c.inventory, c.queue));
   return n > 0 ? { t: "craft", recipe: recipe.id, count: n } : null;

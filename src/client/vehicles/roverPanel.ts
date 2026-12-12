@@ -68,12 +68,14 @@ export function roverPanel(c: HoloContext) {
     size: 16,
     color: C.amber,
   });
-  ui.text("Al desmontar se recupera la reserva, salvo la unidad en uso.", 662, 632, { size: 15, color: C.dim });
+  ui.button("same", "GUARDAR IGUALES", 662, 614, 276, 36, !r.speed && units(r.trunk) < TRUNK, C.cyan, 16);
+  ui.button("collect", "RECOGER TODO", 950, 614, 290, 36, !r.speed && units(r.trunk) > 0, C.ok, 16);
 }
 export function roverClick(c: HoloContext, key: string): HoloAction {
   const r = selected(c);
   if (!r || batchClick(key)) return null;
   const id = r.id;
+  if (key === "same" || key === "collect") return { t: "rover_op", op: key, id };
   if (key === "lamps") return { t: "rover_lights", id, on: !r.lights };
   if (key === "pickup") return { t: "rover_pickup", id };
   const [op, item] = key.split(":");

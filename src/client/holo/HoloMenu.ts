@@ -44,7 +44,7 @@ export class HoloMenu {
   private readonly cursor = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 0.04), createCursorMaterial());
   private readonly preview = new HoloPreview(0.15);
   private readonly beam = new HoloBeam();
-  private readonly sel: Selection = { ...FIRST_SELECTION };
+  readonly sel: Selection = { ...FIRST_SELECTION };
   private readonly cur = new THREE.Vector2(W * 0.6, H * 0.45);
   private readonly lens = new THREE.Vector3();
   private message: { text: string; color: string; until: number } | null = null;

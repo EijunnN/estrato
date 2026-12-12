@@ -16,7 +16,7 @@ const BARS = [10, 20, 25, 50, 100, 200, 250, 500, 1000];
 
 /** Mapa (M): the world around the player as a terrain map with live factories, deposits, players and pings. */
 export const mapPage: Page = {
-  hint: "ARRASTRA mover · RUEDA zoom · CLIC marcar · ESPACIO / C centrar · M cerrar",
+  hint: "ARRASTRA mover · RUEDA zoom · CLIC ping · P crear o borrar pin · C centrar · M cerrar",
   draw(c) {
     const { ui, map } = c;
     const g = ui.ctx;
@@ -50,6 +50,7 @@ export const mapPage: Page = {
       ui.fill(pt.x + 10, pt.y + 10, 70, 23, "#082331");
       ui.text("ROVER", pt.x + 14, pt.y + 22, { color: C.amber, size: 15, bold: true });
     }
+    map.pins.draw(c);
     g.restore();
     ui.stroke(r.x, r.y, r.w, r.h, C.faint, 1);
     ui.brackets(r.x, r.y, r.w, r.h, C.cyan, 18, 2);
@@ -78,6 +79,7 @@ function drive(c: HoloContext, p: HoloPointer): PointerResult {
   const { map } = c;
   const v = map.view;
   let redraw = v.update(p.dt) || map.tiles.pending > 0;
+  if (map.pins.draft) return { redraw: true };
   const inside = v.contains(p.x, p.y);
   if (inside && (p.dx || p.dy || !map.cursor)) redraw = true;
   map.cursor = inside ? { x: p.x, y: p.y } : null;

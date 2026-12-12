@@ -1,6 +1,9 @@
 import type { StructureState } from "../../../shared/data/structures";
 import type { BeltState, CableState, MachineState, PipeState, PlayerInfo } from "../../../shared/net/protocol";
 import type { WorldGen } from "../../../shared/world/worldgen";
+import { MapPins } from "../../control/MapPins";
+import { Monitor } from "../../control/Monitor";
+import { Tasks } from "../../control/Tasks";
 import type { DroneMark } from "../../drones/Drones";
 import type { RailFeeds } from "../../trains/ui/mapTrains";
 import { Discovery, type DiscoveryStore } from "./Discovery";
@@ -57,6 +60,9 @@ const DISCOVER_EVERY = 0.5;
  * layer switches, the drag in progress and the cursor's spot.
  */
 export class MapSource {
+  readonly pins = new MapPins();
+  readonly tasks = new Tasks();
+  readonly monitor = new Monitor();
   readonly view = new MapView(MAP_RECT);
   readonly tiles: MapTiles;
   readonly discovery: Discovery;
@@ -81,6 +87,7 @@ export class MapSource {
 
   /** Every frame, open or not: reveal deposits near the player, keep the view on them while following. */
   update(dt: number, x: number, z: number) {
+    this.monitor.update(dt, this.feeds, x, z);
     this.discoverIn -= dt;
     if (this.discoverIn <= 0) {
       this.discoverIn = DISCOVER_EVERY;

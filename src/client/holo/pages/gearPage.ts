@@ -23,7 +23,12 @@ const KEYS: Array<[string, string]> = [
   ["E", "Recoger · abrir máquina"],
   ["E EN CINTA", "Recoger objeto (el más cercano a la mira)"],
   ["Q", "Computadora de muñeca"],
-  ["M", "Mapa táctico"],
+  ["M · P", "Mapa · Pin en cursor · ← → color · Supr eliminar"],
+  ["ALT + 1–8", "Fijar / soltar ítem de mano, Inventario o buscador"],
+  ["ALT + RUEDA", "Alternar barras rápidas 1 / 2 / 3"],
+  ["N · TAB", "Buscar y calcular · Tab cerrar · ↵ abrir ficha"],
+  ["EN BÚSQUEDA", "Mayús ↵ receta · Alt ↵ fabricar ×1 · Ctrl ↵ construir"],
+  ["J", "Vaciar tareas de Fabricar y Planos"],
   ["K", "Tecnologías (investigación)"],
   ["G / B", "Guía táctica / Planos de fábrica"],
   ["V", "Escanear yacimientos (mantén: cambiar mineral)"],
@@ -135,10 +140,10 @@ function gearSlot(
 function controls({ ui }: HoloContext) {
   label(ui, "CONTROLES", 676, 110);
   KEYS.forEach(([key, what], i) => {
-    const y = 124 + i * 19;
-    ui.fill(672, y, 576, 18, i % 2 ? "rgba(79,224,255,0.03)" : "rgba(79,224,255,0.07)");
+    const y = 121 + i * 16.5;
+    ui.fill(672, y, 576, 16, i % 2 ? "rgba(79,224,255,0.03)" : "rgba(79,224,255,0.07)");
     ui.stroke(684, y + 2, 136, 15, C.dim, 1);
-    ui.text(key, 752, y + 11, { size: 11, bold: true, align: "center", maxW: 132 });
-    ui.text(what, 836, y + 11, { size: 14 });
+    ui.text(key, 752, y + 10, { size: 11, bold: true, align: "center", maxW: 132 });
+    ui.text(what, 836, y + 10, { size: 14, maxW: 410 });
   });
 }

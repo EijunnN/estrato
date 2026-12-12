@@ -1,3 +1,4 @@
+import { MIN_WATER } from "../../shared/control/status";
 import { POWER } from "../../shared/data/constants";
 import { ITEMS } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
@@ -9,7 +10,7 @@ import { runConsumer, wantsPower } from "./consumers";
 
 export { FUELS } from "../../shared/refining/machines";
 /** A turbine runs only with at least this much water in its boiler, a reactor with this much cooling water (L). */
-export const MIN_WATER = 0.05;
+export { MIN_WATER };
 
 /** How the simulation tells what changed (to broadcast it) and sets the flags players see. */
 export interface PowerOut {

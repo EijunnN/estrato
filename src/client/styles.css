@@ -1,3 +1,4 @@
+@import "./control/control.css";
 /* Entry stylesheet: one small file per UI area. */
 @import "./ui/styles/base.css";
 @import "./vehicles/drive.css";

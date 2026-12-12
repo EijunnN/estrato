@@ -6,6 +6,7 @@ import type { Settings } from "./app/settings";
 import type { Audio } from "./audio/Audio";
 import { CampaignClient } from "./campaign/CampaignClient";
 import { ChatClient } from "./chat/ChatClient";
+import { controls } from "./control/Console";
 import { Input } from "./core/Input";
 import { Loop } from "./core/Loop";
 import type { NetClient } from "./net/NetClient";
@@ -97,6 +98,7 @@ export class Game {
       toast: (text, color) => this.hud.toast(text, color),
     });
     this.session = session;
+    controls(session, input, welcome);
     scene.day.set(welcome.day);
     for (const p of welcome.players) this.remotes.add(p);
     const revived = () => this.presenter?.vitals.revived();

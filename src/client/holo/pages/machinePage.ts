@@ -129,7 +129,14 @@ export const machinePage: Page = {
     if (!id.startsWith("op:")) return null;
     const [, op = "", item, rule] = id.split(":");
     if (op === "take") return lot(c, m, op, null);
-    if (op === "dismantle" || op === "reverse" || op === "toggle_standby" || op === "drain")
+    if (
+      op === "same" ||
+      op === "collect" ||
+      op === "dismantle" ||
+      op === "reverse" ||
+      op === "toggle_standby" ||
+      op === "drain"
+    )
       return { t: "machine", id: m, op };
     if (op === "filter") return isFilterRule(rule) ? { t: "machine", id: m, op, port: Number(item), rule } : null;
     if (op === "contribute") return isItemId(item) ? { t: "machine", id: m, op, item } : { t: "machine", id: m, op };

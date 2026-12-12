@@ -1,7 +1,9 @@
+import { colors } from "../../../shared/control/pins";
 import { ITEMS } from "../../../shared/data/items";
 import { RESOURCE_NODES } from "../../../shared/data/resources";
 import type { Audio } from "../../audio/Audio";
 import { HazardAlarm } from "../../audio/hazardAlarm";
+import { Widgets } from "../../control/Widgets";
 import type { RemotePlayers } from "../../remote/RemotePlayers";
 import type { Renderer } from "../../render/Renderer";
 import { COLORS } from "../../scanner/Scanner";
@@ -26,6 +28,7 @@ export class HudPresenter {
   readonly tech = new TechHud();
   private readonly suit = new SuitHud();
   private hotbar: Hotbar | null = null;
+  private readonly widgets = new Widgets();
   private readonly compass = new CompassHud(document.querySelector("#hud") ?? document.body);
   private readonly alarm: HazardAlarm;
 
@@ -43,6 +46,7 @@ export class HudPresenter {
   }
 
   update(s: Session, dt: number, underwater: boolean) {
+    this.widgets.update(s, dt);
     const hud = this.hud;
     if (underwater !== this.wasUnderwater) {
       this.wasUnderwater = underwater;
@@ -53,7 +57,7 @@ export class HudPresenter {
     this.hotbar ??= new Hotbar(this.renderer.gl, s.self.hue);
     const placing = s.hotbar.placingItem !== null;
     hud.setPlacing(placing);
-    this.hotbar.update(s.hotbar.slots, s.inventory, s.hotbar.active, placing);
+    this.hotbar.update(s.hotbar.slots, s.inventory, s.hotbar.active, placing, s.hotbar.favorites);
     this.vitals.set(s.health);
     this.tech.set(s.tech);
     const jet = s.gear.back ? s.jetpack.charge : null;
@@ -73,6 +77,8 @@ export class HudPresenter {
     const marks = compassMarks(s.player.pos, s.machines.footprints(), s.marks.active(), deposits, cores);
     for (const r of s.rovers.all.values())
       if (r.driver !== s.self.id) marks.push({ kind: "rover", tag: "ROVER", x: r.x, z: r.z, color: "#ffc04a" });
+    for (const pin of s.map.pins.list)
+      marks.push({ kind: "pin", tag: pin.name, color: colors[pin.color]!, x: pin.x, z: pin.z });
     this.compass.update(s.player.pos, s.player.yaw, marks);
     hud.setPlayers(s.self, this.remotes.list(), this.showPlayers, s.room);
 

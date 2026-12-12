@@ -8,6 +8,7 @@ import { isGenerator } from "../../shared/rules/network";
 import { MAKERS } from "../../shared/rules/production";
 import type { BeltSystem } from "../belts/BeltSystem";
 import { setSmelt } from "../build/setSmelt";
+import { bulk } from "../control/bulk";
 import { manufacturerRecipe } from "../manufacturing/manufacturerOps";
 import type { PipeRemoval, PipeSystem } from "../pipes/PipeSystem";
 import { assemblerRecipe, drainTank, type RecipeCtx, recipeInputs, refineryRecipe } from "../refining/recipeOps";
@@ -53,7 +54,11 @@ export class MachineUse {
     if (op === "dismantle") return this.dismantle(p, m);
     const it = isItemId(item) ? item : null;
     let changed = false;
-    if (op === "take") changed = this.take(p, m, count);
+    if ((op === "same" || op === "collect") && m.type === "storage") {
+      changed = bulk(p.inventory, m.items, MACHINES.storage.capacity, op);
+      if (changed) this.d.syncInventory(p);
+      else this.fail(p, "Sin espacio o materiales para transferir");
+    } else if (op === "take") changed = this.take(p, m, count);
     else if (op === "fuel" && it) changed = this.fuel(p, m, it, count);
     else if (op === "load" && it)
       changed = m.type === "smelter" ? this.load(p, m, it, count) : this.ingredient(p, m, it, count);

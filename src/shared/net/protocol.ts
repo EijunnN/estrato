@@ -80,6 +80,7 @@ export type ClientMsg =
   | OverclockClientMsg
   | import("../vehicles/msgs").RoverClientMsg
   | import("../build/msgs").PrecisionMsg
+  | import("../control/pins").PinMsg
   | BlueprintClientMsg
   | ChatClientMsg;
 
@@ -87,6 +88,7 @@ export type ServerMsg =
   | {
       t: "welcome";
       rovers?: import("../vehicles/rover").RoverState[];
+      pins?: import("../control/pins").Pin[];
       blueprints?: Blueprint[];
       id: number;
       room: string;
@@ -144,5 +146,6 @@ export type ServerMsg =
   | OverclockServerMsg
   | import("../vehicles/msgs").RoverServerMsg
   | { t: "precision_result"; ok: boolean; reason?: string; action: import("../build/msgs").PrecisionMsg["t"] }
+  | { t: "pins"; list: import("../control/pins").Pin[] }
   | BlueprintServerMsg
   | ChatServerMsg;

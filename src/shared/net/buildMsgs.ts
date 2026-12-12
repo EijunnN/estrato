@@ -127,7 +127,8 @@ export interface BeltState {
  * powered machine (STANDBY_TYPES in machines.ts), `drain` empties a fluid tank (its fluid is lost).
  */
 export const MACHINE_OPS = [
-  ...["take", "fuel", "load", "recipe", "store", "withdraw", "dismantle", "contribute", "filter", "reverse"],
+  ...["take", "fuel", "load", "recipe", "store", "withdraw", "same", "collect"],
+  ...["dismantle", "contribute", "filter", "reverse"],
   ...["toggle_standby", "drain"],
 ] as const;
 export type MachineOp = (typeof MACHINE_OPS)[number];

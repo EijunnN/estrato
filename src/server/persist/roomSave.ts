@@ -37,6 +37,7 @@ export const LOADABLE_VERSIONS: readonly number[] = Array.from({ length: SAVE_VE
 /** Everything a room has changed in its world, as saved. Times are relative (ms left). */
 export interface RoomSave {
   v: number;
+  pins?: import("../../shared/control/pins").Pin[];
   rovers?: import("../../shared/vehicles/rover").SavedRover[];
   blueprints?: Blueprint[]; // v22
   /** [deposit id, amount] for deposits not full. */
@@ -97,6 +98,7 @@ export function collectRoom(r: RoomParts, online: Iterable<ServerPlayer>, now: n
     deposits: r.deposits.save(),
     branches: r.branches.save(now),
     felled: [...r.trees.felled],
+    pins: r.pins.list,
     rovers: r.rovers.save(),
     blueprints: r.blueprints.list(),
     machines: m.machines,
@@ -129,6 +131,7 @@ export function roomView(r: RoomParts) {
     belts: r.belts.list(),
     pipes: r.pipes.list(),
     felled: [...r.trees.felled],
+    pins: r.pins.list,
     rovers: r.rovers.list(),
     blueprints: r.blueprints.list(),
     tech: r.tech.save(),
@@ -142,6 +145,7 @@ export function roomView(r: RoomParts) {
 }
 
 export function restoreRoom(r: RoomParts, s: RoomSave, now: number) {
+  r.pins.load(s.pins);
   r.rovers.load(s.v >= 23 ? s.rovers : undefined);
   r.blueprints.load(s.v >= 22 ? s.blueprints : undefined);
   r.deposits.load(s.deposits);

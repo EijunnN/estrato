@@ -22,6 +22,7 @@ export const craftPage: Page = {
   },
   click(id, c) {
     const { sel } = c;
+    if (c.map?.tasks?.click(id, `r:${sel.recipe}`)) return null;
     if (BLUEPRINTS.click(id)) return null;
     const [kind, arg = ""] = id.split(":");
     if (kind === "cat") {
@@ -92,6 +93,7 @@ function detail(c: HoloContext) {
     y += 28;
   }
   requirements(c, r);
+  c.map?.tasks?.buttons(ui, `r:${r.id}`, 1090, 388);
   const tech = lockedBy(r, c);
   if (tech) {
     lockedBox(c, tech.name);

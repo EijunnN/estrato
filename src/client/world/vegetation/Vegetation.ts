@@ -8,7 +8,7 @@ import { bindModel, VARIANTS } from "../models/modelLibrary";
 import type { Colliders } from "../physics/Colliders";
 import { RockPools } from "../rock/RockPools";
 import type { ChunkListener } from "../streaming/ChunkManager";
-import { siteVersion } from "../terrain/siteMask";
+import { buildRevision, hiddenBush } from "../terrain/siteMask";
 import { createBranchGeometry, createBranchHighlight } from "./branchGeometry";
 import { chunkKey, type PackedChunk, packChunk } from "./chunkData";
 import { TreePools } from "./TreePools";
@@ -111,14 +111,13 @@ export class Vegetation implements ChunkListener {
   update(dt: number, focus: THREE.Vector3) {
     this.time.value += dt;
     this.timer += dt;
-    if (!this.dirty && (this.timer < 0.2 || focus.distanceToSquared(this.lastFocus) < 4)) {
-      if (this.coverVersion !== siteVersion) {
-        this.cover.rebucket(focus);
-        this.coverVersion = siteVersion;
-      }
+    if (
+      !this.dirty &&
+      this.coverVersion === buildRevision &&
+      (this.timer < 0.2 || focus.distanceToSquared(this.lastFocus) < 4)
+    )
       return;
-    }
-    this.coverVersion = siteVersion;
+    this.coverVersion = buildRevision;
     this.timer = 0;
     this.dirty = false;
     this.lastFocus.copy(focus);
@@ -143,6 +142,7 @@ export class Vegetation implements ChunkListener {
       for (let i = 0; i < c.treeSpecies.length; i++) {
         const d2 = dist2(c.treePos[i * 2]!, c.treePos[i * 2 + 1]!);
         if (d2 > far2 || this.felled.has(c.treeIds[i]!)) continue;
+        if (hiddenBush(c.treeSpecies[i]!, c.treePos[i * 2]!, c.treePos[i * 2 + 1]!)) continue;
         this.trees.push(c.treeSpecies[i]!, c.treeVariant[i]!, d2 < near2 ? 0 : 1, c.treeMats, i, c.tints);
       }
       for (let i = 0; i < c.rockVariant.length; i++) {

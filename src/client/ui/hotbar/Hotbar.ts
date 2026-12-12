@@ -48,16 +48,25 @@ export class Hotbar {
   }
 
   /** `active`: the item in hand; `placing`: its build mode is running. */
-  update(slots: Slots, inv: Inventory, active: ItemId | null, placing: boolean) {
+  update(
+    slots: Slots,
+    inv: Inventory,
+    active: ItemId | null,
+    placing: boolean,
+    fav: import("../../control/Favorites").Favorites,
+  ) {
     const counts = slots.map((id) => (id ? (inv[id] ?? 0) : 0));
-    const key = `${slots.join()}|${counts.join()}|${active}|${placing}`;
+    const key = `${slots.join()}|${counts.join()}|${active}|${placing}|${fav.page}|${fav.pins.join()}`;
     if (key === this.last) return;
+    this.root.dataset.bar = `${fav.page + 1}/3`;
     let ready = true;
     slots.forEach((id, i) => {
       const el = this.els[i];
       if (!el) return;
       const url = id ? this.icons.get(id) : null;
       if (id && !url) ready = false;
+      el.root.classList.toggle("pinned", !!fav.pins[i]);
+      el.root.classList.toggle("spent", !!id && !counts[i]);
       el.root.classList.toggle("full", !!id);
       el.root.classList.toggle("on", !!id && id === active);
       el.root.classList.toggle("placing", !!id && id === active && placing);

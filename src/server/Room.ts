@@ -8,6 +8,7 @@ import { BlueprintSystem } from "./blueprints/BlueprintSystem";
 import type { CampaignSystem } from "./campaign/CampaignSystem";
 import { nexusSink, roomCampaign } from "./campaign/roomCampaign";
 import { ChatSystem } from "./chat/ChatSystem";
+import { Pins } from "./control/Pins";
 import { BuildSystem } from "./machines/BuildSystem";
 import { roomBuildDeps } from "./machines/buildDeps";
 import { OverclockSystem } from "./overclock/OverclockSystem";
@@ -37,6 +38,7 @@ export class Room {
   private readonly deposits: DepositLedger;
   private readonly branches: BranchLedger;
   private readonly build: BuildSystem;
+  private readonly pins = new Pins();
   private readonly rovers: RoverSystem;
   private readonly blueprints: BlueprintSystem;
   private readonly gather: GatherSystem;
@@ -124,11 +126,14 @@ export class Room {
     if (msg.t === "hello") return this.hello(p, msg);
     if (msg.t === "ping") return this.send(p, { t: "pong", id: msg.id, time: this.now() });
     if (!p.joined) return;
+    if (msg.t === "pin_add" || msg.t === "pin_remove") {
+      if (this.pins.apply(msg)) this.broadcast({ t: "pins", list: this.pins.list });
+      return;
+    }
     const { rovers, blueprints, build, gather, gear, tech, campaign, overclock, chat } = this;
     for (const s of [rovers, blueprints, build, gather, gear, tech, campaign, overclock, chat])
       if (s.handles(msg)) return s.handle(p, msg as never);
   }
-  /** Write the room's changes to the store (if it has one). */
   save() {
     this.saveIn = AUTOSAVE;
     const online = [...this.players.values()].filter((p) => p.joined && !isEphemeral(p.ownerKey));
@@ -161,6 +166,7 @@ export class Room {
     const { deposits, branches, inventories, gear, spawns, tech, campaign, day, overclock: cores, gate } = this;
     return {
       ...{ deposits, branches, inventories, gear, spawns, tech, campaign, day, cores, gate },
+      pins: this.pins,
       rovers: this.rovers,
       blueprints: this.blueprints,
       ...this.build.parts(),

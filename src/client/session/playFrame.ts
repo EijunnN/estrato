@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { machineRole } from "../../shared/codex/machineRoles";
+import { diagnosis } from "../../shared/control/status";
 import { MACHINES } from "../../shared/data/machines";
 import { PlayerFlags } from "../../shared/net/protocol";
 import type { Input } from "../core/Input";
@@ -97,7 +98,11 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
       } else if (aboard) s.interaction.prompt = { key: "E", label: "Bajar del tren · ESPACIO" };
       else if (board) s.interaction.prompt = board;
       else if (m) {
-        s.interaction.prompt = { key: "E", subtitle: machineRole(m.type), label: `Abrir ${MACHINES[m.type].name}` };
+        s.interaction.prompt = {
+          key: "E",
+          subtitle: diagnosis(m) ?? machineRole(m.type),
+          label: `Abrir ${MACHINES[m.type].name}`,
+        };
         if (input.pressed("interact")) menu.openMachine(m.id);
       } else if (zip) s.interaction.prompt = zip;
       else if (pick) {
@@ -158,8 +163,8 @@ function lay(s: Session, mode: LayingMode, input: Input, dt: number) {
   if (!m) return;
   const exit = prompt?.label.includes("Clic der.") ? "" : " · Clic der. salir";
   s.interaction.prompt = prompt
-    ? { ...prompt, subtitle: machineRole(m.type), label: `${prompt.label} · E abrir${exit}` }
-    : { key: "E", subtitle: machineRole(m.type), label: `Abrir ${MACHINES[m.type].name}${exit}` };
+    ? { ...prompt, subtitle: diagnosis(m) ?? machineRole(m.type), label: `${prompt.label} · E abrir${exit}` }
+    : { key: "E", subtitle: diagnosis(m) ?? machineRole(m.type), label: `Abrir ${MACHINES[m.type].name}${exit}` };
   if (!input.pressed("interact")) return;
   stopModes(s);
   s.menu.openMachine(m.id);

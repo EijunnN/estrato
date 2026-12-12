@@ -14,7 +14,7 @@ function rows(bp: Blueprint) {
 const clamp = (n: number, max: number) => Math.max(0, Math.min(n, max));
 export const blueprintPage: Page = {
   hint: "RUEDA desplazar · B cerrar · Los planos se comparten con la sala",
-  draw({ ui, blueprints: b, inventory }) {
+  draw({ ui, blueprints: b, inventory, map }) {
     const bp = b.current;
     label(ui, `PLANOS DE SALA    /    ${b.list.length} DE 24`, 42, 118);
     ui.button("capture", "+ CAPTURAR BLOQUE", 42, 149, 264, 49);
@@ -47,7 +47,8 @@ export const blueprintPage: Page = {
       });
     });
     if (b.list.length > 6) ui.fill(560, 216 + (426 * b.scroll) / b.list.length, 4, (426 * 6) / b.list.length, C.cyan);
-    ui.text(bp.name, 612, 134, { size: 30, bold: true, maxW: 610 });
+    ui.text(bp.name, 612, 134, { size: 30, bold: true, maxW: 430 });
+    map.tasks.buttons(ui, `b:${bp.id}`, 1074, 119);
     ui.text(
       `Por ${bp.author}   /   ${bp.structures.length} estructuras · ${bp.belts.length} cintas · ${bp.pipes.length} tubos · ${bp.cables.length} cables`,
       613,
@@ -81,7 +82,8 @@ export const blueprintPage: Page = {
     else b.costScroll += p.wheel;
     return { redraw: true };
   },
-  click(id, { blueprints: b }) {
+  click(id, { blueprints: b, map }) {
+    if (b.current && map.tasks.click(id, `b:${b.current.id}`)) return null;
     const bp = b.current;
     if (id !== "delete") b.confirm = "";
     if (id.startsWith("bp:")) {

@@ -1,8 +1,9 @@
 import type { ItemId } from "../../shared/data/items";
 import { BELT_ITEM, type BeltTier } from "../../shared/data/ports";
 import type { Inventory } from "../../shared/net/protocol";
+import { Favorites } from "../control/Favorites";
 import { type Action, SLOTS } from "../core/Input";
-import { assignSlots, HOTBAR_SIZE, placeMode, pressSlot, type Slots } from "../ui/hotbar/hotbarSlots";
+import { HOTBAR_SIZE, placeMode, pressSlot, type Slots } from "../ui/hotbar/hotbarSlots";
 
 /** The build modes the bar starts (BuildMode, StructureMode, BeltMode, PipeMode, WireMode, RailMode). */
 export interface QuickModes {
@@ -21,6 +22,7 @@ export interface QuickModes {
  * modes' own cancel) puts it away. Anything else is just held, so its name shows above the bar.
  */
 export class QuickSlots {
+  readonly favorites = new Favorites();
   slots: Slots = new Array(HOTBAR_SIZE).fill(null);
   /** A non-placeable item picked from the bar. */
   private picked: ItemId | null = null;
@@ -49,10 +51,11 @@ export class QuickSlots {
 
   /** Follow the inventory, then act on keys 1–8. */
   update(input: { pressed(a: Action): boolean }, inv: Inventory) {
-    this.slots = assignSlots(this.slots, inv);
+    this.slots = this.favorites.assign(this.slots, inv);
     if (this.picked && !((inv[this.picked] ?? 0) > 0)) this.picked = null;
     const key = SLOTS.findIndex((a) => input.pressed(a));
-    if (key >= 0) this.press(key);
+    const item = this.slots[key];
+    if (key >= 0 && (!item || inv[item])) this.press(key);
   }
 
   press(index: number) {
@@ -63,7 +66,7 @@ export class QuickSlots {
     if (p.t === "place") this.place(p.item);
   }
 
-  private place(item: ItemId) {
+  place(item: ItemId) {
     const m = this.modes;
     const mode = placeMode(item);
     if (mode === "rover") m.rovers?.start();

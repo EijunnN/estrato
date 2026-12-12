@@ -4,10 +4,14 @@ import { MACHINES } from "../../../shared/data/machines";
 import { isRoof, STRUCTURE, type StructureState } from "../../../shared/data/structures";
 import type { MachineState } from "../../../shared/net/protocol";
 import type { Heightfield } from "../../../shared/rules/beltCurve";
+import { TRUNK_RADIUS } from "../../../shared/world/vegetation";
 
 export const MAX_SITES = 40;
 export const GRASS_EDGE = 0.6;
 export const GRAVEL_EDGE = 1.25;
+export let buildRevision = 0;
+export const hiddenBush = (species: number, x: number, z: number) =>
+  TRUNK_RADIUS[species] === 0 && siteDistance(x, z, 2.5) < 2.5;
 export let siteVersion = 0;
 export const siteUniforms = {
   uSites: { value: Array.from({ length: MAX_SITES }, () => new Vector4()) },
@@ -41,6 +45,7 @@ const cells = new Map<number, Omit<Site, "distance">[]>();
 const cell = (x: number) => Math.floor(x / 32);
 const key = (x: number, z: number) => x * 1048576 + z;
 export function indexSites(machines: Iterable<Machine>, structures: Iterable<StructureState>) {
+  buildRevision++;
   cells.clear();
   function add(x: number, z: number, radius: number, square: boolean) {
     const site = { x, z, radius, square };

@@ -14,7 +14,8 @@ export function storagePanel(c: HoloContext, m: MachineState) {
   const { ui } = c;
   const cap = MACHINES.storage.capacity;
   const used = units(m.items);
-  label(ui, "OCUPACIÓN", 36, 250);
+  ui.button("op:collect", "RECOGER TODO", 36, 234, 288, 32, used > 0, C.ok, 15);
+  ui.button("op:same", "GUARDAR IGUALES", 344, 234, 288, 32, used < cap, C.cyan, 15);
   ui.bar(36, 272, 596, 22, used / cap, used >= cap ? C.amber : ITEMS.storage.color);
   ui.text(`${used} / ${cap} u.`, 632, 316, { size: 18, bold: true, align: "right" });
   ui.text("Lo que guardes aquí lo puede retirar todo el equipo.", 36, 316, { size: 15, color: C.dim });

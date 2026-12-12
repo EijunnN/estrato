@@ -21,7 +21,11 @@ export interface ColonyStats {
 }
 
 /** Sum the room's networks and makers (smelters, assemblers, refineries, manufacturers). */
-export function colonyStats(machines: Iterable<MachineState>, cables: Iterable<CableState>): ColonyStats {
+export function colonyStats(
+  machines: Iterable<MachineState>,
+  cables: Iterable<CableState>,
+  overload?: (members: MachineState[]) => void,
+): ColonyStats {
   const byId = new Map<number, MachineState>();
   for (const m of machines) byId.set(m.id, m);
   const s: ColonyStats = {
@@ -39,7 +43,10 @@ export function colonyStats(machines: Iterable<MachineState>, cables: Iterable<C
     s.storedMJ += n.storedMJ;
     s.storeMJ += n.storeMJ;
     if (n.consumers > 0 && n.capacityKW <= 0 && members.some((m) => m.working || !m.powered)) s.unpowered++;
-    else if (n.demandKW > n.capacityKW + 0.5) s.overloaded++;
+    else if (n.demandKW > n.capacityKW + 0.5) {
+      s.overloaded++;
+      overload?.(members);
+    }
     const share = coverage(n);
     for (const m of members) {
       const c = m.working && MAKERS.has(m.type) ? cycleOf(m) : undefined;
