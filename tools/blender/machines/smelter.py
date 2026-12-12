@@ -100,6 +100,14 @@ def body():
         for k in range(6):
             p.add(box(1.1, 0.03, 0.03, at(0, 0.8 + k * 0.08, s * 0.845), bevel=0.004, segs=1), M["dark"])
         p.add(box(1.4, 0.035, 0.02, at(0, 1.42, s * 0.81), bevel=0.006, segs=1), M["accent"])
+        # Refractory tap below the grate, edged with a folding slag trough.
+        face = at(0,.52,s*.83,ry=0 if s>0 else math.pi)
+        p.add(box(.72,.31,.10,face,bevel=.022), M["housing"])
+        p.add(box(.58,.21,.07,face @ at(0,0,.069),bevel=.012), M["dark"])
+        p.add(box(.57,.034,.27,face @ at(0,-.10,.20,rx=.22),bevel=.006), M["steel"])
+        for side in (-1,1):
+            p.add(box(.045,.11,.27,face @ at(side*.282,-.06,.20,rx=.22),bevel=.005), M["copper"])
+            p.add(box(.055,.32,.06,face @ at(side*.33,0,.08),bevel=0), M["hazard"])
     # status display above the ore mouth, buttons beside the mouth
     bezel(p, SCREEN, -math.pi / 2, SCALE)
     for k in range(3):
@@ -113,6 +121,8 @@ def body():
     for y in (2.5, 2.95):
         p.add(cyl(0.2, 0.2, 0.05, at(stack[0], y, stack[1]), segs=20, bevel=0.008), M["copper"])
     p.add(lathe([(0.24, 3.38), (0.18, 3.44), (0.0, 3.48)], at(stack[0], 0, stack[1]), 20, cap=True), M["gunmetal"])
+    p.add(lathe([(.163,3.17),(.185,3.32),(.245,3.38),(.245,3.407),(.186,3.445)],
+                at(stack[0],0,stack[1]),20), M["rubber"])
     # fan housing and guard (blades are smelter_fan)
     p.add(lathe([(0.22, TOP), (0.27, TOP), (0.27, TOP + 0.14), (0.22, TOP + 0.14), (0.22, TOP)], at(FAN[0], 0, FAN[2]), 28), M["gunmetal"])
     for a in (0.0, math.pi / 2):
@@ -127,6 +137,7 @@ def core():
     p = Part()
     for s in (-1, 1):
         p.add(box(1.1, 0.48, 0.02, at(0, 1.0, s * 0.815), bevel=0.0, segs=1), M["white"])
+        p.add(box(.44,.046,.012,at(0,.477,s*.943),bevel=0), M["white"])
     p.add(cyl(0.22, 0.22, 0.01, at(FAN[0], TOP + 0.005, FAN[2]), segs=24, bevel=0.0), M["white"])
     return p.build("smelter_core", 0, scale=SCALE)
 

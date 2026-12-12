@@ -1,5 +1,6 @@
 import { ITEMS, type ItemId } from "../../../../shared/data/items";
 import type { Recipe } from "../../../../shared/data/recipes";
+import { itemLink } from "../../codex/links";
 import { C } from "../../HoloUI";
 import { label } from "../chrome";
 import type { HoloContext } from "../context";
@@ -35,9 +36,10 @@ export function requirements(c: HoloContext, r: Recipe) {
     const { x, y, w, h } = cells[i]!;
     const have = c.inventory[id] ?? 0;
     const color = have >= need ? C.ok : C.bad;
+    itemLink(ui, id, x, y, w, h, grid ? w - 83 : 228);
     if (!grid) {
       ui.itemIcon(id, x, y, 28);
-      ui.text(ITEMS[id].name, x + 40, y + 14, { size: 17 });
+      ui.text(ITEMS[id].name, x + 40, y + 14, { size: 17, maxW: 176 });
       ui.bar(x + 244, y + 8, 220, 12, have / need, color);
       ui.text(`${have} / ${need}`, x + w, y + 14, { size: 17, bold: true, align: "right", color });
       return;

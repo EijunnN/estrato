@@ -121,6 +121,11 @@ export class StructureSystem {
     return null;
   }
 
+  insert({ type, x, y, z, rot }: StructureState) {
+    const piece = { id: this.nextId++, type, x, y, z, rot };
+    this.all.set(piece.id, piece);
+    return piece;
+  }
   save(): { structures: SavedStructure[]; next: number } {
     const quarter = (rot: number) => Math.round(quarterTurn(rot) / (Math.PI / 2));
     return { structures: this.list().map((s) => [s.id, s.type, s.x, s.y, s.z, quarter(s.rot)]), next: this.nextId };

@@ -69,7 +69,7 @@ export class RefiningFx {
       this.glow += ((look.working ? 0.7 + 0.3 * look.load : 0) - this.glow) * Math.min(1, dt * 1.2);
       const pulse = 0.82 + 0.12 * Math.sin(time * 2.1) + 0.06 * Math.sin(time * 7.7);
       this.core.emissiveIntensity = 0.15 + 5.5 * this.glow * pulse;
-      if (this.light) this.light.intensity = 420 * this.glow * pulse;
+      if (this.light) this.light.intensity = 135 * this.glow * pulse;
     }
   }
 

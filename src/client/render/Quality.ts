@@ -7,6 +7,7 @@ export interface QualitySettings {
   shadowDistance: number;
   grassDensity: number; // blades per m²
   grassRadius: number; // meters around the player
+  ao: boolean;
   bloom: boolean;
   antialias: boolean;
 }
@@ -14,6 +15,7 @@ export interface QualitySettings {
 export const QUALITY: Record<QualityLevel, QualitySettings> = {
   low: {
     level: "low",
+    ao: false,
     maxPixelRatio: 1,
     shadowMapSize: 1024,
     shadowDistance: 40,
@@ -24,6 +26,7 @@ export const QUALITY: Record<QualityLevel, QualitySettings> = {
   },
   medium: {
     level: "medium",
+    ao: false,
     maxPixelRatio: 1.5,
     shadowMapSize: 2048,
     shadowDistance: 60,
@@ -34,6 +37,7 @@ export const QUALITY: Record<QualityLevel, QualitySettings> = {
   },
   high: {
     level: "high",
+    ao: true,
     maxPixelRatio: 2,
     shadowMapSize: 4096,
     shadowDistance: 80,

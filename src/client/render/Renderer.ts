@@ -10,6 +10,8 @@ import {
   VignetteEffect,
 } from "postprocessing";
 import * as THREE from "three";
+import { AoPass } from "./post/aoPass";
+import { aoActive } from "./post/receiveAo";
 import type { QualitySettings } from "./Quality";
 
 /**
@@ -20,6 +22,7 @@ import type { QualitySettings } from "./Quality";
 export class Renderer {
   readonly gl: THREE.WebGLRenderer;
   readonly composer: EffectComposer;
+  private ao?: AoPass;
   private resScale = 1;
   private basePixelRatio: number;
   private slowFrames = 0;
@@ -85,6 +88,14 @@ export class Renderer {
     this.gl.setSize(w, h, true);
   }
 
+  setAo(on: boolean) {
+    if (on && !this.ao && this.gl.extensions.has("EXT_color_buffer_float")) {
+      this.ao = new AoPass(this.scene, this.camera);
+      this.composer.addPass(this.ao, 0);
+    }
+    if (this.ao) this.ao.enabled = on;
+  }
+
   get resolutionScale() {
     return this.resScale;
   }
@@ -92,7 +103,9 @@ export class Renderer {
   render(dt: number, frameMs: number) {
     this.gl.info.reset();
     this.beforeRender(this.gl);
+    aoActive.value = this.ao?.enabled === true;
     this.composer.render(dt);
+    aoActive.value = false;
     if (this.dynamicResolution) this.adaptResolution(frameMs);
   }
 

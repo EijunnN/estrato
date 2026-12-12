@@ -61,6 +61,32 @@ export function bindSettingsPanel(settings: Settings, activeLevel: QualityLevel,
     hint.textContent = v === activeLevel ? "Se aplica al volver a cargar." : "Recarga la página para aplicarla.";
   });
 
+  const ao = document.createElement("div");
+  ao.className = "field";
+  ao.innerHTML =
+    '<span class="label">Oclusión ambiental (SSAO)</span><div class="segmented" role="group" aria-label="Oclusión ambiental"></div>';
+  hint.parentElement?.after(ao);
+  for (const [label, value] of [
+    ["Auto", null],
+    ["Activada", true],
+    ["Desactivada", false],
+  ] as const) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.classList.toggle("on", settings.ao === value);
+    button.setAttribute("aria-pressed", String(settings.ao === value));
+    button.onclick = () => {
+      settings.ao = value;
+      for (const b of ao.querySelectorAll("button")) {
+        b.classList.toggle("on", b === button);
+        b.setAttribute("aria-pressed", String(b === button));
+      }
+      saveSettings(settings);
+      apply(settings);
+    };
+    ao.lastElementChild?.append(button);
+  }
   const range = (id: string, key: RangeKey, fmt: (v: number) => string) => bindRange(id, key, fmt, settings, apply);
   range("s-sens", "sensitivity", FORMAT.sensitivity);
   range("s-fov", "fov", (v) => `${v}°`);

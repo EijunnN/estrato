@@ -4,6 +4,7 @@ import type { BeltState, MachineState } from "../../shared/net/protocol";
 import { type RouteStyle, routePath } from "../../shared/routing/route";
 import { type BeltPath, beltPath, type Heightfield, type PortEnd } from "../../shared/rules/beltCurve";
 import { beltSpeed, portEnd } from "../../shared/rules/belts";
+import { AO_LAYER, receiveAo } from "../render/post/receiveAo";
 import { BeltItems } from "./BeltItems";
 import { beltGeometry, TILE } from "./beltGeometry";
 
@@ -74,7 +75,9 @@ export class Belts {
   private readonly looks = ([1, 2] as const).map((tier) => {
     const map = chevrons(LOOKS[tier]);
     const band = new THREE.MeshStandardMaterial({ map, roughness: tier === 2 ? 0.6 : 0.85 });
+    band.onBeforeCompile = (s) => receiveAo(s);
     const metal = new THREE.MeshStandardMaterial({ color: LOOKS[tier].rails, roughness: 0.4, metalness: 0.7 });
+    metal.onBeforeCompile = (s) => receiveAo(s);
     return { tier, map, materials: [band, metal] };
   });
 
@@ -174,6 +177,7 @@ export class Belts {
       if (!path) continue;
       const mesh = new THREE.Mesh(beltGeometry(path, this.world), this.materialsOf(s));
       mesh.castShadow = mesh.receiveShadow = true;
+      mesh.layers.enable(AO_LAYER);
       this.group.add(mesh);
       this.laid.set(id, { state: s, path, tier: s.tier ?? 1, mesh });
       this.waiting.delete(id);

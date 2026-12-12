@@ -45,6 +45,8 @@ export const machineOnTop = (s: StructureState, m: Standing) =>
   isDeck(s.type) && m.y !== undefined && Math.abs(m.y - s.y) < 0.05 && pieceTop(s, m.x, m.z, 0.5) !== null;
 
 export interface StructureQuery {
+  /** Whole modules must stay on their lattice. Symmetric decks may match a differently rotated deck. */
+  exact?: boolean;
   type: StructureType;
   /** The point aimed at (on the ground, a floor or a wall). */
   x: number;
@@ -118,8 +120,12 @@ export function snapStructure(world: WorldGen, q: StructureQuery): StructurePlac
   for (const s of spots) {
     const flat = Math.hypot(s.x - q.x, s.z - q.z);
     // In a finished hall several floor edges can feed the same stair bay. R selects the uphill direction.
+    if (q.exact) {
+      if (flat > 0.001) continue;
+      if (!isDeck(q.type) && Math.abs(Math.sin((s.rot - rot) / (wall ? 1 : 2))) > 0.01) continue;
+    }
     const turn = q.type === "stairs" ? 0.1 * (1 - Math.cos(rot - s.rot)) : 0;
-    const k = flat + Math.abs(q.y - mid(s)) * 0.75 + turn;
+    const k = flat + Math.abs(q.y - (q.exact ? s.y : mid(s))) * 0.75 + turn;
     if (flat < GRID * 0.75 && k < score && !taken(s, q.type, list)) [best, score] = [s, k];
   }
   const solo = () => {

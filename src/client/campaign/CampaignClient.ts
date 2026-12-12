@@ -20,6 +20,7 @@ export class CampaignClient {
   private readonly comms: CommsBand;
   private readonly launch: OrbitalLaunch;
   /** The scanner's age last frame (a pulse makes it drop); none yet, so the first frame never counts as a pulse. */
+  private hintIn = 0;
   private scanAge = Number.NEGATIVE_INFINITY;
   private scanned = false;
 
@@ -51,7 +52,11 @@ export class CampaignClient {
   update(dt: number) {
     const s = this.s;
     this.comms.muted = s.tech.sandbox;
-    this.hud.set(s.campaign, s.tech.sandbox);
+    this.hintIn -= dt;
+    if (this.hintIn <= 0) {
+      this.hintIn = 0.2;
+      this.hud.set(s);
+    }
     this.comms.update(dt);
     this.launch.update(dt);
     // A scanner pulse restarts its age: tell the server once (it only counts for the first phase).

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { machineRole } from "../../shared/codex/machineRoles";
 import { MACHINES } from "../../shared/data/machines";
 import { PlayerFlags } from "../../shared/net/protocol";
 import type { Input } from "../core/Input";
@@ -25,6 +26,10 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
   if (input.pressed("menu")) {
     if (!stopModes(s)) menu.toggle();
   }
+  if (input.pressed("blueprints")) {
+    stopModes(s);
+    menu.togglePage("blueprints");
+  }
   if (input.pressed("map") && !stopModes(s)) menu.togglePage("map");
   if (input.pressed("tech") && !stopModes(s)) menu.togglePage("tech");
   if (input.pressed("guide") && !stopModes(s)) menu.togglePage("guide");
@@ -41,10 +46,11 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
   s.rig.update(dt, alpha);
   camera.getWorldPosition(_o);
   camera.getWorldDirection(_d);
-  if (!menu.isOpen) updateQuickKeys(s, input, _o, _d);
-  if (!menu.isOpen) s.hotbar.update(input, s.inventory);
+  if (!menu.isOpen && !s.blueprints.active) updateQuickKeys(s, input, _o, _d);
+  if (!menu.isOpen && !s.blueprints.active) s.hotbar.update(input, s.inventory);
   if (!menu.isOpen) {
-    if (s.build.active) {
+    if (s.blueprints.active) s.interaction.prompt = s.blueprints.update(s, input);
+    else if (s.build.active) {
       s.build.update(input, dt);
       s.interaction.prompt = s.build.prompt;
     } else if (s.wire.active) lay(s, s.wire, input, dt);
@@ -66,7 +72,7 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
       if (aboard) s.interaction.prompt = { key: "E", label: "Bajar del tren · ESPACIO" };
       else if (board) s.interaction.prompt = board;
       else if (m) {
-        s.interaction.prompt = { key: "E", label: `Abrir ${MACHINES[m.type].name}` };
+        s.interaction.prompt = { key: "E", subtitle: machineRole(m.type), label: `Abrir ${MACHINES[m.type].name}` };
         if (input.pressed("interact")) menu.openMachine(m.id);
       } else if (zip) s.interaction.prompt = zip;
       else if (pick) {
@@ -125,8 +131,8 @@ function lay(s: Session, mode: LayingMode, input: Input, dt: number) {
   if (!m) return;
   const exit = prompt?.label.includes("Clic der.") ? "" : " · Clic der. salir";
   s.interaction.prompt = prompt
-    ? { ...prompt, label: `${prompt.label} · E abrir${exit}` }
-    : { key: "E", label: `Abrir ${MACHINES[m.type].name}${exit}` };
+    ? { ...prompt, subtitle: machineRole(m.type), label: `${prompt.label} · E abrir${exit}` }
+    : { key: "E", subtitle: machineRole(m.type), label: `Abrir ${MACHINES[m.type].name}${exit}` };
   if (!input.pressed("interact")) return;
   stopModes(s);
   s.menu.openMachine(m.id);

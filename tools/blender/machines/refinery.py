@@ -75,6 +75,18 @@ def block(p):
             p.add(cyl(0.02, 0.02, 0.04, at(x + math.cos(a) * 0.215, 1.85 + math.sin(a) * 0.215, z1 + 0.09, rx=math.pi / 2), segs=6, bevel=0.0), M["steel"])
         p.add(cyl(0.05, 0.05, 0.3, at(x, 1.05, z1 + 0.05, rx=math.pi / 2), segs=10), M["steel"])  # valve stem
         p.add(lathe([(0.15, -0.015), (0.15, 0.015), (0.12, 0.015), (0.12, -0.015), (0.15, -0.015)], at(x, 1.05, z1 + 0.22, rx=math.pi / 2), 18), M["hazard"])
+        wheel = at(x,1.05,z1+.22)
+        for j in range(3):
+            p.add(box(.26,.023,.026,wheel @ at(rz=j*math.pi/3),bevel=0), M["hazard"])
+        dial = at(x,1.41,z1+.086)
+        p.add(cyl(.122,.122,.18,dial @ at(rx=math.pi/2),segs=12,bevel=0), M["gunmetal"])
+        p.add(cyl(.102,.102,.012,dial @ at(0,0,.093,rx=math.pi/2),segs=12,bevel=0), M["ceramic"])
+        p.add(box(.014,.139,.014,dial @ at(0,.018,.105,rz=(k-1)*.83),bevel=0), M["dark"])
+    # Perforated maintenance step along the operator side.
+    p.add(box(3.9,.09,.52,at(0,.38,2.05),bevel=.01), GRATING)
+    for j in range(21):
+        p.add(box(.05,.023,.49,at(-1.84+j*.184,.434,2.05),bevel=0), M["steel"])
+    p.add(box(3.9,.065,.04,at(0,.4,2.31),bevel=0), M["hazard"])
     p.add(box(2.0, 0.08, 0.1, at(0.97, 0.75, z1 + 0.03), bevel=0.01), M["steel"])
     for k in range(12):  # hazard stripe at the foot of the front
         m = M["hazard"] if k % 2 == 0 else M["dark"]

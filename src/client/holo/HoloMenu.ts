@@ -2,13 +2,14 @@ import * as THREE from "three";
 import { damp } from "../../shared/util/math";
 import type { Audio } from "../audio/Audio";
 import type { Input } from "../core/Input";
+import { Codex } from "./codex/navigation";
 import { HoloBackdrop } from "./glass/HoloBackdrop";
 import { HoloBeam } from "./HoloBeam";
 import { HoloPreview } from "./HoloPreview";
 import { H, HoloUI, W } from "./HoloUI";
 import { createCursorMaterial, createPanelMaterial } from "./holoMaterial";
 import { ItemIcons } from "./ItemIcons";
-import { drawChrome, tabClick } from "./pages/chrome";
+import { drawChrome } from "./pages/chrome";
 import {
   craftRefusal,
   type HoloAction,
@@ -16,9 +17,8 @@ import {
   type PageId,
   previewItem,
   type Selection,
-  typeSearch,
 } from "./pages/context";
-import { FIRST_SELECTION, PAGES } from "./pages/index";
+import { FIRST_SELECTION } from "./pages/index";
 
 /** Panel size and placement in camera space (m). */
 const PW = 1.08;
@@ -28,17 +28,13 @@ const CURSOR_SPEED = 1.5;
 
 export type HoloData = Omit<HoloContext, "ui" | "sel" | "time">;
 
-/**
- * The wrist computer's projected menu (Q): a hologram panel unfolding from the
- * left wrist, driven by a virtual cursor while the player keeps walking. Pages
- * draw into a canvas; the rotating 3D preview and the cursor float over it.
- */
 export class HoloMenu {
   readonly root = new THREE.Group();
   /** 0..1 how far the menu is open (drives the wrist raise). */
   openT = 0;
   isOpen = false;
   onAction: (a: NonNullable<HoloAction>) => void = () => {};
+  readonly book = new Codex();
   private readonly ui = new HoloUI();
   private readonly texture = new THREE.CanvasTexture(this.ui.canvas);
   readonly backdrop = new HoloBackdrop();
@@ -88,7 +84,8 @@ export class HoloMenu {
 
   /** Open straight on a page (M: the map), or close if it is already showing it. */
   togglePage(page: PageId) {
-    if (this.isOpen && this.sel.page === page) return this.close();
+    if (!this.book.current && this.isOpen && this.sel.page === page) return this.close();
+    this.book.reset();
     this.sel.page = page;
     this.redrawIn = 0;
     if (!this.isOpen) this.toggle();
@@ -96,6 +93,7 @@ export class HoloMenu {
 
   /** Open on a machine's page (E on a machine). */
   openMachine(id: number) {
+    this.book.reset();
     Object.assign(this.sel, { machine: id, page: "machine" });
     if (!this.isOpen) this.toggle();
     this.redrawIn = 0;
@@ -104,6 +102,7 @@ export class HoloMenu {
   /** Debug/automation: open on a page without pointer lock (screenshots). */
   pin(page: PageId, cursorX = W * 0.6, cursorY = H * 0.45) {
     this.pinned = this.isOpen = true;
+    this.book.reset();
     this.sel.page = page;
     this.cur.set(cursorX, cursorY);
     this.ui.hover = null;
@@ -112,6 +111,7 @@ export class HoloMenu {
 
   close() {
     if (!this.isOpen) return;
+    this.book.reset();
     this.isOpen = this.pinned = false;
     Object.assign(this.sel, { searching: false, machine: null });
     if (this.sel.page === "machine") this.sel.page = "craft";
@@ -151,7 +151,7 @@ export class HoloMenu {
     const [mx, my] = this.input.consumePointer();
     const [dx, dy] = [mx * CURSOR_SPEED, my * CURSOR_SPEED];
     const { input } = this;
-    const got = PAGES[this.sel.page].pointer?.(c, {
+    const got = this.book.page(this.sel).pointer?.(c, {
       ...{ x: this.cur.x, y: this.cur.y, dx, dy, dt, hover: this.ui.hover },
       ...{ down: input.down("primary"), pressed: input.pressed("primary"), wheel: input.consumeWheel() },
       key: (a) => input.pressed(a),
@@ -171,10 +171,8 @@ export class HoloMenu {
     if (!this.input.pressed("primary") || !hover) return;
     this.audio.ui("click");
     this.redrawIn = 0;
-    const tab = tabClick(hover);
-    const action = tab ? null : PAGES[this.sel.page].click(hover, c);
-    if (tab) this.sel.page = tab;
-    else if (action) this.onAction(action);
+    const action = this.book.click(hover, c);
+    if (action) this.onAction(action);
     else if (hover.startsWith("make:")) {
       this.audio.ui("error");
       this.say(craftRefusal(c), "#ff6a50");
@@ -185,14 +183,14 @@ export class HoloMenu {
     this.redrawIn = 0.1;
     this.ui.begin();
     if (this.message && this.time > this.message.until) this.message = null;
-    drawChrome(c, this.message, PAGES[this.sel.page].hint);
-    PAGES[this.sel.page].draw(c);
-    this.preview.show(previewItem(this.sel, c));
+    drawChrome(c, this.message, this.book.page(this.sel).hint);
+    this.book.page(this.sel).draw(c);
+    this.preview.show(this.book.current ? null : previewItem(this.sel, c));
     this.texture.needsUpdate = true;
   }
 
   private onKey(e: KeyboardEvent): boolean {
-    if (!this.isOpen || !typeSearch(this.sel, e)) return false;
+    if (!this.isOpen || !this.book.key(this.sel, e)) return false;
     this.redrawIn = 0;
     return true;
   }

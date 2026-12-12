@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { VegetationChunk } from "../../../shared/world/vegetation";
 import type { WorldGen } from "../../../shared/world/worldgen";
+import { AO_LAYER } from "../../render/post/receiveAo";
 import { buildChunkGeometry } from "../terrain/chunkGeometry";
 import { CHUNK, CHUNK_RES, type Ground } from "./Ground";
 
@@ -138,6 +139,7 @@ export class ChunkManager {
       } else {
         c.mesh = new THREE.Mesh(geo, this.material);
         c.mesh.receiveShadow = true;
+        c.mesh.layers.enable(AO_LAYER);
         c.mesh.castShadow = res === CHUNK_RES;
         c.mesh.matrixAutoUpdate = false;
         this.group.add(c.mesh);

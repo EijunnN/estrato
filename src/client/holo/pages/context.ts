@@ -22,7 +22,7 @@ import type { HoloAction } from "../pageTypes";
 
 export type { HoloAction, HoloPointer, Page, PointerResult } from "../pageTypes";
 
-export type PageId = "craft" | "inventory" | "gear" | "map" | "tech" | "guide" | "machine";
+export type PageId = "craft" | "inventory" | "gear" | "map" | "tech" | "guide" | "blueprints" | "machine";
 
 /** What the player has selected in the wrist menu (survives closing it). */
 export interface Selection {
@@ -32,6 +32,7 @@ export interface Selection {
   item: ItemId;
   search: string;
   searching: boolean;
+  compareFuel?: boolean;
   /** Machine whose page is open (E on a machine). */
   machine: number | null;
   /** Technology picked in the tree. */
@@ -42,6 +43,7 @@ export interface Selection {
 
 /** Everything a page needs to draw itself. */
 export interface HoloContext {
+  blueprints: import("../../blueprints/Blueprints").Blueprints;
   ui: HoloUI;
   sel: Selection;
   inventory: Inventory;
@@ -86,7 +88,7 @@ export function inventoryItem(sel: Selection, inv: Inventory): ItemId | null {
 
 /** Item previewed as a hologram on the current page (null: none, e.g. an empty inventory). */
 export function previewItem(sel: Selection, c: Pick<HoloContext, "machineById" | "inventory">): ItemId | null {
-  if (sel.page === "gear" || sel.page === "map" || sel.page === "guide") return null;
+  if (sel.page === "blueprints" || sel.page === "gear" || sel.page === "map" || sel.page === "guide") return null;
   if (sel.page === "tech") return techUnlocks(sel.tech)[0]?.output ?? null;
   if (sel.page === "inventory") return inventoryItem(sel, c.inventory);
   const m = sel.page === "machine" && sel.machine !== null ? c.machineById(sel.machine) : undefined;

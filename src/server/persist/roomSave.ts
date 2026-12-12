@@ -1,28 +1,16 @@
+import type { Blueprint } from "../../shared/blueprints/blueprint";
 import type { CampaignState } from "../../shared/campaign/phases";
 import type { TechState } from "../../shared/data/tech";
-import type { DroneState } from "../../shared/drones/flight";
 import type { BeltState, CableState, GearState, Inventory, PipeState } from "../../shared/net/protocol";
 import type { RailState } from "../../shared/trains/rails";
-import type { RoomGate } from "../access/RoomGate";
 import type { RoomAccess } from "../access/roomAccess";
-import type { BeltSim } from "../belts/BeltSim";
-import type { CampaignSystem } from "../campaign/CampaignSystem";
 import type { SavedMachine } from "../machines/consumers";
-import type { MachineSim } from "../machines/MachineSim";
-import type { OverclockSystem } from "../overclock/OverclockSystem";
-import type { PipeSim } from "../pipes/PipeSim";
-import type { BranchLedger } from "../state/BranchLedger";
-import type { DepositLedger } from "../state/DepositLedger";
-import type { Inventories } from "../state/Inventories";
-import type { PlayerSpawns, SavedSpawn } from "../state/PlayerSpawns";
+import type { SavedSpawn } from "../state/PlayerSpawns";
 import type { ServerPlayer } from "../state/players";
-import type { TreeLedger } from "../state/TreeLedger";
-import type { SavedStructure, StructureSystem } from "../structures/StructureSystem";
-import type { GearSystem } from "../survival/GearSystem";
-import type { TechSystem } from "../tech/TechSystem";
-import type { Railway } from "../trains/Railway";
-import type { DayClock } from "../world/DayClock";
+import type { SavedStructure } from "../structures/StructureSystem";
+import type { RoomParts } from "./roomParts";
 
+export type { RoomParts } from "./roomParts";
 /**
  * v2 adds smelter and storage fields to machines, v3 conveyor belts (with what
  * rides them), v4 water pipes and the water in pumps and turbines, v5 the gear each
@@ -42,13 +30,14 @@ import type { DayClock } from "../world/DayClock";
  * at phase 1, its objectives checked against the room on the first tick; every core still in the world, no machine
  * overclocked; supports on the ground or a foundation, every lift one floor high; every player back by the origin; public, no password, things by name until their operator claims them).
  */
-export const SAVE_VERSION = 21;
+export const SAVE_VERSION = 22;
 /** Every version this server reads: 1 to SAVE_VERSION. */
 export const LOADABLE_VERSIONS: readonly number[] = Array.from({ length: SAVE_VERSION }, (_, i) => i + 1);
 
 /** Everything a room has changed in its world, as saved. Times are relative (ms left). */
 export interface RoomSave {
   v: number;
+  blueprints?: Blueprint[]; // v22
   /** [deposit id, amount] for deposits not full. */
   deposits: Array<[number, number]>;
   /** [branch pile id, ms until it grows back]. */
@@ -96,27 +85,6 @@ export interface RoomSave {
   operators?: Record<string, string>;
 }
 
-/** The parts of a room that hold saved state. */
-export interface RoomParts {
-  deposits: DepositLedger;
-  branches: BranchLedger;
-  trees: TreeLedger;
-  machines: MachineSim;
-  belts: BeltSim;
-  pipes: PipeSim;
-  inventories: Inventories;
-  gear: GearSystem;
-  spawns: PlayerSpawns;
-  tech: TechSystem;
-  campaign: Pick<CampaignSystem, "save" | "load">;
-  cores: Pick<OverclockSystem, "save" | "load">;
-  structures: StructureSystem;
-  day: DayClock;
-  drones: { list(): DroneState[]; load(list: unknown[]): void };
-  railway: Pick<Railway, "save" | "load">;
-  gate: Pick<RoomGate, "save" | "load">;
-}
-
 export function collectRoom(r: RoomParts, online: Iterable<ServerPlayer>, now: number): RoomSave {
   const m = r.machines.save();
   const b = r.belts.save();
@@ -128,6 +96,7 @@ export function collectRoom(r: RoomParts, online: Iterable<ServerPlayer>, now: n
     deposits: r.deposits.save(),
     branches: r.branches.save(now),
     felled: [...r.trees.felled],
+    blueprints: r.blueprints.list(),
     machines: m.machines,
     cables: m.cables,
     belts: b.belts,
@@ -158,6 +127,7 @@ export function roomView(r: RoomParts) {
     belts: r.belts.list(),
     pipes: r.pipes.list(),
     felled: [...r.trees.felled],
+    blueprints: r.blueprints.list(),
     tech: r.tech.save(),
     campaign: r.campaign.save(),
     cores: r.cores.save(),
@@ -169,6 +139,7 @@ export function roomView(r: RoomParts) {
 }
 
 export function restoreRoom(r: RoomParts, s: RoomSave, now: number) {
+  r.blueprints.load(s.v >= 22 ? s.blueprints : undefined);
   r.deposits.load(s.deposits);
   r.branches.load(s.branches, now);
   for (const id of s.felled) r.trees.felled.add(id);

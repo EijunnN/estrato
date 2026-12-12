@@ -76,8 +76,10 @@ function detail(c: HoloContext) {
   drawPreviewFrame(ui, r ? `${r.seconds} s / unidad` : "");
   if (!r) return;
   const def = ITEMS[r.output];
+  ui.region(`codex:${r.output}`, 652, 104, 250, 280);
+  ui.region(`codex:${r.output}`, 922, 104, 322, 42);
   const x = 922;
-  ui.text(def.name.toUpperCase(), x, 122, { size: 26, bold: true });
+  ui.text(def.name.toUpperCase(), x, 122, { size: 26, bold: true, maxW: 322 });
   const kind = { machine: "MÁQUINA", gear: "EQUIPO", structure: "ESTRUCTURA", part: "RECURSO", resource: "RECURSO" }[
     def.kind
   ];

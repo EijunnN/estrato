@@ -88,6 +88,11 @@ export class Trains {
     }
   }
 
+  hasRoute() {
+    for (const r of this.all.values()) if (r.state.status !== "no_route") return true;
+    return false;
+  }
+
   get(id: number): TrainState | undefined {
     return this.all.get(id)?.state;
   }

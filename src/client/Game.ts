@@ -66,13 +66,13 @@ export class Game {
 
   applySettings(s: Settings) {
     this.settings = s;
+    this.renderer.setAo(s.ao ?? this.quality.ao);
     this.input.sensitivity = 0.0022 * s.sensitivity;
     this.input.invertY = s.invertY;
     this.audio.setVolume(s.volume, s.musicVolume);
     if (this.session) this.session.rig.baseFov = s.fov;
   }
 
-  /** Build the world for a seed and preload the area around spawn. */
   loadWorld(seed: number) {
     const w = new WorldScene(this.scene, this.renderer, this.quality, seed);
     this.world = w;
@@ -136,7 +136,6 @@ export class Game {
     this.session?.menu.pin(page, x, y);
   }
 
-  // ------------------------------------------------------------------ loop
   private fixed(dt: number) {
     const s = this.session;
     if (s) {
@@ -173,6 +172,7 @@ export class Game {
     menu.update(dt, {
       ...{ inventory: s.inventory, queue: s.queue, gear: s.gear, health: s.health, map: s.map, tech: s.tech },
       campaign: s.campaign,
+      blueprints: s.blueprints,
       day: this.world?.day.time ?? 0,
       player: { ...s.self, room: s.room, players: this.remotes.list().length + 1, x: p.pos.x, z: p.pos.z, yaw: p.yaw },
       machines: () => s.machines.footprints(),

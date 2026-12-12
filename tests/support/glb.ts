@@ -3,7 +3,7 @@ import { expect } from "bun:test";
 /** Just the glTF JSON chunk of a .glb: enough to check mesh names and vertex attributes. */
 export interface GltfJson {
   nodes: { name: string; mesh?: number; translation?: number[]; rotation?: number[]; scale?: number[] }[];
-  meshes: { name: string; primitives: { attributes: Record<string, number> }[] }[];
+  meshes: { name: string; primitives: { indices?: number; attributes: Record<string, number> }[] }[];
   /** POSITION accessors carry their bounding box. */
   bufferViews: { byteOffset?: number; byteStride?: number }[];
   accessors?: { count: number; bufferView: number; byteOffset?: number; min?: number[]; max?: number[] }[];

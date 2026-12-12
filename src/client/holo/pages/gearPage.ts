@@ -25,7 +25,7 @@ const KEYS: Array<[string, string]> = [
   ["Q", "Computadora de muñeca"],
   ["M", "Mapa táctico"],
   ["K", "Tecnologías (investigación)"],
-  ["G", "Guía táctica (guías animadas)"],
+  ["G / B", "Guía táctica / Planos de fábrica"],
   ["V", "Escanear yacimientos (mantén: cambiar mineral)"],
   ["CLIC + CLIC", "Tender cable, cinta o tubería (desde Q)"],
   ["CLIC CENTRAL", "Cuentagotas: construir otro de lo apuntado"],

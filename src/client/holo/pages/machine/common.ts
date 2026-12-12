@@ -102,6 +102,7 @@ export function header(c: HoloContext, m: MachineState, net: NetworkStats) {
     : m.type === "nexus"
       ? nexusStatus(c.tech)
       : status(m, net, wired, flowing);
+  ui.region(`codex:${MACHINES[m.type].item}`, 36, 104, 340, 28);
   ui.text(MACHINES[m.type].name.toUpperCase(), 36, 124, { size: 30, bold: true });
   ui.fill(36, 146, 8, 8, `hsl(${m.hue} 90% 60%)`);
   ui.text(`UNIDAD #${m.id}`, 52, 151, { size: 13, color: C.dim });

@@ -3,6 +3,7 @@ import { WORLD } from "../../../shared/data/constants";
 import { aerial, solar } from "../../render/atmo/air";
 import { cloudShadow } from "../../render/atmo/cloudShadow";
 import { GLSL_NOISE } from "../../render/glsl";
+import { receiveAo } from "../../render/post/receiveAo";
 import { depositUniform, GLSL_DEPOSITS } from "../deposits/depositMask";
 import { GLSL_BIOME_PALETTE } from "./biomePalette";
 import { GLSL_TERRAIN_MASKS } from "./masks";
@@ -13,6 +14,7 @@ export function createTerrainMaterial(): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0 });
   mat.onBeforeCompile = (shader) => {
     aerial(shader);
+    receiveAo(shader, true);
     cloudShadow(shader);
     Object.assign(shader.uniforms, siteUniforms, { uDeposits: depositUniform, uSolar: solar });
     shader.vertexShader = shader.vertexShader

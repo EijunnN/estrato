@@ -4,6 +4,7 @@ import { FLUIDS } from "../../shared/refining/fluids";
 import type { BeltPath, Heightfield } from "../../shared/rules/beltCurve";
 import { pipePath } from "../../shared/rules/pipes";
 import { applyIndustrial } from "../materials/industrialMaterial";
+import { AO_LAYER } from "../render/post/receiveAo";
 import { PIPE_R, pipeGeometry } from "./pipeGeometry";
 
 interface Laid {
@@ -111,6 +112,7 @@ export class Pipes {
       const hubs = { a: a?.type === "pipe_support", b: b?.type === "pipe_support" };
       const mesh = new THREE.Mesh(pipeGeometry(path, this.world, hubs), this.materials(s));
       mesh.castShadow = mesh.receiveShadow = true;
+      mesh.layers.enable(AO_LAYER);
       this.group.add(mesh);
       this.laid.set(id, { state: s, path, mesh });
       this.waiting.delete(id);

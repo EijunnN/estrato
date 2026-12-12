@@ -1,14 +1,15 @@
 import { NET } from "../shared/data/constants";
-import type { ItemId } from "../shared/data/items";
 import { type ClientMsg, encodeSnapshot, type ServerMsg } from "../shared/net/protocol";
 import { roomSeed } from "../shared/util/math";
 import { BIOME_NAMES, WorldGen } from "../shared/world/worldgen";
 import { isEphemeral } from "./access/OperatorRegistry";
 import { RoomGate } from "./access/RoomGate";
+import { BlueprintSystem } from "./blueprints/BlueprintSystem";
 import type { CampaignSystem } from "./campaign/CampaignSystem";
 import { nexusSink, roomCampaign } from "./campaign/roomCampaign";
 import { ChatSystem } from "./chat/ChatSystem";
-import { type BuildDeps, BuildSystem } from "./machines/BuildSystem";
+import { BuildSystem } from "./machines/BuildSystem";
+import { roomBuildDeps } from "./machines/buildDeps";
 import { OverclockSystem } from "./overclock/OverclockSystem";
 import type { RoomStore } from "./persist/RoomStore";
 import { collectRoom, type RoomParts, restoreRoom, roomView } from "./persist/roomSave";
@@ -35,6 +36,7 @@ export class Room {
   private readonly deposits: DepositLedger;
   private readonly branches: BranchLedger;
   private readonly build: BuildSystem;
+  private readonly blueprints: BlueprintSystem;
   private readonly gather: GatherSystem;
   private readonly inventories = new Inventories();
   private readonly gear: GearSystem;
@@ -62,16 +64,15 @@ export class Room {
     this.world = new WorldGen(this.seed);
     this.deposits = new DepositLedger(this.world);
     this.branches = new BranchLedger(this.world);
-    const deps: BuildDeps = {
-      ...{ world: this.world, now: () => this.now(), send: (p, m) => this.send(p, m) },
-      broadcast: (m) => this.broadcast(m),
-      ...{ give: (p, item, n) => this.give(p, item, n), fits: (p, items) => this.inventories.fits(p, items) },
-      ...{ syncInventory: (p) => this.send(p, { t: "inv", inventory: p.inventory }), sun: () => this.day.sun() },
-    };
+    const deps = roomBuildDeps(this.inventories, {
+      ...{ world: this.world, send: this.send, broadcast: (m) => this.broadcast(m) },
+      ...{ now: () => this.now(), sun: () => this.day.sun() },
+    });
     this.tech = new TechSystem(deps, opts.sandbox);
     this.campaign = roomCampaign(deps, this.tech, () => this.build, this.players);
     deps.research = nexusSink(this.tech, this.campaign);
     this.build = new BuildSystem(deps);
+    this.blueprints = new BlueprintSystem(this.build, deps);
     this.gather = new GatherSystem(this.deposits, this.branches, deps, this.tech);
     this.gear = new GearSystem(this.inventories, deps.send);
     this.overclock = new OverclockSystem(deps, () => this.build.machines);
@@ -124,6 +125,7 @@ export class Room {
     if (msg.t === "hello") return this.hello(p, msg);
     if (msg.t === "ping") return this.send(p, { t: "pong", id: msg.id, time: this.now() });
     if (!p.joined) return;
+    if (this.blueprints.handles(msg)) return this.blueprints.handle(p, msg);
     for (const s of [this.build, this.gather, this.gear, this.tech, this.campaign, this.overclock, this.chat])
       if (s.handles(msg)) return s.handle(p, msg as never);
   }
@@ -160,16 +162,13 @@ export class Room {
     p.ws.subscribe(this.topic); // after the join event: the joining player doesn't get their own
   }
 
-  /** Returns how many fit under the cap. */
-  private give(p: ServerPlayer, item: ItemId, count: number): number {
-    const n = this.inventories.give(p, item, count);
-    this.send(p, { t: "inv", inventory: p.inventory });
-    return n;
-  }
-
   private parts(): RoomParts {
     const { deposits, branches, inventories, gear, spawns, tech, campaign, day, overclock: cores, gate } = this;
-    return { deposits, branches, inventories, gear, spawns, tech, campaign, day, cores, gate, ...this.build.parts() };
+    return {
+      ...{ deposits, branches, inventories, gear, spawns, tech, campaign, day, cores, gate },
+      blueprints: this.blueprints,
+      ...this.build.parts(),
+    };
   }
 
   private tick(dt: number) {

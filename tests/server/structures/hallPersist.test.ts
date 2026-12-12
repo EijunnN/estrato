@@ -24,8 +24,8 @@ const recipes = [
 ] as const;
 
 test("SQLite reads each version 1..20 and carries the legacy player, research and builds forward", () => {
-  expect(SAVE_VERSION).toBe(21);
-  expect(LOADABLE_VERSIONS).toEqual(Array.from({ length: 21 }, (_, i) => i + 1));
+  expect(SAVE_VERSION).toBe(22);
+  expect(LOADABLE_VERSIONS).toEqual(Array.from({ length: 22 }, (_, i) => i + 1));
   const db = new RoomStore(":memory:");
   for (let v = 1; v <= 20; v++) {
     const key = v === 20 ? testKey("Ana") : "Ana";
@@ -53,7 +53,7 @@ test("SQLite reads each version 1..20 and carries the legacy player, research an
         expect(recipeUnlocked(recipe, freshTech())).toBe(false);
       }
     r.room.save();
-    expect(db.load(name)?.v).toBe(21);
+    expect(db.load(name)?.v).toBe(22);
     r.room.dispose();
   }
   db.close();

@@ -39,7 +39,7 @@ const server = Bun.serve({
   },
   websocket: {
     data: {} as SocketData,
-    maxPayloadLength: 16 * 1024,
+    maxPayloadLength: 32 * 1024,
     // Pings keep idle sockets alive through proxies (Caddy, Nginx) and background tabs, and drop dead ones.
     idleTimeout: 120,
     sendPings: true,

@@ -13,6 +13,7 @@ import type { Heightfield } from "../../shared/rules/beltCurve";
 import type { Machines } from "../machines/Machines";
 import { structureMaterial } from "../materials/industrialMaterial";
 import { nearestRoofs } from "../materials/roofLight";
+import { AO_LAYER } from "../render/post/receiveAo";
 import type { Colliders } from "../world/physics/Colliders";
 import { indexSites, nearestSites } from "../world/terrain/siteMask";
 import { pieceColliders } from "./pieceColliders";
@@ -179,6 +180,7 @@ export class Structures {
     const see = part === "window_glass";
     const mesh = new THREE.InstancedMesh(structureGeometry(part), see ? glassMaterial() : structureMaterial(), size);
     mesh.castShadow = !see;
+    if (!see) mesh.layers.enable(AO_LAYER);
     mesh.renderOrder = see ? 2 : 0;
     mesh.receiveShadow = true;
     if (old) {

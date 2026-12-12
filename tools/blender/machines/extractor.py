@@ -63,6 +63,12 @@ def base():
         beam(p, d * 0.66 + UP * 1.0, foot + UP * 0.4, 0.16, 0.2, M["paint"])
         rod(p, d * 0.7 + UP * 0.62, foot + UP * 0.36, 0.06, M["steel"])
         rod(p, d * 0.7 + UP * 0.62, d * 1.15 + UP * 0.5, 0.085, M["gunmetal"])
+        # External shock absorber with a chrome piston and contrasting gland.
+        slide = d * 1.46
+        for y, radius, height, finish in ((.56,.106,.43,"housing"),(.76,.124,.072,"hazard"),
+                                          (.945,.057,.34,"steel"),(1.12,.096,.085,"gunmetal")):
+            p.add(cyl(radius, radius, height, at(slide.x,y,slide.z), segs=8, bevel=0), M[finish])
+        beam(p, slide + UP*1.14, d*.78 + UP*1.42, .13, .105, M["gunmetal"], .008)
     for sx in (-1, 1):  # tower columns and bracing
         for sz in (-1, 1):
             p.add(box(0.16, 2.45, 0.16, at(sx * 0.56, 1.5, sz * 0.56), bevel=0.014), M["paint"])

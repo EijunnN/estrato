@@ -9,6 +9,7 @@ import { MachineAudio } from "../audio/MachineAudio";
 import { Ambience } from "../audio/world/Ambience";
 import { BeltMode } from "../belts/BeltMode";
 import { Belts } from "../belts/Belts";
+import { Blueprints } from "../blueprints/Blueprints";
 import { SupportLegs } from "../elevation/SupportLegs";
 import type { HoloMenu } from "../holo/HoloMenu";
 import type { HoloAction } from "../holo/pages/context";
@@ -34,6 +35,7 @@ import type { WorldScene } from "../world/WorldScene";
 
 /** What players build and leave in the world: machines (with their smoke and sound), build previews, cables, belts, water pipes, pings, scanner pulses, felled trees. */
 export interface Tools {
+  blueprints: Blueprints;
   machines: Machines;
   smoke: MachineSmoke;
   machineAudio: MachineAudio;
@@ -73,12 +75,12 @@ export interface ToolDeps {
   /** A short HUD message. */
   toast: (text: string, color: string) => void;
   /** Who we are and the cores already collected (the welcome). */
-  welcome?: { id: number; cores?: number[] };
+  welcome?: { id: number; cores?: number[]; blueprints?: import("../../shared/blueprints/blueprint").Blueprint[] };
 }
 
 export function createTools(d: ToolDeps): Tools {
   const { scene, net, audio } = d;
-  const machines = new Machines(scene.ground, scene.colliders, scene.nodes);
+  const machines = new Machines(scene.ground, scene.colliders, scene.nodes, scene.lighting.shadowDistance);
   const smoke = new MachineSmoke(machines);
   const legs = new SupportLegs(machines, scene.ground);
   machines.group.add(legs.mesh);
@@ -124,6 +126,7 @@ export function createTools(d: ToolDeps): Tools {
     cores.group,
   );
   const all = {
+    blueprints: new Blueprints(d),
     ...{ machines, smoke, machineAudio, ghosts, build, wire, belts, laying, pipes, piping, structures, raising },
     railway,
   };
@@ -131,7 +134,7 @@ export function createTools(d: ToolDeps): Tools {
   return { ...all, marks, scanner, felling, hotbar, cores, ambience, legs };
 }
 
-type Modes = Pick<Tools, "build" | "wire" | "laying" | "piping" | "raising" | "railway">;
+type Modes = Pick<Tools, "blueprints" | "build" | "wire" | "laying" | "piping" | "raising" | "railway">;
 
 /**
  * Carry out a wrist-menu action (most go to the server; "place", "wire", "lay", "pipe" and "track" start a mode here, and
@@ -139,6 +142,12 @@ type Modes = Pick<Tools, "build" | "wire" | "laying" | "piping" | "raising" | "r
  */
 export function holoActionHandler(menu: HoloMenu, net: NetClient, tools: Modes & Pick<Tools, "machines">) {
   return (a: NonNullable<HoloAction>) => {
+    if (a.t === "blueprint") {
+      menu.close();
+      stopModes(tools);
+      tools.blueprints.start(a.bp);
+      return;
+    }
     if (a.t === "copyConfig" || a.t === "pasteConfig") {
       const m = tools.machines.placed.get(a.id)?.state;
       if (m) menu.say(...useConfig(a.t === "copyConfig" ? "copy" : "paste", m, (msg) => net.send(msg)));
@@ -170,11 +179,13 @@ export function holoActionHandler(menu: HoloMenu, net: NetClient, tools: Modes &
 export function stopModes(t: Modes): boolean {
   const was =
     t.build.active || t.wire.active || t.laying.active || t.piping.active || t.raising.active || t.railway.mode.active;
+  const bp = t.blueprints.active;
+  t.blueprints.stop();
   t.raising.stop();
   t.build.stop();
   t.wire.stop();
   t.laying.stop();
   t.piping.stop();
   t.railway.mode.stop();
-  return was;
+  return was || bp;
 }

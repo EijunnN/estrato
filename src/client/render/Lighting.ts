@@ -15,7 +15,7 @@ export class Lighting {
   readonly sunDir = new THREE.Vector3(0.55, 0.62, 0.36).normalize();
   /** Where the directional light comes from now (unit, toward the light). */
   readonly dir = this.sunDir.clone();
-  private readonly shadowDistance: number;
+  readonly shadowDistance: number;
   private readonly tmp = new THREE.Vector3();
   private readonly lightSpace = new THREE.Matrix4();
   private readonly lightSpaceInv = new THREE.Matrix4();

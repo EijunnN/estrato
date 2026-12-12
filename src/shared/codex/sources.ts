@@ -1,0 +1,99 @@
+import { ITEMS, type ItemId } from "../data/items";
+import { MACHINES } from "../data/machines";
+import { ASSEMBLING, type Ingredient } from "../data/production/assembling";
+import type { Producer } from "../data/production/itemSource";
+import { MANUFACTURING } from "../data/production/manufacturing";
+import { REFINING } from "../data/production/refining";
+import { SMELTING } from "../data/production/smelting";
+import { RECIPES } from "../data/recipes";
+import { RESOURCE_NODES } from "../data/resources";
+import type { TechId } from "../data/tech";
+
+export interface Source {
+  kind: "world" | "craft" | "machine";
+  title: string;
+  ingredients: readonly Ingredient[];
+  count: number;
+  rate?: number;
+  machineItem?: ItemId;
+  recipe?: string;
+  techId?: TechId;
+  fluid?: { name: string; litres: number; origin: string; machineItem: "pump" | "gas_collector" };
+}
+const kitTech = (id: ItemId) => RECIPES.find((r) => r.output === id)?.tech;
+const industrial: { output: ItemId; source: Source }[] = [];
+function add(
+  machineItem: Producer,
+  r: { output: ItemId; seconds: number; outCount: number; tech?: TechId },
+  ingredients: readonly Ingredient[],
+  fluid?: Source["fluid"],
+) {
+  industrial.push({
+    output: r.output,
+    source: {
+      kind: "machine",
+      title: MACHINES[machineItem].name,
+      machineItem,
+      ingredients,
+      fluid,
+      count: r.outCount,
+      rate: (r.outCount * 60) / r.seconds,
+      techId: r.tech ?? kitTech(machineItem),
+    },
+  });
+}
+for (const r of SMELTING) add("smelter", r, [{ item: r.input, count: r.inCount }]);
+for (const r of ASSEMBLING) add("assembler", r, r.inputs);
+for (const r of REFINING)
+  add(
+    "refinery",
+    r,
+    [{ item: r.input, count: r.inCount }],
+    r.fluid === "water"
+      ? { name: "Agua", litres: r.litres, origin: "Lago", machineItem: "pump" }
+      : { name: "Gas", litres: r.litres, origin: "Zona tóxica", machineItem: "gas_collector" },
+  );
+for (const r of MANUFACTURING) add("manufacturer", r, r.inputs);
+export const production = industrial;
+
+const gather: Partial<Record<ItemId, string[]>> = {
+  branches: ["Recoge ramas del suelo con E", "Tala árboles con el pico para obtener ramas y troncos"],
+  logs: ["Tala árboles con el pico manteniendo el clic izquierdo"],
+  overclock_core: ["Pulsa V y sigue la columna violeta. Recoge el núcleo con E"],
+};
+export function sourcesOf(id: ItemId) {
+  const list: Source[] = [];
+  const world = (title: string) => list.push({ kind: "world", title, count: 1, ingredients: [] });
+  for (const text of gather[id] ?? []) world(text);
+  if (Object.values(RESOURCE_NODES).some((node) => node.item === id)) {
+    const place =
+      id === "uranium_ore"
+        ? "Zona radiactiva · usa respirador"
+        : id === "titanium_ore"
+          ? "Zona tóxica · usa respirador"
+          : "Yacimiento";
+    world(`${place} · Busca ${ITEMS[id].short} con V y extrae con el pico`);
+    list.push({
+      kind: "machine",
+      title: "Extractor eléctrico sobre el yacimiento",
+      machineItem: "extractor",
+      count: 1,
+      ingredients: [],
+      rate: MACHINES.extractor.rate * 60,
+      techId: kitTech("extractor"),
+    });
+  }
+  for (const r of RECIPES)
+    if (r.output === id)
+      list.push({
+        kind: "craft",
+        title: "Q → FABRICAR",
+        recipe: r.id,
+        techId: r.tech,
+        count: r.count,
+        rate: (r.count * 60) / r.seconds,
+        ingredients: Object.entries(r.inputs).map(([item, count]) => ({ item: item as ItemId, count })),
+      });
+  for (const p of production) if (p.output === id) list.push(p.source);
+  return list;
+}

@@ -191,3 +191,5 @@ export function machineGeometry(name: MachinePart): THREE.BufferGeometry {
   if (!geo) throw new Error(`machines.glb is missing "${name}" (rebuild with tools/blender/machines/build.py)`);
   return geo;
 }
+
+export const machineLodGeometry = (part: MachinePart) => parts.get(`${part}_lod1`);

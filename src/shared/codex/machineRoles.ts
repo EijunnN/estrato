@@ -1,0 +1,33 @@
+import type { MachineType } from "../data/machines";
+
+const roles: Record<MachineType, string> = {
+  extractor: "Extrae mineral del yacimiento con energía eléctrica",
+  generator: "Quema ramas, troncos o carbón para generar energía",
+  pole: "Reparte electricidad entre máquinas mediante cables",
+  power_tower: "Lleva energía a largas distancias entre torres",
+  smelter: "Funde menas en lingotes de ferrita, cobre o titanio",
+  storage: "Guarda materiales y alimenta cintas sin usar energía",
+  support: "Sostiene y prolonga una cinta transportadora",
+  splitter: "Reparte una cinta entre tres salidas por turnos",
+  merger: "Reúne hasta tres cintas en una sola salida",
+  smart_splitter: "Separa materiales por filtros en tres salidas",
+  lift: "Sube o baja objetos entre pisos por cinta",
+  assembler: "Combina dos ingredientes para fabricar componentes",
+  pump: "Bombea agua de un lago hacia una tubería",
+  turbine: "Genera energía con agua y combustible",
+  pipe_support: "Sostiene y ramifica una red de tuberías",
+  nexus: "Investiga tecnologías (K) y lanza cargamentos de fase",
+  solar: "Genera electricidad durante el día sin combustible",
+  battery: "Guarda energía sobrante para cuando falte potencia",
+  drone_port: "Envía o recibe carga por dron en el canal elegido",
+  train_station: "Carga o descarga trenes de la línea elegida",
+  rail_pillar: "Sostiene vías y permite crear desvíos",
+  fluid_tank: "Almacena y distribuye agua o gas sin mezclarlos",
+  gas_collector: "Capta gas en zonas tóxicas y lo envía por tubería",
+  refinery: "Agua o gas + mineral → lingotes, polímero o barra nuclear",
+  reactor: "Genera 3 MW con barras nucleares y agua de refrigeración",
+  manufacturer: "Combina tres ingredientes en piezas avanzadas",
+  floodlight: "Ilumina la fábrica de noche con energía de la red",
+  radar_tower: "Revela yacimientos y núcleos cercanos en el mapa (M)",
+};
+export const machineRole = (type: MachineType) => roles[type];

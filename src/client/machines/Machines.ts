@@ -14,6 +14,8 @@ import type { Ground } from "../world/streaming/Ground";
 import { hangCable } from "./cableGeometry";
 import { standbyFace } from "./faces/standbyFace";
 import { machineCollider } from "./footprint";
+import { selectLights } from "./lod/localLights";
+import { MachineLod } from "./lod/machineLod";
 import { inScreenRange } from "./MachineScreen";
 import { MachineView } from "./MachineView";
 import { CABLE_PORTS } from "./machineLibrary";
@@ -22,7 +24,7 @@ import { lookOf, networkPower, screenFace } from "./machineStatus";
 interface Placed {
   state: MachineState;
   view: MachineView;
-  body: THREE.Material;
+  lod: MachineLod;
 }
 
 interface Hung {
@@ -41,7 +43,6 @@ export class Machines {
   readonly group = new THREE.Group();
   readonly placed = new Map<number, Placed>();
   readonly cables = new Map<number, Hung>();
-  /** The foundations, ramps and walls machines may stand on (kept current by Structures), for placement checks. */
   floors: readonly StructureState[] = [];
   siteRevision = 0;
   private screensIn = 0;
@@ -50,14 +51,13 @@ export class Machines {
     private readonly ground: Ground,
     private readonly colliders: Colliders,
     private readonly nodes: ResourceNodes,
+    private readonly shadowDistance: number,
   ) {}
 
-  /** Footprints for placement checks. */
   *footprints() {
     for (const p of this.placed.values()) yield p.state;
   }
 
-  /** Hung cables as the zipline rides them. */
   *zipCables() {
     for (const c of this.cables.values()) if (c.zip) yield c.zip;
   }
@@ -76,7 +76,6 @@ export class Machines {
     if (!p) return;
     this.group.remove(p.view.group);
     p.view.dispose();
-    p.body.dispose();
     this.colliders.removeOwner(`machine:${id}`);
     if (p.state.node !== null) this.nodes.setOccupied(p.state.node, false);
     this.placed.delete(id);
@@ -103,7 +102,6 @@ export class Machines {
     }
   }
 
-  /** Cables ending on a machine. */
   cablesOf(id: number): CableState[] {
     return [...this.cableStates()].filter((c) => c.a === id || c.b === id);
   }
@@ -119,9 +117,12 @@ export class Machines {
   update(dt: number, research: TechState, eye?: { x: number; z: number }) {
     this.screensIn -= dt;
     const power = this.screensIn <= 0 ? networkPower(this.footprints(), this.cableStates()) : null;
-    if (power) this.screensIn = 0.25;
-    for (const { state: m, view } of this.placed.values()) {
-      view.apply(lookOf(m, research), dt);
+    if (power) {
+      this.screensIn = 0.25;
+      selectLights(this.placed.values(), eye);
+    }
+    for (const { state: m, view, lod } of this.placed.values()) {
+      lod.update(lookOf(m, research), dt, eye);
       if (power && inScreenRange(m, eye))
         view.screen?.show(standbyFace(m, screenFace(m, power.get(m.id) ?? 0, research)), m);
     }
@@ -142,7 +143,6 @@ export class Machines {
     return this.aimHit(o, d, reach)?.machine ?? null;
   }
 
-  /** As `aim`, with how far along the ray it is hit. */
   aimHit(o: THREE.Vector3, d: THREE.Vector3, reach: number): { machine: MachineState; t: number } | null {
     let best: MachineState | null = null;
     let bestT = reach;
@@ -165,14 +165,13 @@ export class Machines {
   }
 
   private create(m: MachineState): Placed {
-    const body = machineMaterial(m.hue);
-    const view = new MachineView(m.type, body, undefined, m);
+    const view = new MachineView(m.type, machineMaterial(m.hue), undefined, m);
     view.group.position.set(m.x, machineGroundY(m, this.ground), m.z);
     view.group.rotation.y = m.rot;
     this.group.add(view.group);
     this.colliders.add(machineCollider(m, view.group.position.y), `machine:${m.id}`);
     if (m.node !== null) this.nodes.setOccupied(m.node, true);
-    const p: Placed = { state: m, view, body };
+    const p: Placed = { state: m, view, lod: new MachineLod(view, m.id, this.shadowDistance) };
     this.placed.set(m.id, p);
     this.siteRevision++;
     return p;

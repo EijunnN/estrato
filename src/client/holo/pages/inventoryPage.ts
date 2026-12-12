@@ -4,6 +4,7 @@ import { BELT } from "../../../shared/rules/belts";
 import { PIPE } from "../../../shared/rules/pipes";
 import { CABLE } from "../../../shared/rules/wiring";
 import { RAIL } from "../../../shared/trains/railCurve";
+import { inventorySummary } from "../codex/links";
 import { C } from "../HoloUI";
 import { drawPreviewFrame, label } from "./chrome";
 import { type HoloContext, inventoryItem, kindTag, type Page } from "./context";
@@ -67,7 +68,11 @@ export const inventoryPage: Page = {
   click(id, c) {
     if (ITEM_GRID.click(id)) return null;
     const item = id.startsWith("item:") ? id.slice(5) : null;
-    if (isItemId(item)) c.sel.item = item;
+    if (id === "compare") c.sel.compareFuel = !c.sel.compareFuel;
+    if (isItemId(item)) {
+      c.sel.item = item;
+      c.sel.compareFuel = false;
+    }
     if (id === "place" && (c.inventory[c.sel.item] ?? 0) > 0) return { t: "place", item: c.sel.item };
     if (id === "wire" && (c.inventory.cable ?? 0) > 0) return { t: "wire", from: null };
     if (id === "lay" && (c.inventory[c.sel.item] ?? 0) > 0)
@@ -84,12 +89,12 @@ export const inventoryPage: Page = {
   },
 };
 
-function card({ ui, inventory, gear }: HoloContext, item: ItemId) {
+function card({ ui, inventory, gear, sel }: HoloContext, item: ItemId) {
   const def = ITEMS[item];
   const n = inventory[item] ?? 0;
   drawPreviewFrame(ui, `${n} / ${def.stackSize}`);
   const x = 922;
-  ui.text(def.name.toUpperCase(), x, 122, { size: 26, bold: true });
+  ui.text(def.name.toUpperCase(), x, 122, { size: 26, bold: true, maxW: 322 });
   ui.text(kindTag(def, true), x, 150, {
     size: 13,
     bold: true,
@@ -108,10 +113,10 @@ function card({ ui, inventory, gear }: HoloContext, item: ItemId) {
     ui.fill(x, y + 20, 322, 1, C.faint);
     y += 28;
   }
-  if (def.fuelMJ) {
+  if (def.fuelMJ && sel.compareFuel) {
     label(ui, "VALOR COMO COMBUSTIBLE", 656, 420);
     IDS.filter((id) => ITEMS[id].fuelMJ).forEach((id, i) => {
-      const fy = 448 + i * 32;
+      const fy = 442 + i * 26;
       const mj = ITEMS[id].fuelMJ ?? 0;
       ui.text(ITEMS[id].short, 658, fy + 8, { size: 17, color: id === item ? C.text : C.dim });
       ui.bar(780, fy + 2, 330, 12, mj / MAX_FUEL, id === item ? C.amber : "rgba(255,192,74,0.35)");
@@ -164,7 +169,10 @@ function card({ ui, inventory, gear }: HoloContext, item: ItemId) {
     label(ui, "CONSTRUCCIÓN", 656, 420);
     ui.wrap(BUILD_HELP, 658, 454, 580, 26, { size: 17 });
     ui.button("place", n > 0 ? "CONSTRUIR" : "SIN PIEZAS", 656, 530, 300, 52, n > 0);
-  }
+  } else inventorySummary(ui, item);
+  ui.button(`codex:${item}`, "VER FICHA Y CADENA", 656, 602, def.fuelMJ ? 358 : 588, 48);
+  if (def.fuelMJ)
+    ui.button("compare", sel.compareFuel ? "ORIGEN Y USOS" : "COMPARAR MJ", 1026, 602, 218, 48, true, C.amber, 17);
 }
 
 const BUILD_HELP =

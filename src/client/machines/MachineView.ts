@@ -27,18 +27,13 @@ export interface MachineLook {
   fluid?: FluidKind | null;
 }
 
-/**
- * One machine's meshes with its animated parts: augers, flywheels, fans and rotors spin while it works, fires and
- * melts glow, the assembler's press slams, the nexus's ring turns, the lift's chain runs, the solar array follows the
- * sun; level gauges show ore, contents or charge; status lamps show working / idle / off. Real machines get a live
- * display (`screen`, fed by Machines). `override` swaps every surface for one material (ghosts and holograms).
- */
+/** Animated model. Ghosts and holograms use an override material and skip live displays. */
 export class MachineView {
   readonly group = new THREE.Group();
   readonly screen: MachineScreen | null;
   /** True for the one frame the assembler's press lands on its die (sparks and a thump go with it). */
   struck = false;
-  private readonly meshes = new Map<MachinePart, THREE.Mesh>();
+  readonly meshes = new Map<MachinePart, THREE.Mesh>();
   private readonly lamp = new THREE.MeshStandardMaterial({ color: "#111", emissive: "#ffffff", roughness: 0.3 });
   private readonly glow = new THREE.MeshStandardMaterial({ color: "#111", emissive: "#ff7a26", roughness: 0.5 });
   private readonly own: THREE.Material[] = [this.lamp, this.glow];
@@ -108,7 +103,8 @@ export class MachineView {
     const flicker = 0.85 + 0.15 * Math.sin(this.time * 17) * Math.sin(this.time * 7.3);
     if (this.type === "extractor") {
       this.part("extractor_drill").rotation.y = this.spin * 7;
-      this.part("extractor_head").position.y = Math.sin(this.spin * 9) * 0.1 * this.speed;
+      this.part("extractor_head").position.y =
+        (Math.sin(this.spin * 9) * 0.1 + 0.009 * Math.sin(this.time * 83)) * this.speed;
       this.part("extractor_fill").scale.y = fill;
       this.status(look, true);
     } else if (this.type === "pole") {
@@ -123,9 +119,9 @@ export class MachineView {
         coils.emissiveIntensity = 0.3 + 2.5 * look.load * this.speed;
     } else if (this.type === "smelter") {
       this.part("smelter_fan").rotation.y = this.spin * 14;
-      // The melt: white-hot while smelting, a dull ember while it cools.
-      this.glow.emissive.setRGB(1, 0.32 + 0.3 * this.speed, 0.08 + 0.12 * this.speed);
-      this.glow.emissiveIntensity = (look.working ? 0.6 + 3.4 * this.speed : 4 * this.speed) * flicker;
+      const pulse = this.speed * (0.5 + 0.5 * Math.sin(this.time * 3.7 + 0.32 * Math.sin(this.time * 9)));
+      this.glow.emissive.setRGB(1, 0.22 + 0.29 * this.speed + 0.19 * pulse, 0.035 + 0.16 * pulse);
+      this.glow.emissiveIntensity = (look.working ? 0.6 + 2.8 * this.speed + 1.3 * pulse : 4 * this.speed) * flicker;
       this.status(look, false);
     } else if (this.type === "assembler") {
       // A quick slam and a slow lift, about one stroke a second at full speed.

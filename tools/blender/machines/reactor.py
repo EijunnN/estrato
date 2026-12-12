@@ -84,13 +84,8 @@ def pad(p):
     hazard_band(p, 4.15 * math.cos(OCT), 0.15, 0.12, per_side=10, start=0)
 
 
-def tower(p):
-    """The hyperboloid cooling tower on a ring of V legs over its basin, a checkered band near the lip."""
+def tower_bands(p, distant=False):
     x, z = TOWER
-    p.add(lathe(TOWER_SHELL, at(x, 0, z), 48), M["concrete"])
-    p.add(lathe([(r - 0.14, y) for r, y in reversed(TOWER_SHELL)], at(x, 0, z), 48), M["dark"])
-    top = STEAM[1]
-    p.add(lathe([(1.64, top - 0.16), (1.7, top - 0.12), (1.7, top), (1.5, top), (1.5, top - 0.1)], at(x, 0, z), 48), HEAVY)
     for y in (8.3, 8.75):  # checkered band near the lip, thin steel rings
         p.add(cyl(shell_r(y) + 0.012, shell_r(y) + 0.012, 0.05, at(x, y - 0.025, z), segs=48, bevel=0.0), M["steel"])
     for row, y in enumerate((8.43, 8.62)):
@@ -100,6 +95,24 @@ def tower(p):
             a = (k + 0.5) * math.tau / n
             m = M["hazard"] if (k + row) % 2 == 0 else M["dark"]
             p.add(box(math.tau * r / n * 1.02, 0.19, 0.03, at(x + r * math.sin(a), y, z + r * math.cos(a), ry=a), bevel=0.0, segs=1), m)
+    for y in (2.2, 3.4, 4.6, 5.8, 7.0):  # construction lifts: faint rings in the concrete
+        if distant:
+            profile = [(shell_r(h) + 0.018, h) for h in (y - 0.02, y + 0.02)]
+            p.add(lathe(profile, at(x, 0, z), 32), LIFT)
+            continue
+        r = shell_r(y) + 0.006
+        p.add(cyl(r, r, 0.04, at(x, y, z), segs=48, bevel=0.0), LIFT)
+
+
+def tower(p, trim):
+    """The hyperboloid cooling tower on a ring of V legs over its basin, a checkered band near the lip."""
+    x, z = TOWER
+    p.add(lathe(TOWER_SHELL, at(x, 0, z), 48), M["concrete"])
+    p.add(lathe([(r - 0.14, y) for r, y in reversed(TOWER_SHELL)], at(x, 0, z), 48), M["dark"])
+    top = STEAM[1]
+    p.add(lathe([(1.64, top - 0.16), (1.7, top - 0.12), (1.7, top), (1.5, top), (1.5, top - 0.1)], at(x, 0, z), 48), HEAVY)
+    if trim:
+        tower_bands(p)
     # ring beam and V legs at the foot, the basin under them
     p.add(lathe([(2.02, 0.92), (2.26, 0.92), (2.26, 1.08), (2.02, 1.08), (2.02, 0.92)], at(x, 0, z), 48), M["concrete"])
     n = 20
@@ -111,9 +124,6 @@ def tower(p):
             rod(p, foot, Vector((x + 2.14 * math.sin(b), 0.95, z + 2.14 * math.cos(b))), 0.055, M["concrete"], 6)
     p.add(lathe([(1.98, 0.3), (2.22, 0.3), (2.22, 0.46), (1.98, 0.46), (1.98, 0.3)], at(x, 0, z), 48), M["concrete"])
     p.add(cyl(2.0, 2.0, 0.05, at(x, 0.4, z), segs=48, bevel=0.0), BASIN)
-    for y in (2.2, 3.4, 4.6, 5.8, 7.0):  # construction lifts: faint rings in the concrete
-        r = shell_r(y) + 0.006
-        p.add(cyl(r, r, 0.04, at(x, y, z), segs=48, bevel=0.0), LIFT)
     # a big trefoil on the front of the shell, on a bracket
     y = 6.0
     r = shell_r(y)
@@ -144,6 +154,13 @@ def containment(p):
         p.add(box(0.12, g1 - g0 - 0.1, 0.03, f @ at(0, (g0 + g1) / 2, 1.84), bevel=0.0, segs=1), M["hazard"])
         for y in (g0 + 0.2, g1 - 0.2):
             p.add(cyl(0.035, 0.035, 0.04, f @ at(0, y, 1.85, rx=math.pi / 2), segs=8, bevel=0.0), M["steel"])
+        # Removable skirt segments and recessed coolant strips below the glass.
+        p.add(box(.985,.72,.155,f @ at(0,1.17,1.865),bevel=.028), M["paint"])
+        p.add(box(.91,.18,.035,f @ at(0,1.34,1.95),bevel=.009), HEAVY)
+        p.add(box(.73,.047,.018,f @ at(0,1.34,1.974),bevel=0), M["cell"])
+        for j in (-1,0,1):
+            p.add(box(.1,.175,.026,f @ at(j*.19,1.012,1.952,rz=-.45),bevel=0), M["hazard"])
+        p.add(box(.85,.055,.05,f @ at(0,g1+.07,1.885),bevel=0), M["water"])
     dome = [(1.88, g1 + 0.14), (1.84, g1 + 0.3), (1.72, g1 + 0.62), (1.5, g1 + 1.0), (1.16, g1 + 1.35), (0.65, g1 + 1.6), (0.0, g1 + 1.7)]
     p.add(lathe(dome, at(x, 0, z), 48), DOME)
     p.add(cyl(1.8, 1.8, 0.06, at(x, g1 + 0.33, z), segs=48, bevel=0.0), M["accent"])
@@ -212,10 +229,10 @@ def annex(p, s):
         trefoil(p, at(s * x1 + 0.03, 1.95, 0.75, ry=math.pi / 2), 0.25)
 
 
-def body():
+def body(trim=True):
     p = Part()
     pad(p)
-    tower(p)
+    tower(p, trim)
     containment(p)
     annex(p, -1)
     annex(p, 1)

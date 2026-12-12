@@ -182,3 +182,12 @@
   opacity: 0;
   transition: opacity 0.15s;
 }
+
+#prompt-label:not([data-role=""])::after {
+  content: attr(data-role);
+  display: block;
+  font: 500 14px / 1.5 var(--display, sans-serif);
+  color: #aceafa;
+  text-transform: none;
+  letter-spacing: 0;
+}

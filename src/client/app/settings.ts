@@ -4,6 +4,7 @@ import type { QualityLevel } from "../render/Quality";
 export interface Settings {
   name: string;
   hue: number;
+  ao: boolean | null;
   quality: QualityLevel | null; // null = auto-detect
   sensitivity: number; // 0.2 .. 3 (1 = default)
   fov: number; // degrees
@@ -16,6 +17,7 @@ const KEY = "estrato.settings.v1";
 const DEFAULTS: Settings = {
   name: "",
   hue: 24,
+  ao: null,
   quality: null,
   sensitivity: 1,
   fov: 78,

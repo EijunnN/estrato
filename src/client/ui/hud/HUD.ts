@@ -52,13 +52,14 @@ export class HUD {
   }
 
   setPrompt(p: InteractPrompt | null) {
-    const key = p ? p.key + p.label : "";
+    const key = p ? p.key + p.label + (p.subtitle ?? "") : "";
     if (key === this.lastPrompt) return;
     this.lastPrompt = key;
     this.promptEl.classList.toggle("on", !!p);
     if (p) {
       this.promptKey.textContent = p.key;
       this.promptLabel.textContent = p.label;
+      this.promptLabel.dataset.role = p.subtitle ?? "";
     }
   }
 

@@ -10,6 +10,7 @@ const TABS: Array<[PageId, string]> = [
   ["map", "MAPA"],
   ["tech", "TECH"],
   ["guide", "GUÍA"],
+  ["blueprints", "PLANOS"],
   ["machine", "MÁQUINA"],
 ];
 
@@ -24,18 +25,22 @@ export function drawChrome(c: HoloContext, message: { text: string; color: strin
   for (let y = 120; y < H - 60; y += 24) ui.fill(16, y, y % 96 === 0 ? 10 : 5, 1.5, C.dim);
   ui.text("R·I·G", 38, 50, { size: 34, bold: true, color: C.cyan });
   ui.text("TERMINAL DE CAMPO · v2.4", 140, 42, { size: 13, color: C.dim });
-  ui.text(`OPERADOR ${c.player.name.toUpperCase()}`, 140, 60, { size: 13, color: `hsl(${c.player.hue} 90% 66%)` });
+  ui.text(`OPERADOR ${c.player.name.toUpperCase()}`, 140, 60, {
+    size: 13,
+    maxW: 164,
+    color: `hsl(${c.player.hue} 90% 66%)`,
+  });
   const tabs = TABS.filter(([id]) => id !== "machine" || c.sel.machine !== null);
   const n = tabs.length;
-  const tw = n > 6 ? 112 : n > 5 ? 124 : 146;
+  const tw = Math.floor((W - 316 - 136) / n) - 6;
   tabs.forEach(([id, label], i) => {
-    const x = 316 + i * (tw + 8);
+    const x = 316 + i * (tw + 6);
     const active = c.sel.page === id;
     const hot = ui.region(`tab:${id}`, x, 24, tw, 48);
     ui.fill(x, 24, tw, 48, active ? "rgba(79,224,255,0.22)" : hot ? "rgba(79,224,255,0.12)" : "rgba(79,224,255,0.04)");
     if (active) ui.fill(x, 68, tw, 4, C.cyan);
-    const size = n > 6 ? 14 : n > 5 ? 15 : 17;
-    ui.text(label, x + tw / 2, 48, { size, bold: true, align: "center", color: active ? C.text : C.dim });
+    const size = n > 7 ? 13 : 14;
+    ui.text(label, x + tw / 2, 48, { size, bold: true, align: "center", maxW: tw - 6, color: active ? C.text : C.dim });
   });
   const up = sunHeight(c.day) > 0; // the room's hour, with the sun or the moon
   ui.text(`${up ? "☀" : "☾"} ${dayClock(c.day)}`, W - 40, 42, {

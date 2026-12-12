@@ -1,6 +1,8 @@
 import { type CampaignState, cargoNeeds, phaseDef, phaseReady } from "../../shared/campaign/phases";
+import { nextStep } from "../../shared/codex/nextStep";
 import { ITEMS } from "../../shared/data/items";
 import { itemSource } from "../../shared/data/production/itemSource";
+import type { Session } from "../session/Session";
 import { escapeHtml } from "../ui/hud/HUD";
 import { showCard } from "../ui/hud/TechHud";
 import { COMPLETE_LINE, cargoPct, objectiveCount, phaseTag } from "./campaignText";
@@ -21,8 +23,25 @@ export class CampaignHud {
   private readonly cargo = $("#campaign-cargo");
   private last = "";
 
-  set(s: CampaignState, sandbox: boolean) {
-    const key = sandbox ? "" : JSON.stringify([s.phase, s.done, s.cargo, s.completed]);
+  set(room: Session) {
+    const { campaign: s, tech, gear, inventory } = room;
+    const sandbox = tech.sandbox;
+    const hint =
+      sandbox || s.completed
+        ? ""
+        : nextStep({
+            campaign: s,
+            tech,
+            gear,
+            inventory,
+            player: room.player.pos,
+            machines: [...room.machines.footprints()],
+            structures: room.structures.all.values(),
+            cables: room.machines.cableStates(),
+            pipes: [...room.pipes.laid.values()].map((p) => p.state),
+            train: room.railway.trains.hasRoute(),
+          });
+    const key = sandbox ? "" : JSON.stringify([s.phase, s.done, s.cargo, s.completed, hint]);
     if (key === this.last) return;
     this.last = key;
     this.card.hidden = sandbox;
@@ -31,22 +50,23 @@ export class CampaignHud {
     this.phase.textContent = phaseTag(s);
     this.count.textContent = s.completed ? "" : objectiveCount(s);
     this.name.textContent = s.completed ? "Proyecto Estrato" : phaseDef(s).name;
-    this.goals.innerHTML = s.completed ? "" : goalRows(s);
+    this.goals.innerHTML = s.completed ? "" : goalRows(s, hint);
     this.cargo.innerHTML = cargoRows(s);
   }
 }
 
 /** One row per objective; the first one still open carries its hint. */
-function goalRows(s: CampaignState): string {
+function goalRows(s: CampaignState, step: string): string {
   let hinted = false;
-  return phaseDef(s)
+  const rows = phaseDef(s)
     .objectives.map((o) => {
       const done = s.done.includes(o.id);
-      const hint = !done && !hinted ? `<small>${escapeHtml(o.hint)}</small>` : "";
+      const hint = !done && !hinted ? `<small>${escapeHtml(step)}</small>` : "";
       hinted ||= !done;
       return `<li${done ? ' class="done"' : ""}><span>${escapeHtml(o.name)}</span>${hint}</li>`;
     })
     .join("");
+  return hinted ? rows : `${rows}<li><small>${escapeHtml(step)}</small></li>`;
 }
 
 function cargoRows(s: CampaignState): string {

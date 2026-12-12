@@ -100,13 +100,13 @@ test("REQUISITOS with 4 or 5 ingredients turns into a 2-column grid that ends ab
     requirements(c, r);
     // Nothing it draws reaches past y 522 (text: half its size below its middle).
     for (const k of calls) {
-      const y = Number(k.args[k.fn === "text" ? 2 : k.fn === "itemIcon" ? 2 : 1]);
+      const y = Number(k.args[["text", "itemIcon", "region"].includes(k.fn) ? 2 : 1]);
       const style = k.args[3] as { size?: number } | undefined;
       const bottom =
         k.fn === "text"
           ? y + (style?.size ?? 18) / 2
-          : k.fn === "itemIcon"
-            ? y + Number(k.args[3])
+          : k.fn === "region"
+            ? y + Number(k.args[4])
             : y + Number(k.args[3]);
       if (k.fn !== "text" || !String(k.args[0]).startsWith("REQUISITOS"))
         expect([id, k.fn, bottom <= 522]).toEqual([id, k.fn, true]);

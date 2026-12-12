@@ -2,6 +2,7 @@ import type * as THREE from "three";
 import { createSuitMaterial } from "../character/suitMaterial";
 import { aerial } from "../render/atmo/air";
 import { cloudShadow } from "../render/atmo/cloudShadow";
+import { receiveAo } from "../render/post/receiveAo";
 import { roofLight } from "./roofLight";
 
 /**
@@ -78,6 +79,12 @@ const FRAG_BODY = /* glsl */ `
   diffuseColor.rgb = mix(diffuseColor.rgb* (1.0-0.26*dirt),vec3(0.14,0.093,0.056),0.17*dirt);
   roughnessFactor = clamp(roughnessFactor*(0.78+0.44*n)+0.19*seam+0.23*dirt+0.16*brush
     -0.085*metal*(1.0-base)+0.1*pores,0.08,1.0);
+  float edge=smoothstep(.065,.48,length(fwidth(vIndNrm)))*indNear;
+  float grease=dirt*smoothstep(.39,.69,n)*(.19+.38*seam);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012,.01,.009),grease);
+  diffuseColor.rgb+=vec3(.083,.076,.062)*edge;
+  metalnessFactor=mix(metalnessFactor,.92,edge*.35);
+  roughnessFactor=max(.08,roughnessFactor-.12*edge-.08*grease);
   float h = (indNoise(vIndPos*11.0)*0.45-seam*1.4)*indNear+0.1*brush-0.38*pores;
   normal = indBump(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)) * 0.5, faceDirection);
 }
@@ -91,6 +98,7 @@ export function applyIndustrial<T extends THREE.MeshStandardMaterial>(m: T, pane
   m.onBeforeCompile = (s, r) => {
     before(s, r);
     aerial(s);
+    receiveAo(s);
     cloudShadow(s);
     s.uniforms.uIndPanel = { value: panel };
     s.vertexShader = s.vertexShader
@@ -105,7 +113,16 @@ export function applyIndustrial<T extends THREE.MeshStandardMaterial>(m: T, pane
 }
 
 /** A machine's body: the suit material (baked colors, roughness, metalness, the builder's hue) with micro-detail. */
-export const machineMaterial = (hue: number) => applyIndustrial(createSuitMaterial(hue, false));
+const paints = new Map<number, THREE.MeshStandardMaterial>();
+export function machineMaterial(hue: number) {
+  const tone = ((Math.round(hue) % 360) + 360) % 360;
+  let material = paints.get(tone);
+  if (!material) {
+    material = applyIndustrial(createSuitMaterial(tone, false));
+    paints.set(tone, material);
+  }
+  return material;
+}
 
 let structure: THREE.MeshStandardMaterial | null = null;
 /** Foundations, ramps and walls: the item material's look with larger panels. */

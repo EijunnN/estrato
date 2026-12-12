@@ -27,6 +27,7 @@ import fluid_tank  # noqa: E402
 import gas_collector  # noqa: E402
 import generator  # noqa: E402
 import lift  # noqa: E402
+from compact import pack_surface
 import manufacturer  # noqa: E402
 import merger  # noqa: E402
 import nexus  # noqa: E402
@@ -47,10 +48,26 @@ import support  # noqa: E402
 import train_model  # noqa: E402
 import train_station  # noqa: E402
 import turbine  # noqa: E402
-from common import tris  # noqa: E402
+from common import decimate_to, tris  # noqa: E402
 from kit import export_glb  # noqa: E402
 
 OUT = os.path.normpath(os.path.join(HERE, "..", "..", "..", "assets", "machines"))
+
+
+def reactor_lod(name, budget):
+    # Thin, high-contrast markings would otherwise disappear during edge collapse.
+    bands = reactor.Part()
+    reactor.tower_bands(bands, distant=True)
+    trim = bands.build("tower_trim", 0)
+    low = reactor.body(trim=False)
+    low.name = name
+    decimate_to(low, budget - tris(trim), name)
+    bpy.ops.object.select_all(action="DESELECT")
+    low.select_set(True)
+    trim.select_set(True)
+    bpy.context.view_layer.objects.active = low
+    bpy.ops.object.join()
+    return low
 
 
 def main():
@@ -60,11 +77,25 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     modules = (extractor, generator, pole, smelter, storage, support, splitter, merger, assembler, pump, turbine, pipe_support, nexus, smart_splitter, lift, solar, battery, drone_port, power_tower, train_station, rail_pillar, fluid_tank, gas_collector, refinery, reactor, manufacturer, floodlight, radar_tower)
     parts = {o.name: o for m in modules for o in m.build_all()}
+    for obj in list(parts.values()):
+        if obj.name.endswith(("_base", "_body")) and tris(obj) > 2500:
+            name = obj.name + "_lod1"
+            if obj.name == "reactor_body":
+                low = reactor_lod(name, int(tris(obj) * .29))
+            else:
+                low = obj.copy()
+                low.name = name
+                low.data = obj.data.copy()
+                bpy.context.collection.objects.link(low)
+                decimate_to(low, int(tris(obj) * .24), name)
+            print(f"LOD {name}: {tris(low)}/{tris(obj)}")
     parts.update({o.name: o for o in drone_model.build_parts()})
     parts.update({o.name: o for o in train_model.build_parts()})
     for name, obj in parts.items():
         print(f"  {name:<20} {tris(obj):>6} tris")
-    export_glb(os.path.join(OUT, "machines.glb"))
+    path = os.path.join(OUT, "machines.glb")
+    export_glb(path)
+    pack_surface(path)
     print(f"wrote {OUT} in {time.time() - t0:.1f}s")
     if "--preview" in args:
         import preview_machines

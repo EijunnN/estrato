@@ -13,6 +13,7 @@ import type { Vegetation } from "../world/vegetation/Vegetation";
 export interface InteractPrompt {
   key: string;
   label: string;
+  subtitle?: string;
 }
 
 /**

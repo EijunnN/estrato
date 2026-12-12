@@ -36,7 +36,7 @@ export function stepGuide(c: Pick<HoloContext, "sel">, d: number) {
   c.sel.guide = (((c.sel.guide + d) % GUIDES.length) + GUIDES.length) % GUIDES.length;
 }
 
-const ROW = 48;
+const ROW = 44;
 const CARD = "rgba(4,18,29,0.98)";
 
 function card({ ui }: HoloContext, x: number, y: number, w: number, h: number) {
@@ -59,6 +59,7 @@ export const guidePage: Page = {
     const { ui, sel, tech } = c;
     sel.guide = Math.min(Math.max(0, sel.guide), GUIDES.length - 1);
     // Solid cards behind the list and the three points: the text stays readable whatever the world shows behind.
+    ui.button("lookup", "BUSCAR ÍTEM / MÁQUINA (CÓDICE)", 24, 614, 384, 42, true, C.cyan, 16);
     card(c, 22, 90, 386, 122 + GUIDES.length * ROW - 90 + 4);
     card(c, ANIM.x - 12, ANIM.y + ANIM.h + 8, ANIM.w + 24, 3 * 56 + 6);
     ui.text("GUÍAS TÁCTICAS · R·I·G", 36, 108, { size: 13, bold: true, color: C.dim });
@@ -76,7 +77,7 @@ export const guidePage: Page = {
       if (active) ui.fill(30, y, 4, ROW - 4, C.cyan);
       ui.text(String(i + 1).padStart(2, "0"), 46, y + 21, { size: 15, bold: true, color: active ? C.cyan : C.dim });
       ui.text(g.title, 80, y + 15, { size: 15, bold: true, color: active ? C.text : "rgba(220,248,255,0.8)" });
-      ui.text(g.tag, 80, y + 33, { size: 11, color: C.dim });
+      ui.text(g.tag, 80, y + 30, { size: 11, color: C.dim });
       if (!isNew(i, g, tech)) return;
       ui.fill(334, y + 12, 58, 20, C.amber);
       ui.text("NUEVA", 363, y + 23, { size: 11, bold: true, align: "center", color: "#1b0d03" });

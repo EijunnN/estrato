@@ -1,3 +1,4 @@
+import { blueprintPage } from "../blueprints/blueprintPage";
 import { guidePage } from "../guide/guidePage";
 import { mapPage } from "../map/mapPage";
 import { techPage } from "../tech/techPage";
@@ -15,6 +16,7 @@ export const PAGES: Record<PageId, Page> = {
   map: mapPage,
   tech: techPage,
   guide: guidePage,
+  blueprints: blueprintPage,
   machine: machinePage,
 };
 

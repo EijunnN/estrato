@@ -177,6 +177,7 @@ export class HoloUI {
 
   /** An item's icon in a `size` square; `dim` for items you don't have. */
   itemIcon(id: ItemId, x: number, y: number, size: number, dim = false) {
+    this.regions.unshift({ id: `codex:${id}`, x, y, w: size, h: size });
     const icon = this.icons(id);
     if (!icon) return this.swatch(x, y, size, dim ? "rgba(120,140,150,0.3)" : ITEMS[id].color);
     const c = this.ctx;

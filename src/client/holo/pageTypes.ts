@@ -35,6 +35,7 @@ export interface PointerResult {
 
 /** What a click asks the menu to do beyond changing the selection. */
 export type HoloAction =
+  | { t: "blueprint"; bp?: import("../../shared/blueprints/blueprint").Blueprint }
   | { t: "craft"; recipe: string; count: number }
   | { t: "cancel"; slot: number }
   /** `count`: how many a transfer moves (the lot picked: all that fits when left out). */

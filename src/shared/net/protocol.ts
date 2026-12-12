@@ -1,3 +1,5 @@
+import type { Blueprint } from "../blueprints/blueprint";
+import type { BlueprintClientMsg, BlueprintServerMsg } from "../blueprints/msgs";
 /**
  * Wire protocol. Events (join, mining, inventory…): JSON text frames, low frequency. The hot path (player state,
  * snapshots) is binary: binary.ts, re-exported here.
@@ -76,11 +78,13 @@ export type ClientMsg =
   | TrainClientMsg
   | CampaignClientMsg
   | OverclockClientMsg
+  | BlueprintClientMsg
   | ChatClientMsg;
 
 export type ServerMsg =
   | {
       t: "welcome";
+      blueprints?: Blueprint[];
       id: number;
       room: string;
       seed: number;
@@ -135,4 +139,5 @@ export type ServerMsg =
   | TrainServerMsg
   | CampaignServerMsg
   | OverclockServerMsg
+  | BlueprintServerMsg
   | ChatServerMsg;

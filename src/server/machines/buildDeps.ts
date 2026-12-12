@@ -1,6 +1,7 @@
 import type { ItemId } from "../../shared/data/items";
 import type { ServerMsg } from "../../shared/net/protocol";
 import type { WorldGen } from "../../shared/world/worldgen";
+import type { Inventories } from "../state/Inventories";
 import type { ServerPlayer } from "../state/players";
 import type { TechSystem } from "../tech/TechSystem";
 
@@ -21,4 +22,25 @@ export interface BuildDeps {
   floorY?(x: number, z: number, level: number): number | undefined;
   /** Sunlight on the solar panels now, 0..1 (none: always full sun). */
   sun?(): number;
+}
+
+export function roomBuildDeps(
+  inventories: Inventories,
+  { world, send, broadcast, now, sun }: Pick<BuildDeps, "world" | "send" | "broadcast" | "now" | "sun">,
+): BuildDeps {
+  const syncInventory = (p: ServerPlayer) => send(p, { t: "inv", inventory: p.inventory });
+  return {
+    world,
+    send,
+    broadcast,
+    now,
+    sun,
+    syncInventory,
+    give: (p, item, n) => {
+      const count = inventories.give(p, item, n);
+      syncInventory(p);
+      return count;
+    },
+    fits: (p, items) => inventories.fits(p, items),
+  };
 }
