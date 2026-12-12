@@ -41,7 +41,7 @@ export function capture(s: Session, world: WorldGen, a: Vec3, b: Vec3): Blueprin
     author: s.self.name,
     structures: pieces.map((p) => ({ type: p.type, ...offset(p, p.y) })),
     machines: machines.map((m) => {
-      const { type, recipe, filters, standby, reversed, floors, droneMode, channel } = m;
+      const { type, recipe, filters, standby, reversed, floors, droneMode, channel, logic, text } = m;
       return {
         type,
         ...offset(m, machineGroundY(m, world)),
@@ -52,6 +52,8 @@ export function capture(s: Session, world: WorldGen, a: Vec3, b: Vec3): Blueprin
         floors,
         droneMode,
         channel,
+        ...(logic ? { logic } : {}),
+        ...(text ? { text } : {}),
       };
     }),
     belts: [],

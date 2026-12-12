@@ -3,6 +3,7 @@ import type { MachineType } from "../../shared/data/machines";
 import type { FluidKind } from "../../shared/refining/fluids";
 import { damp } from "../../shared/util/math";
 import { partGeometry } from "../elevation/liftGeometry";
+import { FrontierFx } from "../frontier/frontierFx";
 import { ManufacturingFx } from "../manufacturing/manufacturingFx";
 import { RefiningFx } from "../refining/refiningFx";
 import { UtilityFx } from "../utility/utilityFx";
@@ -47,7 +48,7 @@ export class MachineView {
   private time = Math.random() * 10;
   private tilt = 0.2;
   private readonly beacon: Beacon | null;
-  private readonly fx: RefiningFx | ManufacturingFx | UtilityFx | null;
+  private readonly fx: RefiningFx | ManufacturingFx | UtilityFx | FrontierFx | null;
 
   constructor(
     readonly type: MachineType,
@@ -89,7 +90,8 @@ export class MachineView {
     this.fx =
       RefiningFx.for(type, part, this.group, override) ??
       ManufacturingFx.for(type, part, override) ??
-      UtilityFx.for(type, part, override);
+      UtilityFx.for(type, part, override) ??
+      FrontierFx.for(type, part, this.group, override);
     this.apply({ working: false, powered: false, fill: 0, load: 0 }, 1);
   }
 

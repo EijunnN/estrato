@@ -1,8 +1,10 @@
 import type { ItemId } from "../../shared/data/items";
 import { MACHINES, type MachineType } from "../../shared/data/machines";
 import { liftFloors } from "../../shared/data/ports";
+import { defaultLogic, LOGIC_TYPES, sanitizeLogic, sanitizeText } from "../../shared/logic/logic";
 import type { Inventory, MachineState } from "../../shared/net/protocol";
 import { levelOf, OVERCLOCKABLE, speedMult } from "../../shared/overclock/overclock";
+import { botsOf } from "../../shared/robots/robots";
 import { canRun, cycleOf } from "../../shared/rules/production";
 
 /** A machine as saved: saves from before smelters and storage (v1) lack their fields. */
@@ -41,6 +43,10 @@ export function blankMachine(m: SavedMachine): MachineState {
   if (out.type === "lift" && out.floors !== undefined)
     out.floors = liftFloors(out); // v17: 1..4 floors
   else delete out.floors;
+  // v24: a logic piece always has clean settings (a sign a text too); nothing else keeps any.
+  if (LOGIC_TYPES.has(out.type)) out.logic = sanitizeLogic(out.type, out.logic, defaultLogic(out.type));
+  else delete out.logic;
+  if (out.type === "sign_panel") out.text = sanitizeText(out.text);
   return out;
 }
 
@@ -69,6 +75,7 @@ export function wantsPower(m: MachineState): boolean {
     return m.droneMode !== "receive" && !!m.hasDrone && (m.droneStatus === "away" || (m.recharge ?? 0) > 0);
   if (m.type === "train_station") return m.trainStatus === "loading" || m.trainStatus === "unloading";
   if (m.type === "floodlight" || m.type === "radar_tower") return true; // towers draw whenever they are on
+  if (m.type === "roboport") return botsOf(m) > 0; // a roboport keeps its bots charged
   return canRun(m); // smelters, assemblers, refineries: a recipe, its ingredients (and fluid), room for what it makes
 }
 
@@ -100,6 +107,7 @@ export function runConsumer(m: MachineState, power: number, dt: number): boolean
     for (const [item, n] of c.uses) m.input[item] = (m.input[item] ?? 0) - n;
     if (c.fluid) m.water = Math.max(0, m.water - c.fluid[1]);
     m.output[c.makes[0]] = (m.output[c.makes[0]] ?? 0) + c.makes[1];
+    if (c.extra) m.output[c.extra[0]] = (m.output[c.extra[0]] ?? 0) + c.extra[1];
     m.progress -= 1;
     done = true;
   }

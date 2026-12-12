@@ -4,7 +4,7 @@ import { SMELTING, smeltRecipe } from "../../shared/data/production/smelting";
 import type { TechState } from "../../shared/data/tech";
 import type { CableState, Inventory, MachineState } from "../../shared/net/protocol";
 import { speedMult } from "../../shared/overclock/overclock";
-import { coverage, isGenerator, networkStats, networks } from "../../shared/rules/network";
+import { coverage, isGenerator, liveCables, networkStats, networks } from "../../shared/rules/network";
 import { cycleOf, missing, outputFull } from "../../shared/rules/production";
 import { nexusFace, nexusReady } from "../holo/tech/techText";
 import { specialFace, specialLook } from "./faces/specialFaces";
@@ -62,7 +62,7 @@ export function networkPower(machines: Iterable<MachineState>, cables: Iterable<
   const byId = new Map<number, MachineState>();
   for (const m of machines) byId.set(m.id, m);
   const out = new Map<number, number>();
-  for (const group of networks(byId.keys(), cables)) {
+  for (const group of networks(byId.keys(), liveCables(byId, cables))) {
     const members = group.map((id) => byId.get(id)).filter((m): m is MachineState => !!m);
     const share = coverage(networkStats(members));
     for (const id of group) out.set(id, share);

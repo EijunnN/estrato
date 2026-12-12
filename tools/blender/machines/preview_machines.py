@@ -1,11 +1,18 @@
 """EEVEE previews of the machines at game size (status parts lit as if running), with a 1.68 m eye-height marker."""
 
+import math
 import os
 
 import bpy
 
 import assembler
+import bot_model
+import capsule_model
 import drone_model
+import logic_sensor
+import power_switch
+import roboport
+import sign_panel
 import solar
 import pump
 import turbine
@@ -45,6 +52,11 @@ GAS_COLLECTOR = (-20.0, 70.0)
 REFINERY = (0.0, 70.0)
 REACTOR = (25.0, 70.0)
 MANUFACTURER = (50.0, 70.0)
+ROBOPORT = (80.0, 70.0)  # the late game: robotics tower, logic parts, the capsule wreck
+LOGIC_SENSOR = (87.0, 73.0)
+POWER_SWITCH = (90.0, 73.0)
+SIGN_PANEL = (94.5, 73.0)
+CAPSULE = (104.0, 70.0)
 
 
 def scaled(module, x, y, z):
@@ -81,6 +93,72 @@ def place_train(parts, mat, x, y, z_loco, wagons=1):
         for bz in train_model.WAGON_BOGIES:
             place(parts["train_bogie"], at(x, y, z + bz), mat)
         z -= train_model.WAGON_COUPLER
+
+
+def place_bot(parts, mat, x, y, z, yaw=0.0):
+    f = at(x, y, z, ry=yaw)
+    place(parts["constructor_bot_body"], f, mat)
+    for k, r in enumerate(bot_model.ROTORS):
+        place(parts["constructor_bot_rotor"], f @ at(*r, ry=0.7 * k), mat)
+
+
+def place_late(parts, mat):
+    """The robotics tower with a few bots about, the logic sensor, the power switch (one closed, one open), the LED
+    panel and the capsule wreck (one shut, one with its hatch up); returns their shots."""
+    rx, rz = ROBOPORT
+    for name in ("roboport_body", "roboport_lamp", "roboport_screen"):
+        place(parts[name], at(rx, 0, rz), mat)
+    place(parts["roboport_ring"], at(rx + roboport.RING[0], roboport.RING[1], rz + roboport.RING[2], ry=0.3), mat)
+    place_bot(parts, mat, rx + roboport.DOCK[0], roboport.DOCK[1], rz + roboport.DOCK[2])
+    place_bot(parts, mat, rx + 2.6, 4.4, rz + 3.2, 0.6)
+    place_bot(parts, mat, rx + 3.2, 0.0, rz + 2.2, -0.4)
+    a, y = roboport.BAYS[0]
+    place_bot(parts, mat, rx + math.sin(a) * 1.0, y - 0.45, rz + math.cos(a) * 1.0, a)
+    place(player_marker(), at(rx + 2.9, 0, rz + 1.2), mat)
+    lx, lz = LOGIC_SENSOR
+    for name in ("logic_sensor_body", "logic_sensor_lamp"):
+        place(parts[name], at(lx, 0, lz), mat)
+    place(player_marker(), at(lx - 1.1, 0, lz), mat)
+    wx, wz = POWER_SWITCH
+    for k, turn in enumerate((0.0, -1.0)):
+        x = wx + k * 2.0
+        for name in ("power_switch_body", "power_switch_lamp"):
+            place(parts[name], at(x, 0, wz), mat)
+        hx, hy, hz = power_switch.LEVER
+        place(parts["power_switch_lever"], at(x + hx, hy, wz + hz, rx=turn), mat)
+    gx, gz = SIGN_PANEL
+    for name in ("sign_panel_body", "sign_panel_screen"):
+        place(parts[name], at(gx + 2.0, 0, gz), mat)
+    place(player_marker(), at(gx + 4.0, 0, gz + 0.3), mat)
+    cx, cz = CAPSULE
+    for k, turn in enumerate((0.0, -1.9)):
+        x = cx + k * 6.0
+        for name in ("capsule_body", "capsule_beacon"):
+            place(parts[name], at(x, 0, cz), mat)
+        hx, hy, hz = capsule_model.HATCH
+        place(parts["capsule_hatch"], at(x + hx, hy, cz + hz, rx=turn), mat)
+    place(player_marker(), at(cx + 2.6, 0, cz + 0.4), mat)
+    return {
+        "roboport": ((rx + 9.0, 6.0, rz + 13.0), (rx, 4.4, rz), 35, (1100, 1300)),
+        "roboport_back": ((rx - 10.0, 9.0, rz - 10.0), (rx, 4.6, rz), 35, (1100, 1300)),
+        "roboport_top": ((rx + 4.0, 12.5, rz + 5.5), (rx, 7.6, rz), 35, (1200, 1000)),
+        "roboport_cabinet": ((rx + 1.5, 1.9, rz + 7.0), (rx, 1.9, rz + 1.5), 35, (1200, 900)),
+        "roboport_far": ((rx + 22.0, 5.0, rz + 30.0), (rx, 4.5, rz), 50, (1000, 900)),
+        "bot": ((rx + 3.9, 0.55, rz + 3.3), (rx + 3.2, 0.15, rz + 2.2), 40, (1100, 900)),
+        "bot_top": ((rx + 3.5, 1.3, rz + 2.9), (rx + 3.2, 0.15, rz + 2.2), 40, (1100, 900)),
+        "logic_sensor": ((lx + 1.6, 1.9, lz + 3.6), (lx, 1.25, lz), 40, (900, 1200)),
+        "logic_sensor_back": ((lx - 2.4, 2.4, lz - 2.8), (lx, 1.3, lz), 40, (900, 1200)),
+        "power_switch": ((wx + 2.6, 2.0, wz + 5.0), (wx + 1.0, 1.4, wz), 40, (1300, 1000)),
+        "power_switch_side": ((wx + 5.6, 2.6, wz + 2.0), (wx + 1.6, 1.4, wz), 40, (1200, 1000)),
+        "power_switch_back": ((wx - 2.5, 3.0, wz - 4.0), (wx + 1.0, 1.4, wz), 40, (1300, 1000)),
+        "sign_panel": ((gx + 3.8, 2.0, gz + 6.5), (gx + 2.0, 1.8, gz), 40, (1200, 1000)),
+        "sign_panel_back": ((gx - 0.5, 2.6, gz - 5.5), (gx + 2.0, 1.7, gz), 40, (1200, 1000)),
+        "capsule": ((cx + 4.5, 2.4, cz + 8.5), (cx + 3.0, 1.0, cz), 35, (1500, 900)),
+        "capsule_side": ((cx + 13.5, 2.2, cz + 1.5), (cx + 4.0, 0.9, cz), 35, (1400, 900)),
+        "capsule_back": ((cx - 3.0, 3.2, cz - 8.0), (cx + 3.0, 1.0, cz), 35, (1500, 900)),
+        "capsule_bay": ((cx + 6.6, 1.7, cz + 4.2), (cx + 6.0, 0.9, cz + 1.6), 35, (1100, 900)),
+        "late_far": ((rx + 14.0, 7.0, rz + 42.0), (rx + 13.0, 3.0, rz), 35, (1700, 800)),
+    }
 
 
 def render(directory, parts):
@@ -257,12 +335,15 @@ def render(directory, parts):
         "reactor": ((qx + 13.0, 6.5, qz + 15.5), (qx, 4.2, qz), 35, (1300, 1200)),
         "reactor_back": ((qx - 13.0, 7.0, qz - 13.0), (qx, 4.2, qz), 35, (1300, 1200)),
         "reactor_windows": ((qx + 2.5, 2.4, qz + 9.0), (qx, 2.3, qz + 2.0), 35, (1200, 900)),
+        "reactor_vault": ((qx - 9.5, 3.4, qz - 6.5), (qx - 3.0, 1.0, qz - 1.0), 35, (1200, 900)),
+        "reactor_vault_top": ((qx - 8.0, 6.0, qz + 0.5), (qx - 3.0, 1.0, qz - 1.0), 35, (1200, 900)),
         "manufacturer": ((mx + 11.0, 6.0, mz + 13.5), (mx, 3.0, mz), 35, (1300, 1100)),
         "manufacturer_back": ((mx - 11.0, 7.0, mz - 12.0), (mx, 3.0, mz), 35, (1300, 1100)),
         "manufacturer_inputs": ((mx - 12.0, 3.5, mz + 5.0), (mx - 2.5, 1.6, mz), 35, (1200, 900)),
         "manufacturer_bay": ((mx + 2.0, 2.2, mz + 7.5), (mx + 1.0, 1.6, mz + 0.8), 35, (1200, 900)),
         "manufacturer_top": ((mx + 5.0, 13.0, mz + 7.0), (mx, 4.0, mz), 35, (1200, 1000)),
     }
+    shots.update(place_late(parts, mat))
     only = tuple(os.environ.get("PREVIEW_ONLY", "").split(","))  # comma-separated prefixes: render just those shots
     for name, (eye, target, lens, size) in shots.items():
         if any(only) and not name.startswith(only):

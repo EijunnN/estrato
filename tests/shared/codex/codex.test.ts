@@ -34,7 +34,7 @@ test("industrial chains include the fluid supply and alternative recipes", () =>
   });
   expect(codexOf("circuit").chain).toMatch(/Fundidora.*Ensamblador/);
   expect(codexOf("fuel_rod").chain).toMatch(/Gas.*Uranio.*Refinería/);
-  expect(codexOf("ferrite_ingot").sources.map((s) => s.machineItem)).toEqual(["smelter", "refinery"]);
+  expect(codexOf("ferrite_ingot").sources.map((s) => s.machineItem)).toEqual(["smelter", "smelter", "refinery"]);
   expect(codexOf("pump").uses.some((u) => u.item === "copper_ingot")).toBe(true);
   expect(codexOf("polymer").uses.map((u) => u.kind)).toEqual(
     expect.arrayContaining(["phase", "tech", "product", "craft"]),

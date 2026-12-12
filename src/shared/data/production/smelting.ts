@@ -19,6 +19,8 @@ export const SMELTING: SmeltRecipe[] = [
   { id: "copper_ingot", input: "copper_ore", inCount: 1, output: "copper_ingot", outCount: 1, seconds: 2 },
   // Titanium smelts slower: 20 ingots/min.
   { id: "titanium_ingot", input: "titanium_ore", inCount: 1, output: "titanium_ingot", outCount: 1, seconds: 3 },
+  // Recycling: two lumps of slag (refinery by-product) give back one ferrite ingot.
+  { id: "slag_ingot", input: "slag", inCount: 2, output: "ferrite_ingot", outCount: 1, seconds: 3 },
 ];
 
 /** Recipe by id (safe for untrusted strings and saved data). */

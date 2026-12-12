@@ -9,6 +9,7 @@ import type { CampaignSystem } from "./campaign/CampaignSystem";
 import { nexusSink, roomCampaign } from "./campaign/roomCampaign";
 import { ChatSystem } from "./chat/ChatSystem";
 import { Pins } from "./control/Pins";
+import { Frontier, type Handler } from "./frontier/Frontier";
 import { BuildSystem } from "./machines/BuildSystem";
 import { roomBuildDeps } from "./machines/buildDeps";
 import { OverclockSystem } from "./overclock/OverclockSystem";
@@ -38,7 +39,8 @@ export class Room {
   private readonly deposits: DepositLedger;
   private readonly branches: BranchLedger;
   private readonly build: BuildSystem;
-  private readonly pins = new Pins();
+  private readonly pins = new Pins((m) => this.broadcast(m));
+  private readonly frontier: Frontier;
   private readonly rovers: RoverSystem;
   private readonly blueprints: BlueprintSystem;
   private readonly gather: GatherSystem;
@@ -78,6 +80,7 @@ export class Room {
     this.build = new BuildSystem(deps);
     this.rovers = new RoverSystem(this.build, deps);
     this.blueprints = new BlueprintSystem(this.build, deps);
+    this.frontier = new Frontier(this.build, deps, () => this.tech.state.sandbox);
     this.gather = new GatherSystem(this.deposits, this.branches, deps, this.tech);
     this.gear = new GearSystem(this.inventories, deps.send);
     this.overclock = new OverclockSystem(deps, () => this.build.machines);
@@ -126,13 +129,9 @@ export class Room {
     if (msg.t === "hello") return this.hello(p, msg);
     if (msg.t === "ping") return this.send(p, { t: "pong", id: msg.id, time: this.now() });
     if (!p.joined) return;
-    if (msg.t === "pin_add" || msg.t === "pin_remove") {
-      if (this.pins.apply(msg)) this.broadcast({ t: "pins", list: this.pins.list });
-      return;
-    }
-    const { rovers, blueprints, build, gather, gear, tech, campaign, overclock, chat } = this;
-    for (const s of [rovers, blueprints, build, gather, gear, tech, campaign, overclock, chat])
-      if (s.handles(msg)) return s.handle(p, msg as never);
+    const { rovers, blueprints, build, gather, gear, tech, campaign, overclock, chat, pins, frontier } = this;
+    const all: Handler[] = [pins, rovers, blueprints, build, gather, gear, tech, campaign, overclock, chat, frontier];
+    for (const s of all) if (s.handles(msg)) return s.handle(p, msg as never);
   }
   save() {
     this.saveIn = AUTOSAVE;
@@ -166,7 +165,7 @@ export class Room {
     const { deposits, branches, inventories, gear, spawns, tech, campaign, day, overclock: cores, gate } = this;
     return {
       ...{ deposits, branches, inventories, gear, spawns, tech, campaign, day, cores, gate },
-      pins: this.pins,
+      ...{ pins: this.pins, frontier: this.frontier },
       rovers: this.rovers,
       blueprints: this.blueprints,
       ...this.build.parts(),
@@ -178,6 +177,7 @@ export class Room {
     if (back.length) this.broadcast({ t: "respawn", ids: back });
     this.gather.tick(this.players.values(), dt);
     this.build.tick(dt);
+    this.frontier.tick(dt, this.players.values());
     this.rovers.tick();
     this.hazards.tick(this.players.values(), dt);
     this.tech.tick(dt);

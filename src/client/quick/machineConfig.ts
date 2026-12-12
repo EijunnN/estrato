@@ -5,6 +5,8 @@ import { assembleRecipe } from "../../shared/data/production/assembling";
 import { manufactureRecipe } from "../../shared/data/production/manufacturing";
 import { refineRecipe } from "../../shared/data/production/refining";
 import { SMELTING, smeltRecipe } from "../../shared/data/production/smelting";
+import type { LogicCfg } from "../../shared/logic/fields";
+import { defaultLogic, LOGIC_TYPES } from "../../shared/logic/logic";
 import type { DroneMode } from "../../shared/net/droneMsgs";
 import type { ClientMsg, MachineState } from "../../shared/net/protocol";
 import type { TrainMode } from "../../shared/net/trainMsgs";
@@ -17,6 +19,7 @@ export type MachineConfig =
   | { type: "refinery"; recipe: string }
   | { type: "manufacturer"; recipe: string }
   | { type: "smart_splitter"; filters: Filters }
+  | { type: "logic_sensor" | "power_switch" | "sign_panel"; logic: LogicCfg; text?: string }
   | { type: "drone_port"; mode: DroneMode; channel: number };
 
 /** Machines whose settings can be copied and pasted. */
@@ -28,6 +31,7 @@ export const CONFIGURABLE: ReadonlySet<MachineType> = new Set<MachineType>([
   "manufacturer",
   "smart_splitter",
   "drone_port",
+  ...LOGIC_TYPES,
 ]);
 
 /** The settings on the suit's clipboard (one for the whole session, like a real clipboard). */
@@ -41,6 +45,8 @@ export function copyConfig(m: MachineState): MachineConfig | string {
   if (m.type === "assembler" || m.type === "refinery")
     return m.recipe ? { type: m.type, recipe: m.recipe } : "Sin receta que copiar";
   if (m.type === "manufacturer") return m.recipe ? { type: m.type, recipe: m.recipe } : "Sin receta que copiar";
+  if (m.type === "logic_sensor" || m.type === "power_switch" || m.type === "sign_panel")
+    return { type: m.type, logic: m.logic ?? defaultLogic(m.type), ...(m.text ? { text: m.text } : {}) };
   if (m.type === "smart_splitter") return { type: "smart_splitter", filters: m.filters ?? ["any", "any", "any"] };
   if (m.type === "drone_port") return { type: "drone_port", mode: m.droneMode ?? "send", channel: m.channel ?? 1 };
   return `${MACHINES[m.type].name}: no tiene configuración`;
@@ -51,6 +57,7 @@ export function pasteConfig(cfg: MachineConfig | null, m: MachineState): ClientM
   if (!cfg) return "No hay ninguna configuración copiada";
   if (cfg.type !== m.type) return `La configuración copiada es de un ${MACHINES[cfg.type].name.toLowerCase()}`;
   const id = m.id;
+  if ("logic" in cfg) return [{ t: "logic_set", id, cfg: cfg.logic, ...(cfg.text ? { text: cfg.text } : {}) }];
   if (cfg.type === "train_station")
     return [
       { t: "train", id, op: "mode", mode: cfg.trainMode },
@@ -69,6 +76,8 @@ export function pasteConfig(cfg: MachineConfig | null, m: MachineState): ClientM
 /** One line saying what the clipboard holds (the page shows it under the buttons). */
 export function describeConfig(cfg: MachineConfig | null): string {
   if (!cfg) return "Portapapeles vacío";
+  if ("logic" in cfg)
+    return `${MACHINES[cfg.type].name} · canal ${cfg.logic.ch || "—"}${cfg.text ? ` · ${cfg.text}` : ""}`;
   if (cfg.type === "train_station")
     return `Estación · ${cfg.trainMode === "load" ? "Carga" : "Descarga"} · línea ${cfg.trainLine}`;
   if (cfg.type === "smelter") return `Fundidora · ${ITEMS[smeltRecipe(cfg.recipe)?.output ?? "ferrite_ingot"].name}`;

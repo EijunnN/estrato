@@ -1,5 +1,7 @@
+import { LOGIC_MACHINES } from "../logic/catalog";
 import { MANUFACTURING_MACHINES } from "../manufacturing/catalog";
 import { REFINING_MACHINES } from "../refining/machines";
+import { ROBOT_MACHINES } from "../robots/catalog";
 import { UTILITY_MACHINES } from "../utility/catalog";
 import { HALF_PI, type MachineDef, type MachineType, machine, router, SIDES } from "./catalog/machineDef";
 import { POWER } from "./constants";
@@ -154,6 +156,8 @@ export const MACHINES: Record<MachineType, MachineDef> = {
   ...REFINING_MACHINES,
   ...MANUFACTURING_MACHINES,
   ...UTILITY_MACHINES,
+  ...LOGIC_MACHINES,
+  ...ROBOT_MACHINES,
 };
 
 /** Powered machines a player may pause (EN ESPERA): they then ask for no power, make nothing and send no drone. */
@@ -168,6 +172,7 @@ export const STANDBY_TYPES: ReadonlySet<MachineType> = new Set([
   "manufacturer",
   "floodlight",
   "radar_tower",
+  "roboport",
 ] as const);
 
 /** Machine placed by each machine kit: the one of the same id (belt and pipe supports are placed while laying). */

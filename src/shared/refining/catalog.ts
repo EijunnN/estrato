@@ -31,6 +31,34 @@ export const REFINING_ITEMS = {
     color: "#7dff8a",
     fuelMJ: 3600,
   },
+  nuclear_waste: {
+    name: "Residuo radiactivo",
+    short: "Residuo",
+    description:
+      "Lo que deja cada barra quemada en el reactor. Radiactivo a corta distancia, también en almacenes y en tu inventario: llévalo con respirador y reprocésalo en la refinería.",
+    kind: "part",
+    stackSize: 50,
+    color: "#c8e63a",
+  },
+  plutonium_rod: {
+    name: "Barra de plutonio",
+    short: "Plutonio",
+    description:
+      "Residuo reprocesado con gas y vuelto a sellar: 5 400 MJ, vez y media una barra de uranio. Solo en el reactor.",
+    kind: "part",
+    stackSize: 20,
+    color: "#a98cff",
+    fuelMJ: 5400,
+  },
+  slag: {
+    name: "Escoria mineral",
+    short: "Escoria",
+    description:
+      "Subproducto vítreo del reprocesado y de las recetas alternativas de refinería. La fundidora saca un lingote de ferrita de cada dos.",
+    kind: "part",
+    stackSize: 100,
+    color: "#6b5a4e",
+  },
   fluid_tank: {
     name: "Tanque de fluido",
     short: "Tanque",

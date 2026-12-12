@@ -10,6 +10,8 @@ import { cycleOf } from "../../shared/rules/production";
 export interface RecipeCtx {
   /** The room's research (none: everything allowed, as in tests). */
   tech?: TechState;
+  /** May the colony use this recipe? (Alternative recipes come from capsules; none: everything allowed.) */
+  alts?(recipe: string): boolean;
   /** The fluid the rest of its pipe network carries (null: none, or no pipe). */
   around(): FluidKind | null;
   /** Give these back to the player: true if they all fitted (else nothing moves). */
@@ -33,10 +35,17 @@ export function swap(m: MachineState, recipe: string, ctx: RecipeCtx, what: stri
   return true;
 }
 
+/** Why an alternative recipe may not be picked yet (false: it may). */
+export const altLocked = (r: { id: string; alt?: boolean; name?: string }, ctx: RecipeCtx) =>
+  !!r.alt &&
+  !!ctx.alts &&
+  !ctx.alts(r.id) &&
+  ctx.fail(`${r.name ?? "Receta"} (ALT): abre antes la cápsula que la guarda`) === false;
+
 /** Pick an assembler's recipe; what it made stays to collect. */
 export function assemblerRecipe(m: MachineState, id: unknown, ctx: RecipeCtx): boolean {
   const r = assembleRecipe(id);
-  if (m.type !== "assembler" || !r || m.recipe === r.id) return false;
+  if (m.type !== "assembler" || !r || m.recipe === r.id || altLocked(r, ctx)) return false;
   return swap(m, r.id, ctx, "el ensamblador");
 }
 
@@ -47,7 +56,7 @@ export function assemblerRecipe(m: MachineState, id: unknown, ctx: RecipeCtx): b
  */
 export function refineryRecipe(m: MachineState, id: unknown, ctx: RecipeCtx): boolean {
   const r = refineRecipe(id);
-  if (m.type !== "refinery" || !r || m.recipe === r.id) return false;
+  if (m.type !== "refinery" || !r || m.recipe === r.id || altLocked(r, ctx)) return false;
   if (r.tech && ctx.tech && !techDone(ctx.tech, r.tech)) return ctx.fail(`${r.name}: necesita Energía Nuclear`);
   const around = ctx.around();
   if (around && around !== r.fluid)

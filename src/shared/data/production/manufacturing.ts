@@ -16,12 +16,15 @@ export interface ManufactureRecipe {
   seconds: number;
   /** The research that allows it (none: available with the manufacturer). */
   tech?: TechId;
+  /** An alternative recipe: locked until a capsule's black box gives it (capsules/alts.ts). */
+  alt?: boolean;
 }
 
 type Row = [ItemId, number];
-const row = (output: ItemId, name: string, ins: [Row, Row, Row], seconds: number, tech?: TechId) =>
+type More = Partial<Pick<ManufactureRecipe, "id" | "outCount" | "alt">>;
+const row = (output: ItemId, name: string, ins: [Row, Row, Row], seconds: number, tech?: TechId, more: More = {}) =>
   ({
-    ...{ id: output, name, output, outCount: 1, seconds, ...(tech ? { tech } : {}) },
+    ...{ id: output, name, output, outCount: 1, seconds, ...(tech ? { tech } : {}), ...more },
     inputs: ins.map(([item, count]) => ({ item, count })) as unknown as ManufactureRecipe["inputs"],
   }) satisfies ManufactureRecipe;
 
@@ -66,6 +69,31 @@ export const MANUFACTURING: ManufactureRecipe[] = [
     ],
     16,
     "nuclear",
+  ),
+  // Alternative recipes (capsules/alts.ts): a frame with no titanium, and two processors from one cell.
+  row(
+    "heavy_frame",
+    "Bastidor Fundido",
+    [
+      ["steel_beam", 4],
+      ["ferrite_ingot", 6],
+      ["polymer", 1],
+    ],
+    5,
+    undefined,
+    { id: "heavy_frame_cast", alt: true },
+  ),
+  row(
+    "quantum_cpu",
+    "Procesador Cuántico Optimizado",
+    [
+      ["circuit", 3],
+      ["power_cell", 1],
+      ["titanium_ingot", 1],
+    ],
+    8,
+    undefined,
+    { id: "quantum_cpu_optimized", alt: true, outCount: 2 },
   ),
 ];
 

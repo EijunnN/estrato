@@ -1,6 +1,7 @@
 import type { ItemId } from "../data/items";
 import type { MachineType } from "../data/machines";
 import type { BeltTier, FilterRule, LiftFloors } from "../data/ports";
+import type { FrontierFields } from "../logic/fields";
 import type { FluidKind } from "../refining/fluids";
 import type { RouteStyle } from "../routing/route";
 import type { SupportAt } from "../stacking/stacks";
@@ -9,7 +10,7 @@ import type { DroneMode, DroneStatus } from "./droneMsgs";
 import type { Inventory } from "./protocol";
 
 /** A placed machine as the server sees it (sent whole whenever it changes). */
-export interface MachineState {
+export interface MachineState extends FrontierFields {
   id: number;
   type: MachineType;
   x: number;

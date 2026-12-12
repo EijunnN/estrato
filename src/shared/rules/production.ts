@@ -2,7 +2,7 @@ import type { ItemId } from "../data/items";
 import { MACHINES, type MachineType } from "../data/machines";
 import { assembleRecipe } from "../data/production/assembling";
 import { manufactureRecipe } from "../data/production/manufacturing";
-import { refineRecipe } from "../data/production/refining";
+import { refineInputs, refineRecipe } from "../data/production/refining";
 import { smeltRecipe } from "../data/production/smelting";
 import type { Inventory, MachineState } from "../net/protocol";
 import type { FluidKind } from "../refining/fluids";
@@ -17,7 +17,12 @@ export interface Cycle {
   makes: [ItemId, number];
   seconds: number;
   fluid?: [FluidKind, number];
+  /** A by-product: it waits in the same output, with its own room (BYPRODUCT_ROOM). */
+  extra?: [ItemId, number];
 }
+
+/** How many units of a by-product a machine holds before it stops ("Salida secundaria llena"). */
+export const BYPRODUCT_ROOM = 30;
 
 type Producer = Pick<MachineState, "type" | "recipe" | "input" | "output" | "water">;
 
@@ -37,8 +42,8 @@ export function cycleOf(m: Pick<MachineState, "type" | "recipe">): Cycle | undef
     const r = refineRecipe(m.recipe);
     return (
       r && {
-        ...{ uses: [[r.input, r.inCount]], makes: [r.output, r.outCount], seconds: r.seconds },
-        fluid: [r.fluid, r.litres],
+        ...{ uses: refineInputs(r), makes: [r.output, r.outCount], seconds: r.seconds },
+        ...{ fluid: [r.fluid, r.litres], ...(r.extra ? { extra: r.extra } : {}) },
       }
     );
   }
@@ -62,11 +67,16 @@ export const missing = (m: Producer, c: Cycle): ItemId | undefined =>
 /** True if a refinery's tank lacks the fluid for one more cycle. */
 export const fluidShort = (m: Pick<MachineState, "water">, c: Cycle) => !!c.fluid && m.water < c.fluid[1] - 1e-9;
 
-/** True if what it makes no longer fits in its output. */
-export const outputFull = (m: Producer, c: Cycle) => units(m.output) + c.makes[1] > MACHINES[m.type].capacity;
+/** True if what it makes no longer fits in its output (a by-product has its own room and does not count). */
+export const outputFull = (m: Producer, c: Cycle) =>
+  units(m.output) - (c.extra ? (m.output[c.extra[0]] ?? 0) : 0) + c.makes[1] > MACHINES[m.type].capacity;
+
+/** True if its by-product no longer fits: the machine stops until some of it is taken away. */
+export const extraFull = (m: Pick<Producer, "output">, c: Cycle) =>
+  !!c.extra && (m.output[c.extra[0]] ?? 0) + c.extra[1] > BYPRODUCT_ROOM;
 
 /** True if `m` has a recipe, every ingredient (and fluid) for one cycle and room for what it makes. */
 export function canRun(m: Producer): boolean {
   const c = cycleOf(m);
-  return !!c && !missing(m, c) && !fluidShort(m, c) && !outputFull(m, c);
+  return !!c && !missing(m, c) && !fluidShort(m, c) && !outputFull(m, c) && !extraFull(m, c);
 }

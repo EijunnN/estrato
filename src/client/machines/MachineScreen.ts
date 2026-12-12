@@ -56,7 +56,8 @@ export class MachineScreen {
     const key = face ? `${faceKey(face)}|${clock ? `${Math.round(clock.kw)}${clock.tag}` : ""}` : "";
     if (!face || key === this.key) return false;
     this.key = key;
-    this.draw(face, clock);
+    if (m?.type === "sign_panel") this.led(face);
+    else this.draw(face, clock);
     this.texture.needsUpdate = true;
     return true;
   }
@@ -111,6 +112,23 @@ export class MachineScreen {
       const num = this.text(n, x + w, y, 17, TEXT, 48, "right");
       this.text(name, x, y, 17, DIM, w - num - 6);
     });
+  }
+
+  /** A LED sign: its text in big dot-matrix letters (`big` over `note`), green, amber, or red on an alarm. */
+  private led(f: ScreenFace) {
+    const c = this.ctx;
+    c.fillStyle = f.tone === "off" ? "#2a0404" : "#020b07";
+    c.fillRect(0, 0, W, H);
+    c.textBaseline = "middle";
+    const color = f.tone === "off" ? "#ff4a36" : f.tone === "warn" ? "#ffb02e" : "#5dffa4";
+    this.text(f.big, W / 2, f.note ? 44 : 64, f.note ? 44 : 56, color, W - 20, "center");
+    if (f.note) this.text(f.note, W / 2, 96, 40, f.tone === "off" ? "#ffd0c8" : TEXT, W - 20, "center");
+    c.fillStyle = "rgba(0,0,0,0.42)";
+    for (let y = 0; y < H; y += 4) c.fillRect(0, y, W, 1);
+    for (let x = 0; x < W; x += 4) c.fillRect(x, 0, 1, H);
+    c.fillStyle = color;
+    c.fillRect(0, 0, W, 3);
+    c.fillRect(0, H - 3, W, 3);
   }
 
   /** The kW figure at the band's right end, and before it a violet-gold speed tag; returns the width used. */

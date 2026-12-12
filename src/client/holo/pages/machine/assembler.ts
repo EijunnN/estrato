@@ -3,6 +3,7 @@ import { MACHINES } from "../../../../shared/data/machines";
 import { ASSEMBLING, type AssembleRecipe, assembleRecipe } from "../../../../shared/data/production/assembling";
 import type { MachineState } from "../../../../shared/net/protocol";
 import type { NetworkStats } from "../../../../shared/rules/network";
+import { altBadge, altOpen } from "../../../frontier/frontierState";
 import { C } from "../../HoloUI";
 import { label } from "../chrome";
 import type { HoloContext } from "../context";
@@ -31,36 +32,40 @@ export function assemblerPanel(c: HoloContext, m: MachineState, net: NetworkStat
   label(ui, "RECETA", 36, 240);
   ASSEMBLING.forEach((option, i) => {
     const x = 36 + (i % 3) * BTN_STEP;
-    const y = 252 + Math.floor(i / 3) * 50;
+    const y = 252 + Math.floor(i / 3) * 42;
     const out = ITEMS[option.output];
+    const name = (option.name ?? out.name).toUpperCase();
+    const open = altOpen(option.id, c.tech.sandbox);
     if (option.id === r?.id) {
       // The recipe in use: lit in its part's color (picking it again changes nothing).
-      ui.fill(x, y, BTN_W, 42, `${out.color}40`);
-      ui.stroke(x, y, BTN_W, 42, out.color, 2);
-      ui.text(`● ${out.name.toUpperCase()}`, x + BTN_W / 2, y + 22, { size: 15, bold: true, align: "center" });
-    } else ui.button(`op:recipe:${option.id}`, out.name.toUpperCase(), x, y, BTN_W, 42, true, out.color, 15);
+      ui.fill(x, y, BTN_W, 36, `${out.color}40`);
+      ui.stroke(x, y, BTN_W, 36, out.color, 2);
+      ui.text(`● ${name}`, x + BTN_W / 2, y + 19, { size: 15, bold: true, align: "center", maxW: BTN_W - 12 });
+    } else ui.button(`op:recipe:${option.id}`, open ? name : `🔒 ${name}`, x, y, BTN_W, 36, open, out.color, 15);
+    if (option.alt) altBadge(ui, x, y, BTN_W, open);
   });
-  if (r) ui.text(usesLine(r), 36, 314, { size: 15, color: C.dim });
+  if (r) ui.text(usesLine(r), 36, 346, { size: 15, color: C.dim });
   if (!r) {
     // Nothing picked yet: what each recipe takes, one line each, then the hint.
     ASSEMBLING.forEach((o, i) => {
-      ui.text(`${ITEMS[o.output].name.toUpperCase()} · ${usesLine(o)}`, 36, 314 + i * 22, { size: 14, color: C.dim });
+      const name = `${o.alt ? "ALT · " : ""}${(o.name ?? ITEMS[o.output].name).toUpperCase()}`;
+      ui.text(`${name} · ${usesLine(o)}`, 36, 346 + i * 20, { size: 14, color: C.dim });
     });
-    ui.wrap(PICK_FIRST, 36, 324 + ASSEMBLING.length * 22, 596, 24, { size: 17, color: C.amber });
+    ui.wrap(PICK_FIRST, 36, 360 + ASSEMBLING.length * 20, 596, 24, { size: 17, color: C.amber });
     powerBlock(c, m, net, 552);
     return;
   }
   r.inputs.forEach((need, i) => {
-    ingredient(c, m, need.item, need.count, i === 0 ? "A" : "B", 344 + i * 62);
+    ingredient(c, m, need.item, need.count, i === 0 ? "A" : "B", 376 + i * 56);
   });
-  ui.text(rateLine(m, net) ?? "", 36, 474, { size: 15, color: C.dim });
-  ui.bar(36, 484, 596, 8, m.progress, m.working ? C.ok : C.dim);
+  ui.text(rateLine(m, net) ?? "", 36, 482, { size: 15, color: C.dim });
+  ui.bar(36, 492, 596, 8, m.progress, m.working ? C.ok : C.dim);
   const made = units(m.output);
-  label(ui, `SALIDA · ${ITEMS[r.output].name.toUpperCase()}`, 36, 514);
-  ui.text(`${made} / ${cap}`, 476, 514, { size: 16, bold: true, align: "right" });
-  ui.bar(36, 524, 440, 16, made / cap, made >= cap ? C.amber : ITEMS[r.output].color);
-  ui.button("op:take", made > 0 ? `RECOGER ×${batchTake(made)}` : "VACÍA", 492, 506, 140, 38, made > 0, C.ok);
-  powerBlock(c, m, net, 566);
+  label(ui, `SALIDA · ${ITEMS[r.output].name.toUpperCase()}`, 36, 520);
+  ui.text(`${made} / ${cap}`, 476, 520, { size: 16, bold: true, align: "right" });
+  ui.bar(36, 530, 440, 16, made / cap, made >= cap ? C.amber : ITEMS[r.output].color);
+  ui.button("op:take", made > 0 ? `RECOGER ×${batchTake(made)}` : "VACÍA", 492, 512, 140, 38, made > 0, C.ok);
+  powerBlock(c, m, net, 572);
 }
 
 /** One ingredient: its name and fill, and a button to load it from the inventory. */

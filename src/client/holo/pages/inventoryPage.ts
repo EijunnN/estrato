@@ -49,6 +49,11 @@ const DEPLOY: Record<MachineType, string> = {
   radar_tower: "Con cable a la red (120 kW): revela en el mapa (M) yacimientos y núcleos a 240 m. Se apaga con E.",
   power_tower:
     "Colócala desde aquí o, tendiendo cable desde otra torre, con clic en el suelo: entre dos torres el vano llega a 120 m.",
+  logic_sensor: "Junto a un almacén, tanque o batería (o cableado a una red): ábrelo con E y elige condición y canal.",
+  power_switch:
+    "Entre dos sectores de la red, un cable a cada lado. E lo abre o cierra; con canal, obedece a un sensor.",
+  sign_panel: "En cualquier sitio visible. E para escribir su texto o mostrar lo que guarda la máquina de al lado.",
+  roboport: "Con cable y mini-drones dentro (E): su anillo marca los 72 m que cubre. Pon almacenes en su zona.",
 };
 /** Each suit slot: its name and what its gear does. */
 const WEAR_USE: Record<GearSlot, [string, string]> = {

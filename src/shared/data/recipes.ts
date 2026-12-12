@@ -1,5 +1,7 @@
+import { LOGIC_RECIPES } from "../logic/catalog";
 import { MANUFACTURING_RECIPES } from "../manufacturing/catalog";
 import { REFINING_RECIPES } from "../refining/catalog";
+import { ROBOT_RECIPES } from "../robots/catalog";
 import { TRAIN_RECIPES } from "../trains/catalog";
 import { UTILITY_RECIPES } from "../utility/catalog";
 import { DRONE_RECIPES } from "./catalog/drones";
@@ -85,22 +87,8 @@ export const RECIPES: Recipe[] = [
     inputs: { ferrite_ore: 20, branches: 15 },
     seconds: 5,
   },
-  {
-    id: "cable",
-    category: "power",
-    output: "cable",
-    count: 2,
-    inputs: { ferrite_ore: 3 },
-    seconds: 2,
-  },
-  {
-    id: "pole",
-    category: "power",
-    output: "pole",
-    count: 1,
-    inputs: { ferrite_ore: 6, cable: 1 },
-    seconds: 3,
-  },
+  { id: "cable", category: "power", output: "cable", count: 2, inputs: { ferrite_ore: 3 }, seconds: 2 },
+  { id: "pole", category: "power", output: "pole", count: 1, inputs: { ferrite_ore: 6, cable: 1 }, seconds: 3 },
   {
     id: "pump",
     tech: "steam",
@@ -190,6 +178,8 @@ export const RECIPES: Recipe[] = [
   },
   ...STRUCTURE_RECIPES, // building pieces (catalog/structures.ts)
   ...UTILITY_RECIPES, // floodlight and radar tower (shared/utility/catalog.ts)
+  ...LOGIC_RECIPES, // sensor, power switch and LED sign (shared/logic/catalog.ts)
+  ...ROBOT_RECIPES, // roboport and construction bots (shared/robots/catalog.ts)
 ];
 
 export const RECIPE_BY_ID = new Map(RECIPES.map((r) => [r.id, r]));

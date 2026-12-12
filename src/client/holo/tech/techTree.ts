@@ -18,7 +18,7 @@ const NH = 74;
 const X0 = 24;
 const Y0 = 140;
 const DX = 124;
-const DY = 118;
+const DY = 104;
 const DONE = C.ok;
 const LOCKED = "rgba(150,170,180,0.4)";
 

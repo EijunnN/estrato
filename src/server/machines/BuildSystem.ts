@@ -65,7 +65,7 @@ export class BuildSystem {
     this.drones = new DroneSystem(this.machines, d);
     this.railway = new Railway(this.machines, d, put("rail_pillar"));
     const busy = (id: number) =>
-      this.drones.busy(id) ?? this.railway.busy(id) ?? whyCarries(this.machines.all, d.world, id);
+      this.drones.busy(id) ?? this.railway.busy(id) ?? d.busy?.(id) ?? whyCarries(this.machines.all, d.world, id);
     const detach = (id: number) => this.railway.detach(id);
     this.using = new MachineUse(this.machines, this.wires, this.laying, this.piping, d, busy, detach);
   }

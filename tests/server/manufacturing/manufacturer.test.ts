@@ -11,7 +11,7 @@ const PARTS = ["heavy_frame", "quantum_cpu", "orbital_module", "propulsion_core"
 
 test("the four tier 3 / 4 parts have no hand recipe: only the manufacturer makes them", () => {
   for (const part of PARTS) expect(RECIPES.some((r) => r.output === part)).toBe(false);
-  expect(MANUFACTURING.map((r) => r.output)).toEqual([...PARTS]);
+  expect(MANUFACTURING.filter((r) => !r.alt).map((r) => r.output)).toEqual([...PARTS]);
   expect(MANUFACTURING.find((r) => r.id === "propulsion_core")?.tech).toBe("nuclear");
   const kit = RECIPES.find((r) => r.output === "manufacturer");
   expect(kit).toMatchObject({ tech: "manufacturing", category: "extraction", seconds: 9 });

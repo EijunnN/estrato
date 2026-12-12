@@ -10,8 +10,10 @@ import { Ambience } from "../audio/world/Ambience";
 import { BeltMode } from "../belts/BeltMode";
 import { Belts } from "../belts/Belts";
 import { Blueprints } from "../blueprints/Blueprints";
+import { entry } from "../blueprints/entry";
 import { DismantleMode } from "../build/DismantleMode";
 import { SupportLegs } from "../elevation/SupportLegs";
+import { Frontier } from "../frontier/Frontier";
 import type { HoloMenu } from "../holo/HoloMenu";
 import type { HoloAction } from "../holo/pages/context";
 import { MachineSmoke } from "../machines/fx/MachineSmoke";
@@ -59,6 +61,8 @@ export interface Tools {
   scanner: Scanner;
   felling: TreeFelling;
   cores: CoreCrystals;
+  /** Crashed capsules, the mini-drone swarm and the ghosts of robot jobs. */
+  frontier: Frontier;
   hotbar: QuickSlots;
   /** Legs and gantries under raised belt and pipe supports. */
   legs: SupportLegs;
@@ -76,7 +80,10 @@ export interface ToolDeps {
   /** A short HUD message. */
   toast: (text: string, color: string) => void;
   /** Who we are and the cores already collected (the welcome). */
-  welcome?: Pick<import("./Session").Welcome, "id" | "cores" | "blueprints" | "rovers">;
+  welcome?: Pick<
+    import("./Session").Welcome,
+    "id" | "cores" | "blueprints" | "rovers" | "capsules" | "alts" | "robots"
+  >;
 }
 
 export function createTools(d: ToolDeps): Tools {
@@ -108,24 +115,9 @@ export function createTools(d: ToolDeps): Tools {
   };
   const cores = new CoreCrystals(scene.world, net, scanner, collected, d.welcome?.id ?? -1);
   cores.collect(d.welcome?.cores ?? []);
-  d.stage.add(
-    machines.group,
-    smoke.group,
-    ghosts.group,
-    build.group,
-    wire.group,
-    belts.group,
-    laying.group,
-    pipes.group,
-    piping.group,
-    railway.group,
-    structures.group,
-    raising.group,
-    marks.group,
-    scanner.group,
-    felling.group,
-    cores.group,
-  );
+  const frontier = new Frontier(d, machines, scanner);
+  const placed = [machines, smoke, ghosts, build, wire, belts, laying, pipes, piping, railway, structures, raising];
+  for (const t of [...placed, marks, scanner, felling, cores, frontier]) d.stage.add(t.group);
   const all = {
     salvage: new DismantleMode(d),
     rovers: new Rovers(d, machines),
@@ -134,7 +126,7 @@ export function createTools(d: ToolDeps): Tools {
     railway,
   };
   const hotbar = new QuickSlots(all, () => stopModes(all));
-  return { ...all, marks, scanner, felling, hotbar, cores, ambience, legs };
+  return { ...all, marks, scanner, felling, hotbar, cores, ambience, legs, frontier };
 }
 
 type Modes = Pick<
@@ -167,6 +159,10 @@ export function holoActionHandler(menu: HoloMenu, net: NetClient, tools: Modes &
       else if (a.t === "track") tools.railway.mode.start(a.from);
       else tools.laying.start(a.from, a.port, a.tier);
       return;
+    }
+    if (a.t === "signText") {
+      const write = (text?: string) => text !== undefined && net.send({ t: "logic_set", id: a.id, text });
+      return void entry("TEXTO DEL PANEL LED  /  28 CARACTERES", 28, a.text).then(write);
     }
     net.send(a);
     if (a.t === "rover_pickup") menu.close();

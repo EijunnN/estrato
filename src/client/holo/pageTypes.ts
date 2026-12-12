@@ -79,6 +79,10 @@ export type HoloAction =
   /** A train station's mode or line, or its train deployed or taken back. */
   | Extract<TrainClientMsg, { t: "train" }>
   /** Copy a machine's settings to the suit's clipboard, or paste them on it (client side: quick/machineConfig). */
+  /** The logic pieces' settings, a sign's text (typed in a prompt), roboports, robot jobs and personal requests. */
+  | import("../../shared/logic/msgs").LogicClientMsg
+  | import("../../shared/robots/msgs").RobotClientMsg
+  | { t: "signText"; id: number; text: string }
   | { t: "copyConfig"; id: number }
   | { t: "pasteConfig"; id: number }
   | null;

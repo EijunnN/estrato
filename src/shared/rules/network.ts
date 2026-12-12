@@ -30,6 +30,11 @@ export function networks(ids: Iterable<number>, cables: Iterable<CableState>): n
   return [...groups.values()];
 }
 
+/** The cables that carry power now: all but those ending on an open power switch (it cuts its sector off). */
+export function liveCables(machines: ReadonlyMap<number, Pick<MachineState, "open">>, cables: Iterable<CableState>) {
+  return [...cables].filter((c) => !machines.get(c.a)?.open && !machines.get(c.b)?.open);
+}
+
 /** Machines that draw power (each its own `drawKW`): extractors, smelters… */
 export const isConsumer = (m: Pick<MachineState, "type">) => MACHINES[m.type].drawKW > 0;
 /** Solar panels: up to their `outputKW` in full sun, for free. */

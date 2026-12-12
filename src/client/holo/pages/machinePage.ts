@@ -1,9 +1,12 @@
 import { ITEMS, type ItemId, isItemId } from "../../../shared/data/items";
 import { MACHINES, type MachineType } from "../../../shared/data/machines";
 import { isFilterRule } from "../../../shared/data/ports";
+import { LOGIC_TYPES } from "../../../shared/logic/logic";
 import { OVERCLOCKABLE } from "../../../shared/overclock/overclock";
 import { cargoClick } from "../../campaign/cargoPanel";
 import { droneClick, dronePanel } from "../../drones/dronePanel";
+import { logicClick, logicPanel } from "../../frontier/logicPanel";
+import { roboportClick, roboportPanel } from "../../frontier/roboportPanel";
 import { manufacturerPanel } from "../../manufacturing/manufacturerPanel";
 import { overclockClick, overclockPanel } from "../../overclock/overclockPanel";
 import { collectorPanel, tankPanel } from "../../refining/fluidPanels";
@@ -32,7 +35,7 @@ const ITEM_OPS = { fuel: true, load: true, store: true, withdraw: false } as con
 const isItemOp = (op: string): op is keyof typeof ITEM_OPS => Object.hasOwn(ITEM_OPS, op);
 /** Where a machine's pipe block goes under the preview (after its belts). */
 const PIPE_Y: Partial<Record<MachineType, number>> = {
-  ...{ pump: 434, turbine: 544, fluid_tank: 434, gas_collector: 434, refinery: 560, reactor: 544 },
+  ...{ pump: 434, turbine: 544, fluid_tank: 434, gas_collector: 434, refinery: 560, reactor: 566 },
 };
 
 /**
@@ -75,6 +78,8 @@ export const machinePage: Page = {
     else if (m.type === "reactor") reactorPanel(c, m, net);
     else if (m.type === "manufacturer") manufacturerPanel(c, m, net);
     else if (m.type === "floodlight" || m.type === "radar_tower") utilityPanel(c, m, net);
+    else if (m.type === "roboport") roboportPanel(c, m);
+    else if (LOGIC_TYPES.has(m.type)) logicPanel(c, m);
     else polePanel(c, net);
     drawPreviewFrame(c.ui, `#${m.id}`);
     if (OVERCLOCKABLE.has(m.type)) overclockPanel(c, m, net);
@@ -94,7 +99,8 @@ export const machinePage: Page = {
     c.ui.wrap(note, 922, 392, 322, 17, { size: 13, color: C.dim });
     cables(c, m);
     // Three or more mouths in compact rows: under the preview if the right column holds cables, else there.
-    if (m.type === "assembler" || m.type === "refinery" || m.type === "manufacturer") portRows(c, m, 652, 434, 250);
+    if (m.type === "assembler" || m.type === "refinery" || m.type === "manufacturer" || m.type === "reactor")
+      portRows(c, m, 652, 434, 250);
     else if (MACHINES[m.type].ports.length > 2) portRows(c, m, 922, 448, 322);
     else beltPorts(c, m);
     // Machines with pipes: under the preview (after their belts).
@@ -123,6 +129,8 @@ export const machinePage: Page = {
     if (id.startsWith("phase:")) return cargoClick(id, m);
     if (id.startsWith("train:")) return stationClick(id, m);
     if (id.startsWith("oc:")) return overclockClick(id, c.machineById(m), c.inventory.overclock_core ?? 0);
+    const extra = logicClick(id, c.machineById(m)) ?? roboportClick(id, m);
+    if (extra !== undefined) return extra;
     if (batchClick(id)) return null;
     const control = controlClick(id, m);
     if (control) return control;

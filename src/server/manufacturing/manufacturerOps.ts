@@ -1,7 +1,7 @@
 import { manufactureRecipe } from "../../shared/data/production/manufacturing";
 import { TECHS, techDone } from "../../shared/data/tech";
 import type { MachineState } from "../../shared/net/protocol";
-import { type RecipeCtx, swap } from "../refining/recipeOps";
+import { altLocked, type RecipeCtx, swap } from "../refining/recipeOps";
 
 /**
  * Pick a manufacturer's recipe. The research must allow it (núcleo de propulsión: Energía Nuclear); the old
@@ -9,7 +9,7 @@ import { type RecipeCtx, swap } from "../refining/recipeOps";
  */
 export function manufacturerRecipe(m: MachineState, id: unknown, ctx: RecipeCtx): boolean {
   const r = manufactureRecipe(id);
-  if (m.type !== "manufacturer" || !r || m.recipe === r.id) return false;
+  if (m.type !== "manufacturer" || !r || m.recipe === r.id || altLocked(r, ctx)) return false;
   if (r.tech && ctx.tech && !techDone(ctx.tech, r.tech)) {
     const tech = TECHS.find((t) => t.id === r.tech)?.name ?? r.tech;
     return ctx.fail(`${r.name}: necesita ${tech}`);

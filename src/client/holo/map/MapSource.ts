@@ -48,6 +48,8 @@ export interface MapFeeds extends RailFeeds {
   pipes(): Iterable<PipeState>;
   machines(): Iterable<MachineState>;
   structures(): Iterable<StructureState>;
+  /** Crashed capsules: every site, and those the player has found. */
+  capsules?(): import("../../frontier/frontierMap").CapsuleFeed;
   /** Cargo drones, flying or on their pads. */
   drones(): Iterable<DroneMark>;
 }

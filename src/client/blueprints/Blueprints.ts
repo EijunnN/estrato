@@ -28,12 +28,13 @@ export class Blueprints {
       )
         this.stop();
     });
-    d.net.on("bp_result", ({ ok, reason, placed }) => {
+    d.net.on("bp_result", ({ ok, reason, placed, robots }) => {
       if (this.mode instanceof StampMode) {
         this.mode.pending = false;
-        if (placed) this.stop();
+        if (placed || (ok && robots)) this.stop();
       }
-      const message = reason ?? (placed ? `Módulo instalado · ${placed} piezas` : "Planos de sala actualizados");
+      const done = robots ? "Plano encargado a los mini-drones" : "Planos de sala actualizados";
+      const message = reason ?? (placed ? `Módulo instalado · ${placed} piezas` : done);
       d.toast(message, ok ? "#6dffb0" : "#ff6a50");
     });
   }

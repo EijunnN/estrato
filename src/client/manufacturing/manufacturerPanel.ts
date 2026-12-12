@@ -4,6 +4,7 @@ import { MANUFACTURING, manufactureRecipe } from "../../shared/data/production/m
 import { TECH_BY_ID, techDone } from "../../shared/data/tech";
 import type { MachineState } from "../../shared/net/protocol";
 import type { NetworkStats } from "../../shared/rules/network";
+import { altBadge, altOpen } from "../frontier/frontierState";
 import { C } from "../holo/HoloUI";
 import { label } from "../holo/pages/chrome";
 import type { HoloContext } from "../holo/pages/context";
@@ -27,38 +28,49 @@ export function manufacturerPanel(c: HoloContext, m: MachineState, net: NetworkS
   label(ui, "RECETA", 36, 240);
   MANUFACTURING.forEach((option, i) => {
     const x = 36 + (i % 2) * 306;
-    const y = 252 + Math.floor(i / 2) * 46;
+    const y = 252 + Math.floor(i / 2) * 40;
     const out = ITEMS[option.output];
+    const name = (option.alt ? option.name : out.name).toUpperCase();
+    const had = altOpen(option.id, c.tech.sandbox);
+    if (option.alt) altBadge(ui, x, y, 290, had);
     if (option.id === r?.id) {
-      ui.fill(x, y, 290, 38, `${out.color}40`);
-      ui.stroke(x, y, 290, 38, out.color, 2);
-      ui.text(`● ${out.name.toUpperCase()}`, x + 145, y + 24, { size: 16, bold: true, align: "center" });
+      ui.fill(x, y, 290, 34, `${out.color}40`);
+      ui.stroke(x, y, 290, 34, out.color, 2);
+      ui.text(`● ${name}`, x + 145, y + 18, { size: 16, bold: true, align: "center", maxW: 270 });
       return;
     }
-    const open = !option.tech || techDone(c.tech, option.tech);
-    const text = open
-      ? out.name.toUpperCase()
-      : `🔒 ${out.name.toUpperCase()} · ${TECH_BY_ID[option.tech ?? "nuclear"].name}`;
-    ui.button(`op:recipe:${option.id}`, text, x, y, 290, 38, open, out.color, open ? 18 : 14);
+    const open = had && (!option.tech || techDone(c.tech, option.tech));
+    const lock = had ? ` · ${TECH_BY_ID[option.tech ?? "nuclear"].name}` : "";
+    ui.button(
+      `op:recipe:${option.id}`,
+      open ? name : `🔒 ${name}${lock}`,
+      x,
+      y,
+      290,
+      34,
+      open,
+      out.color,
+      open ? 17 : 14,
+    );
   });
   if (!r) {
-    ui.wrap(PICK_FIRST, 36, 370, 596, 24, { size: 17, color: C.amber });
+    ui.wrap(PICK_FIRST, 36, 398, 596, 24, { size: 17, color: C.amber });
     powerBlock(c, m, net, 552);
     return;
   }
   const uses = r.inputs.map((n) => `${n.count} ${ITEMS[n.item].short}`).join(" + ");
-  ui.text(`${uses} → ${r.outCount} ${ITEMS[r.output].short} · ${r.seconds} s`, 36, 364, { size: 15, color: C.dim });
+  ui.text(`${uses} → ${r.outCount} ${ITEMS[r.output].short} · ${r.seconds} s`, 36, 380, { size: 15, color: C.dim });
   r.inputs.forEach((need, i) => {
-    ingredient(c, m, need.item, need.count, MOUTHS[i] ?? "?", 396 + i * 42, perMin(r.seconds, need.count));
+    ingredient(c, m, need.item, need.count, MOUTHS[i] ?? "?", 406 + i * 40, perMin(r.seconds, need.count));
   });
-  ui.text(rateLine(m, net) ?? "", 36, 524, { size: 14, color: C.dim });
-  ui.bar(36, 532, 596, 6, m.progress, m.working ? C.ok : C.dim);
+  ui.text(rateLine(m, net) ?? "", 36, 528, { size: 14, color: C.dim });
+  ui.bar(36, 536, 596, 6, m.progress, m.working ? C.ok : C.dim);
   const made = units(m.output);
-  label(ui, `SALIDA · ${ITEMS[r.output].name.toUpperCase()} · ${perMin(r.seconds, r.outCount)}/min`, 36, 556);
-  ui.text(`${made} / ${cap}`, 476, 556, { size: 16, bold: true, align: "right" });
-  ui.bar(36, 566, 440, 14, made / cap, made >= cap ? C.amber : ITEMS[r.output].color);
-  ui.button("op:take", made > 0 ? `RECOGER ×${batchTake(made)}` : "VACÍA", 492, 548, 140, 36, made > 0, C.ok);
-  powerBlock(c, m, net, 600);
+  label(ui, `SALIDA · ${ITEMS[r.output].name.toUpperCase()} · ${perMin(r.seconds, r.outCount)}/min`, 36, 560);
+  ui.text(`${made} / ${cap}`, 476, 560, { size: 16, bold: true, align: "right" });
+  ui.bar(36, 570, 440, 14, made / cap, made >= cap ? C.amber : ITEMS[r.output].color);
+  ui.button("op:take", made > 0 ? `RECOGER ×${batchTake(made)}` : "VACÍA", 492, 552, 140, 36, made > 0, C.ok);
+  powerBlock(c, m, net, 604);
 }
 
 /** Items a minute at full power, to one decimal when under ten. */

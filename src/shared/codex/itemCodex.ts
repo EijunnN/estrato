@@ -59,6 +59,7 @@ function usesOf(id: ItemId) {
   if (id === "overclock_core")
     for (const m of OVERCLOCKABLE) role(MACHINES[m].name, "E · Instalar para acelerar", MACHINES[m].item);
   if (id === "drone") role("Instalar en un puerto de drones", "TRANSPORTE", "drone_port");
+  if (id === "constructor_bot") role("Cargar en una torre robótica con E", "ROBÓTICA", "roboport");
   if (id === "train") role("Desplegar en una estación", "TRANSPORTE", "train_station");
   for (const m of Object.values(MACHINES)) if (m.item === id && m.type !== type) role(machineRole(m.type), m.name);
   if (id === "rover") role("E conducir · F maletero y combustible · X desmontar", "TRANSPORTE");

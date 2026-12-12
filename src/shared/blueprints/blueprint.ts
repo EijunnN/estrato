@@ -7,7 +7,10 @@ export const excluded = new Set<MachineType>(["extractor", "pump", "gas_collecto
 // Quarter turns. Machines also support intermediate angles (e.g. belt supports).
 type Offset = { dx: number; dy: number; dz: number; rot: number };
 export type BlueprintMachine = Offset &
-  Pick<MachineState, "type" | "floors" | "filters" | "reversed" | "droneMode" | "channel" | "standby"> & {
+  Pick<
+    MachineState,
+    "type" | "floors" | "filters" | "reversed" | "droneMode" | "channel" | "standby" | "logic" | "text"
+  > & {
     recipe?: string;
   };
 type Link = Pick<BeltState, "from" | "to" | "fromPort" | "toPort"> & { style: RouteStyle };

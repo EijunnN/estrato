@@ -18,6 +18,8 @@ export interface Site {
   from: Vec3;
   inventory: Inventory;
   tech: TechState;
+  /** May the colony use this recipe? (Alternative recipes: capsules/alts.ts; none: all of them.) */
+  alts?(recipe: string): boolean;
 }
 export type Anchor = Vec3 & { rot: number; fine?: boolean };
 export function missing(cost: Inventory, inv: Inventory) {
@@ -117,8 +119,11 @@ export function planStamp(bp: Blueprint, a: Anchor, site: Site, floors = 0) {
   const collision = fit(site, layout, structures, machines, floors !== 0);
   const links = connections(bp, layout.machines, site.world);
   const tech = blueprintTechs(bp, links.cost).find((t) => !techDone(site.tech, t));
+  const locked = bp.machines.find((m) => m.recipe && site.alts && !site.alts(m.recipe));
   const reason = tech
     ? `Investiga ${TECH_BY_ID[tech].name}`
-    : (collision ?? links.reason ?? missing(links.cost, site.inventory));
+    : locked
+      ? "El plano usa una receta alternativa (ALT) que la colonia aún no tiene"
+      : (collision ?? links.reason ?? missing(links.cost, site.inventory));
   return { ...layout, ...links, reason, request };
 }

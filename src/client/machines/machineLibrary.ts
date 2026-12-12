@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { MachineType } from "../../shared/data/machines";
+import { FRONTIER_CABLE_PORTS, type FRONTIER_EXTRA, FRONTIER_PARTS } from "../frontier/frontierModels";
 import { MANUFACTURING_CABLE_PORTS, MANUFACTURING_PARTS } from "../manufacturing/manufacturingModels";
 import { REFINING_CABLE_PORTS, REFINING_PARTS } from "../refining/refiningModels";
 import { UTILITY_CABLE_PORTS, UTILITY_PARTS } from "../utility/utilityModels";
@@ -46,6 +47,7 @@ export const MACHINE_PARTS = {
   ...REFINING_PARTS,
   ...MANUFACTURING_PARTS,
   ...UTILITY_PARTS,
+  ...FRONTIER_PARTS,
 } as const satisfies Record<MachineType, readonly string[]>;
 /** The cargo drone's meshes (tools/blender/drone_model.py), put together by client/drones/DroneView. */
 export const DRONE_PARTS = ["drone_body", "drone_rotor", "drone_pod", "drone_lights"] as const;
@@ -58,6 +60,7 @@ export type MachinePart =
   | (typeof ROVER_PARTS)[number]
   | (typeof MACHINE_PARTS)[MachineType][number]
   | (typeof DRONE_PARTS)[number]
+  | (typeof FRONTIER_EXTRA)[number]
   | (typeof TRAIN_PARTS)[number];
 /** The built-in display meshes (textured by MachineScreen). */
 export const isScreen = (part: MachinePart) => part.endsWith("_screen");
@@ -66,38 +69,17 @@ export const isScreen = (part: MachinePart) => part.endsWith("_screen");
  * Each machine is authored at design size in Blender and exported this much
  * larger (SCALE in its script): the anchors below are design positions times it.
  */
-const SCALE: Record<MachineType, readonly [number, number, number]> = {
+type Scale = readonly [number, number, number];
+const SCALE = {
   extractor: [1.5, 1.8, 1.5],
   generator: [1.65, 1.65, 1.65],
   pole: [1.45, 1.45, 1.45],
   smelter: [1.65, 1.65, 1.65],
   storage: [1.65, 1.65, 1.65],
-  support: [1, 1, 1],
-  splitter: [1, 1, 1],
-  merger: [1, 1, 1],
-  assembler: [1, 1, 1],
-  pump: [1, 1, 1],
-  turbine: [1, 1, 1],
-  pipe_support: [1, 1, 1],
-  nexus: [1, 1, 1],
-  smart_splitter: [1, 1, 1],
-  lift: [1, 1, 1],
-  solar: [1, 1, 1],
-  battery: [1, 1, 1],
-  drone_port: [1, 1, 1],
-  power_tower: [1, 1, 1],
-  train_station: [1, 1, 1],
-  rail_pillar: [1, 1, 1],
-  fluid_tank: [1, 1, 1],
-  gas_collector: [1, 1, 1],
-  refinery: [1, 1, 1],
-  reactor: [1, 1, 1],
-  manufacturer: [1, 1, 1],
-  floodlight: [1, 1, 1],
-  radar_tower: [1, 1, 1],
-};
+} satisfies Partial<Record<MachineType, Scale>>;
+/** Every other machine is exported at game size. */
 const at = (type: MachineType, x: number, y: number, z: number) => {
-  const [sx, sy, sz] = SCALE[type];
+  const [sx, sy, sz] = (SCALE as Partial<Record<MachineType, Scale>>)[type] ?? [1, 1, 1];
   return new THREE.Vector3(x * sx, y * sy, z * sz);
 };
 
@@ -174,6 +156,7 @@ export const CABLE_PORTS: Record<MachineType, THREE.Vector3 | null> = {
   ...REFINING_CABLE_PORTS,
   ...MANUFACTURING_CABLE_PORTS,
   ...UTILITY_CABLE_PORTS,
+  ...FRONTIER_CABLE_PORTS,
 };
 
 let loading: Promise<void> | null = null;

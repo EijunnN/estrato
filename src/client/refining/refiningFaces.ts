@@ -3,7 +3,8 @@ import { MACHINES, type MachineType } from "../../shared/data/machines";
 import type { MachineState } from "../../shared/net/protocol";
 import { speedMult } from "../../shared/overclock/overclock";
 import { FLUIDS } from "../../shared/refining/fluids";
-import { cycleOf, fluidShort, missing, outputFull } from "../../shared/rules/production";
+import { WASTE, wasteFull } from "../../shared/refining/machines";
+import { cycleOf, extraFull, fluidShort, missing, outputFull } from "../../shared/rules/production";
 import type { MachineLook } from "../machines/MachineView";
 import { duration, type ScreenFace, type Tone } from "../machines/machineStatus";
 
@@ -60,16 +61,21 @@ export function refiningFace(m: MachineState, power: number): ScreenFace {
     const kw = Math.round(m.load * def.outputKW);
     const rods = m.fuel.fuel_rod ?? 0;
     const dry = m.water < 0.05;
-    const state: [Tone, string] = !m.powered
-      ? ["off", dry ? "SIN REFRIG." : "SIN BARRAS"]
-      : m.working
-        ? ["ok", "FISIÓN"]
-        : ["warn", "ESPERA"];
+    const waste = m.output[WASTE.ITEM] ?? 0;
+    const state: [Tone, string] =
+      wasteFull(m) && !m.working
+        ? ["warn", "RESIDUOS LLENOS"]
+        : !m.powered
+          ? ["off", dry ? "SIN REFRIG." : "SIN BARRAS"]
+          : m.working
+            ? ["ok", "FISIÓN"]
+            : ["warn", "ESPERA"];
     const mj = m.burn + rods * (ITEMS.fuel_rod.fuelMJ ?? 0);
     const note = `Barras ${rods} · ${kw > 0 ? duration((mj * 1000) / kw) : `${Math.round(mj)} MJ`}`;
     const rows: ScreenFace["rows"] = [
       ["Agua", `${Math.floor(m.water)}/${def.tank} L`],
       ["Barras", String(rods)],
+      ["Residuos", `${waste}/${WASTE.CAP}`],
     ];
     return face(state, { big: `${(kw / 1000).toFixed(2)} MW`, side: "", bar: m.load, note, rows });
   }
@@ -79,11 +85,13 @@ export function refiningFace(m: MachineState, power: number): ScreenFace {
   const dry = fluidShort(m, c) && c.fluid ? FLUIDS[c.fluid[0]].upper : null;
   const state: [Tone, string] = outputFull(m, c)
     ? ["warn", "LLENA"]
-    : !m.powered
-      ? ["off", "SIN RED"]
-      : m.working
-        ? run("REFINANDO")
-        : ["warn", dry ? `FALTA ${dry}` : `FALTA ${ITEMS[lack ?? c.uses[0]![0]].short.toUpperCase()}`];
+    : extraFull(m, c)
+      ? ["warn", "SUBPROD. LLENO"]
+      : !m.powered
+        ? ["off", "SIN RED"]
+        : m.working
+          ? run("REFINANDO")
+          : ["warn", dry ? `FALTA ${dry}` : `FALTA ${ITEMS[lack ?? c.uses[0]![0]].short.toUpperCase()}`];
   const lpm = m.working ? Math.round((60 / c.seconds) * c.makes[1] * power * speedMult(m)) : 0;
   const input = c.uses[0]?.[0];
   const rows: ScreenFace["rows"] = [

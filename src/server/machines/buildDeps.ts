@@ -1,3 +1,5 @@
+import type { Blueprint } from "../../shared/blueprints/blueprint";
+import type { Anchor } from "../../shared/blueprints/plan";
 import type { ItemId } from "../../shared/data/items";
 import type { ServerMsg } from "../../shared/net/protocol";
 import type { WorldGen } from "../../shared/world/worldgen";
@@ -22,6 +24,12 @@ export interface BuildDeps {
   floorY?(x: number, z: number, level: number): number | undefined;
   /** Sunlight on the solar panels now, 0..1 (none: always full sun). */
   sun?(): number;
+  /** May the colony use this recipe? Alternative recipes are unlocked by capsules (none: all of them). */
+  alts?(recipe: string): boolean;
+  /** Why a machine cannot be dismantled now, for the systems outside the build ones (a roboport with jobs). */
+  busy?(id: number): string | null;
+  /** Hand a blueprint stamp to the roboports: null when a job was ordered, else why not (none: no robots). */
+  robotStamp?(p: ServerPlayer, bp: Blueprint, at: Anchor): string | null;
 }
 
 export function roomBuildDeps(

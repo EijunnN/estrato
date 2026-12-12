@@ -3,8 +3,9 @@ import { MACHINES } from "../../shared/data/machines";
 import type { MachineState } from "../../shared/net/protocol";
 import { speedMult } from "../../shared/overclock/overclock";
 import { FLUIDS } from "../../shared/refining/fluids";
+import { wasteFull } from "../../shared/refining/machines";
 import { coverage, type NetworkStats } from "../../shared/rules/network";
-import { cycleOf, fluidShort, missing } from "../../shared/rules/production";
+import { cycleOf, extraFull, fluidShort, missing } from "../../shared/rules/production";
 import { C } from "../holo/HoloUI";
 import { label } from "../holo/pages/chrome";
 import type { HoloContext } from "../holo/pages/context";
@@ -25,6 +26,7 @@ export function refiningHeader(m: MachineState, net: NetworkStats, wired: boolea
     return [`${FLUIDS[m.fluid].upper} · ${still}`, C.ok];
   }
   if (m.type === "reactor") {
+    if (wasteFull(m) && !m.working) return ["RESIDUOS LLENOS · RETÍRALOS", C.amber];
     if (m.working) return ["FISIÓN · GENERANDO", C.ok];
     if (m.powered) return ["EN ESPERA · SIN CONSUMO", C.amber];
     return m.water < 0.05 ? ["SIN REFRIGERACIÓN · TIENDE AGUA", C.bad] : ["SIN BARRAS DE COMBUSTIBLE", C.bad];
@@ -38,7 +40,7 @@ export function refiningHeader(m: MachineState, net: NetworkStats, wired: boolea
   const lack = missing(m, c);
   if (lack) return [`FALTA ${ITEMS[lack].short.toUpperCase()}`, C.amber];
   if (fluidShort(m, c) && c.fluid) return [`FALTA ${FLUIDS[c.fluid[0]].upper} · TIENDE TUBERÍA`, C.amber];
-  return ["SALIDA LLENA · RECÓGELA", C.amber];
+  return extraFull(m, c) ? ["SALIDA SECUNDARIA LLENA", C.amber] : ["SALIDA LLENA · RECÓGELA", C.amber];
 }
 
 /** Fluid tank: what it holds and how fast it fills or empties, and the button that pours it out. */

@@ -5,6 +5,7 @@ import type { BlueprintClientMsg, BlueprintServerMsg } from "../blueprints/msgs"
  * snapshots) is binary: binary.ts, re-exported here.
  */
 import type { CampaignState } from "../campaign/phases";
+import type { CapsuleClientMsg, CapsuleServerMsg, CapsuleState } from "../capsules/capsule";
 import type { ChatClientMsg, ChatLine, ChatServerMsg } from "../chat/chat";
 import type { ItemId } from "../data/items";
 import type { StructureState, StructureType } from "../data/structures";
@@ -82,6 +83,9 @@ export type ClientMsg =
   | import("../build/msgs").PrecisionMsg
   | import("../control/pins").PinMsg
   | BlueprintClientMsg
+  | CapsuleClientMsg
+  | import("../logic/msgs").LogicClientMsg
+  | import("../robots/msgs").RobotClientMsg
   | ChatClientMsg;
 
 export type ServerMsg =
@@ -124,6 +128,10 @@ export type ServerMsg =
       cores: number[];
       /** The room's last chat lines, oldest first. */
       chat: ChatLine[];
+      /** v24: capsules worked on or open, alternative recipes unlocked, robot jobs under way. */
+      capsules?: CapsuleState[];
+      alts?: string[];
+      robots?: import("../robots/robots").RobotJob[];
     }
   | { t: "join"; player: PlayerInfo }
   | { t: "leave"; id: number }
@@ -148,4 +156,6 @@ export type ServerMsg =
   | { t: "precision_result"; ok: boolean; reason?: string; action: import("../build/msgs").PrecisionMsg["t"] }
   | { t: "pins"; list: import("../control/pins").Pin[] }
   | BlueprintServerMsg
+  | CapsuleServerMsg
+  | import("../robots/msgs").RobotServerMsg
   | ChatServerMsg;

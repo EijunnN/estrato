@@ -17,6 +17,10 @@ export interface AssembleRecipe {
   outCount: number;
   /** Seconds per cycle at full power. */
   seconds: number;
+  /** Its own name (alternative recipes; the others go by what they make). */
+  name?: string;
+  /** An alternative recipe: locked until a capsule's black box gives it (capsules/alts.ts). */
+  alt?: boolean;
 }
 
 export const ASSEMBLING: AssembleRecipe[] = [
@@ -50,6 +54,20 @@ export const ASSEMBLING: AssembleRecipe[] = [
     output: "power_cell",
     outCount: 1,
     seconds: 5,
+  },
+  {
+    ...{ id: "circuit_titanium", name: "Circuito de Titanio", alt: true, output: "circuit", outCount: 2, seconds: 4 },
+    inputs: [
+      { item: "titanium_ingot", count: 1 },
+      { item: "copper_ingot", count: 2 },
+    ],
+  },
+  {
+    ...{ id: "power_cell_compact", name: "Celda Compacta", alt: true, output: "power_cell", outCount: 1, seconds: 4 },
+    inputs: [
+      { item: "polymer", count: 2 },
+      { item: "circuit", count: 1 },
+    ],
   },
 ];
 

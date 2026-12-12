@@ -25,7 +25,8 @@ export class BlueprintSystem {
     return msg.t === "bp_save" || msg.t === "bp_delete" || msg.t === "bp_stamp";
   }
   handle(p: ServerPlayer, msg: BlueprintClientMsg) {
-    if (msg.t === "bp_stamp") return this.stamp(p, msg.id, msg.x, msg.y, msg.z, msg.rot, msg.fine === true);
+    if (msg.t === "bp_stamp")
+      return this.stamp(p, msg.id, msg.x, msg.y, msg.z, msg.rot, msg.fine === true, msg.robots === true);
     if (msg.t === "bp_save") {
       if (!isBlueprint(msg.bp)) return this.result(p, "Plano no válido · máximo 80 piezas en 24 × 24 × 16 m");
       if (this.plans.size >= LIMIT.plans && !this.plans.has(msg.bp.id))
@@ -35,10 +36,11 @@ export class BlueprintSystem {
     this.d.broadcast({ t: "blueprints", list: this.list() });
     this.result(p);
   }
-  private result(p: ServerPlayer, reason?: string, placed?: number) {
-    this.d.send(p, { t: "bp_result", ok: !reason, reason, placed });
+  private result(p: ServerPlayer, reason?: string, placed?: number, robots?: boolean) {
+    this.d.send(p, { t: "bp_result", ok: !reason, reason, placed, ...(robots ? { robots } : {}) });
   }
-  stamp(p: ServerPlayer, id: string, x: number, y: number, z: number, rot: number, fine = false) {
+  /** `robots`: hand the stamp to the roboports (also done when the player lacks materials the storages have). */
+  stamp(p: ServerPlayer, id: string, x: number, y: number, z: number, rot: number, fine = false, robots = false) {
     const bp = this.plans.get(id);
     if (!bp) return this.result(p, "El plano ya no existe");
     if (
@@ -48,6 +50,9 @@ export class BlueprintSystem {
       rot > 3
     )
       return this.result(p, "Posición inválida");
+    const at = { x, y, z, rot, fine };
+    const byRobots = () => (this.d.robotStamp ? this.d.robotStamp(p, bp, at) : "Coloca antes una torre robótica");
+    if (robots) return this.result(p, byRobots() ?? undefined, countPieces(bp), true);
     const { machines, belts, pipes, trees, structures } = this.build;
     const plan = planStamp(
       bp,
@@ -60,8 +65,11 @@ export class BlueprintSystem {
         structures: structures.all.values(),
         felled: (t) => trees.felled.has(t),
         from: p.state,
+        alts: this.d.alts,
       },
     );
+    if (plan.reason?.startsWith("Faltan") && byRobots() === null)
+      return this.result(p, undefined, countPieces(bp), true);
     if (plan.reason) return this.result(p, plan.reason);
     // Synchronous commit. Only allocation primitives below, no callbacks or network events until all IDs exist.
     for (const key of Object.keys(plan.cost) as ItemId[]) p.inventory[key] = p.inventory[key]! - plan.cost[key]!;

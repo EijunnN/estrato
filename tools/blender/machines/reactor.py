@@ -1,7 +1,8 @@
 """Nuclear reactor (3 MW): a concrete containment with a ring of thick windows round its middle, the core glowing
 blue through them, under a white dome; a hyperboloid cooling tower behind it over a cooling basin. Fuel rods come in
 by belt through the fuel hall on -X, cooling water through the blue flange on the pump house (+X), whose front
-carries the status display. Hazard stripes and radiation trefoils all round.
+carries the status display. Nuclear waste leaves by belt from the waste vault, a low shielded cask house behind the
+fuel hall (beside the cooling tower), through its own mouth on -X. Hazard stripes and radiation trefoils all round.
 
 Origin at the pad center on the ground (Y up), authored at game size (SCALE 1). Animated / recolored parts:
 `reactor_core` (the core seen through the windows, light vertex color with glow: the game gives it a pulsing
@@ -21,6 +22,7 @@ from smelter import bezel, display, insulator, mouth, skirt
 
 SCALE = (1.0, 1.0, 1.0)
 IN_PORT = (-4.3, 0.9, 1.2)  # fuel rod mouth, faces -X (game space, ports in src/shared/data/machines.ts)
+OUT_PORT = (-4.3, 0.9, -1.2)  # nuclear waste mouth, faces -X
 PIPE_PORT = (4.3, 1.2, 1.2)  # cooling water flange, faces +X
 TOWER = (0.0, -1.85)  # cooling tower center (x, z)
 STEAM = (0.0, 9.2, -1.85)  # center of the cooling tower's top lip
@@ -31,6 +33,7 @@ PORT = (3.05, 2.98, 0.6)  # cable attachment (top of the insulator on the pump h
 LAMP = (-2.95, 2.53, 1.75)
 SCREEN = (2.7, 1.75, 2.22)  # front of the display frame, on the pump house, facing +Z
 ANNEX = (1.95, 3.5, 0.25, 2.15, 2.4)  # annexes: |x| from, to; z from, to; roof
+VAULT = (-3.5, -2.4, -1.75, -0.65, 1.6)  # waste vault: x from, to; z from, to; lid top
 OCT = math.pi / 8
 
 CORE_GLOW = mat("#dff4ff", glow=1.0, rough=0.2)  # the game drives the core's color
@@ -38,6 +41,7 @@ ROD_GLOW = mat("#ffffff", glow=1.0, rough=0.2)
 CHERENKOV = mat("#4fc3ff", glow=1.2, rough=0.2)
 HEAVY = mat("#5a6068", rough=0.3, metal=0.9)
 BASIN = mat("#2f78a8", glow=0.25, rough=0.15, metal=0.2)  # cooling water in the tower's basin
+SEEP = mat("#a6ff3a", glow=0.9, rough=0.25)  # the waste's glow at the vault's lid seam
 LIFT = mat("#66625b", rough=0.95)
 DOME = mat("#e6e2d8", rough=0.45, metal=0.1)
 def _spline(points, steps=3):
@@ -229,6 +233,38 @@ def annex(p, s):
         trefoil(p, at(s * x1 + 0.03, 1.95, 0.75, ry=math.pi / 2), 0.25)
 
 
+def vault(p):
+    """The waste vault behind the fuel hall: a heavy shielded box under a striped lid, a transfer duct from the hall,
+    trefoils on its lid and back and the waste mouth on -X."""
+    x0, x1, z0, z1, top = VAULT
+    cx, cz, w, d = (x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0
+    p.add(box(w, 0.14, d, at(cx, 0.37, cz), bevel=0.015), M["concrete"])
+    p.add(box(w - 0.1, top - 0.6, d - 0.1, at(cx, (0.44 + top - 0.16) / 2, cz), bevel=0.04, segs=2), HEAVY)
+    for sx in (-1, 1):  # corner posts
+        for sz in (-1, 1):
+            p.add(box(0.12, top - 0.62, 0.12, at(cx + sx * (w / 2 - 0.07), (0.44 + top - 0.18) / 2, cz + sz * (d / 2 - 0.07)), bevel=0.0, segs=1), M["gunmetal"])
+    p.add(box(w - 0.14, 0.03, d - 0.14, at(cx, top - 0.175, cz), bevel=0.0, segs=1), SEEP)  # the seam under the lid
+    p.add(box(w, 0.16, d, at(cx, top - 0.08, cz), bevel=0.025), HEAVY)  # lid
+    n = 6
+    for k in range(n):  # hazard blocks round the lid's edge
+        m = M["hazard"] if k % 2 == 0 else M["dark"]
+        t = (k + 0.5) / n - 0.5
+        for sz in (-1, 1):
+            p.add(box(w / n * 0.98, 0.11, 0.012, at(cx + t * w, top - 0.08, cz + sz * (d / 2 + 0.003)), bevel=0.0, segs=1), m)
+        for sx in (-1, 1):
+            p.add(box(0.012, 0.11, d / n * 0.98, at(cx + sx * (w / 2 + 0.003), top - 0.08, cz + t * d), bevel=0.0, segs=1), m)
+    for sz in (-1, 1):  # lifting lugs
+        p.add(box(0.3, 0.1, 0.06, at(cx, top + 0.04, cz + sz * 0.36), bevel=0.0, segs=1), M["steel"])
+    trefoil(p, at(cx, top + 0.005, cz, rx=-math.pi / 2), 0.24)
+    trefoil(p, at(cx, 0.98, z0 + 0.05 - 0.02, ry=math.pi), 0.26)
+    # the transfer duct from the fuel hall's back wall
+    az = ANNEX[2]
+    p.add(box(0.44, 0.4, az - z1 + 0.1, at(cx, 1.05, (az + z1) / 2), bevel=0.02), HEAVY)
+    for k in range(3):
+        p.add(box(0.47, 0.43, 0.07, at(cx, 1.05, z1 + 0.16 + k * 0.29), bevel=0.0, segs=1), M["hazard"] if k % 2 == 0 else M["gunmetal"])
+    mouth(p, OUT_PORT, -math.pi / 2, -OUT_PORT[0] + x0 + 0.04, SCALE, "out", w=0.66, h=0.48)
+
+
 def body(trim=True):
     p = Part()
     pad(p)
@@ -236,6 +272,7 @@ def body(trim=True):
     containment(p)
     annex(p, -1)
     annex(p, 1)
+    vault(p)
     return p.build("reactor_body", 0.55, rays=16, scale=SCALE)
 
 

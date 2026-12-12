@@ -2,7 +2,7 @@ import type { ItemId } from "../../shared/data/items";
 import type { MachineType } from "../../shared/data/machines";
 import type { CableState, MachineState } from "../../shared/net/protocol";
 import { fuelsFor } from "../../shared/refining/machines";
-import { networks } from "../../shared/rules/network";
+import { liveCables, networks } from "../../shared/rules/network";
 import { blankMachine, newMachine, type SavedMachine } from "./consumers";
 import { type PowerOut, runNetwork } from "./power";
 
@@ -23,6 +23,9 @@ export class MachineSim {
   private nextId = 1;
   private nextCable = 1;
   private flushIn = 0;
+  /** Power asked of a machine's network from outside the machines, by machine id (kW): a capsule's socket. */
+  readonly loads = new Map<number, number>();
+  private readonly cover = new Map<number, number>();
   private readonly out: PowerOut = {
     dirty: (id) => this.dirty.add(id),
     set: (m, key, value) => this.set(m, key, value),
@@ -95,21 +98,37 @@ export class MachineSim {
     this.dirty.add(id);
   }
 
+  /** Work the networks out again on the next tick (a power switch opened or closed). */
+  regroup() {
+    this.groups = null;
+  }
+
+  /** The share of the power asked through `loads` at machine `id` that its network gave on the last tick (0..1). */
+  fed(id: number): number {
+    return this.loads.has(id) ? (this.cover.get(id) ?? 0) : 0;
+  }
+
+  /** The machines of the power network `id` is on (itself alone when it has no cable). */
+  networkOf(id: number): MachineState[] {
+    this.groups ??= networks(this.all.keys(), liveCables(this.all, this.cables.values()));
+    const ids = this.groups.find((g) => g.includes(id)) ?? [];
+    return ids.map((k) => this.all.get(k)).filter((m): m is MachineState => !!m);
+  }
+
   fuelCount(m: MachineState): number {
     return fuelsFor(m.type).reduce((n, f) => n + (m.fuel[f] ?? 0), 0);
   }
 
   /** Advance the simulation; returns machines to broadcast (batched). */
   tick(dt: number): MachineState[] {
-    this.groups ??= networks(this.all.keys(), this.cables.values());
+    this.groups ??= networks(this.all.keys(), liveCables(this.all, this.cables.values()));
     const sun = this.sun();
-    for (const ids of this.groups)
-      runNetwork(
-        ids.map((id) => this.all.get(id)).filter((m) => !!m),
-        dt,
-        sun,
-        this.out,
-      );
+    for (const ids of this.groups) {
+      const members = ids.map((id) => this.all.get(id)).filter((m) => !!m);
+      const extra = this.loads.size ? ids.reduce((n, id) => n + (this.loads.get(id) ?? 0), 0) : 0;
+      const share = runNetwork(members, dt, sun, this.out, extra);
+      if (extra > 0) for (const id of ids) if (this.loads.has(id)) this.cover.set(id, share);
+    }
     this.flushIn -= dt;
     if (this.flushIn > 0 || !this.dirty.size) return [];
     this.flushIn = 0.4;

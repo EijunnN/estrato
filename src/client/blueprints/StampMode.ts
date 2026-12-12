@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { Blueprint } from "../../shared/blueprints/blueprint";
 import { planStamp } from "../../shared/blueprints/plan";
+import { coveringTower } from "../../shared/robots/robots";
 import type { Vec3 } from "../../shared/rules/beltCurve";
 import { lockHint, Nudge } from "../build/nudge";
 import type { Input } from "../core/Input";
@@ -26,6 +27,8 @@ export class StampMode {
   private plan?: Plan;
   private age = 0;
   pending = false;
+  /** F: hand the stamp to the mini-drones of the roboport covering the spot (on its own when items are missing). */
+  private robots = false;
   constructor(readonly bp: Blueprint) {
     this.views = bp.machines.map((m) => new MachineView(m.type, this.material, this.material, m));
     this.pieces = bp.structures.map((p) => new THREE.Mesh(structureGeometry(p.type), this.material));
@@ -68,16 +71,23 @@ export class StampMode {
         plan.machines.some((m, i) => m.y !== prev.machines[i]?.y)
       )
         this.draw(plan);
-      this.material.color.set(plan.reason ? 0xff4739 : 0x3cfaff);
       this.plan = plan;
     }
-    if (click && !this.plan.reason && !this.pending) {
+    if (input.pressed("inspect")) this.robots = !this.robots;
+    const lacks = !!this.plan.reason?.startsWith("Faltan");
+    const tower = coveringTower(s.machines.footprints(), this.plan.x, this.plan.z);
+    const bots = !!tower && (this.robots || lacks) && (lacks || !this.plan.reason);
+    const reason = bots ? undefined : this.plan.reason;
+    this.material.color.set(reason ? 0xff4739 : bots ? 0xffc04a : 0x3cfaff);
+    if (click && !reason && !this.pending) {
       this.pending = true;
-      s.net.send({ t: "bp_stamp", id: this.bp.id, ...this.plan.request });
+      s.net.send({ t: "bp_stamp", id: this.bp.id, ...this.plan.request, ...(bots ? { robots: true } : {}) });
     }
     this.nudge.show(this.plan);
-    if (this.nudge.locked) return (this.plan.reason ? `${this.plan.reason} · ` : "") + lockHint;
-    return `${this.plan.reason ?? `Estampar · ${this.bp.name}`} · R ${this.rot * 90}° · Rueda piso ${this.floor} · Clic der. salir`;
+    if (this.nudge.locked) return (reason ? `${reason} · ` : "") + lockHint;
+    const what = reason ?? `${bots ? "Estampar con Robots" : "Estampar"} · ${this.bp.name}`;
+    const f = tower ? ` · F robots ${bots ? "SÍ" : "NO"}` : "";
+    return `${what} · R ${this.rot * 90}°${f} · Rueda piso ${this.floor} · Clic der. salir`;
   }
   private clear() {
     this.routes.traverse((o) => {

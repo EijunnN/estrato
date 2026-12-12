@@ -38,4 +38,5 @@ export interface RoomParts {
   drones: { list(): DroneState[]; load(list: unknown[]): void };
   railway: Pick<Railway, "save" | "load">;
   gate: Pick<RoomGate, "save" | "load">;
+  frontier: Pick<import("../frontier/Frontier").Frontier, "save" | "load" | "view">;
 }

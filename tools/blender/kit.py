@@ -102,6 +102,13 @@ def _lod_segs(segs, r):
     return max(min(segs, cap), min(segs, 6))
 
 
+def flat(obj):
+    """Flat-shade a primitive: an unbeveled box or prism keeps its hard edges at 12 triangles."""
+    for f in obj.data.polygons:
+        f.use_smooth = False
+    return obj
+
+
 def box(sx, sy, sz, m, bevel=0.004, segs=2, taper=(1.0, 1.0)):
     """Beveled box; `taper` scales X/Z at the +Y end."""
     if LOD and segs > 1 and bevel < 0.04:

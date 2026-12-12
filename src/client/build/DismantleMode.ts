@@ -53,6 +53,12 @@ export class DismantleMode {
       return null;
     }
     if (this.pending) return { key: "X", label: "Recuperando lote…" };
+    if (input.pressed("rotate") && this.selected.size) {
+      // R: the mini-drones take the lot down into the storages of their zone (the server checks a tower covers it).
+      this.d.net.send({ t: "robot_dismantle", targets: [...this.selected.values()] });
+      this.stop();
+      return null;
+    }
     if (input.pressed("interact") || input.pressed("dismantle")) {
       if (!this.selected.size) {
         this.stop();
@@ -105,7 +111,7 @@ export class DismantleMode {
     return {
       key: "X",
       label: `DESMONTAJE · ${this.selected.size}/40 · ${filter} · ${this.summary}`,
-      subtitle: "Clic marcar · Ctrl barrer · F filtro · E / X confirmar · Clic der. salir",
+      subtitle: "Clic marcar · Ctrl barrer · F filtro · E / X confirmar · R con robots · Clic der. salir",
     };
   }
 }

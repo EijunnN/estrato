@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { FRONTIER_EXTRA } from "../../src/client/frontier/frontierModels";
 import {
   DRONE_PARTS,
   isScreen,
@@ -30,6 +31,20 @@ test("rover, cargo drone and train meshes are in machines.glb with the attribute
     ]);
 });
 
+test("the crashed capsule and the construction mini-drone are in machines.glb, at the size the game places them", async () => {
+  const gltf = await readGlb(PATH);
+  for (const name of FRONTIER_EXTRA)
+    expect([name, attributesOf(gltf, name)]).toEqual([
+      name,
+      expect.arrayContaining(["NORMAL", "COLOR_0", "_GLOW", "_ROUGH", "_METAL"]),
+    ]);
+  const [min, max] = boundsOf(gltf, "capsule_body");
+  expect(max[1] - min[1]).toBeGreaterThan(2);
+  expect(max[1] - min[1]).toBeLessThan(4.5);
+  const [lo, hi] = boundsOf(gltf, "constructor_bot_body");
+  expect(hi[0] - lo[0]).toBeLessThan(1.2);
+});
+
 test("Rover chassis, operator tint and tyre contact radius match the driving rig", async () => {
   const g = await readGlb(PATH);
   const [min, max] = boundsOf(g, "rover_body");
@@ -59,6 +74,8 @@ test("every powered or storing machine has a status display with UVs for its can
     "radar_tower_screen",
     "reactor_screen",
     "refinery_screen",
+    "roboport_screen",
+    "sign_panel_screen",
     "smelter_screen",
     "solar_screen",
     "storage_screen",

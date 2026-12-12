@@ -1,6 +1,8 @@
 import { MACHINES, STANDBY_TYPES } from "../data/machines";
 import { isFilterRule, portKindOf } from "../data/ports";
 import { isDeck, isStructureType, isUpright, riseOf, STRUCTURE } from "../data/structures";
+import type { LogicCfg } from "../logic/fields";
+import { LOGIC_TYPES, sanitizeLogic, sanitizeText } from "../logic/logic";
 import { isDroneMode } from "../net/droneMsgs";
 import { cycleOf } from "../rules/production";
 import { type Blueprint, type BlueprintMachine, countPieces, excluded, LIMIT } from "./blueprint";
@@ -14,7 +16,7 @@ const label = (x: string) => typeof x === "string" && x.trim().length > 0 && x.l
 const offset = "type dx dy dz rot";
 function machine(m: BlueprintMachine) {
   if (
-    !keys(m, `${offset} recipe floors filters reversed droneMode channel standby`) ||
+    !keys(m, `${offset} recipe floors filters reversed droneMode channel standby logic text`) ||
     typeof m.type !== "string" ||
     !Object.hasOwn(MACHINES, m.type) ||
     excluded.has(m.type)
@@ -30,6 +32,12 @@ function machine(m: BlueprintMachine) {
       !m.filters.every(isFilterRule))
   )
     return false;
+  if (m.logic !== undefined) {
+    const clean =
+      LOGIC_TYPES.has(m.type) && keys(m.logic, "ch cmp value pct item invert metric") && sanitizeLogic(m.type, m.logic);
+    if (!clean || (Object.keys(clean) as (keyof LogicCfg)[]).some((k) => clean[k] !== m.logic?.[k])) return false;
+  }
+  if (m.text !== undefined && (m.type !== "sign_panel" || sanitizeText(m.text) !== m.text)) return false;
   if (m.reversed !== undefined && (m.type !== "lift" || typeof m.reversed !== "boolean")) return false;
   if (m.floors !== undefined && (m.type !== "lift" || !integer(m.floors, 4) || !m.floors)) return false;
   if (m.channel !== undefined && (m.type !== "drone_port" || !integer(m.channel, 8) || !m.channel)) return false;

@@ -77,6 +77,8 @@ export class HudPresenter {
     const marks = compassMarks(s.player.pos, s.machines.footprints(), s.marks.active(), deposits, cores);
     for (const r of s.rovers.all.values())
       if (r.driver !== s.self.id) marks.push({ kind: "rover", tag: "ROVER", x: r.x, z: r.z, color: "#ffc04a" });
+    for (const c of s.frontier.capsules.marks(s.player.pos))
+      marks.push({ kind: "capsule", tag: "CÁPSULA", x: c.x, z: c.z, color: "#ffb347" });
     for (const pin of s.map.pins.list)
       marks.push({ kind: "pin", tag: pin.name, color: colors[pin.color]!, x: pin.x, z: pin.z });
     this.compass.update(s.player.pos, s.player.yaw, marks);

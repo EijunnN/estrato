@@ -1,12 +1,14 @@
 import { ITEMS } from "../data/items";
 import { MACHINES } from "../data/machines";
 import type { MachineState } from "../net/protocol";
-import { fuelsFor } from "../refining/machines";
+import { fuelsFor, wasteFull } from "../refining/machines";
+import { botsOf } from "../robots/robots";
 import { isConsumer, isGenerator } from "../rules/network";
-import { cycleOf, fluidShort, MAKERS, missing, outputFull } from "../rules/production";
+import { cycleOf, extraFull, fluidShort, MAKERS, missing, outputFull } from "../rules/production";
 export const MIN_WATER = 0.05;
 export function shortage(m: MachineState) {
   if (!isGenerator(m) || m.standby || m.working) return;
+  if (wasteFull(m) && m.burn <= 0) return "Residuos llenos";
   const water = MACHINES[m.type].tank > 0 && m.water < MIN_WATER;
   const fuel = m.burn <= 0 && !fuelsFor(m.type).some((i) => (m.fuel[i] ?? 0) > 0);
   return water ? (fuel ? "Sin agua ni combustible" : "Sin agua") : fuel ? "Sin combustible" : undefined;
@@ -20,6 +22,7 @@ export function diagnosis(m: MachineState) {
     const c = cycleOf(m);
     if (!c) return m.type === "smelter" ? "Entrada vacía · añade mineral" : "Sin receta";
     if (outputFull(m, c)) return "Salida llena";
+    if (extraFull(m, c)) return "Salida secundaria llena";
     if (fluidShort(m, c)) return c.fluid?.[0] === "gas" ? "Sin gas" : "Sin agua";
     const need = missing(m, c);
     if (need) return `Falta ${ITEMS[need].short}`;
@@ -65,6 +68,11 @@ export function diagnosis(m: MachineState) {
     if (m.droneMode === "receive") return "Esperando entrega";
     return m.hasDrone ? "Esperando carga" : "Sin dron";
   }
+  if (m.type === "roboport" && !botsOf(m)) return "Sin mini-drones";
+  if (m.type === "power_switch") return m.open ? "Abierto · sector aislado" : "Cerrado · pasa energía";
+  if (m.type === "logic_sensor")
+    return m.reading === undefined ? "Sin nada que leer" : m.signal ? "Señal activa" : "Señal inactiva";
+  if (m.type === "sign_panel") return m.signal ? "Alarma activa" : undefined;
   if (m.type === "battery") return (m.charge ?? 0) >= def.capacity ? "Batería llena" : "Sin intercambio de energía";
   if (isConsumer(m) && !m.powered) return "Sin energía";
   if (m.type === "solar" && !m.flow) return "Sin luz solar";

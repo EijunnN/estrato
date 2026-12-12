@@ -3,7 +3,7 @@ import { MACHINES } from "../data/machines";
 import { ASSEMBLING, type Ingredient } from "../data/production/assembling";
 import type { Producer } from "../data/production/itemSource";
 import { MANUFACTURING } from "../data/production/manufacturing";
-import { REFINING } from "../data/production/refining";
+import { REFINING, refineInputs } from "../data/production/refining";
 import { SMELTING } from "../data/production/smelting";
 import { RECIPES } from "../data/recipes";
 import { RESOURCE_NODES } from "../data/resources";
@@ -18,15 +18,20 @@ export interface Source {
   machineItem?: ItemId;
   recipe?: string;
   techId?: TechId;
+  /** An alternative recipe (its name), unlocked by a capsule's black box. */
+  alt?: string;
+  /** It comes out as a by-product of something else. */
+  byproduct?: boolean;
   fluid?: { name: string; litres: number; origin: string; machineItem: "pump" | "gas_collector" };
 }
 const kitTech = (id: ItemId) => RECIPES.find((r) => r.output === id)?.tech;
 const industrial: { output: ItemId; source: Source }[] = [];
 function add(
   machineItem: Producer,
-  r: { output: ItemId; seconds: number; outCount: number; tech?: TechId },
+  r: { output: ItemId; seconds: number; outCount: number; tech?: TechId; alt?: boolean; name?: string },
   ingredients: readonly Ingredient[],
   fluid?: Source["fluid"],
+  byproduct = false,
 ) {
   industrial.push({
     output: r.output,
@@ -39,20 +44,22 @@ function add(
       count: r.outCount,
       rate: (r.outCount * 60) / r.seconds,
       techId: r.tech ?? kitTech(machineItem),
+      ...(r.alt ? { alt: r.name ?? "ALT" } : {}),
+      ...(byproduct ? { byproduct } : {}),
     },
   });
 }
 for (const r of SMELTING) add("smelter", r, [{ item: r.input, count: r.inCount }]);
 for (const r of ASSEMBLING) add("assembler", r, r.inputs);
-for (const r of REFINING)
-  add(
-    "refinery",
-    r,
-    [{ item: r.input, count: r.inCount }],
+for (const r of REFINING) {
+  const solids = refineInputs(r).map(([item, count]) => ({ item, count }));
+  const fluid: Source["fluid"] =
     r.fluid === "water"
       ? { name: "Agua", litres: r.litres, origin: "Lago", machineItem: "pump" }
-      : { name: "Gas", litres: r.litres, origin: "Zona tóxica", machineItem: "gas_collector" },
-  );
+      : { name: "Gas", litres: r.litres, origin: "Zona tóxica", machineItem: "gas_collector" };
+  add("refinery", r, solids, fluid);
+  if (r.extra) add("refinery", { ...r, output: r.extra[0], outCount: r.extra[1] }, solids, fluid, true);
+}
 for (const r of MANUFACTURING) add("manufacturer", r, r.inputs);
 export const production = industrial;
 
@@ -60,6 +67,7 @@ const gather: Partial<Record<ItemId, string[]>> = {
   branches: ["Recoge ramas del suelo con E", "Tala árboles con el pico para obtener ramas y troncos"],
   logs: ["Tala árboles con el pico manteniendo el clic izquierdo"],
   overclock_core: ["Pulsa V y sigue la columna violeta. Recoge el núcleo con E"],
+  nuclear_waste: ["Sale del reactor nuclear: 1 por cada barra quemada (boca de residuos, o recógelo con E)"],
 };
 export function sourcesOf(id: ItemId) {
   const list: Source[] = [];

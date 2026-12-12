@@ -147,4 +147,24 @@ export const TECHS: TechDef[] = [
     col: 4,
     row: 0,
   },
+  {
+    id: "logic",
+    name: "Red Lógica",
+    description:
+      "Sensores de estado, interruptores eléctricos que se abren solos y paneles LED: la fábrica se vigila y se protege sin ti, por canales lógicos sin cables.",
+    requires: ["solar_power", "high_voltage"],
+    cost: { circuit: 30, copper_ingot: 40, steel_beam: 20, cable: 30 },
+    col: 3,
+    row: 4,
+  },
+  {
+    id: "robotics",
+    name: "Robótica de Obra",
+    description:
+      "Torres robóticas con mini-drones constructores: montan planos enteros con lo que hay en los almacenes, desmontan lotes y te reponen el inventario.",
+    requires: ["drones", "manufacturing"],
+    cost: { quantum_cpu: 12, heavy_frame: 12, power_cell: 20, circuit: 40 },
+    col: 4,
+    row: 4,
+  },
 ];

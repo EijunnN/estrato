@@ -5,7 +5,7 @@ import { heightOf } from "../../shared/data/ports";
 import type { StructureState } from "../../shared/data/structures";
 import type { TechState } from "../../shared/data/tech";
 import type { CableState, MachineState } from "../../shared/net/protocol";
-import { type NetworkStats, networkStats, networks } from "../../shared/rules/network";
+import { liveCables, type NetworkStats, networkStats, networks } from "../../shared/rules/network";
 import { machineGroundY } from "../../shared/rules/placement";
 import { machineMaterial } from "../materials/industrialMaterial";
 import type { ResourceNodes } from "../world/deposits/ResourceNodes";
@@ -108,7 +108,8 @@ export class Machines {
 
   /** The power network a machine belongs to: its members and what they produce and draw. */
   networkOf(id: number): { members: MachineState[]; stats: NetworkStats } {
-    const group = networks(this.placed.keys(), this.cableStates()).find((g) => g.includes(id)) ?? [id];
+    const open = new Map([...this.placed].map(([k, p]) => [k, p.state]));
+    const group = networks(open.keys(), liveCables(open, this.cableStates())).find((g) => g.includes(id)) ?? [id];
     const members = group.map((m) => this.placed.get(m)?.state).filter((m): m is MachineState => !!m);
     return { members, stats: networkStats(members) };
   }

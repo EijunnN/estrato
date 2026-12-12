@@ -1,8 +1,10 @@
 /** Item & resource registry. Data-driven so future ores/parts are just entries (machine kits in catalog/kits.ts). */
 
+import { LOGIC_ITEMS } from "../logic/catalog";
 import { MANUFACTURING_ITEMS } from "../manufacturing/catalog";
 import { OVERCLOCK_ITEMS } from "../overclock/catalog";
 import { REFINING_ITEMS } from "../refining/catalog";
+import { ROBOT_ITEMS } from "../robots/catalog";
 import { TRAIN_ITEMS } from "../trains/catalog";
 import { UTILITY_ITEMS } from "../utility/catalog";
 import { DRONE_ITEMS } from "./catalog/drones";
@@ -150,6 +152,8 @@ const DEFS = {
   ...OVERCLOCK_ITEMS,
   ...STRUCTURE_ITEMS,
   ...UTILITY_ITEMS,
+  ...LOGIC_ITEMS,
+  ...ROBOT_ITEMS,
 } satisfies Record<string, ItemBody>;
 
 export type ItemId = keyof typeof DEFS;

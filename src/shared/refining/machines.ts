@@ -31,15 +31,24 @@ export const REFINING_MACHINES = {
   reactor: machine({
     ...{ type: "reactor", item: "reactor", name: "Reactor nuclear", radius: 4.2, height: 9.2 },
     ...{ outputKW: 3000, capacity: 20, tank: 60, rate: 4, maxLinks: 4, pipeLinks: 1 },
-    ports: [{ kind: "in", x: -4.3, y: 0.9, z: 1.2, yaw: -HALF_PI }],
+    // The waste mouth came with v24, after the fuel mouth: belts on port 0 of older saves stay where they were.
+    ports: [
+      { kind: "in", x: -4.3, y: 0.9, z: 1.2, yaw: -HALF_PI },
+      { kind: "out", x: -4.3, y: 0.9, z: -1.2, yaw: -HALF_PI },
+    ],
     pipePort: { x: 4.3, y: 1.2, z: 1.2, yaw: HALF_PI },
   }),
 } satisfies Partial<Record<MachineType, MachineDef>>;
 
 /** What generators and turbines burn, first to last (the cheapest goes first). */
 export const FUELS: ItemId[] = ["branches", "logs", "coal"];
-/** The reactor burns nothing else. */
-export const REACTOR_FUELS: ItemId[] = ["fuel_rod"];
+/** The reactor burns nothing else (uranium rods first, then reprocessed plutonium). */
+export const REACTOR_FUELS: ItemId[] = ["fuel_rod", "plutonium_rod"];
+/** Every rod a reactor burns out leaves one unit of waste in its own buffer; with CAP of them it takes no new rod. */
+export const WASTE = { ITEM: "nuclear_waste", CAP: 40 } as const;
+/** True when a reactor's waste buffer is full. */
+export const wasteFull = (m: { type: MachineType; output: Partial<Record<ItemId, number>> }) =>
+  m.type === "reactor" && (m.output[WASTE.ITEM] ?? 0) >= WASTE.CAP;
 
 /** What a power machine burns (the generator's fuels for everything but the reactor). */
 export const fuelsFor = (type: MachineType): ItemId[] => (type === "reactor" ? REACTOR_FUELS : FUELS);

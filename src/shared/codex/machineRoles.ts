@@ -28,6 +28,10 @@ const roles: Record<MachineType, string> = {
   reactor: "Genera 3 MW con barras nucleares y agua de refrigeración",
   manufacturer: "Combina tres ingredientes en piezas avanzadas",
   floodlight: "Ilumina la fábrica de noche con energía de la red",
-  radar_tower: "Revela yacimientos y núcleos cercanos en el mapa (M)",
+  radar_tower: "Revela yacimientos, núcleos y cápsulas en el mapa (M)",
+  roboport: "Sus mini-drones montan planos y reponen tu inventario",
+  logic_sensor: "Emite una señal lógica según un almacén o batería",
+  power_switch: "Corta o une dos sectores de la red, a mano o por señal",
+  sign_panel: "Muestra texto del equipo, métricas y alarmas lógicas",
 };
 export const machineRole = (type: MachineType) => roles[type];

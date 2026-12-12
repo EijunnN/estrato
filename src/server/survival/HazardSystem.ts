@@ -1,6 +1,6 @@
 import { HEALTH } from "../../shared/data/constants";
 import type { MachineState, ServerMsg } from "../../shared/net/protocol";
-import { radiationField } from "../../shared/refining/radiation";
+import { RADIATION, radiationField } from "../../shared/refining/radiation";
 import { clamp } from "../../shared/util/math";
 import { TOXIC, type WorldGen } from "../../shared/world/worldgen";
 import type { ServerPlayer } from "../state/players";
@@ -34,7 +34,9 @@ export class HazardSystem {
       if (left > 0) this.grace.set(p.info.id, left);
       else this.grace.delete(p.info.id);
       const tox = left > 0 ? 0 : this.world.toxicity(p.state.x, p.state.z);
-      const rad = left > 0 ? 0 : this.radiation(p.state.x, p.state.z);
+      // Nuclear waste in the backpack glows softly too (shared/refining/radiation.ts).
+      const carried = (p.inventory.nuclear_waste ?? 0) > 0 ? RADIATION.WASTE_STRENGTH : 0;
+      const rad = left > 0 ? 0 : Math.max(carried, this.radiation(p.state.x, p.state.z));
       const toxic = tox > TOXIC.THRESHOLD;
       const hot = rad > 0;
       const filtered = (toxic || hot) && p.gear.face === "respirator";

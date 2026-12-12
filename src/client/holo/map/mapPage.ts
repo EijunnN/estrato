@@ -1,4 +1,5 @@
 import type { MachineState } from "../../../shared/net/protocol";
+import { drawFrontier } from "../../frontier/frontierMap";
 import { drawTrains } from "../../trains/ui/mapTrains";
 import { drawRadar } from "../../utility/radarMap";
 import { C } from "../HoloUI";
@@ -33,6 +34,7 @@ export const mapPage: Page = {
     const on = (l: MapLayer) => map.layers[l];
     if (on("deposits")) drawRadar(g, map.view, map, byId, c.time);
     if (on("deposits")) drawDeposits(g, map.view, map);
+    drawFrontier(g, map.view, map.feeds.capsules?.(), byId, c.time, on("machines"), on("deposits"));
     if (on("machines")) drawStructures(g, map.view, map);
     if (on("nets")) drawNets(g, map.view, map, byId);
     if (on("machines")) drawMachines(g, map.view, byId);

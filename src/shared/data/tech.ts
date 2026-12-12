@@ -24,7 +24,9 @@ export type TechId =
   | "trains"
   | "refining"
   | "nuclear"
-  | "manufacturing";
+  | "manufacturing"
+  | "logic"
+  | "robotics";
 
 export interface TechDef {
   id: TechId;

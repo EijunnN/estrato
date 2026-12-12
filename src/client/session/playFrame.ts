@@ -45,8 +45,8 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
     s.player.look(dx, dy);
     s.anim.addLook(dx, dy);
     // F turns a lift while building, and hooks on to or lets go of a cable with the zipline.
-    if (input.pressed("inspect") && !s.build.active && !s.salvage.active && !s.zipline.riding && !s.zipline.near)
-      s.anim.inspect();
+    const busy = s.build.active || s.salvage.active || s.blueprints.active || s.zipline.riding || s.zipline.near;
+    if (input.pressed("inspect") && !busy) s.anim.inspect();
     if (input.pressed("holster") && !s.build.active && !s.raising.active && !s.blueprints.active)
       s.anim.toggleHolster();
     if (input.pressed("light")) s.flashlight.toggle();
@@ -111,7 +111,11 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
           s.net.send({ t: "belt_take", id: pick.belt, itemId: pick.id });
           s.interaction.grab();
         }
-      } else s.interaction.update(input);
+      } else {
+        const wreck = s.frontier.offer(_o, _d, s, input.pressed("interact"));
+        if (wreck) s.interaction.prompt = wreck;
+        else s.interaction.update(input);
+      }
       if (!busy && !board) s.mining.update(input);
     }
     s.marks.update(input, dt, !s.laying.active && !s.piping.active && !s.build.usesT);
@@ -123,6 +127,7 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
   input.sweeping = s.salvage.active;
   s.scanner.update(input, dt, !menu.isOpen);
   s.cores.update(dt, s.player.pos);
+  s.frontier.update(dt, s);
   camera.getWorldPosition(_o);
   s.machines.update(dt, s.tech, _o);
   floodlights.update(_o);

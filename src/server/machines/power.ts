@@ -4,7 +4,7 @@ import { ITEMS } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
 import type { MachineState } from "../../shared/net/protocol";
 import { drawOf } from "../../shared/overclock/overclock";
-import { fuelsFor } from "../../shared/refining/machines";
+import { fuelsFor, WASTE, wasteFull } from "../../shared/refining/machines";
 import { isBattery, isConsumer, isGenerator, isPole, isSolar } from "../../shared/rules/network";
 import { runConsumer, wantsPower } from "./consumers";
 
@@ -27,11 +27,13 @@ const sum = <T>(list: T[], f: (x: T) => number) => list.reduce((n, x) => n + f(x
  *  3. what is left over charges the batteries with room, up to CHARGE_KW each, shared by how much each can take
  *     (generators burn for that too, never for nothing);
  *  4. if the demand is still not met, batteries with charge give up to DISCHARGE_KW each before the machines slow down.
+ * `extra`: power something outside the machines asks of this network (kW: a capsule's socket); it shares the supply
+ * like any consumer. Returns the share of the demand that was met (0..1).
  */
-export function runNetwork(members: MachineState[], dt: number, sun: number, out: PowerOut) {
+export function runNetwork(members: MachineState[], dt: number, sun: number, out: PowerOut, extra = 0): number {
   const consumers = members.filter(isConsumer);
   const wanting = consumers.filter(wantsPower);
-  const demand = sum(wanting, drawOf); // cores make a machine draw more (overclock.ts)
+  const demand = sum(wanting, drawOf) + extra; // cores make a machine draw more (overclock.ts)
   const panels = members.filter(isSolar);
   const batteries = members.filter(isBattery);
   const takes = (b: MachineState) => Math.min(POWER.CHARGE_KW, ((POWER.BATTERY_MJ - (b.charge ?? 0)) * 1000) / dt);
@@ -86,6 +88,7 @@ export function runNetwork(members: MachineState[], dt: number, sun: number, out
     out.set(m, "powered", available > 0);
     out.set(m, "working", supplied + charging > 0);
   }
+  return Math.max(0, factor);
 }
 
 /**
@@ -104,7 +107,10 @@ function burn(
     const def = MACHINES[g.type];
     const part = fueled.includes(g) && capacity > 0 ? given * (def.outputKW / capacity) : 0;
     const before = Math.round(g.burn);
+    const lit = g.burn > 0;
     if (part > 0) g.burn = Math.max(0, g.burn - (part / 1000 / def.fuelEfficiency) * dt);
+    // A reactor's spent rod stays in its waste buffer (refuel takes no new rod once that is full).
+    if (lit && g.burn <= 0 && g.type === "reactor") g.output[WASTE.ITEM] = (g.output[WASTE.ITEM] ?? 0) + 1;
     if (Math.round(g.burn) !== before) out.dirty(g.id);
     const load = part / def.outputKW;
     // A turbine boils water as it burns, a reactor turns its cooling water to steam: `rate` L/s at full load.
@@ -128,12 +134,14 @@ function flow(m: MachineState, kw: number, out: PowerOut) {
 
 /**
  * Make sure a generator has something burning if it is needed; true if it can run: fuel (fuel rods for a reactor), and
- * water for a turbine or reactor (without cooling water a reactor shuts down safely: no power, nothing burns).
+ * water for a turbine or reactor (without cooling water a reactor shuts down safely: no power, nothing burns). A
+ * reactor whose waste buffer is full burns out its rod and then stops, until some waste is taken away.
  */
 function refuel(g: MachineState, needed: boolean, out: PowerOut): boolean {
   if (MACHINES[g.type].tank > 0 && g.water < MIN_WATER) return false;
   const fuels = fuelsFor(g.type);
-  if (g.burn <= 0 && needed) {
+  const clogged = wasteFull(g);
+  if (g.burn <= 0 && needed && !clogged) {
     const next = fuels.find((f) => (g.fuel[f] ?? 0) > 0);
     if (next) {
       g.fuel[next] = (g.fuel[next] ?? 0) - 1;
@@ -141,5 +149,5 @@ function refuel(g: MachineState, needed: boolean, out: PowerOut): boolean {
       out.dirty(g.id);
     }
   }
-  return g.burn > 0 || fuels.some((f) => (g.fuel[f] ?? 0) > 0);
+  return g.burn > 0 || (!clogged && fuels.some((f) => (g.fuel[f] ?? 0) > 0));
 }

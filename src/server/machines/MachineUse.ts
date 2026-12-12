@@ -83,7 +83,7 @@ export class MachineUse {
       m.stored -= n;
       return n > 0;
     }
-    return MAKERS.has(m.type) && this.drain(p, m.output, count);
+    return (MAKERS.has(m.type) || m.type === "reactor") && this.drain(p, m.output, count);
   }
 
   private fuel(p: ServerPlayer, m: MachineState, item: ItemId, count: unknown): boolean {
@@ -114,7 +114,7 @@ export class MachineUse {
   private recipe(p: ServerPlayer, m: MachineState, id: unknown): boolean {
     if (m.type === "smelter") return setSmelt(m, id, (reason) => this.fail(p, reason));
     const ctx: RecipeCtx = {
-      tech: this.d.research?.state,
+      ...{ tech: this.d.research?.state, alts: this.d.alts },
       around: () => fluidAround(m.id, this.machines.all.values(), this.pipes.sim.all.values()),
       giveBack: (items) => {
         if (!this.d.fits(p, items)) return false;

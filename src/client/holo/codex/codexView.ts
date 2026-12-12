@@ -1,7 +1,9 @@
+import { ALTS } from "../../../shared/capsules/alts";
 import { codexOf, type Link, type Use } from "../../../shared/codex/itemCodex";
 import type { Source } from "../../../shared/codex/sources";
 import { ITEMS, type ItemId } from "../../../shared/data/items";
 import { TECH_BY_ID, techDone } from "../../../shared/data/tech";
+import { altBadge, altOpen } from "../../frontier/frontierState";
 import { C, type HoloUI } from "../HoloUI";
 import { label } from "../pages/chrome";
 import { type HoloContext, kindTag } from "../pages/context";
@@ -34,11 +36,15 @@ function chain(ui: HoloUI, groups: Link[][], item: ItemId) {
 }
 function sourceCard(c: HoloContext, s: Source, y: number) {
   const { ui } = c;
-  const unlocked = !s.techId || techDone(c.tech, s.techId);
+  const alt = s.alt ? ALTS.find((a) => a.name === s.alt)?.id : undefined;
+  const had = !alt || altOpen(alt, c.tech.sandbox);
+  const unlocked = had && (!s.techId || techDone(c.tech, s.techId));
   const color = unlocked ? C.ok : C.amber;
   ui.fill(36, y, 740, 161, "rgba(2,21,32,.58)");
   ui.fill(36, y, 3, 161, color);
-  ui.text(s.title, 54, y + 24, { size: 20, bold: true, maxW: s.kind === "world" ? 700 : 450 });
+  const title = s.alt ? `${s.title} · ${s.alt}` : s.byproduct ? `${s.title} · subproducto` : s.title;
+  ui.text(title, 54, y + 24, { size: 20, bold: true, maxW: s.kind === "world" ? 700 : 450 });
+  if (s.alt) altBadge(ui, 36, y, 740, had);
   if (s.kind === "world") {
     ui.text("RECOLECCIÓN · DISPONIBLE", 54, y + 65, { size: 16, color });
     return;
@@ -56,7 +62,8 @@ function sourceCard(c: HoloContext, s: Source, y: number) {
     ui.text(text, x + 37, y + 60, { size: 16, maxW: w - 48, color: C.cyan });
   });
   const lock = s.techId ? ` · ${TECH_BY_ID[s.techId].name}` : "";
-  ui.text((unlocked ? "✓ Disponible" : "◆ Requiere investigar") + lock, 54, y + 94, { size: 16, color });
+  const need = had ? `◆ Requiere investigar${lock}` : "◆ Receta ALT: abre la caja negra de una cápsula estrellada";
+  ui.text(unlocked ? `✓ Disponible${lock}` : need, 54, y + 94, { size: 16, color });
   const name = s.machineItem ? ITEMS[s.machineItem].name : "en Q";
   ui.button(
     s.recipe ? `recipe-go:${s.recipe}` : `kit:${s.machineItem}`,
