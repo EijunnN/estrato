@@ -1,13 +1,7 @@
+import { createMix, release } from "./feel/mix";
 import { type GearSound, gearSound, type Pos, type UiSound, uiSound, type WoodSound, woodSound } from "./sfx";
 
-/** What looping voices and music hang off: context, master bus, music sub-bus and white noise. */
-export interface AudioBus {
-  ctx: AudioContext;
-  master: GainNode;
-  music: GainNode;
-  noise: AudioBuffer;
-}
-
+export type AudioBus = ReturnType<typeof createMix>;
 interface BurstOpts {
   type: BiquadFilterType;
   freq: number;
@@ -25,37 +19,40 @@ interface BurstOpts {
  */
 export class Audio {
   private ctx: AudioContext | null = null;
-  private master!: GainNode;
-  private musicGain!: GainNode;
-  private noise!: AudioBuffer;
-  private masterVol = 0.8;
-  private musicVol = 0.65;
-
-  /** Must be called from a user gesture. */
+  private mix?: AudioBus;
+  private levels = [0.8, 0.65, 1, 1];
+  private get master() {
+    return this.mix!.master;
+  }
   init() {
-    if (this.ctx) return;
-    const ctx = new AudioContext();
-    this.ctx = ctx;
-    this.master = ctx.createGain();
-    this.master.gain.value = 0.55 * this.masterVol;
-    this.musicGain = ctx.createGain();
-    this.musicGain.gain.value = this.musicVol;
-    this.musicGain.connect(this.master);
-    const comp = ctx.createDynamicsCompressor();
-    this.master.connect(comp).connect(ctx.destination);
-    this.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-    const d = this.noise.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    if (this.ctx) {
+      if (this.ctx.state === "suspended") void this.ctx.resume();
+      return;
+    }
+    this.ctx = new AudioContext();
+    this.mix = createMix(this.ctx);
+    this.apply();
   }
-
-  /** The running context and master bus, or null until the first gesture has started it (or while suspended). */
-  bus(): AudioBus | null {
-    const ctx = this.ctx;
-    return ctx && ctx.state === "running"
-      ? { ctx, master: this.master, music: this.musicGain, noise: this.noise }
-      : null;
+  dispose() {
+    this.mix?.dispose();
+    this.mix = undefined;
+    this.ctx = null;
   }
-
+  bus() {
+    return this.mix?.ctx.state === "running" ? this.mix : null;
+  }
+  private apply() {
+    if (!this.mix) return;
+    const { ctx, volume, music, master, ambient } = this.mix;
+    [volume, music, master, ambient].forEach((n, i) => {
+      n.gain.cancelScheduledValues(ctx.currentTime);
+      n.gain.setTargetAtTime(this.levels[i]! * (i === 0 ? 0.55 : 1), ctx.currentTime, 0.018);
+    });
+  }
+  setVolume(v: number, music = this.levels[1]!, effects = this.levels[2]!, ambient = this.levels[3]!) {
+    this.levels = [v, music, effects, ambient];
+    this.apply();
+  }
   setListener(x: number, y: number, z: number, fx: number, fy: number, fz: number) {
     const l = this.ctx?.listener;
     if (!l?.positionX) return;
@@ -72,7 +69,7 @@ export class Audio {
   private out(pos?: Pos): AudioNode {
     if (!pos) return this.master;
     const p = new PannerNode(this.ctx!, {
-      panningModel: "HRTF",
+      panningModel: "equalpower",
       distanceModel: "inverse",
       refDistance: 2,
       maxDistance: 60,
@@ -88,10 +85,11 @@ export class Audio {
   /** @internal for sfx.ts */
   burst(opts: BurstOpts, delay = 0) {
     const ctx = this.ctx;
-    if (!ctx) return;
+    if (ctx?.state !== "running" || !this.mix!.budget.take(ctx.currentTime, delay + opts.dur + 0.08, 1, !!opts.pos))
+      return;
     const t = ctx.currentTime + delay;
     const src = ctx.createBufferSource();
-    src.buffer = this.noise;
+    src.buffer = this.mix!.noise;
     src.playbackRate.value = 0.8 + Math.random() * 0.4;
     const f = ctx.createBiquadFilter();
     f.type = opts.type;
@@ -102,72 +100,39 @@ export class Audio {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(opts.gain, t + (opts.attack ?? 0.004));
     g.gain.exponentialRampToValueAtTime(0.0001, t + opts.dur);
-    src.connect(f).connect(g).connect(this.out(opts.pos));
-    src.start(t, Math.random() * 0.5, opts.dur + 0.05);
+    const dest = this.out(opts.pos);
+    release(src, f, g, ...(dest === this.master ? [] : [dest]));
+    src.connect(f).connect(g).connect(dest);
+    src.loop = true;
+    src.start(t, Math.random() * 0.5);
+    src.stop(t + opts.dur + 0.02);
   }
 
   /** @internal for sfx.ts */
-  tone(freq: number, dur: number, gain: number, type: OscillatorType = "sine", pos?: Pos, delay = 0) {
+  tone(freq: number, dur: number, gain: number, type: OscillatorType = "sine", pos?: Pos, delay = 0, attack = 0.003) {
     const ctx = this.ctx;
-    if (!ctx) return;
+    if (ctx?.state !== "running" || !this.mix!.budget.take(ctx.currentTime, delay + dur + 0.08, 1, !!pos)) return;
     const t = ctx.currentTime + delay;
     const o = ctx.createOscillator();
     o.type = type;
     o.frequency.setValueAtTime(freq, t);
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(gain, t + 0.003);
+    g.gain.exponentialRampToValueAtTime(gain, t + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(this.out(pos));
+    const dest = this.out(pos);
+    release(o, g, ...(dest === this.master ? [] : [dest]));
+    o.connect(g).connect(dest);
     o.start(t);
     o.stop(t + dur + 0.02);
-  }
-
-  footstep(intensity: number) {
-    this.burst({
-      type: "lowpass",
-      freq: 500 + intensity * 500,
-      dur: 0.09 + intensity * 0.05,
-      gain: 0.12 + intensity * 0.18,
-      q: 0.7,
-    });
-    this.burst({ type: "bandpass", freq: 2400, dur: 0.05, gain: 0.03 + intensity * 0.03, q: 1.5 });
-  }
-
-  jump() {
-    this.burst({ type: "lowpass", freq: 700, dur: 0.12, gain: 0.15 });
-  }
-
-  land(impact: number) {
-    const k = Math.min(impact / 12, 1);
-    this.burst({ type: "lowpass", freq: 300 + k * 300, dur: 0.18 + k * 0.1, gain: 0.25 + k * 0.4, q: 0.8 });
   }
 
   whoosh() {
     this.burst({ type: "bandpass", freq: 600, sweepTo: 2200, dur: 0.22, gain: 0.08, attack: 0.08, q: 1.2 });
   }
 
-  /** Pick hitting ore: metallic ring + rock crunch. */
-  oreHit(pos?: Pos) {
-    this.burst({ type: "lowpass", freq: 1400, dur: 0.16, gain: 0.55, q: 0.9, pos });
-    this.burst({ type: "highpass", freq: 3500, dur: 0.07, gain: 0.25, pos });
-    const base = 1300 + Math.random() * 250;
-    this.tone(base, 0.35, 0.08, "triangle", pos);
-    this.tone(base * 2.76, 0.18, 0.04, "sine", pos);
-  }
-
   dullHit(pos?: Pos) {
     this.burst({ type: "lowpass", freq: 600, dur: 0.15, gain: 0.35, pos });
-  }
-
-  setVolume(v: number, music?: number) {
-    this.masterVol = v;
-    if (music !== undefined) this.musicVol = music;
-    if (this.master) this.master.gain.value = 0.55 * v;
-    if (this.musicGain && music !== undefined) {
-      this.musicGain.gain.cancelScheduledValues(0);
-      this.musicGain.gain.value = music;
-    }
   }
 
   /** Dry wood rustle + snap. */

@@ -9,6 +9,8 @@ export interface Settings {
   sensitivity: number; // 0.2 .. 3 (1 = default)
   fov: number; // degrees
   volume: number; // 0..1
+  effectsVolume: number;
+  ambientVolume: number;
   musicVolume: number; // 0..1
   invertY: boolean;
 }
@@ -22,6 +24,8 @@ const DEFAULTS: Settings = {
   sensitivity: 1,
   fov: 78,
   volume: 0.8,
+  effectsVolume: 1,
+  ambientVolume: 1,
   musicVolume: 0.65,
   invertY: false,
 };

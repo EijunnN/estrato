@@ -38,6 +38,17 @@ const room = sanitizeRoom(
 );
 const level = pickLevel();
 const audio = new Audio();
+for (const key of ["pointerdown", "keydown"])
+  window.addEventListener(
+    key,
+    (event) => {
+      if (event.isTrusted) audio.init();
+    },
+    { capture: true },
+  );
+window.addEventListener("pagehide", (event) => {
+  if (!event.persisted) audio.dispose();
+});
 const game = new Game(byId("game", HTMLCanvasElement), qualityWithOverrides(level), audio, settings);
 window.__game = game;
 
@@ -128,7 +139,6 @@ async function play() {
   try {
     await loadAssets();
     setLoading(local ? "Abriendo la sala local…" : "Conectando…");
-    audio.init();
     game.applySettings(settings);
     const mine = local ? await joinLocal(worlds, target, panel.sandbox.checked, settings.name, settings.hue) : null;
     const net = mine?.net ?? new NetClient();

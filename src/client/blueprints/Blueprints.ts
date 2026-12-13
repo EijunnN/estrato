@@ -1,5 +1,6 @@
 import type { Blueprint } from "../../shared/blueprints/blueprint";
 import { decodeBlueprint, encodeBlueprint, MAX_CODE_LENGTH } from "../../shared/blueprints/codec";
+import { cue } from "../audio/feel/cues";
 import type { Input } from "../core/Input";
 import type { Session } from "../session/Session";
 import type { ToolDeps } from "../session/tools";
@@ -29,6 +30,7 @@ export class Blueprints {
         this.stop();
     });
     d.net.on("bp_result", ({ ok, reason, placed, robots }) => {
+      if (ok && placed) cue(d.audio, "stamp");
       if (this.mode instanceof StampMode) {
         this.mode.pending = false;
         if (placed || (ok && robots)) this.stop();

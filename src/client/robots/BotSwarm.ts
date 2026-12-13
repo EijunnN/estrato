@@ -83,6 +83,10 @@ const ease = (k: number) => k * k * (3 - 2 * k);
  */
 export class BotSwarm {
   readonly group = new THREE.Group();
+  *sounds() {
+    for (const t of this.trips.values())
+      yield { pos: t.view.group.position, welding: t.welds && t.t >= t.secs && !t.back };
+  }
   private readonly trips = new Map<string, Trip>();
   private readonly at = new THREE.Vector3();
 

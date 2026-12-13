@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { altDef } from "../../shared/capsules/alts";
 import type { Inventory, MachineState } from "../../shared/net/protocol";
+import { Soundscape } from "../audio/feel/soundscape";
 import { CapsuleViews } from "../capsules/CapsuleViews";
 import { capsulePrompt } from "../capsules/capsulePrompt";
 import { chooseAlt } from "../capsules/offer";
@@ -15,6 +16,8 @@ import { frontier } from "./frontierState";
 
 /** What a frame needs from the session. */
 interface Frame {
+  map: { monitor: { alerts: import("../control/Monitor").Alert[] } };
+  gear: import("../../shared/net/protocol").GearState;
   player: { pos: { x: number; z: number } };
   build: { active: boolean; group: THREE.Group };
 }
@@ -29,6 +32,7 @@ export class Frontier {
   readonly swarm: BotSwarm;
   readonly ghosts = new JobGhosts();
   private readonly ring = zoneRing();
+  private sounds: Soundscape;
   private choosing = false;
 
   constructor(
@@ -36,6 +40,7 @@ export class Frontier {
     machines: Machines,
     scanner: { age: number },
   ) {
+    this.sounds = new Soundscape(d, machines);
     const { net, scene, welcome: w } = d;
     frontier.alts = new Set(w?.alts ?? []);
     frontier.capsules = new Map((w?.capsules ?? []).map((c) => [c.id, c]));
@@ -52,7 +57,15 @@ export class Frontier {
     this.ghosts.set(frontier.jobs);
     this.group.add(this.capsules.group, this.swarm.group, this.ghosts.group, this.ring);
     net.on("capsules", ({ list }) => {
-      for (const c of list) frontier.capsules.set(c.id, c);
+      for (const c of list) {
+        const prev = this.capsules.state(c.id);
+        const site = this.capsules.marks(d.player.pos).find((s) => s.id === c.id);
+        if (site && c.open && !prev.open) {
+          for (const [i, f] of [370, 554, 740, 932].entries()) d.audio.tone(f, 0.72, 0.19, "sine", site, i * 0.084);
+        } else if (site && c.fed && !prev.fed)
+          d.audio.burst({ type: "bandpass", freq: 170, sweepTo: 1720, dur: 1.2, gain: 0.32, attack: 0.9, pos: site });
+        frontier.capsules.set(c.id, c);
+      }
     });
     net.on("alts", ({ list, by, recipe }) => {
       frontier.alts = new Set(list);
@@ -121,6 +134,7 @@ export class Frontier {
   update(dt: number, s: Frame) {
     this.capsules.update(dt, s.player.pos);
     this.swarm.update(dt);
+    this.sounds.update(this.capsules, this.swarm, s.map.monitor.alerts, !!s.gear.face);
     this.ghosts.update(dt);
     // The roboport being placed carries its zone (frontierFx marks its hologram).
     const holo = s.build.active ? s.build.group.children.find((o) => o.userData.zone) : undefined;

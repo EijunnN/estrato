@@ -3,6 +3,7 @@ import { PICKUP } from "../../shared/data/constants";
 import { ITEMS } from "../../shared/data/items";
 import type { BranchSpawn } from "../../shared/world/vegetation";
 import type { Audio } from "../audio/Audio";
+import { cue } from "../audio/feel/cues";
 import type { Input } from "../core/Input";
 import type { NetClient } from "../net/NetClient";
 import type { CoreCrystals } from "../overclock/CoreCrystals";
@@ -50,7 +51,7 @@ export class Interaction {
   /** Something picked up by hand elsewhere (an item off a belt): the grab and its sound. */
   grab() {
     this.anim.grab();
-    this.audio.pickup();
+    cue(this.audio, "pickup");
   }
 
   update(input: Input) {

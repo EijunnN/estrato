@@ -1,4 +1,5 @@
 import type { Audio } from "./Audio";
+import { release } from "./feel/mix";
 
 /**
  * The zipline's sound while riding: the pulley's hiss on the cable (band-passed noise rising with speed) over an
@@ -52,9 +53,11 @@ export class ZipAudio {
       const gain = ctx.createGain();
       gain.gain.value = g;
       osc.connect(gain).connect(hum);
+      release(osc, gain, hum);
       osc.start();
     }
     hum.connect(out);
+    release(src, hiss, out);
     src.start();
     Object.assign(this, { out, hiss, hum });
     return true;

@@ -20,6 +20,7 @@ interface Remote {
 
 /** Snapshot-interpolated remote players. */
 export class RemotePlayers {
+  onTravel?: (pos: THREE.Vector3, flags: number, meters: number) => void;
   readonly group = new THREE.Group();
   private readonly remotes = new Map<number, Remote>();
 
@@ -104,6 +105,7 @@ export class RemotePlayers {
         r.lastPos.copy(r.pos);
       }
       if (dt > 0) r.vel.subVectors(r.pos, r.lastPos).divideScalar(dt);
+      this.onTravel?.(r.pos, r.flags, Math.hypot(r.pos.x - r.lastPos.x, r.pos.z - r.lastPos.z));
       r.avatar.update(dt, r.pos, yaw, pitch, r.flags, r.vel);
     }
   }

@@ -1,4 +1,5 @@
 import type { AudioBus } from "./Audio";
+import { release } from "./feel/mix";
 import type { Timbre } from "./machines/timbres";
 
 export { type Timbre, timbreOf } from "./machines/timbres";
@@ -52,7 +53,11 @@ export class Voice {
     this.hum.connect(this.humGain).connect(this.pulse);
     this.noise.connect(this.band).connect(this.noiseGain).connect(this.pulse);
     this.lfo.connect(this.lfoDepth).connect(this.pulse.gain);
-    this.pulse.connect(this.level).connect(this.panner).connect(bus.master);
+    this.pulse.connect(this.level).connect(this.panner).connect(bus.ambient);
+    release(this.lfo, this.lfoDepth, this.pulse, this.level, this.panner);
+    release(this.osc, this.lowpass, this.droneGain);
+    release(this.hum, this.humGain);
+    release(this.noise, this.noiseGain, this.band);
     for (const s of [this.lfo, this.osc, this.hum, this.noise]) s.start();
   }
 
@@ -96,16 +101,16 @@ export class Voice {
 
   private hit(type: BiquadFilterType, freq: number, gain: number, delay: number, dur: number, q: number) {
     const ctx = this.bus.ctx;
+    if (!this.bus.budget.take(ctx.currentTime, delay + dur + 0.06, 1, true)) return;
     const t = ctx.currentTime + delay;
     const src = new AudioBufferSourceNode(ctx, { buffer: this.bus.noise, playbackRate: 0.9 + Math.random() * 0.2 });
     const g = new GainNode(ctx, { gain: 0.0001 });
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(gain, t + 0.005);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    src
-      .connect(new BiquadFilterNode(ctx, { type, frequency: freq, Q: q }))
-      .connect(g)
-      .connect(this.level);
+    const f = new BiquadFilterNode(ctx, { type, frequency: freq, Q: q });
+    src.connect(f).connect(g).connect(this.level);
+    release(src, f, g);
     src.start(t, Math.random() * 0.5, dur + 0.05);
   }
 

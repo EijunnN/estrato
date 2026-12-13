@@ -1,6 +1,7 @@
 import * as T from "three";
 import { key, LIMIT, removal, type Target } from "../../shared/build/dismantle";
 import { ITEMS, type ItemId } from "../../shared/data/items";
+import { cue } from "../audio/feel/cues";
 import type { Input } from "../core/Input";
 import type { Session } from "../session/Session";
 import type { ToolDeps } from "../session/tools";
@@ -18,6 +19,7 @@ export class DismantleMode {
   constructor(private d: ToolDeps) {
     d.stage.add(this.group);
     d.net.on("precision_result", ({ ok, reason, action }) => {
+      if (ok) cue(d.audio, action);
       if (action === "mass_dismantle") {
         this.pending = false;
         if (ok) this.stop();

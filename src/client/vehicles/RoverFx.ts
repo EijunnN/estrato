@@ -2,6 +2,7 @@ import * as T from "three";
 import { toWorld } from "../../shared/data/structures";
 import type { RoverState } from "../../shared/vehicles/rover";
 import type { Road } from "../../shared/vehicles/roverPhysics";
+import { release } from "../audio/feel/mix";
 import { ParticleCloud } from "../machines/fx/ParticleCloud";
 import type { ToolDeps } from "../session/tools";
 
@@ -18,6 +19,9 @@ export class RoverFx {
     this.dust.update(dt, 0.3, 0);
     if (this.engine) {
       this.engine.osc.stop();
+      this.engine.osc.disconnect();
+      this.engine.gain.disconnect();
+      this.engine.pan.disconnect();
       this.engine = undefined;
     }
   }
@@ -69,6 +73,7 @@ export class RoverFx {
       osc.type = "triangle";
       gain.gain.value = 0;
       osc.connect(gain).connect(pan).connect(bus.master);
+      release(osc, gain, pan);
       osc.start();
       this.engine = { osc, gain, pan };
     }

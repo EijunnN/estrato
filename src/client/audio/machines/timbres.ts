@@ -21,6 +21,8 @@ export interface Timbre {
 
 /** How each building sounds while it works; low, filtered and quiet so a factory never tires the ear. */
 export function timbreOf(type: MachineType, load: number): Timbre | null {
+  if (type === "roboport")
+    return { ...SERVO, wave: "sine", base: 93, hum: 279, drone: 0.072, noiseGain: 0.022, pulse: 0.47 };
   if (type === "generator") {
     // Combustion engine: a growling 50–75 Hz drone that chugs, and exhaust breath, both rising with load.
     const base = 50 + 25 * load;

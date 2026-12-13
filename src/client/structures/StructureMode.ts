@@ -1,5 +1,4 @@
 import * as THREE from "three";
-
 import { ITEMS, type ItemId } from "../../shared/data/items";
 import { BUILD_REACH } from "../../shared/data/machines";
 import {
@@ -10,9 +9,9 @@ import {
   type StructureType,
 } from "../../shared/data/structures";
 import type { Inventory } from "../../shared/net/protocol";
-
 import type { WorldGen } from "../../shared/world/worldgen";
 import type { Audio } from "../audio/Audio";
+import { Detents } from "../audio/feel/cues";
 import { StructureLock } from "../build/structureAim";
 import type { Input } from "../core/Input";
 import { createHoloMaterial } from "../holo/holoMaterial";
@@ -36,6 +35,7 @@ export class StructureMode {
   type: StructureType | null = null;
   prompt: InteractPrompt | null = null;
   readonly group = new THREE.Group();
+  private detents = new Detents();
   readonly nudge = new StructureLock(this.group);
   private readonly material = createHoloMaterial(OK, { opacity: 0.8 });
   private readonly doom = createHoloMaterial(BAD, { opacity: 0.55 });
@@ -124,6 +124,7 @@ export class StructureMode {
     this.ghost.visible = have;
     this.ghost.position.set(p.x, p.y + 0.01, p.z);
     this.ghost.rotation.y = p.rot;
+    this.detents.update(this.audio, input, this.nudge.locked, p.ok ? [p.x, p.y, p.z].join() : "", !!next);
     this.nudge.show(p);
     this.ghost.scale.setScalar(swap ? 1.008 : 1);
     for (const m of [this.material, this.doom]) m.uniforms.uTime!.value = this.time;

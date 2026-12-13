@@ -1,4 +1,5 @@
 import type { Audio } from "./Audio";
+import { release } from "./feel/mix";
 
 /**
  * The jetpack's roar while it fires: band-passed noise (the jet) over a low rumble, faded in and out so it starts
@@ -50,6 +51,8 @@ export class Thruster {
     const rumbleGain = ctx.createGain();
     rumbleGain.gain.value = 0.55;
     rumble.connect(low).connect(rumbleGain).connect(out);
+    release(src, jet, hiss, hissGain, out);
+    release(rumble, low, rumbleGain);
     src.start();
     rumble.start();
     this.gain = out;

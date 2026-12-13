@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 import type { Vec3 } from "../../shared/drones/flight";
 import type { Audio, AudioBus } from "../audio/Audio";
+import { release } from "../audio/feel/mix";
 
 /** Voices at once (the nearest flying drones), how far they carry (m) and the fade at the edge. */
 const VOICES = 3;
@@ -45,6 +46,7 @@ class Buzz {
       const g = ctx.createGain();
       g.gain.value = i < 2 ? 0.16 : 0.06;
       o.connect(g).connect(this.filter);
+      release(o, g, this.filter);
       o.start();
       return o;
     });
@@ -58,6 +60,7 @@ class Buzz {
     const airGain = ctx.createGain();
     airGain.gain.value = 0.22;
     air.connect(band).connect(airGain).connect(this.out);
+    release(air, band, airGain, this.out, this.pan);
     air.start();
   }
 

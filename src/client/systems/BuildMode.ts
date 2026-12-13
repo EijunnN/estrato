@@ -6,6 +6,7 @@ import type { Inventory } from "../../shared/net/protocol";
 import { machineGroundY } from "../../shared/rules/placement";
 import type { WorldGen } from "../../shared/world/worldgen";
 import type { Audio } from "../audio/Audio";
+import { Detents } from "../audio/feel/cues";
 import type { Belts } from "../belts/Belts";
 import { AlignmentGuides } from "../build/AlignmentGuides";
 import { MachineLock, placement } from "../build/machineAim";
@@ -23,12 +24,12 @@ import { PortMarkers } from "./PortMarkers";
 
 const OK = new THREE.Color("#5dffa8");
 const BAD = new THREE.Color("#ff5040");
-const STEP = Math.PI / 4;
 
 export class BuildMode {
   item: ItemId | null = null;
   prompt: InteractPrompt | null = null;
   readonly group = new THREE.Group();
+  private detents = new Detents();
   readonly nudge = new MachineLock(this.group);
   private guides = new AlignmentGuides(this.group);
   private view: MachineView | null = null;
@@ -101,7 +102,7 @@ export class BuildMode {
       return;
     }
     this.time += dt;
-    if (input.pressed("rotate")) this.rot += STEP;
+    if (input.pressed("rotate")) this.rot += Math.PI / 4;
     if (type === "lift" && input.pressed("inspect")) {
       this.reversed = !this.reversed;
       this.markPorts(type);
@@ -112,7 +113,7 @@ export class BuildMode {
       this.hologram(type);
       this.audio.ui("click");
     }
-    this.rot += input.consumeWheel() * (STEP / 3);
+    this.rot += input.consumeWheel() * (Math.PI / 12);
     const { p, aim, rot, precise, inline } = placement(
       type,
       this.rot,
@@ -133,6 +134,7 @@ export class BuildMode {
     const g = this.view.group;
     g.position.set(p.x, machineGroundY({ type, x: p.x, z: p.z, y }, this.ground) + 0.02, p.z);
     g.rotation.y = rot;
+    this.detents.update(this.audio, input, this.nudge.locked, this.guides.axes, !!next);
     this.nudge.show(g.position);
     this.material.uniforms.uColor!.value.copy(p.ok ? OK : BAD);
     this.material.uniforms.uTime!.value = this.time;

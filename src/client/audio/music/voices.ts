@@ -1,171 +1,144 @@
+import { release } from "../feel/mix";
 import type { SynthBus } from "./synthFx";
 
-/**
- * Four lush analog Chillsynth / Dreamwave synth voices:
- * stereo-wide Juno pad (tape pitch drift + space hall), rolling 80s bass, shimmering arp and gliding Dreamwave lead.
- */
+// Soft harmonic roll-off before the moving filter. Reuse one wavetable per context.
+const tables = new WeakMap<AudioContext, PeriodicWave>();
+function analog(ctx: AudioContext, hz: number, cents = 0) {
+  let wave = tables.get(ctx);
+  if (!wave) {
+    const harmonics = Float32Array.from({ length: 25 }, (_, i) => (i ? Math.exp(-i / 10) / i : 0));
+    wave = ctx.createPeriodicWave(new Float32Array(25), harmonics);
+    tables.set(ctx, wave);
+  }
+  return new OscillatorNode(ctx, { periodicWave: wave, frequency: hz, detune: cents });
+}
 
-/** Wide Juno-60 / Dreamwave pad chord: stereo-panned detuned saws + warm sub into `bus.padDuck` & space reverb. */
-export function playPadChord(
-  bus: SynthBus,
-  freqs: readonly number[],
-  at: number,
-  dur: number,
-  cutoff: number,
-  gain: number,
-) {
+function envelope(ctx: AudioContext, t: number, attack: number, hold: number, end: number, peak: number) {
+  const g = new GainNode(ctx, { gain: 0.0001 });
+  const v = Math.max(0.0002, peak);
+  g.gain.setValueAtTime(0.0001, t).linearRampToValueAtTime(v, t + attack);
+  g.gain.exponentialRampToValueAtTime(v * 0.63, t + hold).setTargetAtTime(0, t + hold, (end - hold) / 6);
+  return g;
+}
+
+export function playPadChord(bus: SynthBus, notes: number[], at: number, dur: number, cut: number, gain: number) {
   const { ctx } = bus;
-  const filter = new BiquadFilterNode(ctx, { type: "lowpass", frequency: Math.max(220, cutoff * 0.48), Q: 1.4 });
-  filter.frequency.exponentialRampToValueAtTime(Math.max(320, cutoff), at + dur * 0.38);
-  filter.frequency.exponentialRampToValueAtTime(Math.max(200, cutoff * 0.42), at + dur + 1.8);
-
-  const env = new GainNode(ctx, { gain: 0.0001 });
-  const peak = Math.max(0.0005, gain / Math.max(1, freqs.length * 1.3));
-  env.gain.setValueAtTime(0.0001, at);
-  env.gain.linearRampToValueAtTime(peak, at + Math.min(1.0, dur * 0.24));
-  env.gain.setValueAtTime(peak * 0.9, at + dur * 0.85);
-  env.gain.exponentialRampToValueAtTime(0.0001, at + dur + 2.0);
-  filter.connect(env).connect(bus.padDuck);
-
-  const stopAt = at + dur + 2.15;
-  const wow = new OscillatorNode(ctx, { type: "sine", frequency: 0.38 });
-  const wowAmt = new GainNode(ctx, { gain: 5.5 }); // warm analog tape pitch drift (cents)
-  wow.connect(wowAmt);
-  wow.start(at);
-  wow.stop(stopAt);
-  const panL = new StereoPannerNode(ctx, { pan: -0.52 });
-  const panR = new StereoPannerNode(ctx, { pan: 0.52 });
-  panL.connect(filter);
-  panR.connect(filter);
-  for (const f of freqs) {
-    for (const [detune, pan] of [
-      [-9, panL],
-      [9, panR],
-    ] as const) {
-      const o = new OscillatorNode(ctx, { type: "sawtooth", frequency: f, detune });
-      wowAmt.connect(o.detune);
-      o.connect(pan);
-      o.start(at);
-      o.stop(stopAt);
+  const end = dur + 2.6;
+  const env = envelope(ctx, at, 0.83, dur - 0.32, end, gain * 0.054);
+  const a = new BiquadFilterNode(ctx, { Q: 0.5 }),
+    b = new BiquadFilterNode(ctx, { Q: -3 });
+  for (const f of [a, b])
+    f.frequency
+      .setValueAtTime(cut * 0.42, at)
+      .exponentialRampToValueAtTime(cut, at + dur * 0.47)
+      .exponentialRampToValueAtTime(cut * 0.5, at + dur);
+  a.connect(b).connect(env).connect(bus.padDuck);
+  const wow = new OscillatorNode(ctx, { frequency: 0.24 + Math.random() * 0.11 });
+  const amt = new GainNode(ctx, { gain: 3.8 });
+  wow.connect(amt);
+  for (const [i, hz] of notes.entries())
+    for (const sign of [-1, 1]) {
+      const o = analog(ctx, hz, sign * (4 + i * 0.7));
+      const pan = new StereoPannerNode(ctx, { pan: sign * (0.76 - i * 0.1) });
+      amt.connect(o.detune);
+      o.connect(pan).connect(a);
+      release(o, pan);
+      o.start(at + i * 0.013 + Math.random() * 0.009);
+      o.stop(at + end);
     }
-  }
+  release(wow, amt, a, b, env);
+  wow.start(at);
+  wow.stop(at + end);
 }
 
-/** Rolling 80s Chillsynth bass: detuned sawtooth + deep sub-octave triangle with punchy filter envelope. */
-export function playBassPulse(bus: SynthBus, freq: number, at: number, dur: number, cutoff: number, gain: number) {
+export function playBassPulse(bus: SynthBus, hz: number, at: number, dur: number, cut: number, gain: number) {
   const { ctx } = bus;
-  const filter = new BiquadFilterNode(ctx, { type: "lowpass", frequency: Math.max(200, cutoff), Q: 2.2 });
-  filter.frequency.setValueAtTime(Math.max(280, cutoff * 1.45), at);
-  filter.frequency.exponentialRampToValueAtTime(Math.max(130, cutoff * 0.34), at + Math.min(0.22, dur));
-
-  const env = new GainNode(ctx, { gain: 0.0001 });
-  env.gain.setValueAtTime(0.0001, at);
-  env.gain.linearRampToValueAtTime(Math.max(0.0005, gain), at + 0.009);
-  env.gain.exponentialRampToValueAtTime(0.0001, at + dur + 0.05);
-  filter.connect(env).connect(bus.dry);
-
-  const stopAt = at + dur + 0.08;
-  for (const [type, mult, detune] of [
-    ["sawtooth", 1, -6],
-    ["sawtooth", 1, 6],
-    ["triangle", 0.5, 0],
-  ] as const) {
-    const o = new OscillatorNode(ctx, { type, frequency: freq * mult, detune });
-    o.connect(filter);
+  const env = envelope(ctx, at, 0.024, dur * 0.65, dur + 0.11, gain * 0.52);
+  const f = new BiquadFilterNode(ctx, { Q: 1 });
+  f.frequency
+    .setValueAtTime(cut * 0.53, at)
+    .exponentialRampToValueAtTime(cut * 1.25, at + 0.042)
+    .exponentialRampToValueAtTime(cut * 0.34, at + dur);
+  const sub = new OscillatorNode(ctx, { frequency: hz * 0.5 });
+  const body = analog(ctx, hz);
+  const level = new GainNode(ctx, { gain: hz < 65 ? 0.35 : 0.7 });
+  sub.connect(level).connect(env);
+  body.connect(f).connect(env).connect(bus.dry);
+  release(body, f, env);
+  release(sub, level);
+  for (const o of [body, sub]) {
     o.start(at);
-    o.stop(stopAt);
+    o.stop(at + dur + 0.11);
   }
 }
 
-/** Shimmering stereo analog arpeggio pluck routed into both space reverb and ping-pong delay. */
+function sends(bus: SynthBus, env: GainNode, atEnd: OscillatorNode, pan: number) {
+  const p = new StereoPannerNode(bus.ctx, { pan });
+  const d = new GainNode(bus.ctx, { gain: 0.46 });
+  const r = new GainNode(bus.ctx, { gain: 0.73 });
+  env.connect(p).connect(bus.dry);
+  p.connect(d).connect(bus.wet);
+  p.connect(r).connect(bus.space);
+  release(atEnd, p, d, r, env);
+}
+
 export function playArpPluck(
   bus: SynthBus,
-  freq: number,
+  hz: number,
   at: number,
   dur: number,
-  cutoff: number,
+  cut: number,
   gain: number,
   pan: number,
 ) {
   const { ctx } = bus;
-  const filter = new BiquadFilterNode(ctx, { type: "lowpass", frequency: Math.max(480, cutoff), Q: 2.8 });
-  filter.frequency.setValueAtTime(Math.max(600, cutoff * 1.6), at);
-  filter.frequency.exponentialRampToValueAtTime(Math.max(280, cutoff * 0.28), at + Math.min(0.28, dur));
-
-  const env = new GainNode(ctx, { gain: 0.0001 });
-  env.gain.setValueAtTime(0.0001, at);
-  env.gain.linearRampToValueAtTime(Math.max(0.0005, gain), at + 0.007);
-  env.gain.exponentialRampToValueAtTime(0.0001, at + dur + 0.16);
-
-  const panner = new StereoPannerNode(ctx, { pan });
-  const sendWet = new GainNode(ctx, { gain: 0.65 });
-  const sendSpace = new GainNode(ctx, { gain: 0.55 });
-  filter.connect(env).connect(panner);
-  panner.connect(bus.dry);
-  panner.connect(sendWet).connect(bus.wet);
-  panner.connect(sendSpace).connect(bus.space);
-
-  const stopAt = at + dur + 0.19;
-  const a = new OscillatorNode(ctx, { type: "sawtooth", frequency: freq, detune: -4.5 });
-  const b = new OscillatorNode(ctx, { type: "triangle", frequency: freq * 2, detune: 4.5 });
-  const bGain = new GainNode(ctx, { gain: 0.34 });
-  a.connect(filter);
-  b.connect(bGain).connect(filter);
-  a.start(at);
-  b.start(at);
-  a.stop(stopAt);
-  b.stop(stopAt);
+  const o = new OscillatorNode(ctx, { frequency: hz });
+  const fm = new OscillatorNode(ctx, { frequency: hz * 2.002 });
+  const depth = new GainNode(ctx, { gain: 0 });
+  depth.gain.setValueAtTime(Math.min(cut * 0.24, hz * 0.68), at).exponentialRampToValueAtTime(3, at + 0.25);
+  fm.connect(depth).connect(o.frequency);
+  const env = envelope(ctx, at, 0.018, 0.075, dur + 0.39, gain * 0.46);
+  o.connect(env);
+  sends(bus, env, o, pan);
+  release(fm, depth);
+  o.start(at);
+  fm.start(at);
+  o.stop(at + dur + 0.39);
+  fm.stop(at + dur + 0.39);
 }
 
-/** Nostalgic Dreamwave brass-bell synth lead: warm saws + shimmer octave, 65 ms glide, vibrato, reverb + delay. */
 export function playLeadNote(
   bus: SynthBus,
-  freq: number,
-  prevFreq: number | null,
+  hz: number,
+  prev: number | null,
   at: number,
   dur: number,
-  cutoff: number,
+  cut: number,
   gain: number,
 ) {
   const { ctx } = bus;
-  const filter = new BiquadFilterNode(ctx, { type: "lowpass", frequency: Math.max(500, cutoff * 0.6), Q: 2.3 });
-  filter.frequency.exponentialRampToValueAtTime(Math.max(700, cutoff), at + 0.12);
-  filter.frequency.exponentialRampToValueAtTime(Math.max(380, cutoff * 0.45), at + dur + 0.38);
-
-  const env = new GainNode(ctx, { gain: 0.0001 });
-  env.gain.setValueAtTime(0.0001, at);
-  env.gain.linearRampToValueAtTime(Math.max(0.0005, gain), at + 0.035);
-  env.gain.setValueAtTime(Math.max(0.0005, gain * 0.8), at + dur * 0.78);
-  env.gain.exponentialRampToValueAtTime(0.0001, at + dur + 0.45);
-
-  const sendWet = new GainNode(ctx, { gain: 0.75 });
-  const sendSpace = new GainNode(ctx, { gain: 0.95 });
-  filter.connect(env);
-  env.connect(bus.dry);
-  env.connect(sendWet).connect(bus.wet);
-  env.connect(sendSpace).connect(bus.space);
-
-  const stopAt = at + dur + 0.5;
-  const vib = new OscillatorNode(ctx, { type: "sine", frequency: 5.4 });
-  const vibAmt = new GainNode(ctx, { gain: 10 });
-  vib.connect(vibAmt);
-  vib.start(at + 0.12);
-  vib.stop(stopAt);
-
-  for (const [type, mult, detune, lv] of [
-    ["sawtooth", 1, -7, 0.55],
-    ["sawtooth", 1, 7, 0.55],
-    ["triangle", 2, 3, 0.24],
-  ] as const) {
-    const o = new OscillatorNode(ctx, { type, frequency: (prevFreq ?? freq) * mult, detune });
-    if (prevFreq) {
-      o.frequency.setValueAtTime(prevFreq * mult, at);
-      o.frequency.exponentialRampToValueAtTime(freq * mult, at + 0.065);
-    }
-    const og = new GainNode(ctx, { gain: lv });
-    vibAmt.connect(o.detune);
-    o.connect(og).connect(filter);
+  const env = envelope(ctx, at, 0.095, dur * 0.86, dur + 0.53, gain * 0.26);
+  const f = new BiquadFilterNode(ctx, { Q: 0.35 });
+  f.frequency
+    .setValueAtTime(cut * 0.3, at)
+    .exponentialRampToValueAtTime(cut * 0.82, at + 0.18)
+    .exponentialRampToValueAtTime(cut * 0.35, at + dur);
+  f.connect(env);
+  const vib = new OscillatorNode(ctx, { frequency: 4.83 });
+  const depth = new GainNode(ctx, { gain: 0 });
+  depth.gain.setValueAtTime(0, at + 0.12).linearRampToValueAtTime(11, at + 0.54);
+  vib.connect(depth);
+  for (const sign of [-1, 1]) {
+    const o = analog(ctx, hz, sign * 4);
+    o.frequency.setValueAtTime(prev ?? hz, at).exponentialRampToValueAtTime(hz, at + 0.074);
+    depth.connect(o.detune);
+    o.connect(f);
+    release(o);
     o.start(at);
-    o.stop(stopAt);
+    o.stop(at + dur + 0.53);
   }
+  sends(bus, env, vib, 0.08);
+  release(vib, f, depth);
+  vib.start(at);
+  vib.stop(at + dur + 0.53);
 }

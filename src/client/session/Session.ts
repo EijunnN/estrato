@@ -3,6 +3,7 @@ import { HEALTH } from "../../shared/data/constants";
 import type { TechState } from "../../shared/data/tech";
 import type { GearState, HealthState, Inventory, PlayerInfo, QueueState, ServerMsg } from "../../shared/net/protocol";
 import type { Audio } from "../audio/Audio";
+import { bindMetal, contacts } from "../audio/feel/contact";
 import { Thruster } from "../audio/thruster";
 import type { Input } from "../core/Input";
 import { Drones } from "../drones/Drones";
@@ -31,6 +32,7 @@ export type Welcome = Extract<ServerMsg, { t: "welcome" }>;
 
 /** Everything that only exists once the local player has joined a room. */
 export interface Session extends Tools {
+  audio: Audio;
   net: NetClient;
   self: PlayerInfo;
   room: string;
@@ -95,18 +97,19 @@ export function createSession(d: SessionDeps): Session {
 
   // Rig/animator are created after the controller but referenced by its callbacks.
   const late: { rig?: CameraRig; anim?: ViewModelAnimator } = {};
-  const player = new PlayerController(scene.ground, scene.colliders, {
+  const step = contacts(d, () => ({ player, structures: tools.structures }));
+  const player: PlayerController = new PlayerController(scene.ground, scene.colliders, {
     onJump: () => {
       late.rig?.onJump();
       late.anim?.onJump();
-      audio.jump();
+      step(0.55, "jump");
     },
     onLand: (impact) => {
       late.rig?.onLand(impact);
       late.anim?.onLand(impact);
-      if (impact > 2) audio.land(impact);
+      if (impact > 2) step(impact, "land");
     },
-    onStep: (_foot, k) => (player.waterDepth > 0.05 ? audio.splash(k) : audio.footstep(k)),
+    onStep: (_foot, k) => step(k),
   });
 
   const rig = new CameraRig(camera, player);
@@ -130,6 +133,7 @@ export function createSession(d: SessionDeps): Session {
   tools.machines.setCables(w.cables);
   tools.belts.set(w.belts);
   tools.pipes.set(w.pipes);
+  bindMetal(mining, tools);
   tools.structures.set(w.structures ?? []);
   const at = spawnPoint(w.spawn, scene.world); // after the structures: back on the floor they left from
   player.spawn(at.x, at.z, at.yaw, at.y);
@@ -161,6 +165,7 @@ export function createSession(d: SessionDeps): Session {
   const flashlight = new Flashlight(camera, (on) => audio.tone(on ? 1700 : 1100, 0.04, 0.035, "square"));
   const thruster = new Thruster(audio);
   return Object.assign(session, {
+    audio,
     ...{ jetpack, flashlight, thruster, drones, zipline, zipFx, toast: d.toast },
     ...tools,
     net,

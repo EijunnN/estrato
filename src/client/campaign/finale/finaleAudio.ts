@@ -1,5 +1,6 @@
 import type { Vector3 } from "three";
 import type { Audio } from "../../audio/Audio";
+import { release } from "../../audio/feel/mix";
 
 function sweep(audio: Audio, start: number, end: number, duration: number, volume: number, type: OscillatorType) {
   const bus = audio.bus();
@@ -16,6 +17,7 @@ function sweep(audio: Audio, start: number, end: number, duration: number, volum
   g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
   o.connect(g).connect(master);
   o.start(t);
+  release(o, g);
   o.stop(t + duration);
 }
 

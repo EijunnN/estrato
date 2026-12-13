@@ -7,6 +7,7 @@ import type { BeltPath } from "../../shared/rules/beltCurve";
 import { BELT, portEnd, portTaken } from "../../shared/rules/belts";
 import type { WorldGen } from "../../shared/world/worldgen";
 import type { Audio } from "../audio/Audio";
+import { cue } from "../audio/feel/cues";
 import type { Input } from "../core/Input";
 import { SupportHeight } from "../elevation/SupportHeight";
 import type { Machines } from "../machines/Machines";
@@ -161,7 +162,7 @@ export class BeltMode {
     const next = nextVariant(BELT_ITEM[this.tier], this.inventory());
     if (!aimed && next && input.pressed("interact")) {
       this.tier = next === "belt2" ? 2 : 1;
-      this.audio.ui("click");
+      cue(this.audio, "variant");
     }
     this.prompt = startPrompt(aimed, port, taken, this.inventory(), this.tier);
     if (!aimed && next) this.prompt.subtitle = `E variante · ${this.tier === 1 ? "Cinta → Mk2" : "Mk2 → Cinta"}`;

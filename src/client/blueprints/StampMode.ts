@@ -3,6 +3,7 @@ import type { Blueprint } from "../../shared/blueprints/blueprint";
 import { planStamp } from "../../shared/blueprints/plan";
 import { coveringTower } from "../../shared/robots/robots";
 import type { Vec3 } from "../../shared/rules/beltCurve";
+import { Detents } from "../audio/feel/cues";
 import { lockHint, Nudge } from "../build/nudge";
 import type { Input } from "../core/Input";
 import { hangCable } from "../machines/cableGeometry";
@@ -15,6 +16,7 @@ import type { WorldScene } from "../world/WorldScene";
 type Plan = ReturnType<typeof planStamp>;
 export class StampMode {
   readonly group = new THREE.Group();
+  private detents = new Detents();
   readonly nudge = new Nudge(this.group);
   private material = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.41, depthWrite: false });
   private views: MachineView[];
@@ -83,6 +85,7 @@ export class StampMode {
       this.pending = true;
       s.net.send({ t: "bp_stamp", id: this.bp.id, ...this.plan.request, ...(bots ? { robots: true } : {}) });
     }
+    this.detents.update(s.audio, input, this.nudge.locked);
     this.nudge.show(this.plan);
     if (this.nudge.locked) return (reason ? `${reason} · ` : "") + lockHint;
     const what = reason ?? `${bots ? "Estampar con Robots" : "Estampar"} · ${this.bp.name}`;

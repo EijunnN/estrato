@@ -1,6 +1,6 @@
 import type { Settings } from "../../app/settings";
 import { byId } from "../dom";
-import { bindRange, FORMAT } from "./settingsPanel";
+import { bindRange, extraLevels, FORMAT } from "./settingsPanel";
 
 export interface PauseActions {
   /** Back to the game (takes the mouse again). */
@@ -17,7 +17,10 @@ export interface PauseActions {
  * sliders from the settings, to call each time it shows.
  */
 export function bindPausePanel(settings: Settings, apply: (s: Settings) => void, act: PauseActions) {
+  extraLevels("p");
   const reload = [
+    bindRange("p-effects", "effectsVolume", FORMAT.volume, settings, apply),
+    bindRange("p-ambient", "ambientVolume", FORMAT.volume, settings, apply),
     bindRange("p-vol", "volume", FORMAT.volume, settings, apply),
     bindRange("p-music", "musicVolume", FORMAT.volume, settings, apply),
     bindRange("p-sens", "sensitivity", FORMAT.sensitivity, settings, apply),

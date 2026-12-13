@@ -1,4 +1,5 @@
 import type { Audio, AudioBus } from "../Audio";
+import { release } from "../feel/mix";
 import type { UiSound } from "../sfx";
 
 /**
@@ -23,6 +24,7 @@ interface VoiceOpts {
 function synthVoice(bus: AudioBus, o: VoiceOpts) {
   const { ctx } = bus;
   const t = ctx.currentTime + (o.delay ?? 0);
+  if (!bus.budget.take(ctx.currentTime, t - ctx.currentTime + o.dur + 0.04, o.detune ? 2 : 1)) return;
   const f = new BiquadFilterNode(ctx, { type: "lowpass", frequency: Math.max(80, o.cutoff), Q: o.q ?? 2.4 });
   f.frequency.setValueAtTime(Math.max(80, o.cutoff), t);
   f.frequency.exponentialRampToValueAtTime(Math.max(80, o.cutoffTo), t + o.dur);
@@ -46,6 +48,7 @@ function synthVoice(bus: AudioBus, o: VoiceOpts) {
       osc.frequency.exponentialRampToValueAtTime(o.slideTo, t + o.dur);
     }
     osc.connect(f);
+    release(osc, f, g, ...(dest ? [dest] : []));
     osc.start(t);
     osc.stop(t + o.dur + 0.03);
   }

@@ -55,7 +55,8 @@ export function createSynthBus(bus: AudioBus, level = 0.78): SynthBus {
   const out = new GainNode(ctx, { gain: level });
   const sat = new WaveShaperNode(ctx, { curve: tapeCurve(), oversample: "2x" });
   const warm = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 9200, Q: 0.5 });
-  out.connect(sat).connect(warm).connect(bus.music);
+  const glue = new DynamicsCompressorNode(ctx, { threshold: -15, knee: 10, ratio: 1.65, attack: 0.032, release: 0.29 });
+  out.connect(glue).connect(sat).connect(warm).connect(bus.music);
 
   const dry = new GainNode(ctx, { gain: 0.9 });
   dry.connect(out);
@@ -87,6 +88,23 @@ export function createSynthBus(bus: AudioBus, level = 0.78): SynthBus {
   const padDuck = new GainNode(ctx, { gain: 1 });
   const padSpace = new GainNode(ctx, { gain: 0.68 });
   const padWet = new GainNode(ctx, { gain: 0.32 });
+  const chorus: AudioNode[] = [];
+  const lfo = new OscillatorNode(ctx, { frequency: 0.29 }),
+    flutter = new OscillatorNode(ctx, { frequency: 5.8 });
+  for (const side of [-1, 1]) {
+    const delay = new DelayNode(ctx, { delayTime: 0.018 + side * 0.002 });
+    const pan = new StereoPannerNode(ctx, { pan: side });
+    const wetLevel = new GainNode(ctx, { gain: 0.34 });
+    const mod = new GainNode(ctx, { gain: side * 0.0026 });
+    const drift = new GainNode(ctx, { gain: 0.000042 });
+    const damp = new BiquadFilterNode(ctx, { frequency: 3400 });
+    lfo.connect(mod).connect(delay.delayTime);
+    flutter.connect(drift).connect(delay.delayTime);
+    padDuck.connect(delay).connect(damp).connect(pan).connect(wetLevel).connect(dry);
+    chorus.push(delay, pan, wetLevel, mod, drift, damp);
+  }
+  lfo.start();
+  flutter.start();
   padDuck.connect(dry);
   padDuck.connect(padSpace).connect(space);
   padDuck.connect(padWet).connect(wet);
@@ -102,6 +120,9 @@ export function createSynthBus(bus: AudioBus, level = 0.78): SynthBus {
     delayL,
     delayR,
     dispose() {
+      lfo.stop();
+      flutter.stop();
+      for (const n of [...chorus, lfo, flutter, glue, delayL, delayR, dampL, dampR, panL, panR]) n.disconnect();
       padDuck.disconnect();
       padSpace.disconnect();
       padWet.disconnect();

@@ -1,4 +1,5 @@
 import type { Audio } from "../audio/Audio";
+import { release } from "../audio/feel/mix";
 
 type Pos = { x: number; y: number; z: number };
 
@@ -33,6 +34,7 @@ export function launchSound(audio: Audio, pos: Pos) {
     g.gain.exponentialRampToValueAtTime(0.0001, t + 1.35);
     o.connect(f).connect(g).connect(master);
     o.start(t);
+    release(o, f, g);
     o.stop(t + 1.4);
   }
   // Thrust: a crack, then a long low roar fading as the capsule climbs.

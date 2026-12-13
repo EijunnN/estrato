@@ -28,7 +28,8 @@ export class Flashlight {
   /** A quick warm-up and a quicker fade. */
   update(dt: number) {
     this.level += ((this.on ? 1 : 0) - this.level) * Math.min(1, dt * (this.on ? 14 : 22));
+    // Removing the light changes NUM_SPOT_LIGHTS and recompiles the entire lit scene.
+    if (!this.on && this.level < 0.005) this.level = 0;
     this.light.intensity = this.level * 90;
-    this.light.visible = this.level > 0.005;
   }
 }

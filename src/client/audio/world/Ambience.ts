@@ -1,5 +1,6 @@
 import type { WorldGen } from "../../../shared/world/worldgen";
 import type { Audio, AudioBus } from "../Audio";
+import { release } from "../feel/mix";
 import { SynthMusic } from "../music/SynthMusic";
 import { type AmbienceMix, ambienceMix, waterNear } from "./ambienceMix";
 
@@ -76,7 +77,7 @@ function steer(l: Layers, m: AmbienceMix, now: number) {
   set(l.pad.gain, m.pad);
 }
 
-function build({ ctx, master, noise }: AudioBus): Layers {
+function build({ ctx, ambient: master, noise }: AudioBus): Layers {
   const out = new GainNode(ctx, { gain: LEVEL });
   out.connect(master);
   const loop = (rate: number) => new AudioBufferSourceNode(ctx, { buffer: noise, loop: true, playbackRate: rate });
@@ -115,6 +116,10 @@ function build({ ctx, master, noise }: AudioBus): Layers {
   for (const t of tones) t.connect(padTone);
   padTone.connect(pad).connect(out);
   const sources = [windNoise, gustLfo, surfNoise, swell, rumbleOsc, rumbleNoise, ...tones];
-  for (const s of sources) s.start();
+  for (const s of sources) {
+    release(s);
+    s.start();
+  }
+  release(windNoise, windBand, wind, gust, surfSwell, surf, rumble, pad, padTone, out);
   return { out, wind, windBand, gust, surf, rumble, rumbleOsc, pad, sources };
 }

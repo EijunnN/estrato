@@ -2,12 +2,10 @@ import type { HealthState } from "../../shared/net/protocol";
 import type { Audio } from "./Audio";
 
 /**
- * Toxic air or radiation without a respirator: Geiger-counter crackle (faster as health
- * falls) and a two-tone alarm every couple of seconds. Silent in clean or
+ * Toxic air or radiation without a respirator: a two-tone alarm every couple of seconds. Silent in clean or
  * filtered air, apart from one soft blip when the filter starts working.
  */
 export class HazardAlarm {
-  private clickIn = 0;
   private alarmIn = 0;
   private wasFiltered = false;
 
@@ -26,12 +24,6 @@ export class HazardAlarm {
       return;
     }
     const urgency = 1 - h.hp / 100;
-    this.clickIn -= dt;
-    while (this.clickIn <= 0) {
-      // Random Geiger ticks: 6–20 per second (twice as busy near uranium or a reactor).
-      this.clickIn += -Math.log(1 - Math.random()) / ((6 + urgency * 14) * (radiation ? 2 : 1));
-      this.audio.burst({ type: "highpass", freq: 3200 + Math.random() * 2000, dur: 0.012, gain: 0.09 });
-    }
     this.alarmIn -= dt;
     if (this.alarmIn > 0) return;
     this.alarmIn = 2.2 - urgency * 1.1;

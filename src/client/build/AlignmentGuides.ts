@@ -44,6 +44,12 @@ export class AlignmentGuides {
   clear() {
     for (const l of this.lines) l.visible = false;
   }
+  get axes() {
+    return this.lines
+      .map((l) => (l.visible ? "1" : "0"))
+      .join("")
+      .replace(/^0+$/, "");
+  }
   snap(hand: Base, machines: Iterable<Base>, world: Heightfield, disabled: boolean, tolerance?: number) {
     this.clear();
     const best = disabled ? {} : alignment(hand, machines, world, tolerance);

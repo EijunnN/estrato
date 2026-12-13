@@ -74,7 +74,7 @@ export class MachineAudio {
   private listen(eye: THREE.Vector3) {
     this.near.length = 0;
     for (const { state: m, view } of this.machines.placed.values()) {
-      if (!m.working || !timbreOf(m.type, 0)) continue;
+      if ((!m.working && !(m.type === "roboport" && m.powered && !m.standby)) || !timbreOf(m.type, 0)) continue;
       const d = Math.hypot(m.x - eye.x, view.group.position.y + 1.5 - eye.y, m.z - eye.z);
       if (d < HEAR) this.near.push({ id: m.id, d });
     }

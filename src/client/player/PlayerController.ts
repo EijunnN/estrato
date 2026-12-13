@@ -139,6 +139,8 @@ export class PlayerController {
 
     // --- Integrate ---
     this.vel.y -= PLAYER.GRAVITY * dt;
+    const x0 = this.pos.x,
+      z0 = this.pos.z;
     this.pos.addScaledVector(this.vel, dt);
     if (this.grounded && this.ride.on)
       this.pos.set(this.pos.x + this.ride.vx * dt, this.pos.y, this.pos.z + this.ride.vz * dt);
@@ -178,7 +180,7 @@ export class PlayerController {
     if (!wasGrounded && this.grounded) this.events.onLand(fallSpeed);
 
     // --- Stride / footsteps ---
-    const hs = this.horizontalSpeed;
+    const hs = Math.min(this.horizontalSpeed, Math.hypot(this.pos.x - x0, this.pos.z - z0) / dt);
     const target = this.grounded ? clamp(hs / PLAYER.WALK_SPEED, 0, 1.6) : 0;
     this.moveBlend += (target - this.moveBlend) * (1 - Math.exp(-10 * dt));
     if (this.grounded && hs > 0.3) {

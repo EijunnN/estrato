@@ -3,6 +3,7 @@ import { CHOP, MINING } from "../../shared/data/constants";
 import { ITEMS } from "../../shared/data/items";
 import { RESOURCE_NODES } from "../../shared/data/resources";
 import type { Audio } from "../audio/Audio";
+import { impact } from "../audio/feel/materials";
 import type { Input } from "../core/Input";
 import type { NetClient } from "../net/NetClient";
 import type { CameraRig } from "../player/CameraRig";
@@ -32,6 +33,7 @@ const hitsToFell = (s: number) => Math.max(3, Math.round(CHOP.HITS * s));
  * the server authoritatively grants ore and updates the node for everyone.
  */
 export class MiningSystem {
+  metal?: (o: THREE.Vector3, v: THREE.Vector3, r: number) => number;
   target: MiningTarget | null = null;
   /** True while the player is actively mining (replicated as a flag). */
   active = false;
@@ -130,7 +132,7 @@ export class MiningSystem {
       this.anim.impact(1);
       this.rig.addTrauma(0.32);
       this.rig.kick(-0.6);
-      if (ok) this.audio.oreHit();
+      if (ok) impact(this.audio, hit.node.spawn.type);
       else this.audio.dullHit();
       this.net.send({ t: "mine", node: hit.node.id });
       return;
@@ -142,6 +144,13 @@ export class MiningSystem {
       this.rig.addTrauma(0.22);
       this.audio.wood("chop");
       this.net.send({ t: "chop", tree: tree.id });
+      return;
+    }
+    const distance = this.metal?.(this.tmp, this.dir, MINING.REACH) ?? Infinity;
+    if (distance <= MINING.REACH) {
+      this.particles.zipSparks(this.tmp.addScaledVector(this.dir, distance), this.tmpN.set(0, 1, 0), true);
+      this.anim.impact(0.67);
+      impact(this.audio, "metal");
       return;
     }
     // Missed the node: check for ground in reach for a softer thud.
@@ -178,7 +187,7 @@ export class MiningSystem {
     node.onHit(ok);
     const c = node.center(this.tmp);
     this.particles.oreImpact(c.clone().add(new THREE.Vector3(0, 0.3, 0)), new THREE.Vector3(0, 1, 0), ok);
-    if (ok) this.audio.oreHit(c);
+    if (ok) impact(this.audio, node.spawn.type, c);
     else this.audio.dullHit(c);
   }
 }

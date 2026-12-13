@@ -1,3 +1,4 @@
+import { release } from "../feel/mix";
 import type { SynthBus } from "./synthFx";
 
 /**
@@ -35,6 +36,7 @@ export function playKick(bus: SynthBus, at: number, gain: number, duck = 0.42) {
   const tone = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 240, Q: 0.8 });
   osc.connect(tone).connect(env).connect(bus.dry);
   osc.start(at);
+  release(osc, tone, env);
   osc.stop(at + 0.34);
 
   // Subtle warm beater click so the pulse reads clearly even on laptop speakers.
@@ -45,6 +47,7 @@ export function playKick(bus: SynthBus, at: number, gain: number, duck = 0.42) {
   cEnv.gain.exponentialRampToValueAtTime(0.0001, at + 0.03);
   click.connect(cEnv).connect(bus.dry);
   click.start(at);
+  release(click, cEnv);
   click.stop(at + 0.04);
 }
 
@@ -61,6 +64,7 @@ export function playSnare(bus: SynthBus, at: number, gain: number) {
   bEnv.gain.exponentialRampToValueAtTime(0.0001, at + 0.14);
   body.connect(bEnv).connect(bus.dry);
   body.start(at);
+  release(body, bEnv);
   body.stop(at + 0.16);
 
   // Gated-reverb snare tail: filtered white noise held warm then abruptly gated.
@@ -74,12 +78,13 @@ export function playSnare(bus: SynthBus, at: number, gain: number) {
   nEnv.gain.setValueAtTime(peak * 0.68, at + 0.13); // gated plateau
   nEnv.gain.exponentialRampToValueAtTime(0.0001, at + 0.24); // gate closes
 
-  const sendWet = new GainNode(ctx, { gain: 0.35 });
+  const sendWet = new GainNode(ctx, { gain: 0.13 });
   const sendSpace = new GainNode(ctx, { gain: 0.72 });
   src.connect(band).connect(shelf).connect(nEnv);
   nEnv.connect(bus.dry);
   nEnv.connect(sendWet).connect(bus.wet);
   nEnv.connect(sendSpace).connect(bus.space);
+  release(src, band, shelf, nEnv, sendWet, sendSpace);
   src.start(at, Math.random() * 0.4, 0.28);
 }
 
@@ -96,5 +101,22 @@ export function playHat(bus: SynthBus, at: number, gain: number, accent = false)
 
   const pan = new StereoPannerNode(ctx, { pan: accent ? 0.22 : -0.18 });
   src.connect(hp).connect(lp).connect(env).connect(pan).connect(bus.dry);
+  release(src, hp, lp, env, pan);
   src.start(at, Math.random() * 0.5, dur + 0.03);
+}
+
+export function swell(bus: SynthBus, at: number, dur: number) {
+  const src = new AudioBufferSourceNode(bus.ctx, { buffer: bus.noise, loop: true });
+  const f = new BiquadFilterNode(bus.ctx, { type: "bandpass", Q: 0.65 });
+  f.frequency.setValueAtTime(430, at).exponentialRampToValueAtTime(3700, at + dur);
+  const g = new GainNode(bus.ctx, { gain: 0.0001 });
+  g.gain
+    .setValueAtTime(0.0001, at)
+    .linearRampToValueAtTime(0.04, at + dur - 0.08)
+    .linearRampToValueAtTime(0, at + dur);
+  src.connect(f).connect(g).connect(bus.space);
+  g.connect(bus.dry);
+  release(src, f, g);
+  src.start(at);
+  src.stop(at + dur);
 }

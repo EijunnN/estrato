@@ -3,7 +3,7 @@ import { type Settings, saveSettings } from "../../app/settings";
 import type { QualityLevel } from "../../render/Quality";
 import { byId } from "../dom";
 
-type RangeKey = "sensitivity" | "fov" | "volume" | "musicVolume";
+type RangeKey = "sensitivity" | "fov" | "volume" | "musicVolume" | "effectsVolume" | "ambientVolume";
 const LEVELS: readonly QualityLevel[] = ["low", "medium", "high"];
 const isLevel = (v: string | undefined): v is QualityLevel => LEVELS.some((l) => l === v);
 
@@ -91,6 +91,9 @@ export function bindSettingsPanel(settings: Settings, activeLevel: QualityLevel,
   range("s-sens", "sensitivity", FORMAT.sensitivity);
   range("s-fov", "fov", (v) => `${v}°`);
   range("s-vol", "volume", FORMAT.volume);
+  extraLevels("s");
+  range("s-effects", "effectsVolume", FORMAT.volume);
+  range("s-ambient", "ambientVolume", FORMAT.volume);
   range("s-music", "musicVolume", FORMAT.volume);
 
   bindOperatorKey(byId("panel-settings"));
@@ -139,4 +142,18 @@ function bindOperatorKey(panel: HTMLElement) {
     else hint.textContent = "Clave aplicada: a partir de ahora entras como ese operador.";
     input.value = getOperatorToken();
   });
+}
+
+export function extraLevels(prefix: string) {
+  const el = byId(`${prefix}-music`);
+  if (document.getElementById(`${prefix}-effects`)) return;
+  for (const [key, name] of [
+    ["ambient", "Ambiente"],
+    ["effects", "Efectos"],
+  ]) {
+    const id = `${prefix}-${key}`;
+    const pair = `<label for="${id}">${name} <output id="${id}-v"></output></label><input type="range" id="${id}" min="0" max="1" step=".01">`;
+    if (prefix === "s") el.parentElement!.insertAdjacentHTML("afterend", `<div class="field">${pair}</div>`);
+    else el.insertAdjacentHTML("afterend", pair);
+  }
 }

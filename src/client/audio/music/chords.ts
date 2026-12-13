@@ -116,7 +116,7 @@ export function sectionOf(chordIndex: number): SectionMix {
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 
 /** Pick the active Chillsynth / Dreamwave mood from night (0..1) and toxic biome weight (0..1). */
-export function musicMood(night: number, toxic: number): MusicMood {
+function palette(night: number, toxic: number): MusicMood {
   const n = clamp(night);
   const tx = clamp(toxic);
   if (tx > 0.45) {
@@ -156,4 +156,13 @@ export function musicMood(night: number, toxic: number): MusicMood {
 export function silenceDuration(phraseIndex: number): number {
   const k = Math.abs(Math.sin(phraseIndex * 2.17 + 0.7));
   return 6 + k * 4;
+}
+
+export function musicMood(night: number, toxic: number): MusicMood {
+  const day = palette(night, 0),
+    dark = palette(night, 1);
+  const k = clamp(toxic);
+  for (const key of Object.keys(day) as (keyof MusicMood)[])
+    if (key !== "theme") day[key] += (dark[key] - day[key]) * k;
+  return { ...day, theme: k > 0.45 ? "toxic" : day.theme };
 }

@@ -2,6 +2,7 @@ import type * as THREE from "three";
 import type { Vec3 } from "../../../shared/rules/beltCurve";
 import { TRAIN } from "../../../shared/trains/motion";
 import type { Audio, AudioBus } from "../../audio/Audio";
+import { release } from "../../audio/feel/mix";
 
 /** Voices at once (the nearest moving trains), how far they carry (m) and the fade at the edge. */
 const VOICES = 2;
@@ -42,7 +43,9 @@ class Traction {
     this.filter.connect(this.out);
     this.oscs = [0, 1, 2].map((i) => {
       const o = new OscillatorNode(ctx, { type: i < 2 ? "sawtooth" : "square", frequency: 60 });
-      o.connect(new GainNode(ctx, { gain: i < 2 ? 0.12 : 0.05 })).connect(this.filter);
+      const level = new GainNode(ctx, { gain: i < 2 ? 0.12 : 0.05 });
+      o.connect(level).connect(this.filter);
+      release(o, level, this.filter, this.out, this.pan);
       o.start();
       return o;
     });
@@ -76,6 +79,7 @@ class Traction {
     const now = ctx.currentTime;
     const gaps = [0, 4.5, 7.5, 12].map((m) => m / Math.max(2, speed));
     for (const [i, gap] of gaps.entries()) {
+      if (!this.bus.budget.take(now, gap + 0.16, 1, true)) return;
       const src = new AudioBufferSourceNode(ctx, { buffer: noise, playbackRate: 0.8 + 0.1 * i });
       const band = new BiquadFilterNode(ctx, { type: "bandpass", frequency: 1800 - i * 150, Q: 2.5 });
       const g = new GainNode(ctx, { gain: 0 });
@@ -83,6 +87,7 @@ class Traction {
       g.gain.linearRampToValueAtTime(0.55 * level, now + gap + 0.004);
       g.gain.exponentialRampToValueAtTime(0.001, now + gap + 0.09);
       src.connect(band).connect(g).connect(this.pan);
+      release(src, band, g);
       src.start(now + gap, Math.random(), 0.12);
     }
   }
@@ -125,6 +130,7 @@ export class TrainAudio {
     if (!bus) return;
     const { ctx, master } = bus;
     const now = ctx.currentTime;
+    if (!bus.budget.take(ctx.currentTime, 1.12, 2, true)) return;
     const pan = panner(ctx);
     pan.refDistance = 18;
     pan.positionX.value = at.x;
@@ -139,7 +145,9 @@ export class TrainAudio {
     tone.connect(g).connect(pan).connect(master);
     for (const f of [311, 370]) {
       const o = new OscillatorNode(ctx, { type: "sawtooth", frequency: f });
-      o.connect(new GainNode(ctx, { gain: 0.22 })).connect(tone);
+      const gain = new GainNode(ctx, { gain: 0.22 });
+      o.connect(gain).connect(tone);
+      release(o, gain, tone, g, pan);
       o.start(now);
       o.stop(now + 1.1);
     }
