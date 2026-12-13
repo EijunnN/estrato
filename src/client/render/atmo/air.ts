@@ -1,7 +1,7 @@
 import { Vector3, type WebGLProgramParametersWithUniforms } from "three";
 import { WORLD } from "../../../shared/data/constants";
 
-/** Actual solar elevation, even when the key light has switched to the gas giant. */
+/** Actual solar elevation, even when the key light has switched to the night sky. */
 export const solar = { value: new Vector3(0, 1, 0) };
 
 /** Integrate a low haze layer at the midpoint of the view ray. Let toxic fog take over completely. */

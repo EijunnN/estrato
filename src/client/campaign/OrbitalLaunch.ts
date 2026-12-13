@@ -48,7 +48,7 @@ interface Run {
 
 /**
  * A phase going up from a nexus (seen by the whole room): its ring winds up, a cyan-amber pulse climbs the tower,
- * then a lit capsule rides a vertical energy beam hundreds of metres up, bending toward the gas giant, for about six
+ * then a lit capsule rides a vertical energy beam hundreds of metres up, bending toward the orbital station, for about six
  * seconds; HDR colours so the bloom flares, most of all at night. The sound plays at the nexus.
  */
 export class OrbitalLaunch {
@@ -121,7 +121,7 @@ export class OrbitalLaunch {
     const s = Math.max(0, Math.min(1, (r.t - CHARGE) / CLIMB));
     const fade = 1 - Math.max(0, Math.min(1, (r.t - CHARGE - CLIMB) / FADE));
     if (r.view) r.view.ringBoost = r.t < CHARGE + 2 ? 14 * charge : 14 * fade;
-    // The capsule: on the tower while it charges, then up (eased in) and over toward the giant.
+    // The capsule: on the tower while it charges, then up (eased in) and over toward the station.
     const path = (t: number) => {
       const p = r.top.clone().lerp(this.station.root.position, t ** 3);
       p.y += 1.2 + 680 * t * t * (1 - t);

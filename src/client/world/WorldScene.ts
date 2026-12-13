@@ -56,7 +56,7 @@ export class WorldScene {
     this.ground = new Ground(this.world);
 
     this.lighting = new Lighting(scene, quality);
-    this.sky = new Sky(this.lighting.sunDir);
+    this.sky = new Sky(this.lighting.sunDir, new URLSearchParams(location.search).get("sky") === "giant");
     scene.add(this.sky.mesh);
     scene.environment = this.sky.bakeEnvironment(renderer.gl);
     scene.environmentIntensity = 0.55;
@@ -70,7 +70,7 @@ export class WorldScene {
     this.chunks = new ChunkManager(this.world, this.ground, terrain, this.vegetation, viewRadius, vegRadius);
     this.heightmap = new LocalHeightmap(this.ground);
     this.grass = new Grass(this.heightmap, quality);
-    this.water = new Water(this.heightmap, this.sky.giantDir, quality.level === "low");
+    this.water = new Water(this.heightmap, this.sky.giantDir, quality.level === "low", this.sky.legacy);
     this.motes = new AmbientMotes(this.world, this.heightmap, quality);
     this.flock = new SkyFlock(seed, quality);
     this.landmarks = new Landmarks(this.world);

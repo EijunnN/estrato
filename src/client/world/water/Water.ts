@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { WORLD } from "../../../shared/data/constants";
 import { aerial, solar } from "../../render/atmo/air";
 import { GLSL_NOISE } from "../../render/glsl";
+import { DISK_GLSL } from "../../render/sky/singularity.glsl";
 import { GLSL_HEIGHTMAP, type LocalHeightmap } from "../streaming/LocalHeightmap";
 
 /**
@@ -14,7 +15,7 @@ export class Water {
   readonly mesh: THREE.Mesh;
   private readonly uniforms: Record<string, THREE.IUniform>;
 
-  constructor(heightmap: LocalHeightmap, giant: THREE.Vector3, low: boolean) {
+  constructor(heightmap: LocalHeightmap, giant: THREE.Vector3, low: boolean, legacy = false) {
     this.uniforms = { ...heightmap.uniforms, uSolar: solar, uGiant: { value: giant }, uTime: { value: 0 } };
     const mat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
@@ -42,6 +43,7 @@ export class Water {
           ${GLSL_NOISE}
           ${GLSL_HEIGHTMAP}
           uniform vec3 uSolar,uGiant;
+          ${legacy ? "" : DISK_GLSL}
           float wFoam,wCaustic;`,
         )
         .replace(
@@ -103,9 +105,9 @@ export class Water {
           float day=smoothstep(0.,.14,uSolar.y);
           float night=1.-smoothstep(-.32,.0,uSolar.y);
           float spec=pow(clamp(dot(ray,uSolar),0.,1.),270.);
-          float planet=pow(clamp(dot(ray,uGiant),0.,1.),46.);
+          vec3 reflection=${legacy ? "vec3(.12,.14,.34)*pow(clamp(dot(ray,uGiant),0.,1.),46.)*night" : "reflectedDisk(ray,uGiant)*(.17+.88*night)"};
           vec3 sunTint=mix(vec3(1.,.42,.12),vec3(1.,.85,.53),smoothstep(.0,.55,uSolar.y));
-          vec3 glint=sunTint*spec*day*3.7+vec3(.12,.14,.34)*planet*night;
+          vec3 glint=sunTint*spec*day*3.7+reflection;
           float openWater=1.-wFoam;
           diffuseColor.a=mix(diffuseColor.a,1.,max(fresnel,wFoam));
           outgoingLight+=openWater*(vec3(.28,.53,.38)*wCaustic+glint*(.36+fresnel));
@@ -115,7 +117,7 @@ export class Water {
           #include <opaque_fragment>`,
         );
     };
-    mat.customProgramCacheKey = () => `water-v3-${low}`;
+    mat.customProgramCacheKey = () => `water-v5-${low}-${legacy}`;
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), mat);
     this.mesh.position.y = WORLD.SEA_LEVEL;
     this.mesh.receiveShadow = true;

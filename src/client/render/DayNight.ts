@@ -17,14 +17,15 @@ const LOOK = {
   clouds: [c("#ffffff"), c("#ffc29a"), c("#262b4a")],
 } as const;
 type Tint = keyof typeof LOOK;
-/** The gas giant's glow: what lights the land at night (blue-violet, never black). */
+/** Night key light from the disk or the legacy planet, balanced against the violet hemisphere. */
+const DISK_LIGHT = c("#ffb48f");
 const GIANT_LIGHT = c("#a3a6ff");
 const SUN_LIGHT = c("#fff0d8");
 const ENV = 0.55;
 
 /**
  * The room's hour on screen. It runs the solar clock locally (the server resends it every 30 s) and each frame moves
- * the sun, tints sky, fog and ambient from day through a warm dusk to a blue-violet night lit by the gas giant (the
+ * the sun, tints sky, fog and ambient from day through a warm dusk to a violet night lit by the disk (the
  * factory stays readable and its screens and lamps glow), and turns the stars on.
  */
 export class DayNight {
@@ -72,16 +73,16 @@ export class DayNight {
     const L = this.lighting;
     tint("hemiSky", L.hemi.color);
     tint("hemiGround", L.hemi.groundColor);
-    L.hemi.intensity = 0.35 + 0.3 * night;
-    // By day the sun; once it is down, the gas giant's glow (both are dim around the switch, so it doesn't show).
+    L.hemi.intensity = 0.35 + (this.sky.legacy ? 0.3 : 0.48) * night;
+    // By day the sun; once it is down, the orbital glow (both are dim around the switch, so it doesn't show).
     if (h > 0) {
       L.point(this.dir.set(s.x, s.y, s.z));
       L.sun.color.copy(SUN_LIGHT).lerp(this.sky.sunColor, dusk * 0.8);
       L.sun.intensity = 3.4 * smooth(h, 0, 0.22);
     } else {
       L.point(this.sky.giantDir);
-      L.sun.color.copy(GIANT_LIGHT);
-      L.sun.intensity = 0.75 * night;
+      L.sun.color.copy(this.sky.legacy ? GIANT_LIGHT : DISK_LIGHT);
+      L.sun.intensity = (this.sky.legacy ? 0.75 : 0.49) * night;
     }
     this.scene.environmentIntensity = ENV * (0.2 + 0.8 * (1 - night));
   }

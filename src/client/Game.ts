@@ -72,7 +72,7 @@ export class Game {
   loadWorld(seed: number) {
     const w = new WorldScene(this.scene, this.renderer, this.quality, seed);
     this.world = w;
-    this.menuCamera = new MenuCamera(this.camera, w.ground, w.lighting.sunDir);
+    this.menuCamera = new MenuCamera(this.camera, w.ground, w.sky.giantDir);
     const frameMs = () => this.loop.frameMs;
     const day = () => w.day.time;
     this.presenter = new HudPresenter(this.hud, this.renderer, w.chunks, this.remotes, frameMs, this.audio, day);

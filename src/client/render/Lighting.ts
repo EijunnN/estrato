@@ -5,7 +5,7 @@ const ORIGIN = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
 
 /**
- * Sun (or, at night, the gas giant's glow) + sky ambient. The light's shadow frustum follows the player and is
+ * Sun (or, at night, the accretion disk) + sky ambient. The light's shadow frustum follows the player and is
  * snapped to shadow-map texels so shadows don't shimmer while moving; DayNight moves the light with the hour.
  */
 export class Lighting {

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLSL_NOISE } from "../glsl";
+import { SINGULARITY_GLSL } from "./singularity.glsl";
 import { SKY_BODIES_GLSL } from "./skyBodies.glsl";
 import { SKY_MAIN_GLSL } from "./skyMain.glsl";
 import { SKY_UNIFORMS_GLSL } from "./skyUniforms.glsl";
@@ -14,9 +15,7 @@ function dirAzEl(azDeg: number, elDeg: number) {
 /**
  * Procedural sky dome:
  *  - analytic atmosphere gradient + HDR sun disk (feeds bloom) + drifting fbm clouds
- *  - ray-traced celestial bodies: a colossal ringed gas giant (turbulent bands,
- *    storm, terminator, atmosphere halo, ring↔planet shadows) and an icy moon
- *    grazing its limb as if about to collide, plus a small distant red planet.
+ *  - a lensed accretion disk (legacy comparison: ringed giant), icy moon and distant red planet.
  * The dome renders LAST with depth test at the far plane, so only pixels where
  * the sky is actually visible run this (expensive) shader.
  * Also baked into a PMREM environment so PBR reflections match.
@@ -24,7 +23,7 @@ function dirAzEl(azDeg: number, elDeg: number) {
 export class Sky {
   readonly mesh: THREE.Mesh;
   readonly uniforms: Record<string, THREE.IUniform>;
-  /** Toward the sun now (DayNight moves it), and toward the gas giant (fixed: the night's light comes from there). */
+  /** Toward the sun now (DayNight moves it), and the fixed axis shared by the disk, station and water. */
   readonly sunNow: THREE.Vector3;
   readonly giantDir: THREE.Vector3;
   /** Sky colors DayNight tints with the hour, and the light on the clouds. */
@@ -34,16 +33,17 @@ export class Sky {
   readonly sunColor = new THREE.Color("#fff1d6");
   readonly cloudLight = new THREE.Color(1, 1, 1);
 
-  constructor(sunDir: THREE.Vector3) {
+  constructor(
+    sunDir: THREE.Vector3,
+    readonly legacy = false,
+  ) {
     const sun = sunDir.clone().normalize();
     const sunAz = THREE.MathUtils.radToDeg(Math.atan2(sun.z, sun.x));
 
-    // Layout relative to the sun: by night it shows a real phase (a crescent at dusk, half at midnight), by day a
-    // lit face over the blue.
     const giantDir = dirAzEl(sunAz + 150, 24);
     this.giantDir = giantDir;
     this.sunNow = sun;
-    const moonDir = dirAzEl(sunAz + 135, 16.5);
+    const moonDir = legacy ? dirAzEl(sunAz + 135, 16.5) : dirAzEl(sunAz + 204, 44);
     const redDir = dirAzEl(sunAz - 70, 38);
     const giantDist = 1000,
       moonDist = 560,
@@ -62,12 +62,13 @@ export class Sky {
       uGiantR: { value: giantDist * Math.sin(0.27) },
       uRingN: { value: new THREE.Vector3(0.18, 1.0, 0.55).normalize() },
       uMoonPos: { value: moonDir.clone().multiplyScalar(moonDist) },
-      uMoonR: { value: moonDist * Math.sin(0.095) },
+      uMoonR: { value: moonDist * Math.sin(legacy ? 0.095 : 0.044) },
       uRedPos: { value: redDir.clone().multiplyScalar(redDist) },
       uRedR: { value: redDist * Math.sin(0.028) },
     };
 
     const mat = new THREE.ShaderMaterial({
+      defines: legacy ? {} : { SINGULARITY: 1 },
       uniforms: this.uniforms,
       side: THREE.BackSide,
       depthWrite: false,
@@ -80,7 +81,7 @@ export class Sky {
           vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0);
           gl_Position = p.xyww; // depth = 1.0 → behind everything, rejected by early-z where covered
         }`,
-      fragmentShader: [SKY_UNIFORMS_GLSL, GLSL_NOISE, SKY_BODIES_GLSL, SKY_MAIN_GLSL].join("\n"),
+      fragmentShader: [SKY_UNIFORMS_GLSL, GLSL_NOISE, SKY_BODIES_GLSL, SINGULARITY_GLSL, SKY_MAIN_GLSL].join("\n"),
     });
     this.mesh = new THREE.Mesh(new THREE.SphereGeometry(1000, 48, 24), mat);
     this.mesh.frustumCulled = false;

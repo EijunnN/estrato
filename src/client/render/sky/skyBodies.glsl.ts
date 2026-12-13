@@ -70,7 +70,7 @@ vec3 starLayer(vec3 d, float scale, float keep, float radius, float seed) {
   float k = (h - 1.0 + keep) / keep;
   vec3 spot = vec3(fract(h * 17.0), fract(h * 113.0), fract(h * 271.0)) * 0.6 + 0.2;
   float r = length(fract(g) - spot) / radius;
-  float s = (smoothstep(1.0, 0.0, r) + 0.12 * exp(-r * r * 0.9)) * k;
+  float s = ((1.0-smoothstep(0.0,1.0,r)) + 0.12 * exp(-r * r * 0.9)) * k;
   float tw = 0.72 + 0.28 * sin(uTime * (1.3 + h * 3.0) + h * 40.0);
   float hue = fract(h * 7.0);
   vec3 tint = hue < 0.4 ? vec3(0.72, 0.83, 1.0) : hue < 0.8 ? vec3(1.0, 0.98, 0.94) : vec3(1.0, 0.85, 0.62);
@@ -96,7 +96,7 @@ vec3 atmosphere(vec3 d) {
   float h = d.y;
   float sunDot = max(dot(d, uSunDir), 0.0);
   vec3 col = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.45));
-  col = mix(col, uGround, smoothstep(0.0, -0.25, h));
+  col = mix(col, uGround, (1.0-smoothstep(-0.25,0.0,h)));
   float horizonGlow = exp(-abs(h) * 9.0);
   col += vec3(1.0, 0.75, 0.5) * horizonGlow * 0.18 * (0.4 + 0.6 * pow(sunDot, 3.0));
   col += uSunColor * pow(sunDot, 64.0) * 0.9;
