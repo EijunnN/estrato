@@ -11,6 +11,8 @@ export interface Settings {
   volume: number; // 0..1
   effectsVolume: number;
   ambientVolume: number;
+  auraVolume: number;
+  auraMode: "guided" | "context" | "off";
   musicVolume: number; // 0..1
   invertY: boolean;
 }
@@ -26,6 +28,8 @@ const DEFAULTS: Settings = {
   volume: 0.8,
   effectsVolume: 1,
   ambientVolume: 1,
+  auraVolume: 0.85,
+  auraMode: "guided",
   musicVolume: 0.65,
   invertY: false,
 };

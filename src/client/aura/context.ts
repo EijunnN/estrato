@@ -1,0 +1,84 @@
+import { nextStep } from "../../shared/codex/nextStep";
+import { diagnosis } from "../../shared/control/status";
+import { MACHINES } from "../../shared/data/machines";
+import { RECIPE_BY_ID } from "../../shared/data/recipes";
+import type { Session } from "../session/Session";
+import type { WorldScene } from "../world/WorldScene";
+import type { Hint, Node } from "./guide";
+import type { Line } from "./lines";
+
+export function phaseHint(s: Session, ms: Node[]): Hint {
+  const { campaign, inventory, tech, gear } = s;
+  const n = campaign.phase;
+  const action = nextStep({
+    campaign,
+    tech,
+    gear,
+    inventory,
+    machines: ms,
+    player: s.player.pos,
+    structures: s.structures.all.values(),
+    cables: s.machines.cableStates(),
+    pipes: [...s.pipes.laid.values()].map((p) => p.state),
+    train: s.railway.trains.hasRoute(),
+  });
+  return {
+    line: campaign.completed ? "complete" : ((["phase1", "phase2", "phase3", "phase4"] as const)[n - 1] ?? "phase1"),
+    action: action || "M · Consulta el estado de tu colonia",
+  };
+}
+
+export function guidance(h: Hint, s: Session) {
+  const { sel } = s.menu;
+  if (h.craft) {
+    const r = RECIPE_BY_ID.get(h.craft)!;
+    if (sel.page !== "craft") return "tab:craft";
+    if (sel.searching || sel.search) return "";
+    if (sel.category !== r.category) return `cat:${r.category}`;
+    if (sel.recipe !== r.id) return `recipe:${r.id}`;
+    return "make:1";
+  }
+  if (h.use) {
+    if (sel.page !== "inventory") return "tab:inventory";
+    if (sel.item !== h.use) return `item:${h.use}`;
+    return h.use === "cable" ? "wire" : h.use === "belt" ? "lay" : "place";
+  }
+  if (h.button === "research")
+    return sel.page !== "tech" ? "tab:tech" : sel.tech !== "logistics" ? "node:logistics" : "research";
+  if (typeof h.target === "object" && sel.machine === h.target.machine.id && sel.page === "machine")
+    return h.button ?? "";
+  return "";
+}
+
+export function warning(s: Session, scene: WorldScene, m: Node | null): Hint | undefined {
+  const { x, z } = s.player.pos;
+  if (!s.gear.face && (s.health.toxic || scene.world.biomeWeights(x, z)[3] > 0.25))
+    return { line: "danger", action: "Sal del humo verde · Q → Equipo → Respirador" };
+  if (s.menu.isOpen) return;
+  const p = s.interaction.prompt;
+  if ((s.build.active || s.laying.active || s.wire.active) && p?.key === "✕") return { line: "bad", action: p.label };
+  if (m && !m.working && !s.hotbar.placingItem) {
+    const why = diagnosis(m);
+    if (
+      !why ||
+      ["Sin demanda", "En espera"].includes(why) ||
+      ["logic_sensor", "power_switch", "sign_panel"].includes(m.type)
+    )
+      return;
+    const line: Line = why === "Sin energía" ? "power" : why === "Sin combustible" ? "fuel" : "idle";
+    return { line, action: `${MACHINES[m.type].name} · ${why} · E para revisar`, target: { machine: m } };
+  }
+  if (Object.values(s.inventory).some((n) => n >= 999))
+    return { line: "full", action: "Has alcanzado el límite de 999 para un material" };
+}
+
+export function highlight(ui: import("../holo/HoloUI").HoloUI, id: string) {
+  const r = ui.regionById(id);
+  if (!r) return;
+  const { x, y, w, h } = r;
+  ui.ctx.save();
+  ui.ctx.shadowColor = "#57fce7";
+  ui.ctx.shadowBlur = 10;
+  ui.stroke(x + 2, y + 2, w - 4, h - 4, "#69ffe5", 3 + Math.sin(performance.now() * 0.006));
+  ui.ctx.restore();
+}

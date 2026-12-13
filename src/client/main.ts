@@ -3,6 +3,7 @@ import { getOperatorToken } from "./app/identity";
 import { rememberRoom, roomKey, stashJoin, takeInviteKey, takeJoin } from "./app/roomKeys";
 import { loadSettings, saveSettings } from "./app/settings";
 import { Audio } from "./audio/Audio";
+import { auraControls } from "./aura/controls";
 import { loadCharacter } from "./character/characterLibrary";
 import { Game } from "./Game";
 import { loadItems } from "./items/itemLibrary";
@@ -29,6 +30,7 @@ import { loadModels } from "./world/models/modelLibrary";
 takeInviteKey(location, (url) => history.replaceState(null, "", url));
 const params = new URLSearchParams(location.search);
 const settings = loadSettings();
+auraControls(settings);
 // A room on the server, or one kept on this device (`?local=`): either way its name is its world.
 const startLocal = startMode(params) === "local";
 const room = sanitizeRoom(

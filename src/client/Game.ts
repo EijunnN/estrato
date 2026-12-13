@@ -4,6 +4,7 @@ import type { TechId } from "../shared/data/tech";
 import type { WorldGen } from "../shared/world/worldgen";
 import type { Settings } from "./app/settings";
 import type { Audio } from "./audio/Audio";
+import { Aura } from "./aura/Aura";
 import { CampaignClient } from "./campaign/CampaignClient";
 import { ChatClient } from "./chat/ChatClient";
 import { controls } from "./control/Console";
@@ -22,6 +23,7 @@ import { HudPresenter } from "./ui/hud/HudPresenter";
 import { WorldScene } from "./world/WorldScene";
 
 export class Game {
+  private aura?: Aura;
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(78, 1, 0.05, 1500);
   readonly renderer: Renderer;
@@ -30,7 +32,6 @@ export class Game {
   readonly loop: Loop;
   world: WorldScene | null = null;
   session: Session | null = null;
-  /** Reload the pause screen's sliders from the settings (set once the pause screen is bound). */
   pauseSync: () => void = () => {};
 
   private readonly remotes = new RemotePlayers();
@@ -55,7 +56,6 @@ export class Game {
     this.loop = new Loop({ fixed: (dt) => this.fixed(dt), frame: (dt, a) => this.frame(dt, a) });
   }
 
-  /** Deterministic generator of the loaded world (null until `loadWorld`). */
   get gen(): WorldGen | null {
     return this.world?.world ?? null;
   }
@@ -83,7 +83,6 @@ export class Game {
     this.loop.start();
   }
 
-  /** Drop the local player into the world and wire up the session. */
   join(net: NetClient, welcome: Welcome, name: string, hue: number) {
     const scene = this.world;
     if (!scene) throw new Error("join() before loadWorld()");
@@ -98,6 +97,7 @@ export class Game {
       toast: (text, color) => this.hud.toast(text, color),
     });
     this.session = session;
+    this.aura = new Aura(session, scene, this.camera, this.settings);
     controls(session, input, welcome);
     scene.day.set(welcome.day);
     for (const p of welcome.players) this.remotes.add(p);
@@ -160,6 +160,7 @@ export class Game {
     const menu = s.menu;
     if (input.pressed("debug")) this.hud.debugVisible = !this.hud.debugVisible;
     updatePlay(s, input, this.camera, dt, alpha);
+    this.aura?.update(dt, input);
     s.anim.menuT = menu.openT * (2 - menu.openT);
     this.hud.setHolo(menu.isOpen);
     s.anim.update(dt);

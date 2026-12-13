@@ -4,6 +4,8 @@ export const SLOTS = ["slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "slo
 const ACTIONS = [
   ...["forward", "back", "left", "right", "jump", "sprint", "crouch", "primary", "secondary", "menu", "rotate", "mark"],
   ...[
+    "aura",
+    "auraMode",
     "scan",
     "inspect",
     "holster",
@@ -45,6 +47,7 @@ export const KEYMAP: Record<string, Action> = {
   KeyQ: "menu",
   KeyR: "rotate",
   KeyT: "mark",
+  KeyU: "aura",
   KeyV: "scan",
   KeyM: "map",
   KeyK: "tech",
@@ -64,7 +67,7 @@ export const KEYMAP: Record<string, Action> = {
   Tab: "players",
 };
 /** With SHIFT held these keys copy and paste a machine's settings (instead of crouching and scanning). */
-export const SHIFTED: Record<string, Action> = { KeyC: "copyConfig", KeyV: "pasteConfig" };
+export const SHIFTED: Record<string, Action> = { KeyU: "auraMode", KeyC: "copyConfig", KeyV: "pasteConfig" };
 /** Mouse buttons: left, middle (eyedropper) and right. */
 export const BUTTONS: Record<number, Action> = { 0: "primary", 1: "pick", 2: "secondary" };
 

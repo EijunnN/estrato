@@ -47,7 +47,10 @@ export function createMix(ctx: AudioContext) {
   master.connect(fx);
   ambient.connect(fx);
   fx.connect(volume);
-  music.connect(volume);
+  const narration = ctx.createGain(),
+    duck = ctx.createGain();
+  music.connect(duck).connect(volume);
+  narration.connect(volume);
   volume.connect(limit).connect(safety).connect(ctx.destination);
   const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const d = noise.getChannelData(0);
@@ -56,6 +59,8 @@ export function createMix(ctx: AudioContext) {
     ctx,
     master,
     music,
+    duck,
+    narration,
     ambient,
     noise,
     volume,
@@ -65,7 +70,7 @@ export function createMix(ctx: AudioContext) {
       for (const finish of cleanup) finish();
       cleanup.clear();
       rooms.delete(ctx);
-      for (const node of [master, ambient, music, volume, fx, limit, safety]) node.disconnect();
+      for (const node of [master, ambient, music, volume, duck, narration, fx, limit, safety]) node.disconnect();
       void ctx.close();
     },
   };

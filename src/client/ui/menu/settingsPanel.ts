@@ -3,7 +3,7 @@ import { type Settings, saveSettings } from "../../app/settings";
 import type { QualityLevel } from "../../render/Quality";
 import { byId } from "../dom";
 
-type RangeKey = "sensitivity" | "fov" | "volume" | "musicVolume" | "effectsVolume" | "ambientVolume";
+type RangeKey = "sensitivity" | "fov" | "volume" | "musicVolume" | "effectsVolume" | "ambientVolume" | "auraVolume";
 const LEVELS: readonly QualityLevel[] = ["low", "medium", "high"];
 const isLevel = (v: string | undefined): v is QualityLevel => LEVELS.some((l) => l === v);
 
@@ -92,6 +92,7 @@ export function bindSettingsPanel(settings: Settings, activeLevel: QualityLevel,
   range("s-fov", "fov", (v) => `${v}°`);
   range("s-vol", "volume", FORMAT.volume);
   extraLevels("s");
+  range("s-aura", "auraVolume", FORMAT.volume);
   range("s-effects", "effectsVolume", FORMAT.volume);
   range("s-ambient", "ambientVolume", FORMAT.volume);
   range("s-music", "musicVolume", FORMAT.volume);
@@ -148,6 +149,7 @@ export function extraLevels(prefix: string) {
   const el = byId(`${prefix}-music`);
   if (document.getElementById(`${prefix}-effects`)) return;
   for (const [key, name] of [
+    ["aura", "Voz de AURA"],
     ["ambient", "Ambiente"],
     ["effects", "Efectos"],
   ]) {

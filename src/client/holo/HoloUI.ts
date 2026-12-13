@@ -73,6 +73,9 @@ export class HoloUI {
     return this.hover === id;
   }
 
+  regionById(id: string) {
+    return this.regions.find((x) => x.id === id);
+  }
   /** Topmost region at canvas pixel (px, py). */
   hit(px: number, py: number): string | null {
     for (let i = this.regions.length - 1; i >= 0; i--) {

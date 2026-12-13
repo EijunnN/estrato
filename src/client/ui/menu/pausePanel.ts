@@ -19,6 +19,7 @@ export interface PauseActions {
 export function bindPausePanel(settings: Settings, apply: (s: Settings) => void, act: PauseActions) {
   extraLevels("p");
   const reload = [
+    bindRange("p-aura", "auraVolume", FORMAT.volume, settings, apply),
     bindRange("p-effects", "effectsVolume", FORMAT.volume, settings, apply),
     bindRange("p-ambient", "ambientVolume", FORMAT.volume, settings, apply),
     bindRange("p-vol", "volume", FORMAT.volume, settings, apply),

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { damp } from "../../shared/util/math";
 import type { Audio } from "../audio/Audio";
+import { highlight } from "../aura/context";
 import type { Input } from "../core/Input";
 import { Codex } from "./codex/navigation";
 import { HoloBackdrop } from "./glass/HoloBackdrop";
@@ -35,6 +36,7 @@ export class HoloMenu {
   onReplay?: (id: number) => void;
   isOpen = false;
   onAction: (a: NonNullable<HoloAction>) => void = () => {};
+  guide = "";
   readonly book = new Codex();
   private readonly ui = new HoloUI();
   private readonly texture = new THREE.CanvasTexture(this.ui.canvas);
@@ -83,7 +85,6 @@ export class HoloMenu {
     }
   }
 
-  /** Open straight on a page (M: the map), or close if it is already showing it. */
   togglePage(page: PageId) {
     if (!this.book.current && this.isOpen && this.sel.page === page) return this.close();
     this.book.reset();
@@ -92,7 +93,6 @@ export class HoloMenu {
     if (!this.isOpen) this.toggle();
   }
 
-  /** Open on a machine's page (E on a machine). */
   openMachine(id: number) {
     this.book.reset();
     Object.assign(this.sel, { machine: id, page: "machine" });
@@ -119,7 +119,6 @@ export class HoloMenu {
     this.audio.ui("close");
   }
 
-  /** Feedback line in the footer. */
   say(text: string, color = "#6dffb0") {
     this.message = { text, color, until: this.time + 3.5 };
     this.redrawIn = 0;
@@ -186,6 +185,7 @@ export class HoloMenu {
     if (this.message && this.time > this.message.until) this.message = null;
     drawChrome(c, this.message, this.book.page(this.sel).hint);
     this.book.page(this.sel).draw(c);
+    if (this.guide && !this.book.current) highlight(this.ui, this.guide);
     this.preview.show(this.book.current ? null : previewItem(this.sel, c));
     this.texture.needsUpdate = true;
   }

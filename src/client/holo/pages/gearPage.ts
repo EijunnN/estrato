@@ -28,6 +28,7 @@ const KEYS: Array<[string, string]> = [
   ["ALT + RUEDA", "Alternar barras rápidas 1 / 2 / 3"],
   ["N · TAB", "Buscar y calcular · Tab cerrar · ↵ abrir ficha"],
   ["EN BÚSQUEDA", "Mayús ↵ receta · Alt ↵ fabricar ×1 · Ctrl ↵ construir"],
+  ["U / SHIFT + U", "AURA · Repetir consejo / cambiar asistencia"],
   ["J", "Vaciar tareas de Fabricar y Planos"],
   ["K", "Tecnologías (investigación)"],
   ["G / B", "Guía táctica / Planos de fábrica"],

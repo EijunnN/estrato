@@ -5,6 +5,14 @@
 Juego web de construcción de fábricas en primera persona, **cooperativo desde el día 0**, en un **mundo procedural infinito**.
 Three.js + shaders propios · servidor autoritativo con Bun · casi todo procedural (árboles, rocas, ramas y plantas se modelan con Blender desde un script).
 
+## AURA · Asistencia del traje
+
+En **Expedición guiada**, AURA explica la misión y acompaña tus primeros pasos hasta la primera línea automática. Señala recursos, máquinas y conexiones en el visor y resalta acciones en el R·I·G. El progreso de iniciación se guarda en este navegador por mundo, sala y nombre de operador.
+
+Pulsa **U** para repetir la indicación o **Mayús + U** para alternar entre **Expedición guiada**, **Solo consejos** y **Operador autónomo**. También puedes cambiar de modo en el menú de entrada y en pausa. Baja el volumen de AURA a cero para conservar solo los subtítulos.
+
+La voz de AURA se generó con Camila (español de Perú, `es-PE-CamilaNeural`) y se procesó con WORLD para darle un timbre robótico suave. Las locuciones se reproducen desde los recursos del juego. AURA reacciona a tu partida y no necesita micrófono ni servicios de conversación.
+
 ## Capturas
 
 ![La misma colonia a las 00:30: la autopista de cintas iluminada, aisladores cian, el reactor con su resplandor Cherenkov, los faros del tren sobre el puente y el gigante gaseoso brillando bajo las estrellas](docs/cover-night.webp)

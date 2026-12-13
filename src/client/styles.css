@@ -9,6 +9,7 @@
 @import "./ui/styles/hud.css";
 @import "./ui/styles/hud-panels.css";
 @import "./ui/styles/pause.css";
+@import "./aura/style.css";
 @import "./ui/hud/vitals.css";
 @import "./ui/hud/suit.css";
 @import "./ui/hud/tech.css";
