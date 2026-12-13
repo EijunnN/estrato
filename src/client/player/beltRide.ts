@@ -1,6 +1,6 @@
 import type { BeltTier } from "../../shared/data/ports";
 import type { BeltPath } from "../../shared/rules/beltCurve";
-import { beltSpeed } from "../../shared/rules/belts";
+import { flowSpeed } from "../../shared/rules/belts";
 
 /**
  * How far from a belt's centerline its band can be stood on (m), how far below its top the feet may be to step on,
@@ -8,10 +8,11 @@ import { beltSpeed } from "../../shared/rules/belts";
  */
 export const BELT_RIDE = { HALF: 0.58, STEP: 0.45, END: 0.3 };
 
-/** A belt as the player sees it: its curve and how fast it runs. */
+/** A belt as the player sees it: its curve and how fast it runs (`slow`: a conduit with no powered anchor). */
 export interface RideBelt {
   path: BeltPath;
   tier?: BeltTier;
+  slow?: boolean;
 }
 
 /** The belt under the feet: its top there and the way it carries (m/s, horizontal). */
@@ -106,7 +107,7 @@ export function beltUnder(
       let tz = ta.z + (tb.z - ta.z) * t;
       let l = Math.hypot(tx, tz);
       if (l < 1e-6) [tx, tz, l] = [ex, ez, Math.sqrt(len2) || 1];
-      const speed = beltSpeed(belt.tier);
+      const speed = flowSpeed(belt);
       out.top = top;
       out.vx = (tx / l) * speed;
       out.vz = (tz / l) * speed;

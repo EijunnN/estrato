@@ -83,6 +83,7 @@ export class MachineUse {
       m.stored -= n;
       return n > 0;
     }
+    if (m.type === "grav_coupler") return this.drain(p, m.items, count); // what a terminal holds, by hand
     return (MAKERS.has(m.type) || m.type === "reactor") && this.drain(p, m.output, count);
   }
 

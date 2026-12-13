@@ -60,7 +60,7 @@ export class HudPresenter {
     this.hotbar.update(s.hotbar.slots, s.inventory, s.hotbar.active, placing, s.hotbar.favorites);
     this.vitals.set(s.health);
     this.tech.set(s.tech);
-    const jet = s.gear.back ? s.jetpack.charge : null;
+    const jet = s.gear.back === "hoverpack" ? s.jetpack.hover.reserve : s.gear.back ? s.jetpack.charge : null;
     const suit = { health: s.health, gear: s.gear, light: s.flashlight.on };
     this.suit.set({ ...suit, day: this.day(), jet, burning: s.jetpack.thrusting });
     this.alarm.update(dt, s.health);
@@ -73,10 +73,24 @@ export class HudPresenter {
         color: COLORS[f.type],
         tag: ITEMS[RESOURCE_NODES[f.type].item].short.toUpperCase(),
       }));
-    const cores = s.cores.marks(s.player.pos);
-    const marks = compassMarks(s.player.pos, s.machines.footprints(), s.marks.active(), deposits, cores);
+    const marks = compassMarks(
+      s.player.pos,
+      s.machines.footprints(),
+      s.marks.active(),
+      deposits,
+      s.cores.marks(s.player.pos),
+    );
+    for (const a of s.frontier.anomalies.marks(s.player.pos))
+      marks.push({ kind: "capsule", tag: "ANOMALÍA", x: a.x, z: a.z, color: "#b39bff" });
     for (const r of s.rovers.all.values())
-      if (r.driver !== s.self.id) marks.push({ kind: "rover", tag: "ROVER", x: r.x, z: r.z, color: "#ffc04a" });
+      if (r.driver !== s.self.id)
+        marks.push({
+          kind: "rover",
+          tag: r.kind ? "HOVER" : "ROVER",
+          x: r.x,
+          z: r.z,
+          color: r.kind ? "#b39bff" : "#ffc04a",
+        });
     for (const c of s.frontier.capsules.marks(s.player.pos))
       marks.push({ kind: "capsule", tag: "CÁPSULA", x: c.x, z: c.z, color: "#ffb347" });
     for (const pin of s.map.pins.list)

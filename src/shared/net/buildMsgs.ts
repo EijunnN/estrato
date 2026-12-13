@@ -1,16 +1,21 @@
+import type { BeltState } from "../build/beltState";
 import type { ItemId } from "../data/items";
 import type { MachineType } from "../data/machines";
 import type { BeltTier, FilterRule, LiftFloors } from "../data/ports";
+import type { GravityFields } from "../gravity/fields";
 import type { FrontierFields } from "../logic/fields";
+import type { ThermalFields } from "../physics/cycles";
 import type { FluidKind } from "../refining/fluids";
 import type { RouteStyle } from "../routing/route";
 import type { SupportAt } from "../stacking/stacks";
 import type { StationStatus, TrainMode } from "../trains/trainState";
 import type { DroneMode, DroneStatus } from "./droneMsgs";
+
+export type { BeltItem, BeltState } from "../build/beltState";
+
 import type { Inventory } from "./protocol";
 
-/** A placed machine as the server sees it (sent whole whenever it changes). */
-export interface MachineState extends FrontierFields {
+export interface MachineState extends FrontierFields, ThermalFields, GravityFields {
   id: number;
   type: MachineType;
   x: number;
@@ -89,37 +94,6 @@ export interface CableState {
 }
 
 /**
- * An item riding a belt, `d` meters from the belt's start (a belt lists its
- * items head first). `id` is unique in the room for as long as the item rides,
- * so clients follow each item exactly between updates.
- */
-export interface BeltItem {
-  id: number;
-  item: ItemId;
-  d: number;
-}
-
-/**
- * A conveyor belt from an output port of machine `from` to an input port of
- * machine `to` (`*Port`: index in MACHINES[type].ports), `length` meters along
- * its curve, `cost` belt items spent (returned with what rides it when removed).
- */
-export interface BeltState {
-  id: number;
-  from: number;
-  fromPort: number;
-  to: number;
-  toPort: number;
-  length: number;
-  cost: number;
-  items: BeltItem[];
-  /** 2: a titanium Mk2 belt, twice as fast (paid and returned in belt2); 1 or left out: a plain belt. */
-  tier?: BeltTier;
-  /** "straight": square runs with 90° bends; left out: a curve. */
-  style?: RouteStyle;
-}
-
-/**
  * What a player does with a machine from its wrist-menu page: take its output
  * (extractor ore, smelter ingots, assembled parts), fuel a generator or turbine, load ore
  * into a smelter or ingredients into an assembler, pick an assembler's recipe,
@@ -176,8 +150,8 @@ export type BuildClientMsg =
   /** Place a belt support at (x, z), turned toward the span, and lay a belt to it from output port `fromPort` of `from`. */
   | ({ t: "beltSupport"; from: number; fromPort: number; x: number; z: number } & SupportAt)
   | { t: "unbelt"; belt: number }
-  /** Turn a plain belt into a Mk2 where it lies, keeping what rides it (pays belt2, gives the belts back). */
-  | { t: "upgradeBelt"; belt: number }
+  /** Turn a belt into a Mk2 (or `tier` 3: a conduit) where it lies, keeping what rides it (pays the new kind, gives the old back). */
+  | { t: "upgradeBelt"; belt: number; tier?: BeltTier }
   /** Pick an item off belt `id` by hand (`itemId`: that one; left out: the one nearest its middle). */
   | { t: "belt_take"; id: number; itemId?: number };
 

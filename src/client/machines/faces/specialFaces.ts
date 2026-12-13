@@ -1,5 +1,7 @@
+import { isGravity } from "../../../shared/gravity/catalog";
 import type { MachineState } from "../../../shared/net/protocol";
 import { FRONTIER_TYPES, frontierFace, frontierLook } from "../../frontier/frontierFaces";
+import { gravityFace, gravityLook } from "../../gravity/ui/gravityFaces";
 import { REFINING_TYPES, refiningFace, refiningLook } from "../../refining/refiningFaces";
 import { stationFace, stationLook } from "../../trains/ui/stationFace";
 import { utilityFace, utilityLook } from "../../utility/utilityFaces";
@@ -18,6 +20,7 @@ export function specialLook(m: MachineState): MachineLook | null {
   if (m.type === "manufacturer") return manufacturerLook(m);
   if (m.type === "floodlight" || m.type === "radar_tower") return utilityLook(m);
   if (FRONTIER_TYPES.has(m.type)) return frontierLook(m);
+  if (isGravity(m.type)) return gravityLook(m);
   return null;
 }
 
@@ -29,5 +32,6 @@ export function specialFace(m: MachineState, power: number): ScreenFace | null {
   if (m.type === "manufacturer") return manufacturerFace(m, power);
   if (m.type === "floodlight" || m.type === "radar_tower") return utilityFace(m, power);
   if (FRONTIER_TYPES.has(m.type)) return frontierFace(m);
+  if (isGravity(m.type)) return gravityFace(m, power);
   return null;
 }

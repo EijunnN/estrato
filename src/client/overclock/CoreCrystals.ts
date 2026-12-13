@@ -46,12 +46,12 @@ export class CoreCrystals {
     private readonly net: NetClient,
     /** The V scanner (its age drops to 0 on a pulse). */
     private readonly scanner: { age: number },
-    private readonly onCollected: (mine: boolean) => void,
+    private readonly onCollected: (mine: boolean, id: number) => void,
     private readonly selfId: number,
   ) {
     net.on("cores", ({ taken, by }) => {
       this.collect(taken);
-      this.onCollected(by === this.selfId);
+      this.onCollected(by === this.selfId, taken[0] ?? 0);
     });
     loadModels().then((lib) => {
       this.geos = [lib("overclock_core_crystal"), lib("overclock_core_rings")];

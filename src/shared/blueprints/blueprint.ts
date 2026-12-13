@@ -1,9 +1,17 @@
 import type { MachineType } from "../data/machines";
+import type { BeltTier } from "../data/ports";
 import type { StructureType } from "../data/structures";
 import type { BeltState, MachineState } from "../net/protocol";
 import type { RouteStyle } from "../routing/route";
 export const LIMIT = { size: 24, height: 16, entities: 80, plans: 24 };
-export const excluded = new Set<MachineType>(["extractor", "pump", "gas_collector", "nexus", "train_station"]);
+export const excluded = new Set<MachineType>([
+  "deep_drill",
+  "extractor",
+  "pump",
+  "gas_collector",
+  "nexus",
+  "train_station",
+]);
 // Quarter turns. Machines also support intermediate angles (e.g. belt supports).
 type Offset = { dx: number; dy: number; dz: number; rot: number };
 export type BlueprintMachine = Offset &
@@ -20,7 +28,7 @@ export interface Blueprint {
   author: string;
   structures: (Offset & { type: StructureType })[];
   machines: BlueprintMachine[];
-  belts: (Link & { tier: 1 | 2 })[];
+  belts: (Link & { tier: BeltTier })[];
   pipes: Link[];
   cables: { a: number; b: number }[];
 }

@@ -4,6 +4,7 @@ import type { FluidKind } from "../../shared/refining/fluids";
 import { damp } from "../../shared/util/math";
 import { partGeometry } from "../elevation/liftGeometry";
 import { FrontierFx } from "../frontier/frontierFx";
+import { isLabFx, lateFx } from "../gravity/GravityFx";
 import { ManufacturingFx } from "../manufacturing/manufacturingFx";
 import { RefiningFx } from "../refining/refiningFx";
 import { UtilityFx } from "../utility/utilityFx";
@@ -48,7 +49,7 @@ export class MachineView {
   private time = Math.random() * 10;
   private tilt = 0.2;
   private readonly beacon: Beacon | null;
-  private readonly fx: RefiningFx | ManufacturingFx | UtilityFx | FrontierFx | null;
+  private readonly fx: RefiningFx | ManufacturingFx | UtilityFx | FrontierFx | ReturnType<typeof lateFx>;
 
   constructor(
     readonly type: MachineType,
@@ -91,7 +92,8 @@ export class MachineView {
       RefiningFx.for(type, part, this.group, override) ??
       ManufacturingFx.for(type, part, override) ??
       UtilityFx.for(type, part, override) ??
-      FrontierFx.for(type, part, this.group, override);
+      FrontierFx.for(type, part, this.group, override) ??
+      lateFx(type, part, this.group, override);
     this.apply({ working: false, powered: false, fill: 0, load: 0 }, 1);
   }
 
@@ -162,7 +164,7 @@ export class MachineView {
     else if (this.type === "drone_port" || this.type === "train_station")
       this.status(look, true); // the beacon blinks unless its drone is busy
     else if (this.type === "power_tower") insulators(this.lamp, look, this.time);
-    else if (this.fx || this.type === "refinery") this.status(look, false);
+    else if ((this.fx && !isLabFx(this.fx)) || this.type === "refinery") this.status(look, false);
     this.fx?.apply(look, dt, this.time, this.spin);
     this.beacon?.set(look, this.time);
   }

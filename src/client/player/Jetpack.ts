@@ -1,5 +1,6 @@
 import { JETPACK, PLAYER } from "../../shared/data/constants";
 import type { Input } from "../core/Input";
+import { Hoverpack } from "../gravity/suit/Hoverpack";
 import type { PlayerController } from "./PlayerController";
 
 /** Airborne this long before holding SPACE fires it (a plain jump stays a jump). */
@@ -17,7 +18,19 @@ export class Jetpack {
   charge = 1;
   /** Firing this step (sent to teammates as PlayerFlags.Thrusting). */
   thrusting = false;
+  /** The gravity harness, the other thing the back slot takes (client/gravity). */
+  readonly hover = new Hoverpack();
   private air = 0;
+
+  constructor(back: string | null = null) {
+    this.wear(back);
+  }
+
+  /** What the server says is on the suit's back. */
+  wear(item: string | null) {
+    this.worn = item === "jetpack";
+    this.hover.worn = item === "hoverpack";
+  }
 
   /** One fixed step, after the jump and before the controller integrates. */
   step(dt: number, p: PlayerController, input: Input) {

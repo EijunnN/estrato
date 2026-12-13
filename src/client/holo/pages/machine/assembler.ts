@@ -1,6 +1,7 @@
 import { ITEMS, type ItemId } from "../../../../shared/data/items";
 import { MACHINES } from "../../../../shared/data/machines";
 import { ASSEMBLING, type AssembleRecipe, assembleRecipe } from "../../../../shared/data/production/assembling";
+import { techDone } from "../../../../shared/data/tech";
 import type { MachineState } from "../../../../shared/net/protocol";
 import type { NetworkStats } from "../../../../shared/rules/network";
 import { altBadge, altOpen } from "../../../frontier/frontierState";
@@ -12,9 +13,9 @@ import { batchTag, batchTake, loadLabel } from "../tools/transferBatch";
 import { powerBlock, units } from "./common";
 
 const PICK_FIRST = "Elige qué fabrica: luego llévale sus dos ingredientes por las bocas A y B (a mano o con cintas).";
-/** Recipe buttons: up to three a row inside the left column (36..632, clear of VISTA HOLO at 646). */
-const BTN_W = 190;
-const BTN_STEP = 203;
+/** Recipe buttons: up to four a row inside the left column (36..632, clear of VISTA HOLO at 646). */
+const BTN_W = 144;
+const BTN_STEP = 150;
 
 /** What a recipe takes and gives: "2 Ling. Ferrita + 1 Ling. Cobre → 1 · 4 s". */
 const usesLine = (o: AssembleRecipe) =>
@@ -31,11 +32,11 @@ export function assemblerPanel(c: HoloContext, m: MachineState, net: NetworkStat
   const r = assembleRecipe(m.recipe);
   label(ui, "RECETA", 36, 240);
   ASSEMBLING.forEach((option, i) => {
-    const x = 36 + (i % 3) * BTN_STEP;
-    const y = 252 + Math.floor(i / 3) * 42;
+    const x = 36 + (i % 4) * BTN_STEP;
+    const y = 252 + Math.floor(i / 4) * 42;
     const out = ITEMS[option.output];
-    const name = (option.name ?? out.name).toUpperCase();
-    const open = altOpen(option.id, c.tech.sandbox);
+    const name = (option.tech === "energy" ? out.short : (option.name ?? out.name)).toUpperCase();
+    const open = (!option.tech || techDone(c.tech, option.tech)) && altOpen(option.id, c.tech.sandbox);
     if (option.id === r?.id) {
       // The recipe in use: lit in its part's color (picking it again changes nothing).
       ui.fill(x, y, BTN_W, 36, `${out.color}40`);
@@ -49,10 +50,10 @@ export function assemblerPanel(c: HoloContext, m: MachineState, net: NetworkStat
     // Nothing picked yet: what each recipe takes, one line each, then the hint.
     ASSEMBLING.forEach((o, i) => {
       const name = `${o.alt ? "ALT · " : ""}${(o.name ?? ITEMS[o.output].name).toUpperCase()}`;
-      ui.text(`${name} · ${usesLine(o)}`, 36, 346 + i * 20, { size: 14, color: C.dim });
+      ui.text(`${name} · ${usesLine(o)}`, 36, 346 + i * 19, { size: 14, color: C.dim });
     });
-    ui.wrap(PICK_FIRST, 36, 360 + ASSEMBLING.length * 20, 596, 24, { size: 17, color: C.amber });
-    powerBlock(c, m, net, 552);
+    ui.wrap(PICK_FIRST, 36, 360 + ASSEMBLING.length * 19, 596, 24, { size: 17, color: C.amber });
+    powerBlock(c, m, net, 566);
     return;
   }
   r.inputs.forEach((need, i) => {

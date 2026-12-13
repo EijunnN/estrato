@@ -52,6 +52,8 @@ export class HUD {
   }
 
   setPrompt(p: InteractPrompt | null) {
+    if (p?.progress !== undefined) this.promptEl.style.setProperty("--charge", String(p.progress));
+    this.promptEl.classList.toggle("recovering", p?.progress !== undefined);
     const key = p ? p.key + p.label + (p.subtitle ?? "") : "";
     if (key === this.lastPrompt) return;
     this.lastPrompt = key;

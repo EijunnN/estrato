@@ -9,7 +9,7 @@ const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as
 /** The state while a build or laying mode runs, with how to leave it. */
 export const PLACING = "Colocando · Clic der. / Q salir";
 /** Tier marks for items that come in grades (the icons alone already differ). */
-const TIER: Partial<Record<ItemId, string>> = { belt: "MK1", belt2: "MK2" };
+const TIER: Partial<Record<ItemId, string>> = { belt: "MK1", belt2: "MK2", grav_conduit: "G" };
 
 interface SlotEl {
   root: HTMLElement;

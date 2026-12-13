@@ -1,5 +1,6 @@
 import type { MachineType } from "../data/machines";
 import { refineRecipe } from "../data/production/refining";
+import { isLab } from "../physics/catalog";
 
 /**
  * Typed fluids: every pipe network carries one fluid, water or gas, never both. Water comes from pumps on a lake and
@@ -26,11 +27,13 @@ const ROLES: Partial<Record<MachineType, FluidRole>> = {
   gas_collector: "source",
   turbine: "sink",
   reactor: "sink",
+  fusion: "sink",
+  annihilator: "sink",
   refinery: "sink",
   fluid_tank: "buffer",
 };
 
-export const fluidRole = (type: MachineType): FluidRole => ROLES[type] ?? "none";
+export const fluidRole = (type: MachineType): FluidRole => (isLab(type) ? "sink" : (ROLES[type] ?? "none"));
 
 /** What a machine needs to know its fluid: a refinery's recipe, a tank's adopted fluid. */
 export interface FluidHolder {
@@ -44,7 +47,15 @@ export interface FluidHolder {
  * refinery whatever its recipe needs, a tank whatever filled it (until it is emptied), supports nothing of their own.
  */
 export function fluidOf(m: FluidHolder): FluidKind | null {
-  if (m.type === "pump" || m.type === "turbine" || m.type === "reactor") return "water";
+  if (isLab(m.type)) return m.type === "cryostat" ? "gas" : "water";
+  if (
+    m.type === "pump" ||
+    m.type === "turbine" ||
+    m.type === "fusion" ||
+    m.type === "annihilator" ||
+    m.type === "reactor"
+  )
+    return "water";
   if (m.type === "gas_collector") return "gas";
   if (m.type === "refinery") return refineRecipe(m.recipe)?.fluid ?? null;
   if (m.type === "fluid_tank") return m.fluid ?? null;

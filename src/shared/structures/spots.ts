@@ -1,5 +1,6 @@
 import {
   isDeck,
+  isRail,
   isWall,
   pieceTop,
   quarterTurn,
@@ -18,7 +19,7 @@ type Spot = Omit<StructureState, "type" | "id">;
 function floorSpots(type: StructureType, rot: number, list: StructureState[]): Spot[] {
   const out: Spot[] = [];
   for (const n of list) {
-    if (n.type === "walkway") continue; // floors do not snap to walkways
+    if (n.type === "walkway" || isRail(n.type)) continue; // floors do not snap to walkways, nor stand on rails
     if (n.type === "pillar") {
       // Keep the 8 m lattice of the slab underneath, even for a corner column.
       const anchor = list.find((f) => isDeck(f.type) && f.y <= n.y && pieceTop(f, n.x, n.z, 0.01) !== null);
@@ -68,7 +69,7 @@ function floorSpots(type: StructureType, rot: number, list: StructureState[]): S
 function wallSpots(list: StructureState[]): Spot[] {
   const out: Spot[] = [];
   for (const n of list) {
-    if (isWall(n.type)) out.push({ x: n.x, y: n.y + FLOOR, z: n.z, rot: n.rot });
+    if (isWall(n.type) && !isRail(n.type)) out.push({ x: n.x, y: n.y + FLOOR, z: n.z, rot: n.rot });
     if (!isDeck(n.type)) continue;
     for (const [lx, lz, turn] of [
       [HALF, 0, 1],

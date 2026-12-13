@@ -1,8 +1,9 @@
 import type { ItemId } from "../../../../shared/data/items";
 import { ITEMS } from "../../../../shared/data/items";
 import { MACHINES } from "../../../../shared/data/machines";
-import { machinePorts, portName, portSide } from "../../../../shared/data/ports";
+import { beltTier, machinePorts, portName, portSide } from "../../../../shared/data/ports";
 import type { MachineState } from "../../../../shared/net/protocol";
+import { BELT_WORD, beltStock } from "../../../../shared/rules/belts";
 import { C } from "../../HoloUI";
 import { label } from "../chrome";
 import type { HoloContext } from "../context";
@@ -17,7 +18,7 @@ export function beltPorts(c: HoloContext, m: MachineState) {
   const ports = machinePorts(m);
   if (ports.length === 0) return;
   const list = c.beltsOf(m.id);
-  const have = (c.inventory.belt ?? 0) + (c.inventory.belt2 ?? 0);
+  const have = beltStock(c.inventory);
   label(ui, "CINTAS", 652, 418);
   ports.forEach((port, i) => {
     const y = 434 + i * 100;
@@ -34,7 +35,7 @@ export function beltPorts(c: HoloContext, m: MachineState) {
       const name = other ? `${MACHINES[other.type].name.split(" ")[0]} #${other.id}` : "—";
       ui.text(`${out ? "→" : "←"} ${name} · ${b.length.toFixed(0)} m`, 652, y + 40, { size: 15 });
       const riding = b.items.length > 0 ? ` · ${b.items.length} en tránsito` : "";
-      ui.text(`${b.cost} cintas${b.tier === 2 ? " Mk2" : ""}${riding}`, 652, y + 60, { size: 13, color: C.dim });
+      ui.text(`${b.cost} ${BELT_WORD[beltTier(b.tier)]}${riding}`, 652, y + 60, { size: 13, color: C.dim });
       ui.button(`unbelt:${b.id}`, `QUITAR +${b.cost}`, 776, y + 2, 126, 28, true, C.amber);
     } else {
       ui.text("Libre", 652, y + 40, { size: 15, color: C.dim });
@@ -52,7 +53,7 @@ export function beltPorts(c: HoloContext, m: MachineState) {
 export function portRows(c: HoloContext, m: MachineState, x: number, y0: number, w: number) {
   const { ui } = c;
   const list = c.beltsOf(m.id);
-  const have = (c.inventory.belt ?? 0) + (c.inventory.belt2 ?? 0);
+  const have = beltStock(c.inventory);
   const wide = w >= 300;
   const ports = machinePorts(m);
   label(ui, `CINTAS · ${list.length} / ${ports.length}`, x, y0 - 16);

@@ -1,3 +1,4 @@
+import { contractPhase } from "../campaign/expansions";
 import { TECHS } from "./catalog/techs";
 import type { ItemId } from "./items";
 import { type Cost, RECIPES, type Recipe } from "./recipes";
@@ -26,7 +27,11 @@ export type TechId =
   | "nuclear"
   | "manufacturing"
   | "logic"
-  | "robotics";
+  | "robotics"
+  | "energy"
+  | "orbit"
+  | "gravity"
+  | "physics";
 
 export interface TechDef {
   id: TechId;
@@ -66,7 +71,7 @@ export const techDone = (s: TechState, id: TechId) => s.sandbox || s.unlocked.in
 
 /** Can be researched now: not done, and everything it requires is. */
 export const techAvailable = (s: TechState, id: TechId) =>
-  !techDone(s, id) && TECH_BY_ID[id].requires.every((r) => techDone(s, r));
+  !contractPhase(id) && !techDone(s, id) && TECH_BY_ID[id].requires.every((r) => techDone(s, r));
 
 export const recipeUnlocked = (r: Pick<Recipe, "tech">, s: TechState) => !r.tech || techDone(s, r.tech);
 

@@ -36,7 +36,7 @@ export function pumpPanel(c: HoloContext, m: MachineState, net: NetworkStats) {
 /** Turbine: fuel and water in its boiler, load and autonomy, and buttons to add fuel. */
 export function turbinePanel(c: HoloContext, m: MachineState, net: NetworkStats) {
   const { ui } = c;
-  const def = MACHINES.turbine;
+  const def = MACHINES[m.type];
   label(ui, `COMBUSTIBLE · ${fuelUnits(m)} / ${def.capacity}`, 36, 250);
   fuelRows(c, m, def.capacity, 274);
   label(ui, `AGUA · ${m.water.toFixed(1)} / ${def.tank} L`, 36, 370);

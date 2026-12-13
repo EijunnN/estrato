@@ -4,6 +4,7 @@ export const SLOTS = ["slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "slo
 const ACTIONS = [
   ...["forward", "back", "left", "right", "jump", "sprint", "crouch", "primary", "secondary", "menu", "rotate", "mark"],
   ...[
+    "orbit",
     "aura",
     "auraMode",
     "scan",
@@ -28,6 +29,7 @@ const ACTIONS = [
 export type Action = (typeof ACTIONS)[number] | (typeof SLOTS)[number];
 
 export const KEYMAP: Record<string, Action> = {
+  KeyO: "orbit",
   KeyW: "forward",
   ArrowUp: "nudgeFwd",
   KeyS: "back",

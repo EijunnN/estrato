@@ -30,6 +30,7 @@ export class SuitHud {
   private readonly hp = $("#suit-hp");
   private readonly jetBar = $("#jet-bar > i");
   private readonly jetPct = $("#jet-pct");
+  private readonly jetTag = $("#suit-jet .tag");
   private readonly blocks: HTMLElement[] = [];
   private readonly lamps = [...document.querySelectorAll<HTMLElement>("#suit-gear [data-gear]")];
   private last = "";
@@ -51,7 +52,7 @@ export class SuitHud {
       light: r.light,
     };
     const hp = r.health.hp;
-    const key = `${time}|${phase}|${hp}|${jet}|${r.burning}|${Object.values(on).join()}`;
+    const key = `${time}|${phase}|${hp}|${jet}|${r.gear.back}|${r.burning}|${Object.values(on).join()}`;
     if (key === this.last) return;
     this.last = key;
     this.clock.textContent = time;
@@ -68,6 +69,7 @@ export class SuitHud {
     if (jet >= 0) {
       this.jetBar.style.transform = `scaleX(${jet / 100})`;
       this.jetPct.textContent = `${jet}%`;
+      this.jetTag.textContent = r.gear.back === "hoverpack" ? "G-1" : "J-4";
     }
     for (const lamp of this.lamps) lamp.classList.toggle("on", on[lamp.dataset.gear ?? ""] ?? false);
   }

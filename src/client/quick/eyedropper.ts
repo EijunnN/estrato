@@ -2,6 +2,7 @@ import type * as THREE from "three";
 import { rayToCable } from "../../shared/cables/catenary";
 import { ITEMS, type ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
+import { BELT_ITEM, beltTier } from "../../shared/data/ports";
 import { STRUCTURES } from "../../shared/data/structures";
 import type { Input } from "../core/Input";
 import type { Session } from "../session/Session";
@@ -18,7 +19,7 @@ type Pick = { item: ItemId; start: () => void };
 
 /**
  * Middle click (eyedropper): build more of what the crosshair is on. A machine or a building piece starts placing
- * the same kit; a belt starts laying the same tier (plain or Mk2); a pipe or a cable starts running one. Without that
+ * the same kit; a belt starts laying the same tier (plain, Mk2 or conduit); a pipe or a cable starts running one. Without that
  * item in the inventory it only says so. Also SHIFT+C / SHIFT+V: copy and paste a machine's settings without opening
  * its page.
  */
@@ -57,8 +58,8 @@ function picked(s: Session, o: THREE.Vector3, d: THREE.Vector3): Pick | null {
   }
   const belt = s.belts.aim(o, d, PICK_REACH);
   if (belt) {
-    const tier = belt.tier === 2 ? 2 : 1;
-    return { item: tier === 2 ? "belt2" : "belt", start: () => s.laying.start(null, null, tier) };
+    const tier = beltTier(belt.tier);
+    return { item: BELT_ITEM[tier], start: () => s.laying.start(null, null, tier) };
   }
   if (s.pipes.aim(o, d, PICK_REACH)) return { item: "pipe", start: () => s.piping.start(null) };
   const piece = s.structures.aim(o, d, PICK_REACH);

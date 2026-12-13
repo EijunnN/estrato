@@ -14,6 +14,7 @@ import {
   type StructureType,
   toWorld,
 } from "../data/structures";
+import { ANCHOR, holdable, NO_ANCHOR } from "../gravity/levitation";
 import { neighborSpots } from "../structures/spots";
 import { footprintsOverlap, WALKWAY_ALONE, walkwayRestsOn } from "../structures/walkway";
 import { treeInTheWay } from "../world/vegetation";
@@ -29,6 +30,8 @@ export interface Standing {
   x: number;
   z: number;
   y?: number;
+  id?: number;
+  working?: boolean;
 }
 
 /** True if a standing machine fills part of what piece `s` would fill. */
@@ -95,6 +98,7 @@ function freeSpot(world: Heightfield, type: StructureType, q: StructureQuery, ro
   };
   const samples = [-HALF, 0, HALF].flatMap((lx) => [-HALF, 0, HALF].map((lz) => ground(lx, lz)));
   const lo = Math.min(...samples);
+  if (type === "grav_foundation") return { x, y: Math.round(Math.max(...samples)) + ANCHOR.ALTITUDE, z, rot }; // it floats
   if (type === "ramp") {
     const y = Math.round(ground(0, -HALF) * 4) / 4;
     return lo < y - FOOTING - SLAB ? "Terreno demasiado inclinado" : { x, y, z, rot };
@@ -111,7 +115,9 @@ function freeSpot(world: Heightfield, type: StructureType, q: StructureQuery, ro
  */
 export function snapStructure(world: WorldGen, q: StructureQuery): StructurePlacement {
   const rot = quarterTurn(q.rot);
-  const list = [...q.structures].filter((s) => Math.hypot(s.x - q.x, s.z - q.z) < GRID * 2.5);
+  const all = [...q.structures];
+  const machines = [...q.machines];
+  const list = all.filter((s) => Math.hypot(s.x - q.x, s.z - q.z) < GRID * 2.5);
   const wall = isWall(q.type);
   const spots = neighborSpots(q.type, rot, list);
   const mid = (s: Spot) => s.y + (isUpright(q.type) ? FLOOR : riseOf(q.type)) / 2;
@@ -142,9 +148,12 @@ export function snapStructure(world: WorldGen, q: StructureQuery): StructurePlac
   if (Math.hypot(at.x - q.from.x, at.z - q.from.z) > BUILD_REACH + HALF) return fail("Demasiado lejos");
   if (taken(at, q.type, list)) return fail("Ya hay una pieza ahí");
   const piece = { id: 0, type: q.type, ...at };
-  for (const m of q.machines)
+  for (const m of machines)
     if (machineInPiece(piece, m, world.height(m.x, m.z))) return fail("Hay una máquina en medio");
-  if (!isUpright(q.type) && q.type !== "walkway") {
+  const anchors = machines.map((m, i) => ({ ...m, id: m.id ?? i }));
+  if (q.type === "grav_foundation" && !holdable(at, all, anchors)) return fail(NO_ANCHOR);
+  const aloft = q.type === "grav_foundation" && at.y - SLAB > world.height(at.x, at.z) + 8; // over the trees
+  if (!isUpright(q.type) && q.type !== "walkway" && !aloft) {
     for (const d of world.depositsNear(at.x, at.z, GRID * 1.5))
       if (circleOverPiece(piece, d.x, d.z, depositRadius(d))) return fail("Encima de un yacimiento");
     const quarters = [-2, 2].flatMap((lx) => [-2, 2].map((lz) => toWorld(at, lx, lz)));

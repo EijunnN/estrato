@@ -21,6 +21,7 @@ export interface AssembleRecipe {
   name?: string;
   /** An alternative recipe: locked until a capsule's black box gives it (capsules/alts.ts). */
   alt?: boolean;
+  tech?: import("../tech").TechId;
 }
 
 export const ASSEMBLING: AssembleRecipe[] = [
@@ -68,6 +69,39 @@ export const ASSEMBLING: AssembleRecipe[] = [
       { item: "polymer", count: 2 },
       { item: "circuit", count: 1 },
     ],
+  },
+  {
+    id: "fusion_cell",
+    tech: "energy",
+    inputs: [
+      { item: "helium3", count: 4 },
+      { item: "coolant", count: 2 },
+    ],
+    output: "fusion_cell",
+    outCount: 1,
+    seconds: 8,
+  },
+  {
+    id: "antimatter",
+    tech: "energy",
+    inputs: [
+      { item: "stable_matter", count: 4 },
+      { item: "quantum_core", count: 1 },
+    ],
+    output: "antimatter",
+    outCount: 1,
+    seconds: 24,
+  },
+  {
+    id: "superconductor",
+    tech: "physics",
+    inputs: [
+      { item: "iridium", count: 2 },
+      { item: "copper_ingot", count: 3 },
+    ],
+    output: "superconductor",
+    outCount: 2,
+    seconds: 5,
   },
 ];
 

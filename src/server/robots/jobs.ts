@@ -2,7 +2,7 @@ import type { Blueprint } from "../../shared/blueprints/blueprint";
 import type { planStamp } from "../../shared/blueprints/plan";
 import type { Target } from "../../shared/build/dismantle";
 import { MACHINES, type MachineType } from "../../shared/data/machines";
-import { BELT_ITEM } from "../../shared/data/ports";
+import { BELT_ITEM, type BeltTier, beltTier } from "../../shared/data/ports";
 import { floorTop, type StructureType } from "../../shared/data/structures";
 import { sanitizeLogic, sanitizeText } from "../../shared/logic/logic";
 import type { Inventory } from "../../shared/net/protocol";
@@ -20,7 +20,7 @@ type Ends = { from: number; to: number; fromPort: number; toPort: number };
 export type Spec = { rank: number } & (
   | ({ k: "s"; type: StructureType } & At)
   | ({ k: "m"; i: number; type: MachineType; cfg: Record<string, unknown> } & At)
-  | ({ k: "b"; length: number; cost: number; tier: 1 | 2; style?: RouteStyle } & Ends)
+  | ({ k: "b"; length: number; cost: number; tier: BeltTier; style?: RouteStyle } & Ends)
   | { k: "p"; a: number; b: number; length: number; cost: number; style?: RouteStyle }
   | { k: "c"; a: number; b: number; cost: number }
   | { k: "x"; target: Target }
@@ -81,7 +81,7 @@ export function buildJob(
     return { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 + 1.2, z: (p.z + q.z) / 2, rot: 0 };
   };
   for (const l of plan.belts) {
-    const tier = l.tier === 2 ? 2 : 1;
+    const tier = beltTier(l.tier);
     const spec = { k: "b" as const, rank: LINK_RANK, from: l.from, to: l.to, fromPort: l.fromPort, toPort: l.toPort };
     add(
       { ...spec, length: l.length, cost: l.cost, tier, style: l.style },

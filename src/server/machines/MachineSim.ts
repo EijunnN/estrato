@@ -25,6 +25,7 @@ export class MachineSim {
   private flushIn = 0;
   /** Power asked of a machine's network from outside the machines, by machine id (kW): a capsule's socket. */
   readonly loads = new Map<number, number>();
+  portLoad = 0;
   private readonly cover = new Map<number, number>();
   private readonly out: PowerOut = {
     dirty: (id) => this.dirty.add(id),
@@ -32,7 +33,12 @@ export class MachineSim {
   };
 
   /** `sun`: how much sunlight reaches the panels now, 0..1 (sunFactor of the room's clock). */
-  constructor(private readonly sun: () => number = () => 1) {}
+  constructor(
+    private readonly sun: () => number = () => 1,
+    produced?: (item: ItemId) => void,
+  ) {
+    if (produced) this.out.produced = produced;
+  }
 
   add(
     type: MachineType,
@@ -105,7 +111,7 @@ export class MachineSim {
 
   /** The share of the power asked through `loads` at machine `id` that its network gave on the last tick (0..1). */
   fed(id: number): number {
-    return this.loads.has(id) ? (this.cover.get(id) ?? 0) : 0;
+    return this.loads.has(id) || this.portLoad === id ? (this.cover.get(id) ?? 0) : 0;
   }
 
   /** The machines of the power network `id` is on (itself alone when it has no cable). */
@@ -125,9 +131,11 @@ export class MachineSim {
     const sun = this.sun();
     for (const ids of this.groups) {
       const members = ids.map((id) => this.all.get(id)).filter((m) => !!m);
-      const extra = this.loads.size ? ids.reduce((n, id) => n + (this.loads.get(id) ?? 0), 0) : 0;
+      const extra =
+        (this.loads.size ? ids.reduce((n, id) => n + (this.loads.get(id) ?? 0), 0) : 0) +
+        (this.portLoad && ids.includes(this.portLoad) ? 600 : 0);
       const share = runNetwork(members, dt, sun, this.out, extra);
-      if (extra > 0) for (const id of ids) if (this.loads.has(id)) this.cover.set(id, share);
+      if (extra > 0) for (const id of ids) if (this.loads.has(id) || this.portLoad === id) this.cover.set(id, share);
     }
     this.flushIn -= dt;
     if (this.flushIn > 0 || !this.dirty.size) return [];

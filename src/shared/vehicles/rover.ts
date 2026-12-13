@@ -17,6 +17,9 @@ export interface RoverState {
   fuelMJ: number;
   trunk: Inventory;
   braking: boolean;
+  /** A Hover Explorer (vehicles/hover.ts): it floats `alt` m over the surface and keeps its charge in fuelMJ. */
+  kind?: "hover";
+  alt?: number;
 }
 export type SavedRover = Omit<RoverState, "speed" | "steer" | "driver" | "braking">;
 export const parked = { speed: 0, steer: 0, driver: null, braking: false };
@@ -30,7 +33,8 @@ export const SEAT = { x: 0, y: 0.6, z: -0.05 } as const;
 export const TRUNK = 600;
 export const TANK = 100;
 export const units = (inv: Inventory) => Object.values(inv).reduce((n, v) => n + v, 0);
-export const fuelValue = (i: ItemId) => (i === "power_cell" ? 240 : (ITEMS[i].fuelMJ ?? 0));
+export const fuelValue = (i: ItemId) =>
+  i === "antimatter" || i === "fusion_cell" ? 0 : i === "power_cell" ? 240 : (ITEMS[i].fuelMJ ?? 0);
 export const entries = (inv: Inventory) => Object.entries(inv) as [ItemId, number][];
 export const energy = (r: RoverState) => entries(r.fuel).reduce((n, [i, q]) => n + fuelValue(i) * q, r.fuelMJ);
 export function burn(r: RoverState, meters: number) {

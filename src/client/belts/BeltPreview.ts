@@ -1,5 +1,7 @@
 import * as THREE from "three";
+import type { BeltTier } from "../../shared/data/ports";
 import type { BeltPath } from "../../shared/rules/beltCurve";
+import { conduitGeometry } from "../gravity/conduit/conduitGeometry";
 import { createHoloMaterial } from "../holo/holoMaterial";
 import { MachineView } from "../machines/MachineView";
 import type { Ground } from "../world/streaming/Ground";
@@ -29,12 +31,13 @@ export class BeltPreview {
     this.group.add(this.band);
   }
 
-  /** Show `path` (null: no band) and a support at `support` (null: none). */
+  /** Show `path` (null: no band; `tier` 3: as a conduit) and a support at `support` (null: none). */
   show(
     path: BeltPath | null,
     good: boolean,
     support: { x: number; y: number; z: number; rot: number } | null,
     dt: number,
+    tier: BeltTier = 1,
   ) {
     this.time += dt;
     this.material.uniforms.uColor!.value.copy(good ? OK : BAD);
@@ -44,7 +47,7 @@ export class BeltPreview {
     if (path && this.rebuildIn <= 0) {
       this.rebuildIn = REBUILD_EVERY;
       this.band.geometry.dispose();
-      this.band.geometry = beltGeometry(path, this.ground);
+      this.band.geometry = (tier === 3 ? conduitGeometry : beltGeometry)(path, this.ground);
     }
     this.showGhost(support);
   }

@@ -1,6 +1,6 @@
 import type { ItemId } from "../data/items";
 import { MACHINES } from "../data/machines";
-import { BELT_ITEM } from "../data/ports";
+import { BELT_ITEM, beltTier } from "../data/ports";
 import type { StructureState } from "../data/structures";
 import type { BeltState, CableState, Inventory, MachineState, PipeState } from "../net/protocol";
 import type { Heightfield } from "../rules/beltCurve";
@@ -45,7 +45,7 @@ export function removal(site: Site, targets: Target[], ground: Heightfield) {
       ids[kind].add(line.id);
       supports.add(a).add(b);
       if ("from" in line) {
-        add(BELT_ITEM[line.tier ?? 1], line.cost);
+        add(BELT_ITEM[beltTier(line.tier)], line.cost);
         for (const it of line.items) add(it.item);
       } else add(kind, line.cost);
     }

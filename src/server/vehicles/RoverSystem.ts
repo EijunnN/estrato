@@ -1,11 +1,13 @@
 import { BUILD_REACH } from "../../shared/data/machines";
 import { type ClientMsg, PlayerFlags } from "../../shared/net/protocol";
+import { NO_CHARGE } from "../../shared/vehicles/hover";
 import type { RoverClientMsg } from "../../shared/vehicles/msgs";
 import { parked, type RoverState, type SavedRover } from "../../shared/vehicles/rover";
-import { exitPoint, height, type Road, surface } from "../../shared/vehicles/roverPhysics";
+import { exitPoint, height, type Road } from "../../shared/vehicles/roverPhysics";
 import type { BuildDeps, BuildSystem } from "../machines/BuildSystem";
 import type { ServerPlayer } from "../state/players";
-import { drive, NO_FUEL, transfer, unload } from "./operations";
+import { foot, ground, limits, recharge, steer } from "./hoverOps";
+import { NO_FUEL, transfer, unload } from "./operations";
 
 export class RoverSystem {
   private all = new Map<number, RoverState>();
@@ -55,13 +57,19 @@ export class RoverSystem {
   leave(p: ServerPlayer, revived = false) {
     const r = this.seats.get(p.info.id);
     if (!r) return;
-    if (!revived) Object.assign(p.state, exitPoint(this.road(r), r), { flags: 0 });
+    if (!revived) Object.assign(p.state, exitPoint(this.road(r), foot(r)), { flags: 0 });
     this.seats.delete(p.info.id);
     this.last.delete(r.id);
     Object.assign(r, parked);
     this.publish(r);
   }
   tick() {
+    recharge(
+      this.build.machines.all.values(),
+      this.list(),
+      (id) => this.build.machines.touch(id),
+      (r) => this.publish(r),
+    );
     for (const r of this.seats.values())
       if (r.speed && this.d.now() - this.last.get(r.id)! > 750) {
         r.speed = 0;
@@ -77,20 +85,22 @@ export class RoverSystem {
     if (m.t === "rover_exit") {
       const seat = this.seats.get(id);
       if (!seat) return reply("No conduces");
-      const exit = exitPoint(this.road(seat), seat);
+      const exit = exitPoint(this.road(seat), foot(seat));
       if (!exit) return reply("No hay espacio para bajar");
       this.leave(p);
       return this.d.send(p, { t: "rover_result", ok: true, exit });
     }
     if (m.t === "rover_place") {
-      const { x, z, yaw } = m;
+      const { x, z, yaw } = m,
+        kind = m.kind === "hover" ? "hover" : undefined,
+        item = kind ?? "rover";
       if (
         this.driving(p) ||
         ![x, z, yaw].every((n) => Number.isFinite(n) && Math.abs(n) < 1e7) ||
         Math.hypot(x - pos.x, z - pos.z) > BUILD_REACH
       )
         return reply("Fuera de alcance");
-      if (!p.inventory.rover) return reply("Necesitas un Rover");
+      if (!p.inventory[item]) return reply(kind ? "Necesitas un Hover Explorer" : "Necesitas un Rover");
       const d = this.road({ x, z }),
         y = height(d, x, z, pos.y);
       const r: RoverState = {
@@ -107,29 +117,31 @@ export class RoverSystem {
         fuel: {},
         fuelMJ: 0,
         ...parked,
+        ...(kind ? { kind } : {}),
       };
-      const g = surface(d, r);
+      const g = ground(d, { ...r, y: kind ? y + 0.9 : y });
       if (g.reason) return reply(g.reason);
       r.pitch = g.pitch;
       r.roll = g.roll;
       r.y = g.y;
       this.next++;
       this.all.set(r.id, r);
-      p.inventory.rover--;
+      p.inventory[item] = (p.inventory[item] ?? 1) - 1;
       this.d.syncInventory(p);
       this.publish(r);
       return reply();
     }
     const r = this.all.get(m.id);
-    if (!r || Math.hypot(pos.x - r.x, pos.y - r.y, pos.z - r.z) > 6) return reply("Rover fuera de alcance");
+    if (!r || Math.hypot(pos.x - r.x, pos.y - foot(r).y, pos.z - r.z) > 6) return reply("Rover fuera de alcance");
     switch (m.t) {
       case "rover_drive": {
         if (r.driver !== id) return reply("No conduces");
         const dt = Math.min(0.35, (now - this.last.get(r.id)!) / 1000);
         const initial = Math.abs(r.speed);
-        const error = drive(r, m, this.road(r), dt);
+        const error = steer(r, m, this.road(r), dt);
+        const [accel, top] = limits(r);
         if (error) {
-          if (r.speed && error === NO_FUEL) {
+          if (r.speed && (error === NO_FUEL || error === NO_CHARGE)) {
             r.speed = 0;
             this.publish(r);
           }
@@ -137,8 +149,8 @@ export class RoverSystem {
         }
         // Carry unused time across jittery WebSocket deliveries, never more than 150 ms.
         const elapsed = Math.max(
-          (Math.abs(r.speed) - initial) / 6.1,
-          Math.hypot(pos.x - r.x, pos.z - r.z) / Math.min(20.05, initial + 6.1 * dt || 0.01),
+          (Math.abs(r.speed) - initial) / accel,
+          Math.hypot(pos.x - r.x, pos.z - r.z) / Math.min(top, initial + accel * dt || 0.01),
         );
         this.last.set(r.id, now - 1000 * Math.min(0.15, Math.max(0, dt - elapsed)));
         this.follow(p, r);

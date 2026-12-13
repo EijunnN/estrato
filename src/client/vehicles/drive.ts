@@ -1,9 +1,13 @@
 import * as T from "three";
+import { HOVER, isHover, stepHover } from "../../shared/vehicles/hover";
 import { energy, type RoverState, TANK, units } from "../../shared/vehicles/rover";
 import { type Road, stepRover } from "../../shared/vehicles/roverPhysics";
 import type { Input } from "../core/Input";
 import type { HoloMenu } from "../holo/HoloMenu";
 import type { ToolDeps } from "../session/tools";
+
+const KEYS = "C cámara · L faros · H bocina · F carga · E bajar";
+const HOVER_KEYS = "SHIFT turbo · ESPACIO freno · R / Z altura · ";
 
 export class Drive {
   private cockpit = false;
@@ -17,8 +21,7 @@ export class Drive {
   constructor(private d: ToolDeps) {
     this.hud.id = "drive";
     this.hud.hidden = true;
-    this.hud.innerHTML =
-      "<strong></strong><span></span><div><i></i></div><small>C cámara · L faros · H bocina · F carga · E bajar</small>";
+    this.hud.innerHTML = "<strong></strong><span></span><div><i></i></div><small></small>";
     document.querySelector("#hud")?.append(this.hud);
   }
   reset() {
@@ -53,18 +56,23 @@ export class Drive {
     const key = (a: Parameters<Input["down"]>[0]) => Number(active && input.down(a));
     const gas = key("forward") - key("back"),
       turn = key("left") - key("right");
-    const fuel = energy(r);
+    const fuel = energy(r),
+      hov = isHover(r),
+      lift = key("rotate") - key("zoop");
+    const fly = { gas, turn, lift, brake: !!key("jump"), boost: !!key("sprint") };
     if (!fuel) r.speed = 0;
-    if (!this.exiting && fuel && (gas || turn || r.speed || Math.abs(r.steer) > 0.01 || r.braking)) {
+    if (!this.exiting && fuel && (gas || turn || lift || r.speed || Math.abs(r.steer) > 0.01 || r.braking)) {
       const n = Math.ceil(dt * 60);
-      const old = { speed: r.speed, steer: r.steer, braking: r.braking };
-      for (let i = 0; i < n; i++) if (stepRover(r, road, dt / n, gas, turn, !!key("jump"))) break;
-      this.dirty ||= !!(old.speed || r.speed || old.braking !== r.braking || Math.abs(old.steer - r.steer) > 0.001);
+      const old = { speed: r.speed, steer: r.steer, braking: r.braking, alt: r.alt };
+      const step = (t: number) => (hov ? stepHover(r, road, t, fly) : stepRover(r, road, t, gas, turn, fly.brake));
+      for (let i = 0; i < n; i++) if (step(dt / n)) break;
+      const moved = old.speed || r.speed || old.alt !== r.alt || old.braking !== r.braking;
+      this.dirty ||= !!moved || Math.abs(old.steer - r.steer) > 0.001;
     }
     this.timer += dt;
     if (!this.exiting && this.timer >= 0.06 && this.dirty) {
-      const { x, y, z, yaw, pitch, roll, speed, steer, braking } = r;
-      net.send({ t: "rover_drive", id, x, y, z, yaw, pitch, roll, speed, steer, braking });
+      const { x, y, z, yaw, pitch, roll, speed, steer, braking, alt } = r;
+      net.send({ t: "rover_drive", id, x, y, z, yaw, pitch, roll, speed, steer, braking, alt });
       this.timer = 0;
       this.dirty = false;
     }
@@ -80,7 +88,7 @@ export class Drive {
         .applyEuler(new T.Euler(r.pitch, r.yaw, r.roll, "YXZ"))
         .add(player.pos);
     } else {
-      const target = new T.Vector3(0, 0, 7)
+      const target = new T.Vector3(0, 0, hov ? 8 + Math.abs(r.speed) * 0.07 : 7)
         .applyEuler(new T.Euler(0.34 + this.tilt, player.yaw, 0, "YXZ"))
         .add(player.pos);
       target.y = Math.max(road.world.height(target.x, target.z) + 1, r.y + 4.5 - this.tilt * 6);
@@ -91,7 +99,9 @@ export class Drive {
     this.hud.hidden = menu.isOpen;
     this.hud.querySelector("strong")!.textContent = `${Math.round(Math.abs(r.speed) * 3.6)} km/h`;
     this.hud.querySelector("span")!.textContent =
-      (r.lights ? "◉ L  " : "") + (fuel ? `${Math.ceil(fuel)} MJ` : "F · REPOSTAR");
-    this.hud.querySelector("i")!.style.width = `${(100 * (units(r.fuel) + Number(r.fuelMJ > 0))) / (TANK + 1)}%`;
+      (r.lights ? "◉ L  " : "") + (fuel ? `${Math.ceil(fuel)} MJ` : hov ? "SIN CARGA" : "F · REPOSTAR");
+    const level = hov ? r.fuelMJ / HOVER.TANK : (units(r.fuel) + Number(r.fuelMJ > 0)) / (TANK + 1);
+    this.hud.querySelector("i")!.style.width = `${100 * level}%`;
+    this.hud.querySelector("small")!.textContent = (hov ? HOVER_KEYS : "") + KEYS;
   }
 }

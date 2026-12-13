@@ -24,6 +24,8 @@ const _side = new THREE.Vector3();
 const _up = new THREE.Vector3();
 const _m = new THREE.Matrix4();
 const _c = new THREE.Color();
+/** Items floating in a conduit bob this much (m) and this fast (rad/s), each out of step with the next. */
+const BOB = { M: 0.04, RATE: 2.4 };
 /** How much faster than the belt a lagging item may catch up. */
 const CATCH_UP = 1.3;
 /** An item shown this far (m) ahead of the server jumps back; nearer, it waits for the server to catch up. */
@@ -42,6 +44,7 @@ export class BeltItems {
   private readonly shown = new Map<number, Shown[]>();
   private readonly meshes = new Map<ItemId, THREE.InstancedMesh>();
   private readonly crate = new THREE.MeshStandardMaterial({ roughness: 0.65, metalness: 0.25 });
+  private time = 0;
 
   /** A belt's items from the server (head first): keep each one already shown (same id) where it is, add the new ones. */
   sync(belt: number, items: BeltItem[]) {
@@ -64,9 +67,16 @@ export class BeltItems {
     this.shown.delete(belt);
   }
 
-  /** Move items along and draw them; `belts` maps a belt id to its path, its length on the server and its speed. */
-  update(dt: number, belts: (id: number) => { path: BeltPath; length: number; speed: number } | undefined) {
+  /**
+   * Move items along and draw them; `belts` maps a belt id to its path, its length on the server, its speed and
+   * how high over it the items float (`lift`, m: a conduit's; they bob there).
+   */
+  update(
+    dt: number,
+    belts: (id: number) => { path: BeltPath; length: number; speed: number; lift?: number } | undefined,
+  ) {
     const counts = new Map<ItemId, number>();
+    this.time += dt;
     for (const [id, list] of this.shown) {
       const b = belts(id);
       if (!b) continue;
@@ -83,7 +93,8 @@ export class BeltItems {
         if (s.d > room) s.d = s.d < was ? room : Math.max(room, was); // (after a jump back, keep the gap)
         limit = s.target - BELT.ITEM_SPACING;
         ahead = s.d;
-        this.draw(s, b.path, (s.d / Math.max(1e-6, b.length)) * b.path.length, counts);
+        const lift = b.lift ? b.lift + Math.sin(this.time * BOB.RATE + s.id * 1.9) * BOB.M : 0;
+        this.draw(s, b.path, (s.d / Math.max(1e-6, b.length)) * b.path.length, counts, lift);
       }
     }
     for (const [item, mesh] of this.meshes) {
@@ -93,7 +104,7 @@ export class BeltItems {
     }
   }
 
-  private draw(s: Shown, path: BeltPath, along: number, counts: Map<ItemId, number>) {
+  private draw(s: Shown, path: BeltPath, along: number, counts: Map<ItemId, number>, lift: number) {
     const n = counts.get(s.item) ?? 0;
     const mesh = this.mesh(s.item, n + 1);
     pointAt(path, along, _p, _t);
@@ -103,8 +114,9 @@ export class BeltItems {
     _side.set(_dir.z, 0, -_dir.x).normalize();
     if (_side.lengthSq() < 1e-6) _side.set(1, 0, 0);
     _up.crossVectors(_dir, _side);
-    // Every model stands on its bottom center: it sits right on the band.
-    _m.makeBasis(_side, _up, _dir).setPosition(_p.x, _p.y - BAND_DROP, _p.z);
+    // Every model stands on its bottom center: it sits right on the band (or floats `lift` over a conduit's rail).
+    _m.makeBasis(_side, _up, _dir);
+    _m.setPosition(_p.x + _up.x * lift, _p.y - BAND_DROP + _up.y * lift, _p.z + _up.z * lift);
     mesh.setMatrixAt(n, _m);
     counts.set(s.item, n + 1);
   }

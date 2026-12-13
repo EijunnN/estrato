@@ -7,6 +7,7 @@ export type CampaignClientMsg =
   /** Hand the phase cargo what the player carries at a nexus: only `item`, or every material when left out. */
   | { t: "phase_deliver"; nexusId: number; item?: ItemId }
   /** Seal the phase and launch it to orbit from a nexus (refused until the phase is ready). */
+  | { t: "phase_begin"; nexusId: number }
   | { t: "phase_launch"; nexusId: number }
   /** The player ran a scanner pulse (V): counts for the reconnaissance objective. */
   | { t: "scanned" };
@@ -19,4 +20,4 @@ export type CampaignServerMsg =
   /** A transmission from Orbital Control (the HUD band shows it for a few seconds). */
   | { t: "comms"; text: string };
 
-export const CAMPAIGN_KINDS = ["phase_deliver", "phase_launch", "scanned"] as const;
+export const CAMPAIGN_KINDS = ["phase_begin", "phase_deliver", "phase_launch", "scanned"] as const;

@@ -7,9 +7,14 @@ import { type ItemPort, MACHINES, type MachineType } from "./machines";
  * one-line summary ("1 entrada · 3 salidas"). Also the belt tiers and the smart splitter's output rules.
  */
 
-/** 1: a plain belt (1.5 m/s); 2: a titanium Mk2 belt (3 m/s). */
-export type BeltTier = 1 | 2;
-export const BELT_ITEM: Record<BeltTier, "belt" | "belt2"> = { 1: "belt", 2: "belt2" };
+/** 1: a plain belt (1.5 m/s); 2: a titanium Mk2 belt (3 m/s); 3: a gravitational conduit (6 m/s by a powered anchor). */
+export type BeltTier = 1 | 2 | 3;
+export const BELT_TIERS = [1, 2, 3] as const;
+export const BELT_ITEM = { 1: "belt", 2: "belt2", 3: "grav_conduit" } as const satisfies Record<BeltTier, ItemId>;
+/** The tier a save, a blueprint or a message names: anything unknown (or left out) is a plain belt. */
+export const beltTier = (v: unknown): BeltTier => (v === 2 || v === 3 ? v : 1);
+/** The tier an item lays (undefined: it is not a belt item). */
+export const tierOf = (item: unknown): BeltTier | undefined => BELT_TIERS.find((t) => BELT_ITEM[t] === item);
 
 /** A smart splitter output takes any item, only one item, the overflow no other output takes, or nothing. */
 export type FilterRule = "any" | "overflow" | "none" | ItemId;

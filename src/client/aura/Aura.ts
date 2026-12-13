@@ -3,7 +3,7 @@ import type { Settings } from "../app/settings";
 import type { Input } from "../core/Input";
 import type { Session } from "../session/Session";
 import type { WorldScene } from "../world/WorldScene";
-import { guidance, phaseHint, warning } from "./context";
+import { discovery, guidance, phaseHint, warning } from "./context";
 import { cycle } from "./controls";
 import { type Hint, tutorial } from "./guide";
 import type { Line } from "./lines";
@@ -29,6 +29,8 @@ export class Aura {
   private warningAt = 0;
   private spoken = new Map<Line, number>();
   private mode = "";
+  private zone = "";
+  private zoneAt = 0;
   private phase = "";
   private phaseAt = 0;
   private boot = -1;
@@ -48,6 +50,11 @@ export class Aura {
     } catch {}
     this.crew = s.machines.placed.size >= 2 || s.campaign.phase > 1;
     this.age = s.scanner.age;
+  }
+  announce(line: "arrival" | "discovery" | "horizon") {
+    if (this.settings.auraMode === "off") return;
+    this.voice.volume(this.settings.auraVolume);
+    this.display({ line, action: "O · Control orbital" }, false);
   }
   private mark(id: string) {
     if (this.flags.has(id)) return;
@@ -143,6 +150,12 @@ export class Aura {
         return { line: this.crew ? "crew" : "intro", action: "W A S D · Camina mientras escuchas" };
       this.mark("intro");
     }
+    const found = discovery(s, this.scene);
+    if (this.zone !== (found?.line ?? "")) {
+      this.zone = found?.line ?? "";
+      this.zoneAt = this.time;
+    }
+    if (found && this.time - this.zoneAt < 12) return found;
     const ms = [...s.machines.footprints()];
     const pos = s.player.pos;
     const keyPhase = s.campaign.completed ? "complete" : `phase${s.campaign.phase}`;
@@ -150,7 +163,7 @@ export class Aura {
       this.phase = keyPhase;
       this.phaseAt = this.time;
     }
-    const done = this.flags.has("success");
+    const done = this.flags.has("success") || s.campaign.phase >= 5;
     const established = s.campaign.phase > 1 || s.campaign.done.includes("first_belt");
     if (!done && (!established || (this.crew && !this.flags.has("visit") && ms.length))) {
       ms.sort((a, b) => Math.hypot(a.x - pos.x, a.z - pos.z) - Math.hypot(b.x - pos.x, b.z - pos.z));

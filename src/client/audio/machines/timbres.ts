@@ -1,4 +1,17 @@
 import type { MachineType } from "../../../shared/data/machines";
+import { type Gravity, isGravity } from "../../../shared/gravity/catalog";
+import { isLab } from "../../../shared/physics/catalog";
+
+/** Drone pitch (Hz) of each G6 machine: the heavier its field, the lower it sings. */
+const GRAVITY_TONES: Record<Gravity, number> = {
+  graviton_synth: 55,
+  field_forge: 73,
+  gravity_field: 41,
+  grav_coupler: 110,
+  grav_anchor: 37,
+  grav_lift: 98,
+  hover_pad: 82,
+};
 
 /** One machine's sound: a filtered drone, a hum, a band of noise, all pulsed by a slow LFO. */
 export interface Timbre {
@@ -21,6 +34,52 @@ export interface Timbre {
 
 /** How each building sounds while it works; low, filtered and quiet so a factory never tires the ear. */
 export function timbreOf(type: MachineType, load: number): Timbre | null {
+  if (type === "fusion" || type === "annihilator") {
+    const base = type === "fusion" ? 46 : 34;
+    return {
+      ...SERVO,
+      wave: "sine",
+      base,
+      hum: base * (2.01 + load * 0.03),
+      drone: 0.08,
+      noiseGain: 0.021,
+      pulse: 0.5 + load * 2,
+    };
+  }
+  if (isLab(type)) {
+    const base = {
+      deep_drill: 49,
+      cryostat: 103,
+      accelerator: 61,
+      containment: 82,
+      quantum_fab: 123,
+      cooling_tower: 68,
+    }[type];
+    return {
+      ...SERVO,
+      wave: "sine",
+      base,
+      hum: base * 3.01,
+      drone: 0.085,
+      noiseGain: type === "cooling_tower" ? 0.06 : 0.018,
+      pulse: type === "accelerator" ? 1.5 : 0.45,
+    };
+  }
+  if (isGravity(type)) {
+    // A pure low tone with a fifth floating over it, breathing slowly: weight being held, not an engine.
+    const base = GRAVITY_TONES[type];
+    return {
+      ...SERVO,
+      wave: "sine",
+      base,
+      hum: base * (1.5 + 0.01 * load),
+      drone: 0.075,
+      humGain: 0.05,
+      noiseGain: 0.012,
+      pulse: type === "field_forge" ? 1.1 : 0.28,
+      depth: type === "field_forge" ? 0.5 : 0.3,
+    };
+  }
   if (type === "roboport")
     return { ...SERVO, wave: "sine", base: 93, hum: 279, drone: 0.072, noiseGain: 0.022, pulse: 0.47 };
   if (type === "generator") {

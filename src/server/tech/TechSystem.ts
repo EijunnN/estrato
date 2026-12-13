@@ -149,6 +149,12 @@ export class TechSystem implements ResearchSink {
     return take;
   }
 
+  grantExpansion(id: TechId) {
+    if (this.state.unlocked.includes(id)) return;
+    this.state.unlocked.push(id);
+    this.publish();
+    this.d.broadcast({ t: "techUnlocked", tech: id, by: null });
+  }
   private unlock(id: TechId, by: string | null) {
     this.state.unlocked.push(id);
     delete this.state.progress[id];

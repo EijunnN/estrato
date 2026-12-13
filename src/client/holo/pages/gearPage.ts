@@ -10,7 +10,7 @@ const SLOTS: Array<[string, string, string]> = [
 /** The slots that take gear: [slot, title, the item it takes, what it does while worn]. */
 const WEAR: Array<[GearSlot, string, ItemId, string]> = [
   ["face", "ROSTRO / RESPIRADOR", "respirator", "Filtro activo · protección total"],
-  ["back", "ESPALDA / JETPACK", "jetpack", "Propulsor listo · ESPACIO en el aire"],
+  ["back", "ESPALDA / JETPACK · ARNÉS", "jetpack", "Propulsor listo · ESPACIO en el aire"],
   ["hands", "MANOS / TIROLINA", "zipline", "Polea lista · F junto a un cable"],
 ];
 
@@ -30,7 +30,7 @@ const KEYS: Array<[string, string]> = [
   ["EN BÚSQUEDA", "Mayús ↵ receta · Alt ↵ fabricar ×1 · Ctrl ↵ construir"],
   ["U / SHIFT + U", "AURA · Repetir consejo / cambiar asistencia"],
   ["J", "Vaciar tareas de Fabricar y Planos"],
-  ["K", "Tecnologías (investigación)"],
+  ["K / O", "Tecnologías / Control orbital (Fase 8)"],
   ["G / B", "Guía táctica / Planos de fábrica"],
   ["V", "Escanear yacimientos (mantén: cambiar mineral)"],
   ["CLIC + CLIC", "Tender cable, cinta o tubería (desde Q)"],
@@ -39,7 +39,7 @@ const KEYS: Array<[string, string]> = [
   ["R / RUEDA · X", "Girar al construir · mantén X: desmontar pieza"],
   ["H (CONSTRUYENDO)", "Bloquear y mover con flechas · Shift paso fino"],
   ["E (CONSTRUYENDO)", "Cambiar variante disponible"],
-  ["X", "Desmontaje masivo · Ctrl barrer · F filtro · E confirmar"],
+  ["CLIC DER. / X", "Mantén para desmontar · X lote · Ctrl barrer · F filtro"],
   ["Z (EN ESTRUCTURAS)", "Modo Fila (Zoop)"],
   ["T", "Marcar un punto para todos"],
   ["T (TENDIENDO)", "Trazado 90°: cinta o tubería recta / curva"],
@@ -63,7 +63,8 @@ export const gearPage: Page = {
   click(id, c) {
     const wear = WEAR.find(([slot]) => id === `equip:${slot}` || id === `unequip:${slot}`);
     if (!wear) return null;
-    const [slot, , item] = wear;
+    const [slot] = wear;
+    const item = offered(c, wear);
     if (id.startsWith("unequip") && c.gear[slot]) return { t: "unequip", slot };
     if (id.startsWith("equip") && (c.inventory[item] ?? 0) > 0) return { t: "equip", item };
     return null;
@@ -103,13 +104,16 @@ function suit(c: HoloContext) {
   ui.text(`SALA ${player.room.toUpperCase()} · ${player.players} EN LÍNEA`, 36, 660, { size: 14, color: C.dim });
 }
 
+/** What a slot would put on: its own item, or on the back the gravity harness when that is what the player carries. */
+const offered = ({ inventory }: Pick<HoloContext, "inventory">, [slot, , item]: (typeof WEAR)[number]): ItemId =>
+  slot === "back" && !inventory.jetpack && (inventory.hoverpack ?? 0) > 0 ? "hoverpack" : item;
+
 /** A slot that takes gear: what is worn, and the button to put one on or take it off. */
-function gearSlot(
-  { ui, gear, inventory, time }: HoloContext,
-  [slot, title, item, active]: (typeof WEAR)[number],
-  y: number,
-) {
+function gearSlot({ ui, gear, inventory, time }: HoloContext, wear: (typeof WEAR)[number], y: number) {
+  const [slot, title, , text] = wear;
+  const item = offered({ inventory }, wear);
   const worn = gear[slot];
+  const active = worn === "hoverpack" ? "Arnés listo · ESPACIO en el aire: flotar · C bajar" : text;
   const spare = inventory[item] ?? 0;
   const color = worn ? ITEMS[worn].color : C.cyan;
   ui.fill(32, y, 600, SLOT_H, worn ? "rgba(109,255,176,0.08)" : "rgba(79,224,255,0.03)");

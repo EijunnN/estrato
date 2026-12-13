@@ -3,6 +3,8 @@ import { MACHINE_FOR_ITEM, MACHINES } from "../../../shared/data/machines";
 import { portSummary } from "../../../shared/data/ports";
 import { ASSEMBLING } from "../../../shared/data/production/assembling";
 import { SMELTING } from "../../../shared/data/production/smelting";
+import { isPlant } from "../../../shared/physics/energy";
+import { fuelsFor } from "../../../shared/refining/machines";
 
 /** The key figures shown under a blueprint's description: power, rates, storage, mouths. */
 export function stats(id: ItemId): Array<[string, string]> {
@@ -13,8 +15,8 @@ export function stats(id: ItemId): Array<[string, string]> {
   const m = MACHINES[type];
   if (m.outputKW > 0)
     return [
-      ["Potencia", `${m.outputKW} kW`],
-      ["Combustible", "Ramas, troncos, carbón"],
+      ["Potencia", m.outputKW >= 10000 ? `${m.outputKW / 1000} MW` : `${m.outputKW} kW`],
+      ["Combustible", isPlant(type) ? ITEMS[fuelsFor(type)[0] ?? id].name : "Ramas, troncos, carbón"],
       m.tank > 0 ? ["Agua", `${m.rate * 60} L/min a plena carga`] : ["Depósito", `${m.capacity} u.`],
     ];
   if (type === "extractor" || type === "pump") {

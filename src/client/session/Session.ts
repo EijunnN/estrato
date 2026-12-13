@@ -7,6 +7,7 @@ import { bindMetal, contacts } from "../audio/feel/contact";
 import { Thruster } from "../audio/thruster";
 import type { Input } from "../core/Input";
 import { Drones } from "../drones/Drones";
+import { flightIn } from "../gravity/suit/flight";
 import { HoloMenu } from "../holo/HoloMenu";
 import { localDiscoveryStore } from "../holo/map/Discovery";
 import { MapSource } from "../holo/map/MapSource";
@@ -147,11 +148,10 @@ export function createSession(d: SessionDeps): Session {
   const map = new MapSource(scene.world, feeds, localDiscoveryStore(w.room, scene.world.seed));
   tools.scanner.onReveal = (ids) => map.discovery.reveal(ids);
   radarScan.bind(scene.world, () => tools.cores.taken);
-  interaction.cores = tools.cores;
+  Object.assign(interaction, { cores: tools.cores, anomalies: tools.frontier.anomalies });
   const queue = { jobs: [], elapsed: 0 };
-  const jetpack = new Jetpack();
-  jetpack.worn = !!w.gear.back;
-  player.boost = (dt, p, input) => jetpack.step(dt, p, input);
+  const jetpack = new Jetpack(w.gear.back);
+  player.boost = flightIn(jetpack, tools.machines, scene);
   player.belt = (x, y, z) => beltUnder(x, y, z, tools.belts.laid.values());
   const powered = (id: number) => !!tools.machines.placed.get(id)?.state.powered;
   const zipline = new Zipline(

@@ -15,6 +15,7 @@ export interface InteractPrompt {
   key: string;
   label: string;
   subtitle?: string;
+  progress?: number;
 }
 
 /**
@@ -26,6 +27,8 @@ export class Interaction {
   prompt: InteractPrompt | null = null;
   /** The floating cores (set once the session has them). */
   cores: CoreCrystals | null = null;
+  /** The gravity anomalies' orbiting fragments. */
+  anomalies: { aimed(eye: THREE.Vector3, fwd: THREE.Vector3): number | null } | null = null;
   private target: BranchSpawn | null = null;
   private readonly fwd = new THREE.Vector3();
   private readonly to = new THREE.Vector3();
@@ -58,12 +61,16 @@ export class Interaction {
     this.camera.getWorldDirection(this.fwd);
     const eye = this.camera.position;
     const core = this.cores?.aimed(eye, this.fwd, this.player.pos);
-    if (core) {
+    const shard = core ? null : (this.anomalies?.aimed(eye, this.fwd) ?? null);
+    if (core || shard !== null) {
       if (this.target) this.vegetation.setHighlight(null);
       this.target = null;
-      this.prompt = { key: "E", label: `Recoger ${ITEMS.overclock_core.name}` };
+      this.prompt = {
+        key: "E",
+        label: core ? `Recoger ${ITEMS.overclock_core.name}` : "Recoger fragmento gravitónico",
+      };
       if (!input.pressed("interact")) return;
-      this.cores?.pick(core.id);
+      this.cores?.pick(core?.id ?? shard ?? 0);
       this.anim.grab();
       this.audio.pickup();
       return;

@@ -1,13 +1,14 @@
 import type { ItemId } from "../data/items";
+import { BELT_ITEM, type BeltTier, tierOf } from "../data/ports";
 import type { Inventory } from "../net/protocol";
 export const walls = ["wall", "window_wall", "door_wall", "belt_wall", "pipe_wall"] as const;
 export const roofs = ["roof", "skylight_roof"] as const;
 const families: readonly (readonly ItemId[])[] = [
   walls,
-  ["foundation", "ramp", "stairs", "walkway", "pillar"],
+  ["foundation", "ramp", "stairs", "walkway", "pillar", "grav_foundation", "energy_rail"],
   roofs,
   ["splitter", "merger", "smart_splitter"],
-  ["belt", "belt2"],
+  ["belt", "belt2", "grav_conduit"],
 ];
 export function nextVariant(id: ItemId, inventory: Inventory) {
   const group = families.find((g) => g.includes(id));
@@ -18,3 +19,6 @@ export function nextVariant(id: ItemId, inventory: Inventory) {
     }
   return null;
 }
+/** The next belt tier the player carries after `tier` (1 → 2 → 3 → 1), or null with no other kind in the inventory. */
+export const nextTier = (tier: BeltTier, inventory: Inventory): BeltTier | null =>
+  tierOf(nextVariant(BELT_ITEM[tier], inventory)) ?? null;

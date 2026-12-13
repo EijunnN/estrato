@@ -6,6 +6,14 @@ import { freshTech } from "../../../src/shared/data/tech";
 function state(): StepState {
   return { campaign: freshCampaign(), tech: freshTech(), inventory: {}, gear: { face: null }, machines: [] };
 }
+test("phase 7 guidance includes all four held decks and a running machine", () => {
+  const s = state();
+  s.campaign.phase = 7;
+  s.campaign.done = ["graviton", "field"];
+  s.machines = [{ type: "grav_anchor" }];
+  expect(nextStep(s)).toMatch(/4 cimientos.*máquina en marcha/);
+  expect(phaseDef(s.campaign).objectives.find((o) => o.id === "levitation")?.hint).toContain("4 cimientos");
+});
 test("smelt_nexus and first_belt follow local kits, shared machines and research", () => {
   const s = state();
   s.campaign.done = ["recon", "first_power"];

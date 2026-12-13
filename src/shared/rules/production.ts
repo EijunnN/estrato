@@ -4,7 +4,10 @@ import { assembleRecipe } from "../data/production/assembling";
 import { manufactureRecipe } from "../data/production/manufacturing";
 import { refineInputs, refineRecipe } from "../data/production/refining";
 import { smeltRecipe } from "../data/production/smelting";
+import { forgeRecipe, SYNTHESIS } from "../gravity/forge";
 import type { Inventory, MachineState } from "../net/protocol";
+import { isLab, LABS } from "../physics/catalog";
+import { cycles } from "../physics/cycles";
 import type { FluidKind } from "../refining/fluids";
 
 /**
@@ -27,13 +30,24 @@ export const BYPRODUCT_ROOM = 30;
 type Producer = Pick<MachineState, "type" | "recipe" | "input" | "output" | "water">;
 
 /** Machines that run a recipe: what comes in waits in `input`, what they make in `output`. */
-export const MAKERS: ReadonlySet<MachineType> = new Set(["smelter", "assembler", "refinery", "manufacturer"] as const);
+export const MAKERS: ReadonlySet<MachineType> = new Set<MachineType>([
+  ...(Object.keys(LABS) as MachineType[]),
+  "smelter",
+  "assembler",
+  "refinery",
+  "manufacturer",
+  "graviton_synth",
+  "field_forge",
+] as const);
 
 /** Assemblers and manufacturers keep each ingredient apart: each fills to its capacity, never taking another's room. */
-export const perIngredient = (type: MachineType) => type === "assembler" || type === "manufacturer";
+export const perIngredient = (type: MachineType) => MAKERS.has(type) && type !== "smelter" && type !== "refinery";
 
 /** The cycle of the recipe `m` runs, if it runs one. */
 export function cycleOf(m: Pick<MachineState, "type" | "recipe">): Cycle | undefined {
+  if (isLab(m.type)) return cycles[m.type];
+  if (m.type === "graviton_synth") return SYNTHESIS;
+  if (m.type === "field_forge") return forgeRecipe(m.recipe);
   if (m.type === "smelter") {
     const r = smeltRecipe(m.recipe);
     return r && { uses: [[r.input, r.inCount]], makes: [r.output, r.outCount], seconds: r.seconds };

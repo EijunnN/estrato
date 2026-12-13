@@ -1,4 +1,4 @@
-import { PHASES } from "../../../shared/campaign/phases";
+import { ALL_PHASES } from "../../../shared/campaign/phases";
 import { codexOf } from "../../../shared/codex/itemCodex";
 import { ITEMS, type ItemId } from "../../../shared/data/items";
 import { MACHINES, machineFor } from "../../../shared/data/machines";
@@ -48,7 +48,7 @@ export function searchView({ ui, time }: HoloContext, list: ScrollList, query: s
   if (!results.length) ui.text("Sin coincidencias · prueba gas, energía o polímero", 220, 244, { size: 22 });
 }
 export function cargoView({ ui, campaign }: HoloContext, n: number) {
-  const phase = PHASES[n - 1]!;
+  const phase = ALL_PHASES[n - 1]!;
   ui.text(`CARGAMENTO DE FASE ${n}  /  ${phase.name}`, 220, 133, { size: 26, bold: true });
   ui.text("Entrega los materiales en un Nexo (E o cinta) y completa los objetivos para lanzar la fase.", 36, 213, {
     size: 20,
@@ -56,7 +56,11 @@ export function cargoView({ ui, campaign }: HoloContext, n: number) {
   for (const [i, [id, count]] of Object.entries(phase.cargo).entries()) {
     const item = id as ItemId;
     const got =
-      n < campaign.phase || campaign.completed ? count : n === campaign.phase ? (campaign.cargo[item] ?? 0) : 0;
+      n < campaign.phase || (n === campaign.phase && campaign.completed)
+        ? count
+        : n === campaign.phase
+          ? (campaign.cargo[item] ?? 0)
+          : 0;
     ui.itemIcon(item, 36, 257 + i * 90, 64);
     ui.button(`codex:${id}`, `${ITEMS[item].name}    ${got} / ${count}`, 120, 257 + i * 90, 660, 64);
   }

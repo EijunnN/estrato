@@ -49,8 +49,10 @@ export const STEP_UP = 1.5;
 export { isStructureType, STRUCTURE_FOR_ITEM, STRUCTURES, type StructureDef } from "../structures/catalog";
 
 export const isRoof = (t: StructureType) => t === "roof" || t === "skylight_roof";
-export const isDeck = (t: StructureType) => t === "foundation" || isRoof(t);
-export const isWall = (t: StructureType) => t === "wall" || t.endsWith("_wall");
+export const isDeck = (t: StructureType) => t === "foundation" || t === "grav_foundation" || isRoof(t);
+/** The energy rail: a wall only 1.1 m tall on a deck's edge, that holds nothing up. */
+export const isRail = (t: StructureType) => t === "energy_rail";
+export const isWall = (t: StructureType) => t === "wall" || t.endsWith("_wall") || isRail(t);
 export const isUpright = (t: StructureType) => isWall(t) || t === "pillar";
 export const riseOf = (t: StructureType) => (t === "stairs" ? STRUCTURE.FLOOR : t === "ramp" ? STRUCTURE.RISE : 0);
 
@@ -85,7 +87,8 @@ export function pieceTop(s: StructureState, x: number, z: number, margin = 0): n
 /** Bottom and top of what a piece fills (the footings left out: they only reach down to the ground). */
 export function pieceSpan(s: StructureState): [number, number] {
   if (isRoof(s.type)) return [s.y - STRUCTURE.ROOF, s.y];
-  if (s.type === "foundation") return [s.y - STRUCTURE.SLAB, s.y];
+  if (s.type === "foundation" || s.type === "grav_foundation") return [s.y - STRUCTURE.SLAB, s.y];
+  if (isRail(s.type)) return [s.y, s.y + STRUCTURE.RAIL_H];
   if (s.type === "ramp") return [s.y - 0.5, s.y + STRUCTURE.RISE];
   if (s.type === "walkway") return [s.y - STRUCTURE.WALKWAY_DECK, s.y];
   return [s.y, s.y + STRUCTURE.FLOOR];

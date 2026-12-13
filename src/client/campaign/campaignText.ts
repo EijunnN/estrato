@@ -13,7 +13,8 @@ import {
 export const campaignNow: { state: CampaignState | null } = { state: null };
 
 /** "FASE 2 / 4". */
-export const phaseTag = (s: CampaignState) => (s.completed ? "CAMPAÑA COMPLETADA" : `FASE ${s.phase} / ${LAST_PHASE}`);
+export const phaseTag = (s: CampaignState) =>
+  s.completed ? "CAMPAÑA COMPLETADA" : s.phase >= 5 ? `FASE ${s.phase} · EXPANSIÓN` : `FASE ${s.phase} / ${LAST_PHASE}`;
 
 /** "2 / 3 objetivos". */
 export function objectiveCount(s: CampaignState): string {

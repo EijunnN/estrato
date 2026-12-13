@@ -12,6 +12,10 @@ type Research = NonNullable<BuildDeps["research"]>;
  */
 export function nexusSink(tech: TechSystem, campaign: CampaignSystem): Research {
   return {
+    produced: (item) => {
+      if (item === "warp_engine") campaign.record("warp");
+    },
+    conduitDelivered: () => campaign.record("grav_logistics"),
     needs: (item: ItemId) => tech.needs(item) + campaign.needs(item),
     deliver: (item: ItemId) => tech.deliver(item) || campaign.deliver(item),
     contribute: (p: ServerPlayer, item: ItemId | null) => tech.contribute(p, item),
@@ -30,6 +34,7 @@ export function roomCampaign(
 ): CampaignSystem {
   return new CampaignSystem({
     ...d,
+    grantExpansion: (id) => tech.grantExpansion(id),
     machine: (id) => build().machines.all.get(id),
     world: (flags) => {
       const b = build();

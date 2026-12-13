@@ -1,3 +1,4 @@
+@import "./orbit/orbit.css";
 @import "./control/control.css";
 /* Entry stylesheet: one small file per UI area. */
 @import "./ui/styles/base.css";
@@ -25,4 +26,22 @@
   outline-offset: 5px;
   border-radius: 50%;
   filter: drop-shadow(0 0 4px #ff3214);
+}
+
+#prompt.recovering {
+  border-color: #ff7751;
+  background: #210f0df2;
+  min-width: 250px;
+  padding-bottom: 13px;
+  overflow: hidden;
+}
+#prompt.recovering::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  transform-origin: left;
+  transform: scaleX(var(--charge));
+  background: linear-gradient(90deg, #ff4326, #ffcb77);
+  box-shadow: 0 0 10px #ff5835;
 }

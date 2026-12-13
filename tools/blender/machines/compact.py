@@ -35,6 +35,20 @@ def pack_surface(path):
                 a.update(bufferView=first, componentType=5121, normalized=True, byteOffset=k)
             packed[first] = block
 
+    # Normalized signed bytes preserve hard edges while making room for the science line.
+    for index in {p["attributes"]["NORMAL"] for m in doc["meshes"] for p in m["primitives"]}:
+        a = accessors[index]
+        i = a["bufferView"]
+        view = views[i]
+        start = view.get("byteOffset", 0)
+        assert a["componentType"] == 5126 and view["byteLength"] == a["count"] * 12
+        block = bytearray(a["count"] * 4)
+        for j, xyz in enumerate(struct.iter_unpack("<fff", binary[start:start + view["byteLength"]])):
+            struct.pack_into("<bbb", block, j * 4, *(round(x * 127) for x in xyz))
+        a.update(componentType=5120, normalized=True)
+        packed[i] = block
+    for field in ("extensionsUsed", "extensionsRequired"):
+        doc.setdefault(field, []).append("KHR_mesh_quantization")
     data = bytearray()
     remap = {}
     doc["bufferViews"] = []

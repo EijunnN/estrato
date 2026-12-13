@@ -1,5 +1,6 @@
 import type { ItemId } from "../data/items";
 import type { Cost } from "../data/recipes";
+import { EXPANSION_PHASES, EXPANSIONS } from "./expansions";
 
 /**
  * The co-op campaign "Control Orbital · Proyecto Estrato": four phases the whole room plays through together. Each
@@ -9,6 +10,7 @@ import type { Cost } from "../data/recipes";
  */
 
 export type ObjectiveId =
+  | import("../orbit/catalog").Deed
   | "recon"
   | "first_power"
   | "smelt_nexus"
@@ -19,7 +21,18 @@ export type ObjectiveId =
   | "heavy_logistics"
   | "high_power"
   | "fission"
-  | "integrated";
+  | "integrated"
+  | "strata"
+  | "cryogenics"
+  | "confinement"
+  | "graviton"
+  | "field"
+  | "levitation"
+  | "grav_logistics"
+  | "warp"
+  | "plasma"
+  | "antipower"
+  | "dual_grid";
 
 export interface ObjectiveDef {
   id: ObjectiveId;
@@ -84,10 +97,12 @@ export const PHASES: readonly PhaseDef[] = [
 ];
 
 export const LAST_PHASE = PHASES.length;
+export const ALL_PHASES = [...PHASES, ...EXPANSION_PHASES];
+export { ENERGY_PHASE, QUANTUM_PHASE } from "./expansions";
 
 /** The room's campaign as saved and sent to players. */
 export interface CampaignState {
-  /** The phase in play, 1..4 (stays at 4 once the campaign is complete). */
+  /** The phase in play, 1..4, or 5–7 after accepting an expansion (expansions.ts). */
   phase: number;
   /** Objectives of the phase in play already met (they stay met). */
   done: ObjectiveId[];
@@ -102,9 +117,9 @@ export interface CampaignState {
 export const freshCampaign = (): CampaignState => ({ phase: 1, done: [], cargo: {}, flags: [], completed: false });
 
 export const phaseDef = (s: Pick<CampaignState, "phase">): PhaseDef =>
-  PHASES[Math.min(Math.max(1, s.phase), LAST_PHASE) - 1]!;
+  EXPANSIONS[s.phase]?.def ?? PHASES[Math.min(Math.max(1, s.phase), LAST_PHASE) - 1]!;
 
-const OBJECTIVE_IDS = new Set<string>(PHASES.flatMap((p) => p.objectives.map((x) => x.id)));
+const OBJECTIVE_IDS = new Set<string>(ALL_PHASES.flatMap((p) => p.objectives.map((x) => x.id)));
 
 /** A saved or received campaign made safe: unknown fields dropped, numbers clamped (missing: a fresh one). */
 export function sanitizeCampaign(raw: unknown): CampaignState {
@@ -112,7 +127,7 @@ export function sanitizeCampaign(raw: unknown): CampaignState {
   if (!raw || typeof raw !== "object") return s;
   const r = raw as Partial<Record<keyof CampaignState, unknown>>;
   if (typeof r.phase === "number" && Number.isFinite(r.phase))
-    s.phase = Math.min(Math.max(1, Math.floor(r.phase)), LAST_PHASE);
+    s.phase = EXPANSIONS[r.phase] ? r.phase : Math.min(Math.max(1, Math.floor(r.phase)), LAST_PHASE);
   const ids = phaseDef(s).objectives.map((x) => x.id);
   if (Array.isArray(r.done)) s.done = ids.filter((id) => (r.done as unknown[]).includes(id));
   const cost = phaseDef(s).cargo;

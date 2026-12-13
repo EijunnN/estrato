@@ -16,6 +16,9 @@ export interface Footprint {
   hz: number;
 }
 
+/** Machines that are a deck to step onto, not a body to walk around: [radius, height of the deck] (m). */
+const WALK_ON: Partial<Record<MachineType, [number, number]>> = { grav_lift: [1.62, 0.2], hover_pad: [3.05, 0.25] };
+
 const cache = new Map<MachineType, Footprint>();
 
 /**
@@ -50,6 +53,8 @@ export function machineCollider(
   m: Pick<MachineState, "type" | "x" | "z" | "rot" | "floors">,
   y: number,
 ): CylinderCollider {
+  const deck = WALK_ON[m.type];
+  if (deck) return { x: m.x, z: m.z, radius: deck[0], bottom: y - 1, top: y + deck[1], full: true };
   const f = footprint(m.type);
   const cos = Math.cos(m.rot);
   const sin = Math.sin(m.rot);

@@ -48,9 +48,10 @@ export const mapPage: Page = {
     drawPlayer(g, map.view, { id: 0, name: c.player.name, hue: c.player.hue }, x, z, yaw, true);
     for (const rover of map.feeds.rovers?.() ?? []) {
       const pt = map.view.toScreen(rover.x, rover.z, { x: 0, y: 0 });
-      ui.stroke(pt.x - 8, pt.y - 8, 16, 16, C.amber, 2);
+      const tone = rover.kind ? "#b39bff" : C.amber;
+      ui.stroke(pt.x - 8, pt.y - 8, 16, 16, tone, 2);
       ui.fill(pt.x + 10, pt.y + 10, 70, 23, "#082331");
-      ui.text("ROVER", pt.x + 14, pt.y + 22, { color: C.amber, size: 15, bold: true });
+      ui.text(rover.kind ? "HOVER" : "ROVER", pt.x + 14, pt.y + 22, { color: tone, size: 15, bold: true });
     }
     map.pins.draw(c);
     g.restore();

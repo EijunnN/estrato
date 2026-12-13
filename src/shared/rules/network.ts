@@ -83,7 +83,7 @@ export function networkStats(members: MachineState[]): NetworkStats {
       s.batteries++;
       s.storedMJ += m.charge ?? 0;
       s.storeMJ += def.capacity;
-      if ((m.charge ?? 0) > 0) s.capacityKW += POWER.DISCHARGE_KW;
+      if (!m.adrift && (m.charge ?? 0) > 0) s.capacityKW += POWER.DISCHARGE_KW;
       s.usedKW += Math.max(0, -(m.flow ?? 0)); // what it gives (charging is drawn from the others' output)
     } else if (isGenerator(m)) {
       s.generators++;

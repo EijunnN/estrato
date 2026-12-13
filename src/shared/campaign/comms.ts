@@ -12,7 +12,11 @@ export const PHASE_BRIEF: Record<number, string> = {
   1: "Enlace de telemetría estable. Inicia extracción de ferrita y despliegue de energía base.",
   2: "Fase 2 autorizada. Expande la planta: ensamblaje, vapor presurizado y extracción en atmósfera tóxica.",
   3: "Fase 3 autorizada. Establece logística de largo alcance y potencia de alto calibre.",
+  6: "Fase 6 · Revolución energética. Ensambla celdas de fusión y cápsulas de antimateria. La estación necesita reservas.",
+  5: "Fase 5 · El umbral cuántico. La singularidad altera los sensores orbitales. Investiga el subsuelo y envía núcleos cuánticos.",
   4: "Fase 4 autorizada. Ensamblaje orbital del Proyecto Estrato. Prioridad máxima.",
+  8: "Aurora autorizada. Pulsa O junto a un poste eléctrico para iniciar la construcción del puerto.",
+  7: "Fase 7 · La gravedad es una elección. La singularidad curva nuestras órbitas. Cristaliza materia estabilizada y aprende a anular el peso.",
 };
 
 /** When an objective is met. */
@@ -27,6 +31,25 @@ export const OBJECTIVE_DONE: Record<ObjectiveId, string> = {
   heavy_logistics: "Logística pesada en servicio. Rutas registradas en telemetría.",
   high_power: "Potencia de alto calibre disponible. Manufactura autorizada.",
   fission: "Fisión controlada. Refrigeración dentro de parámetros.",
+  plasma: "Primera luz. La central de fusión ya entrega potencia.",
+  antipower: "La central de antimateria entra en carga.",
+  dual_grid: "Red estelar sincronizada. El acelerador recibe energía de las dos centrales.",
+  strata: "Sondeo profundo confirmado. El iridio y el helio-3 ya están disponibles.",
+  cryogenics: "Campo magnético frío y estable. Acelerador en línea.",
+  confinement: "Confinamiento verificado. Prepara la carga científica en el Nexo.",
+  graviton: "Primer cristal gravitónico confirmado. La materia ya obedece al campo.",
+  field: "Campo gravitacional local estable. Los sensores registran peso alterado en la colonia.",
+  levitation: "Industria suspendida en servicio. La estructura flota dentro de márgenes.",
+  grav_logistics: "Carga en tránsito sin peso. Logística gravitacional validada.",
+  spaceport: "Aurora lista para embarcar.",
+  dock: "Acoplamiento confirmado. Bienvenidos a la estación.",
+  eva: "Traje EVA en línea.",
+  rock: "Primera muestra orbital recibida.",
+  spacework: "Producción orbital confirmada.",
+  convoy: "Puente logístico operativo.",
+  scope:
+    "AURA · La energía disponible supera la producción de la colonia. Autorizado el Proyecto Horizonte de Sucesos.",
+  warp: "Motor de distorsión ensamblado. La estación prepara el dique de la nave de tránsito.",
   integrated: "Red integrada: drones y ferrocarril operando en paralelo.",
 };
 
@@ -39,5 +62,9 @@ export const LAUNCHED: Record<number, string> = {
   1: "Cápsula de Fase 1 en órbita. Recepción confirmada. Buen trabajo, colonia.",
   2: "Cápsula de Fase 2 acoplada. La frontera industrial queda registrada.",
   3: "Cápsula de Fase 3 en órbita de transferencia. Red de largo alcance validada.",
+  6: "Reservas orbitales recibidas. Ya tenemos energía para estudiar la gravedad de la singularidad.",
+  5: "Núcleos cuánticos recibidos. Estación lista para investigar nuevas fuentes de energía.",
+  8: "AURA · Datos verificados. Proyecto Horizonte de Sucesos autorizado.",
+  7: "Componentes de tránsito recibidos. La estación construye la nave: pronto podréis abandonar la superficie.",
   4: "Ensamblaje orbital completado. Proyecto Estrato operativo. Colonia Estrato: bienvenida a la órbita.",
 };

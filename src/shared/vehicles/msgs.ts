@@ -1,11 +1,11 @@
 import type { ItemId } from "../data/items";
 import type { RoverState } from "./rover";
-export type Drive = { t: "rover_drive"; braking: boolean } & Pick<
+export type Drive = { t: "rover_drive"; braking: boolean; alt?: number } & Pick<
   RoverState,
   "id" | "x" | "y" | "z" | "yaw" | "pitch" | "roll" | "speed" | "steer"
 >;
 export type RoverClientMsg =
-  | { t: "rover_place"; x: number; z: number; yaw: number }
+  | { t: "rover_place"; x: number; z: number; yaw: number; kind?: "hover" }
   | { t: "rover_board" | "rover_pickup" | "rover_horn"; id: number }
   | { t: "rover_exit" }
   | Drive

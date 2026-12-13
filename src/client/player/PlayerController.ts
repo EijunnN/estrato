@@ -44,6 +44,8 @@ export class PlayerController {
   belt: ((x: number, y: number, z: number) => BeltFloor | null) | null = null;
   /** How fast the belt they stand on carries them (m/s), while `on`. */
   readonly ride = { on: false, vx: 0, vz: 0 };
+  /** How much they weigh here, times normal (gravity fields, lifts and the harness set it each step, in boost). */
+  gravity = 1;
   /** Where the player wants to go this step (horizontal, length ≤ 1). */
   readonly wish = new THREE.Vector3();
 
@@ -138,7 +140,7 @@ export class PlayerController {
     this.boost?.(dt, this, input);
 
     // --- Integrate ---
-    this.vel.y -= PLAYER.GRAVITY * dt;
+    this.vel.y -= PLAYER.GRAVITY * this.gravity * dt;
     const x0 = this.pos.x,
       z0 = this.pos.z;
     this.pos.addScaledVector(this.vel, dt);

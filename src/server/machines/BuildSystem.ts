@@ -1,7 +1,10 @@
+import { contractHint, contractPhase } from "../../shared/campaign/expansions";
 import { ITEMS, type ItemId, isItemId } from "../../shared/data/items";
 import { MACHINES, type MachineType, machineFor } from "../../shared/data/machines";
-import { liftFloors } from "../../shared/data/ports";
+import { beltTier, liftFloors } from "../../shared/data/ports";
+import { RECIPE_BY_ID } from "../../shared/data/recipes";
 import { floorTop } from "../../shared/data/structures";
+import { techDone } from "../../shared/data/tech";
 import type { ClientMsg } from "../../shared/net/protocol";
 import type { TrainClientMsg } from "../../shared/net/trainMsgs";
 import { checkPlacement } from "../../shared/rules/placement";
@@ -49,14 +52,14 @@ export class BuildSystem {
   private readonly signals: TeamSignals;
 
   constructor(private readonly d: BuildDeps) {
-    this.machines = new MachineSim(() => d.sun?.() ?? 1);
+    this.machines = new MachineSim(() => d.sun?.() ?? 1, d.research?.produced);
     this.signals = new TeamSignals((m) => d.broadcast(m));
     this.trees = new TreeLedger(d.world);
     const machines = () => this.machines.all.values();
     this.structures = new StructureSystem({ ...d, machines, felled: (t) => this.trees.felled.has(t) });
     d.floorY = (x, z, level) => floorTop(this.structures.all.values(), x, z, level);
     this.wires = new WireSystem(this.machines, d, (p, item, x, z, rot) => this.place(p, item, x, z, rot));
-    this.belts = new BeltSim(this.machines, d.research);
+    this.belts = new BeltSim(this.machines, d.research, d.research?.conduitDelivered);
     const put = (type: MachineType) => (p: ServerPlayer, x: number, z: number, rot: number, at?: PlaceOpts) =>
       this.placeType(p, type, x, z, rot, at);
     this.laying = new BeltSystem(this.belts, this.machines, d, put("support"));
@@ -98,11 +101,11 @@ export class BuildSystem {
       this.wires.wirePole(p, msg.from, msg.x, msg.z, msg.rot, msg.tower ? "power_tower" : "pole");
     else if (msg.t === "unwire" && finite(msg.cable)) this.wires.unwire(p, msg.cable);
     else if (msg.t === "belt" && finite(msg.a, msg.aPort, msg.b, msg.bPort))
-      this.laying.belt(p, msg.a, msg.aPort, msg.b, msg.bPort, msg.tier === 2 ? 2 : 1, styleOf(msg.style));
+      this.laying.belt(p, msg.a, msg.aPort, msg.b, msg.bPort, beltTier(msg.tier), styleOf(msg.style));
     else if (msg.t === "beltSupport" && finite(msg.from, msg.fromPort, msg.x, msg.z))
       this.laying.support(p, msg.from, msg.fromPort, msg.x, msg.z, supportOf(msg));
     else if (msg.t === "unbelt" && finite(msg.belt)) this.laying.unbelt(p, msg.belt);
-    else if (msg.t === "upgradeBelt" && finite(msg.belt)) this.laying.upgrade(p, msg.belt);
+    else if (msg.t === "upgradeBelt" && finite(msg.belt)) this.laying.upgrade(p, msg.belt, msg.tier);
     else if (msg.t === "belt_take" && finite(msg.id))
       this.laying.take(p, msg.id, finite(msg.itemId) ? msg.itemId : undefined);
     else if (msg.t === "pipe" && finite(msg.a, msg.b)) this.piping.pipe(p, msg.a, msg.b, styleOf(msg.style));
@@ -151,6 +154,8 @@ export class BuildSystem {
   /** Place a machine, paying the item it is built from (a kit; a belt for a support). */
   private placeType(p: ServerPlayer, type: MachineType, x: number, z: number, rot: number, o: PlaceOpts = {}) {
     const item = MACHINES[type].item;
+    const tech = RECIPE_BY_ID.get(type)?.tech;
+    if (this.d.research && contractPhase(tech) && !techDone(this.d.research.state, tech!)) return contractHint(tech);
     if ((p.inventory[item] ?? 0) < 1) return `No tienes ${ITEMS[item].name}`;
     const { aimY, rise, level } = o;
     const at = checkPlacement(this.d.world, {

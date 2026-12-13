@@ -1,11 +1,15 @@
 import type { ItemId } from "../../shared/data/items";
 import { MACHINES, type MachineType } from "../../shared/data/machines";
 import { liftFloors } from "../../shared/data/ports";
+import { isGravity } from "../../shared/gravity/catalog";
 import { defaultLogic, LOGIC_TYPES, sanitizeLogic, sanitizeText } from "../../shared/logic/logic";
 import type { Inventory, MachineState } from "../../shared/net/protocol";
 import { levelOf, OVERCLOCKABLE, speedMult } from "../../shared/overclock/overclock";
+import { isLab } from "../../shared/physics/catalog";
+import { efficiency } from "../../shared/physics/cycles";
 import { botsOf } from "../../shared/robots/robots";
-import { canRun, cycleOf } from "../../shared/rules/production";
+import { canRun, cycleOf, MAKERS } from "../../shared/rules/production";
+import { gravityWants, tidyGravity } from "../gravity/machines";
 
 /** A machine as saved: saves from before smelters and storage (v1) lack their fields. */
 export type SavedMachine = Pick<MachineState, "id" | "type" | "x" | "z" | "rot" | "hue" | "node"> &
@@ -47,6 +51,12 @@ export function blankMachine(m: SavedMachine): MachineState {
   if (LOGIC_TYPES.has(out.type)) out.logic = sanitizeLogic(out.type, out.logic, defaultLogic(out.type));
   else delete out.logic;
   if (out.type === "sign_panel") out.text = sanitizeText(out.text);
+  if (isGravity(m.type)) tidyGravity(out);
+  if (isLab(m.type)) {
+    out.cooling = 0;
+    out.temperature = Math.min(100, Math.max(20, m.temperature ?? 20));
+    out.tripped = out.temperature >= 100 || (!!m.tripped && out.temperature > 60);
+  }
   return out;
 }
 
@@ -66,6 +76,8 @@ export const total = (inv: Inventory) => Object.values(inv).reduce((n, v) => n +
 
 /** Does this machine ask its network for power right now? (Full or idle machines draw nothing.) */
 export function wantsPower(m: MachineState): boolean {
+  if (m.adrift) return false;
+  if (isLab(m.type) && (m.tripped || (m.type === "cooling_tower" && !m.cooling))) return false;
   if (m.standby) return false; // paused by a player
   if (m.type === "extractor") return m.stored < MACHINES.extractor.capacity;
   // Pumps and gas collectors idle once what they pumped has nowhere to go.
@@ -75,13 +87,14 @@ export function wantsPower(m: MachineState): boolean {
     return m.droneMode !== "receive" && !!m.hasDrone && (m.droneStatus === "away" || (m.recharge ?? 0) > 0);
   if (m.type === "train_station") return m.trainStatus === "loading" || m.trainStatus === "unloading";
   if (m.type === "floodlight" || m.type === "radar_tower") return true; // towers draw whenever they are on
+  if (isGravity(m.type) && !MAKERS.has(m.type)) return gravityWants(m);
   if (m.type === "roboport") return botsOf(m) > 0; // a roboport keeps its bots charged
   return canRun(m); // smelters, assemblers, refineries: a recipe, its ingredients (and fluid), room for what it makes
 }
 
 /** Run a powered consumer for `dt` at `factor` of full power (cores speed it up); true if what players see changed. */
-export function runConsumer(m: MachineState, power: number, dt: number): boolean {
-  const factor = power * speedMult(m);
+export function runConsumer(m: MachineState, power: number, dt: number, produced?: (item: ItemId) => void): boolean {
+  const factor = power * speedMult(m) * (isLab(m.type) ? efficiency(m.temperature ?? 20) : 1);
   if (m.type === "extractor") {
     const before = Math.floor(m.stored);
     m.stored = Math.min(MACHINES.extractor.capacity, m.stored + MACHINES.extractor.rate * factor * dt);
@@ -98,6 +111,10 @@ export function runConsumer(m: MachineState, power: number, dt: number): boolean
     m.recharge = Math.max(0, m.recharge - factor * dt);
     return m.recharge === 0;
   }
+  if (m.type === "grav_coupler" || m.type === "hover_pad") {
+    m.progress = Math.min(2, m.progress + factor * dt); // a budget the gravity system spends (seconds of full power)
+    return false;
+  }
   const c = cycleOf(m);
   if (!c) return false;
   const before = Math.floor(m.progress * 10);
@@ -106,7 +123,11 @@ export function runConsumer(m: MachineState, power: number, dt: number): boolean
   while (m.progress >= 1 && canRun(m)) {
     for (const [item, n] of c.uses) m.input[item] = (m.input[item] ?? 0) - n;
     if (c.fluid) m.water = Math.max(0, m.water - c.fluid[1]);
-    m.output[c.makes[0]] = (m.output[c.makes[0]] ?? 0) + c.makes[1];
+    if (m.type === "cooling_tower") m.input.coolant = (m.input.coolant ?? 0) + 1;
+    else {
+      m.output[c.makes[0]] = (m.output[c.makes[0]] ?? 0) + c.makes[1];
+      produced?.(c.makes[0]);
+    }
     if (c.extra) m.output[c.extra[0]] = (m.output[c.extra[0]] ?? 0) + c.extra[1];
     m.progress -= 1;
     done = true;

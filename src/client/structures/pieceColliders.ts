@@ -29,6 +29,7 @@ export function pieceColliders(s: StructureState, footed: boolean): CylinderColl
       box(s, 0, 0, DOOR_HALF, WALL_HZ, y + DOOR_H, y + FLOOR),
     ];
   }
+  if (s.type === "energy_rail") return [box(s, 0, 0, hx, 0.06, y, y + RAIL_H)];
   if (isUpright(s.type)) return [box(s, 0, 0, hx, hz, y, y + FLOOR)];
   if (isRoof(s.type)) return [{ ...box(s, 0, 0, hx, hz, y - STRUCTURE.ROOF, y), full: true }];
   if (s.type === "stairs") {

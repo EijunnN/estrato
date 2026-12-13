@@ -1,8 +1,8 @@
 import type { ItemId } from "../../shared/data/items";
-import { DEFAULT_FILTERS, machinePorts } from "../../shared/data/ports";
+import { type BeltTier, beltTier, DEFAULT_FILTERS, machinePorts } from "../../shared/data/ports";
 import type { BeltState, MachineState } from "../../shared/net/protocol";
 import type { RouteStyle } from "../../shared/routing/route";
-import { BELT, beltSpeed } from "../../shared/rules/belts";
+import { BELT, flowSpeed } from "../../shared/rules/belts";
 import type { MachineSim } from "../machines/MachineSim";
 import type { ResearchSink } from "../tech/TechSystem";
 import { accept, hands, passesOn, roomAtStart, takeOne, takesKind } from "./beltIo";
@@ -16,16 +16,12 @@ export const view = (b: BeltState): BeltState => ({
   ...b,
   items: b.items.map((it) => ({ id: it.id, item: it.item, d: Math.round(it.d * 100) / 100 })),
 });
+/** A plain belt keeps no `tier` (as before there were tiers). */
+const tiered = (tier: BeltTier) => (tier === 1 ? {} : { tier });
 
 /**
- * Conveyor belts and the items riding them. Every tick items move toward the
- * belt's end at its speed (beltSpeed: a Mk2 runs twice as fast), never closer than BELT.ITEM_SPACING to the one
- * ahead (so a belt whose end cannot deliver fills up and stops, and starts
- * again when there is room). The head item goes into the input machine when
- * it reaches the end and fits; when the start is clear the output machine puts
- * the next item on (storage only what the far end can take). Supports and
- * lifts pass items straight on; splitters and mergers take turns between their
- * ports, smart splitters follow their rules (routers.ts). Changed belts are batched and flushed a few times per second.
+ * Belts stop when full and resume as soon as the destination accepts an item.
+ * Routers handle splitters and mergers. Changed belts are broadcast in batches.
  */
 export class BeltSim {
   readonly all = new Map<number, BeltState>();
@@ -40,12 +36,16 @@ export class BeltSim {
       this.put(b, item);
       this.dirty.add(b.id);
     },
-    delivered: (b) => this.dirty.add(b.id),
+    delivered: (b) => {
+      this.dirty.add(b.id);
+      if (b.tier === 3) this.conduitDelivered?.();
+    },
   });
 
   constructor(
     private readonly machines: MachineSim,
     private readonly research?: ResearchSink,
+    private readonly conduitDelivered?: () => void,
   ) {}
 
   /** The belt on port `port` of machine `id` (a port holds one belt at most). */
@@ -55,8 +55,8 @@ export class BeltSim {
     return undefined;
   }
 
-  add(ends: BeltEnds, length: number, cost: number, tier: 1 | 2 = 1, style?: RouteStyle): BeltState {
-    const b: BeltState = { id: this.nextId++, ...ends, length, cost, items: [], ...(tier === 2 ? { tier } : {}) };
+  add(ends: BeltEnds, length: number, cost: number, tier: BeltTier = 1, style?: RouteStyle): BeltState {
+    const b: BeltState = { id: this.nextId++, ...ends, length, cost, items: [], ...tiered(tier) };
     if (style === "straight") b.style = style;
     this.all.set(b.id, b);
     return view(b);
@@ -68,11 +68,11 @@ export class BeltSim {
   }
 
   /** Change a belt's tier where it lies (its items keep riding); the belt as sent, or undefined if there is none. */
-  setTier(id: number, tier: 1 | 2): BeltState | undefined {
+  setTier(id: number, tier: BeltTier): BeltState | undefined {
     const b = this.all.get(id);
     if (!b) return undefined;
-    if (tier === 2) b.tier = 2;
-    else delete b.tier;
+    if (tier === 1) delete b.tier;
+    else b.tier = tier;
     return view(b);
   }
 
@@ -90,7 +90,7 @@ export class BeltSim {
   }
 
   load(belts: BeltState[], next: number) {
-    // Items saved before they had ids (or with clashing ones) get fresh ones.
+    // Items saved before they had ids (or with clashing ones) get fresh ones; an unknown tier is a plain belt.
     const ok = (id: unknown): id is number => Number.isInteger(id);
     const ids = belts.flatMap((b) => b.items.map((it) => it.id)).filter(ok);
     this.nextItem = Math.max(0, ...ids) + 1;
@@ -101,7 +101,8 @@ export class BeltSim {
         seen.add(id);
         return { ...it, id };
       });
-      this.all.set(b.id, { ...b, items });
+      const { tier, ...rest } = b;
+      this.all.set(b.id, { ...rest, items, ...tiered(beltTier(tier)) });
     }
     this.nextId = Math.max(next, Math.max(0, ...this.all.keys()) + 1);
   }
@@ -125,21 +126,24 @@ export class BeltSim {
   private step(b: BeltState, from: MachineState, to: MachineState, dt: number): boolean {
     let moved = false;
     let limit = b.length;
-    const speed = beltSpeed(b.tier);
+    const move = flowSpeed(b) * dt;
+    // The head goes in during the tick that takes it to the end and the line follows its whole move, so a fast belt
+    // loses no room to the tick there either. Mergers take their input heads in turn, splitters hand out (routers.ts).
+    const head = b.items[0];
+    if (to.type !== "merger" && head && head.d + move >= b.length - 1e-6 && accept(to, head.item, this.research)) {
+      b.items.shift();
+      if (b.tier === 3) this.conduitDelivered?.();
+      this.machines.touch(to.id);
+      limit = head.d + move - BELT.ITEM_SPACING;
+      moved = true;
+    }
     for (const it of b.items) {
-      const d = Math.min(it.d + speed * dt, limit);
+      const d = Math.min(it.d + move, limit);
       if (d > it.d + 1e-9) {
         it.d = d;
         moved = true;
       }
       limit = it.d - BELT.ITEM_SPACING;
-    }
-    // Mergers take their input heads in turn, splitters hand out in turn (routers.ts).
-    const head = b.items[0];
-    if (to.type !== "merger" && head && head.d >= b.length - 1e-6 && accept(to, head.item, this.research)) {
-      b.items.shift();
-      this.machines.touch(to.id);
-      moved = true;
     }
     if (!hands(from) && roomAtStart(b)) {
       // Machines send what they make and supports pass on what they get, whatever waits at the end

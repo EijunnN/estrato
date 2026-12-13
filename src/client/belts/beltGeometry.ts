@@ -7,22 +7,22 @@ export const BAND_DROP = 0.03;
 export const TILE = 0.8;
 const PILLAR_EVERY = 6;
 
-interface Part {
+export interface Part {
   pos: number[];
   nor: number[];
   uv: number[];
   idx: number[];
 }
-const part = (): Part => ({ pos: [], nor: [], uv: [], idx: [] });
+export const part = (): Part => ({ pos: [], nor: [], uv: [], idx: [] });
 
 /** At each sample: the point, its side (horizontal, to the right of travel) and up (normal to the band). */
-interface Frame {
+export interface Frame {
   p: Vec3;
   side: Vec3;
   up: Vec3;
 }
 
-function frames(path: BeltPath): Frame[] {
+export function frames(path: BeltPath): Frame[] {
   return path.points.map((p, i) => {
     const t = path.tangents[i] ?? { x: 0, y: 0, z: 1 };
     const l = Math.hypot(t.x, t.z) || 1;
@@ -40,7 +40,7 @@ const at = (f: Frame, s: number, u: number): Vec3 => ({
 });
 
 /** Sweep a profile (counter-clockwise in side/up coordinates, so faces point out) along the belt, flat-shaded per side. */
-function sweep(out: Part, fs: Frame[], dist: number[], shape: Array<[number, number]>, closed = true) {
+export function sweep(out: Part, fs: Frame[], dist: number[], shape: Array<[number, number]>, closed = true) {
   const edges = closed ? shape.length : shape.length - 1;
   for (let k = 0; k < edges; k++) {
     const [s0, u0] = shape[k] as [number, number];
@@ -102,7 +102,7 @@ function box(out: Part, c: Vec3, ax: Vec3, hx: number, hy: number, hz: number) {
 }
 
 /** Stands under the belt every few meters where it runs a little above the ground (not next to the machines; high up, between raised supports, it hangs free). */
-function pillars(out: Part, path: BeltPath, ground: Heightfield) {
+export function pillars(out: Part, path: BeltPath, ground: Heightfield) {
   for (let d = PILLAR_EVERY / 2; d < path.length - 1.2; d += PILLAR_EVERY) {
     if (d < 1.2) continue;
     const i = path.dist.findIndex((x) => x >= d);
@@ -158,33 +158,28 @@ export function beltGeometry(path: BeltPath, ground: Heightfield): THREE.BufferG
     ]);
   }
   pillars(metal, path, ground);
+  return assemble([band, metal]);
+}
+
+/** One geometry of `parts`, each its own material group (in order). */
+export function assemble(parts: Part[]): THREE.BufferGeometry {
   const geo = new THREE.BufferGeometry();
-  const all = [band, metal];
-  const offset = band.pos.length / 3;
-  geo.setAttribute(
-    "position",
+  const attr = (key: "pos" | "nor" | "uv", size: number) =>
     new THREE.Float32BufferAttribute(
-      all.flatMap((p) => p.pos),
-      3,
-    ),
-  );
-  geo.setAttribute(
-    "normal",
-    new THREE.Float32BufferAttribute(
-      all.flatMap((p) => p.nor),
-      3,
-    ),
-  );
-  geo.setAttribute(
-    "uv",
-    new THREE.Float32BufferAttribute(
-      all.flatMap((p) => p.uv),
-      2,
-    ),
-  );
-  geo.setIndex([...band.idx, ...metal.idx.map((i) => i + offset)]);
-  geo.addGroup(0, band.idx.length, 0);
-  geo.addGroup(band.idx.length, metal.idx.length, 1);
+      parts.flatMap((p) => p[key]),
+      size,
+    );
+  geo.setAttribute("position", attr("pos", 3));
+  geo.setAttribute("normal", attr("nor", 3));
+  geo.setAttribute("uv", attr("uv", 2));
+  const index: number[] = [];
+  let base = 0;
+  parts.forEach((p, group) => {
+    geo.addGroup(index.length, p.idx.length, group);
+    for (const i of p.idx) index.push(i + base);
+    base += p.pos.length / 3;
+  });
+  geo.setIndex(index);
   geo.computeBoundingSphere();
   return geo;
 }

@@ -1,4 +1,5 @@
 import { LAUNCHED, OBJECTIVE_DONE, OBJECTIVES_MET, PHASE_BRIEF, READY_TO_LAUNCH } from "../../shared/campaign/comms";
+import { type ContractTech, EXPANSIONS } from "../../shared/campaign/expansions";
 import {
   type CampaignState,
   cargoStillNeeded,
@@ -16,13 +17,12 @@ import type { ClientMsg, MachineState, ServerMsg } from "../../shared/net/protoc
 import type { ServerPlayer } from "../state/players";
 import { type CampaignWorld, deedsSeen, objectiveMet } from "./detect";
 
-/** What the campaign needs from its room. */
 export interface CampaignDeps {
   send(p: ServerPlayer, msg: ServerMsg): void;
   broadcast(msg: ServerMsg): void;
+  grantExpansion?(id: ContractTech): void;
   syncInventory(p: ServerPlayer): void;
   machine(id: number): MachineState | undefined;
-  /** The room as the objectives read it (built on demand, about once a second). */
   world(flags: readonly string[]): CampaignWorld;
 }
 
@@ -32,11 +32,7 @@ const FLUSH = 0.25;
 /** How far from a nexus a player may deliver or launch (m past its radius). */
 const USE_REACH = 4.5;
 
-/**
- * The room's co-op campaign (shared/campaign/phases.ts): watches the world for the objectives of the phase in play,
- * takes the phase cargo at any nexus (by hand or by belt, beside the research) and launches a ready phase to orbit,
- * telling the room through Orbital Control's transmissions. Objectives met stay met.
- */
+/** The room's co-op campaign. Objectives met stay met. */
 export class CampaignSystem {
   state: CampaignState = freshCampaign();
   private checkIn = 0;
@@ -52,6 +48,13 @@ export class CampaignSystem {
   handle(p: ServerPlayer, msg: CampaignClientMsg) {
     if (msg.t === "scanned") return this.note("scan");
     const nexus = this.nexusNear(p, msg.nexusId);
+    const phase = this.state.phase + 1;
+    if (nexus && msg.t === "phase_begin" && this.state.completed && EXPANSIONS[phase]) {
+      this.state = { ...freshCampaign(), phase, flags: this.state.flags };
+      this.d.grantExpansion?.(EXPANSIONS[phase].tech);
+      this.say(PHASE_BRIEF[phase]!);
+      return this.publish();
+    }
     const why = !nexus
       ? "Acércate a un Nexo de investigación"
       : msg.t === "phase_launch"
@@ -64,7 +67,7 @@ export class CampaignSystem {
 
   /** A player joined: the briefing of the phase in play (or the final word). */
   greet(p: ServerPlayer) {
-    const text = this.state.completed ? LAUNCHED[LAST_PHASE]! : PHASE_BRIEF[this.state.phase]!;
+    const text = this.state.completed ? LAUNCHED[this.state.phase]! : PHASE_BRIEF[this.state.phase]!;
     this.d.send(p, { t: "comms", text });
   }
 
@@ -147,12 +150,15 @@ export class CampaignSystem {
     return structuredClone(this.state);
   }
 
-  /** A saved campaign (none before v15: phase 1, its objectives checked again on the first tick). */
   load(saved: unknown) {
     this.state = sanitizeCampaign(saved);
     this.checkIn = 0;
   }
 
+  record(deed: "warp" | "grav_logistics" | import("../../shared/orbit/catalog").Deed) {
+    const phase = deed === "warp" || deed === "grav_logistics" ? 7 : 8;
+    if (this.state.phase === phase && !this.state.completed && this.flag(deed)) this.checkIn = 0;
+  }
   private note(f: string) {
     if (this.flag(f)) this.check();
   }

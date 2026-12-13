@@ -17,11 +17,6 @@ const USE_REACH = 3.2;
 const _o = new THREE.Vector3();
 const _d = new THREE.Vector3();
 
-/**
- * One frame of the local player's input → systems: the wrist menu (Q) takes the
- * mouse while open; build, wire, belt and pipe modes take clicks while active; otherwise looking at
- * a machine offers E to open it, and the pick mines deposits and fells trees.
- */
 export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: number, alpha: number) {
   const menu = s.menu;
   if (
@@ -65,6 +60,8 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
       menu.openMachine(open.id);
     }
   }
+  const hold = s.salvage.hold;
+  hold.frame();
   if (!menu.isOpen) {
     if (s.rovers.driving) s.interaction.prompt = null;
     else if (s.salvage.active) s.interaction.prompt = s.salvage.update(s, input, _o, _d);
@@ -92,7 +89,9 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
       const zip = m || board ? null : zipPrompt(s, input, _o, _d);
       // Machines keep E; past them, an item riding a belt can be picked off it.
       const pick = m || board || zip || busy ? null : aimBeltItem(s.belts, _o, _d);
-      if (!busy && !board && input.pressed("dismantle")) {
+      const single = busy || board || s.salvage.waiting ? undefined : hold.update(s, input, _o, _d);
+      if (single) s.interaction.prompt = single;
+      else if (!busy && !board && !s.salvage.waiting && input.pressed("dismantle")) {
         s.salvage.start();
         s.interaction.prompt = { key: "X", label: "Desmontaje masivo" };
       } else if (aboard) s.interaction.prompt = { key: "E", label: "Bajar del tren · ESPACIO" };
@@ -123,6 +122,7 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
     s.interaction.prompt = null;
     s.marks.update(input, dt);
   }
+  if (s.interaction.prompt?.progress === undefined) hold.cancel();
   input.nudging = s.build.nudge.locked || s.raising.nudge.locked || s.blueprints.locked;
   input.sweeping = s.salvage.active;
   s.scanner.update(input, dt, !menu.isOpen);
@@ -184,7 +184,7 @@ export function netFlags(s: Session): number {
   if (p.sprinting) f |= PlayerFlags.Sprinting;
   if (s.mining.active || s.anim.swinging) f |= PlayerFlags.Mining;
   if (s.anim.holstered) f |= PlayerFlags.Holstered;
-  if (s.jetpack.thrusting) f |= PlayerFlags.Thrusting;
+  if (s.jetpack.thrusting || s.jetpack.hover.on) f |= PlayerFlags.Thrusting;
   if (s.menu.isOpen) f |= PlayerFlags.Menu;
   if (s.zipline.riding) f |= PlayerFlags.Zipline;
   return f;

@@ -1,11 +1,12 @@
 import { MIN_WATER } from "../../shared/control/status";
 import { POWER } from "../../shared/data/constants";
-import { ITEMS } from "../../shared/data/items";
+import { ITEMS, type ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
 import type { MachineState } from "../../shared/net/protocol";
 import { drawOf } from "../../shared/overclock/overclock";
 import { fuelsFor, WASTE, wasteFull } from "../../shared/refining/machines";
 import { isBattery, isConsumer, isGenerator, isPole, isSolar } from "../../shared/rules/network";
+import { thermalTick } from "../physics/thermal";
 import { runConsumer, wantsPower } from "./consumers";
 
 export { FUELS } from "../../shared/refining/machines";
@@ -14,6 +15,7 @@ export { MIN_WATER };
 
 /** How the simulation tells what changed (to broadcast it) and sets the flags players see. */
 export interface PowerOut {
+  produced?(item: ItemId): void;
   dirty(id: number): void;
   set<K extends "powered" | "working" | "load">(m: MachineState, key: K, value: MachineState[K]): void;
 }
@@ -31,6 +33,17 @@ const sum = <T>(list: T[], f: (x: T) => number) => list.reduce((n, x) => n + f(x
  * like any consumer. Returns the share of the demand that was met (0..1).
  */
 export function runNetwork(members: MachineState[], dt: number, sun: number, out: PowerOut, extra = 0): number {
+  // Keep the wiring intact, but isolate equipment on unsupported decks before allocating any power.
+  if (members.some((m) => m.adrift)) {
+    for (const m of members) {
+      if (!m.adrift) continue;
+      out.set(m, "working", false);
+      out.set(m, "powered", false);
+      out.set(m, "load", 0);
+      if (isBattery(m) || isSolar(m)) flow(m, 0, out);
+    }
+    members = members.filter((m) => !m.adrift);
+  }
   const consumers = members.filter(isConsumer);
   const wanting = consumers.filter(wantsPower);
   const demand = sum(wanting, drawOf) + extra; // cores make a machine draw more (overclock.ts)
@@ -81,7 +94,10 @@ export function runNetwork(members: MachineState[], dt: number, sun: number, out
     const working = factor > 0 && wanting.includes(m);
     out.set(m, "powered", factor >= 0);
     out.set(m, "working", working);
-    if (working && runConsumer(m, factor, dt)) out.dirty(m.id);
+    if (working && runConsumer(m, factor, dt, out.produced)) out.dirty(m.id);
+    if (m.type === "cooling_tower") out.set(m, "load", working ? factor : 0);
+    if (dt > 0 && thermalTick(m, dt, Math.max(0, factor))) out.dirty(m.id);
+    if (m.tripped) out.set(m, "working", false);
   }
   for (const m of members) {
     if (!isPole(m)) continue;

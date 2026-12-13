@@ -47,6 +47,7 @@ export interface RoomSaves {
 /** Everything a room has changed in its world, as saved. Times are relative (ms left). */
 export interface RoomSave extends FrontierSave {
   v: number;
+  orbit?: import("../../shared/orbit/model").Save;
   pins?: import("../../shared/control/pins").Pin[];
   rovers?: import("../../shared/vehicles/rover").SavedRover[];
   blueprints?: Blueprint[]; // v22
@@ -105,6 +106,7 @@ export function collectRoom(r: RoomParts, online: Iterable<ServerPlayer>, now: n
   const rw = r.railway.save();
   return {
     v: SAVE_VERSION,
+    orbit: r.orbit.save(),
     deposits: r.deposits.save(),
     branches: r.branches.save(now),
     felled: [...r.trees.felled],
@@ -136,6 +138,7 @@ export function collectRoom(r: RoomParts, online: Iterable<ServerPlayer>, now: n
 export function roomView(r: RoomParts) {
   return {
     nodes: r.deposits.snapshot(),
+    orbit: r.orbit.view(),
     taken: r.branches.ids(),
     machines: [...r.machines.all.values()],
     cables: [...r.machines.cables.values()],
@@ -157,6 +160,7 @@ export function roomView(r: RoomParts) {
 }
 
 export function restoreRoom(r: RoomParts, s: RoomSave, now: number) {
+  r.orbit.load(s.orbit);
   r.pins.load(s.pins);
   r.rovers.load(s.v >= 23 ? s.rovers : undefined);
   r.blueprints.load(s.v >= 22 ? s.blueprints : undefined);

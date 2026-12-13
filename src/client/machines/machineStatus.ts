@@ -4,24 +4,23 @@ import { SMELTING, smeltRecipe } from "../../shared/data/production/smelting";
 import type { TechState } from "../../shared/data/tech";
 import type { CableState, Inventory, MachineState } from "../../shared/net/protocol";
 import { speedMult } from "../../shared/overclock/overclock";
+import { isLab } from "../../shared/physics/catalog";
+import { powerText } from "../../shared/physics/energy";
 import { coverage, isGenerator, liveCables, networkStats, networks } from "../../shared/rules/network";
 import { cycleOf, missing, outputFull } from "../../shared/rules/production";
 import { nexusFace, nexusReady } from "../holo/tech/techText";
+import { labFace } from "../physics/labFace";
 import { specialFace, specialLook } from "./faces/specialFaces";
 import type { MachineLook } from "./MachineView";
 
-/** Status color of a display's top band: green working, amber waiting / low power / full, red without power or fuel. */
 export type Tone = "ok" | "warn" | "off";
 
-/** What a machine's built-in display shows (see MachineScreen). */
 export interface ScreenFace {
   tone: Tone;
   status: string;
-  /** The big figure, and a smaller one at its right. */
   big: string;
   side: string;
   bar: number; // 0..1 bar under the figures
-  /** Bottom line, unless there are rows: up to three [short name, count] pairs. */
   note: string;
   rows: Array<[string, string]>;
   bars?: Array<[string, number]>; // instead of rows: up to four [label, fill 0..1] mini bars (the manufacturer's)
@@ -29,7 +28,6 @@ export interface ScreenFace {
 
 const units = (inv: Inventory) => Object.values(inv).reduce((n, v) => n + (v ?? 0), 0);
 const pct = (share: number) => `${Math.round(share * 100)} %`;
-/** A duration for a display: "40 s", "12 min", "2 h 5 min". */
 export function duration(seconds: number) {
   const s = Math.max(0, Math.round(seconds));
   if (s < 60) return `${s} s`;
@@ -88,6 +86,7 @@ export function screenFace(m: MachineState, power: number, research?: TechState)
     rows,
     ...rest,
   });
+  if (isLab(m.type)) return labFace(m, power);
   if (m.type === "extractor") {
     const stored = Math.floor(m.stored); // the hopper fills continuously: show whole units
     const state: [Tone, string] =
@@ -179,7 +178,7 @@ export function screenFace(m: MachineState, power: number, research?: TechState)
             ["Comb.", `${left} u`],
           ]
         : [];
-    return face(state, { big: `${kw} / ${def.outputKW} kW`, side: "", bar: m.load, note }, rows);
+    return face(state, { big: powerText(kw, def.outputKW), side: "", bar: m.load, note }, rows);
   }
   if (m.type === "storage") {
     const n = units(m.items);

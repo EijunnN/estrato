@@ -1,3 +1,4 @@
+import { LAST_EXPANSION } from "../../shared/campaign/expansions";
 import { nextStep } from "../../shared/codex/nextStep";
 import { diagnosis } from "../../shared/control/status";
 import { MACHINES } from "../../shared/data/machines";
@@ -23,8 +24,20 @@ export function phaseHint(s: Session, ms: Node[]): Hint {
     train: s.railway.trains.hasRoute(),
   });
   return {
-    line: campaign.completed ? "complete" : ((["phase1", "phase2", "phase3", "phase4"] as const)[n - 1] ?? "phase1"),
-    action: action || "M · Consulta el estado de tu colonia",
+    line:
+      n === 8
+        ? campaign.completed
+          ? "horizon"
+          : "phase8"
+        : campaign.completed
+          ? n === 7
+            ? "departure"
+            : "complete"
+          : ((["phase1", "phase2", "phase3", "phase4", "phase5", "phase6", "phase7"] as const)[n - 1] ?? "phase1"),
+    action:
+      campaign.completed && n >= 4 && n < LAST_EXPANSION
+        ? `E · Abre el Nexo para iniciar la Fase ${n + 1}`
+        : action || "M · Consulta el estado de tu colonia",
   };
 }
 
@@ -48,6 +61,15 @@ export function guidance(h: Hint, s: Session) {
   if (typeof h.target === "object" && sel.machine === h.target.machine.id && sel.page === "machine")
     return h.button ?? "";
   return "";
+}
+
+/** Something worth a remark where the player stands: a gravity anomaly, or a field that changes their weight. */
+export function discovery(s: Session, scene: WorldScene): Hint | undefined {
+  const { x, z } = s.player.pos;
+  if (scene.world.anomalies.at(x, z))
+    return { line: "anomaly", action: "E · Recoge los fragmentos gravitónicos en órbita" };
+  if (s.player.gravity > 0 && s.player.gravity < 1)
+    return { line: "lowgrav", action: "ESPACIO · Salta: aquí pesas menos" };
 }
 
 export function warning(s: Session, scene: WorldScene, m: Node | null): Hint | undefined {

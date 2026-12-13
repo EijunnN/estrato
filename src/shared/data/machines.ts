@@ -1,5 +1,7 @@
+import { STELLAR_MACHINES } from "../gravity/catalog";
 import { LOGIC_MACHINES } from "../logic/catalog";
 import { MANUFACTURING_MACHINES } from "../manufacturing/catalog";
+import { LABS } from "../physics/catalog";
 import { REFINING_MACHINES } from "../refining/machines";
 import { ROBOT_MACHINES } from "../robots/catalog";
 import { UTILITY_MACHINES } from "../utility/catalog";
@@ -157,11 +159,14 @@ export const MACHINES: Record<MachineType, MachineDef> = {
   ...MANUFACTURING_MACHINES,
   ...UTILITY_MACHINES,
   ...LOGIC_MACHINES,
+  ...LABS,
+  ...STELLAR_MACHINES,
   ...ROBOT_MACHINES,
 };
 
 /** Powered machines a player may pause (EN ESPERA): they then ask for no power, make nothing and send no drone. */
-export const STANDBY_TYPES: ReadonlySet<MachineType> = new Set([
+export const STANDBY_TYPES: ReadonlySet<MachineType> = new Set<MachineType>([
+  ...(Object.keys(LABS) as MachineType[]),
   "extractor",
   "smelter",
   "assembler",

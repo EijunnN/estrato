@@ -1,8 +1,9 @@
 import type { ObjectiveId } from "../../shared/campaign/phases";
 import type { StructureType } from "../../shared/data/structures";
 import { type TechState, techDone } from "../../shared/data/tech";
+import { levitating, weightless } from "../../shared/gravity/deeds";
 import type { BeltState, CableState, GearState, Inventory, MachineState, PipeState } from "../../shared/net/protocol";
-import { networks } from "../../shared/rules/network";
+import { liveCables, networks } from "../../shared/rules/network";
 import type { TrainState } from "../../shared/trains/trainState";
 
 /** What the campaign reads of a room to tell which objectives are met: the world as it stands, nothing pressed. */
@@ -11,7 +12,7 @@ export interface CampaignWorld {
   cables: Iterable<CableState>;
   belts: Iterable<Pick<BeltState, "from" | "to">>;
   pipes: Iterable<Pick<PipeState, "a" | "b">>;
-  structures: Iterable<{ type: StructureType }>;
+  structures: Iterable<{ type: StructureType } & Partial<import("../../shared/data/structures").StructureState>>;
   trains: Iterable<Pick<TrainState, "status">>;
   /** The players in the room now. */
   players: Iterable<{ inventory: Inventory; gear: GearState }>;
@@ -91,6 +92,41 @@ const is = (type: MachineState["type"]) => (m: MachineState) => m.type === type;
 /** Is objective `id` met in the world `w`? */
 export function objectiveMet(id: ObjectiveId, w: CampaignWorld): boolean {
   switch (id) {
+    case "plasma":
+      return has(w, working("fusion"));
+    case "antipower":
+      return has(w, working("annihilator"));
+    case "dual_grid": {
+      const ms = new Map(w.machines.map((m) => [m.id, m]));
+      return networks(ms.keys(), liveCables(ms, w.cables)).some((group) => {
+        const active = new Set(
+          group
+            .map((id) => ms.get(id)!)
+            .filter((m) => m.working)
+            .map((m) => m.type),
+        );
+        return active.has("fusion") && active.has("annihilator") && active.has("accelerator");
+      });
+    }
+    case "graviton":
+      return has(w, working("graviton_synth"));
+    case "field":
+      return has(w, (m) => m.type === "gravity_field" && m.working && (m.field ?? 0) > 0);
+    case "warp":
+      return (
+        w.flags.includes("warp") ||
+        has(w, (m) => m.type === "field_forge" && m.recipe === "warp_engine" && (m.output.warp_engine ?? 0) > 0)
+      );
+    case "levitation":
+      return levitating(w);
+    case "grav_logistics":
+      return w.flags.includes("grav_logistics") || weightless(w);
+    case "strata":
+      return has(w, working("deep_drill"));
+    case "cryogenics":
+      return w.machines.some((m) => m.type === "accelerator" && m.working && (m.cooling ?? 0) > 0);
+    case "confinement":
+      return has(w, is("containment")) && has(w, working("quantum_fab"));
     case "recon":
       return w.flags.includes("scan") && w.flags.includes("ferrite") && w.flags.includes("branches");
     case "first_power":
@@ -121,5 +157,7 @@ export function objectiveMet(id: ObjectiveId, w: CampaignWorld): boolean {
       return has(w, (m) => m.type === "reactor" && m.working && m.water > 0);
     case "integrated":
       return droneRoute(w) && trainLine(w);
+    default:
+      return w.flags.includes(id);
   }
 }

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { type Blueprint, countPieces, excluded, LIMIT } from "../../shared/blueprints/blueprint";
 import { isBlueprint } from "../../shared/blueprints/codec";
+import { beltTier } from "../../shared/data/ports";
 import { isDeck } from "../../shared/data/structures";
 import type { Vec3 } from "../../shared/rules/beltCurve";
 import { machineGroundY } from "../../shared/rules/placement";
@@ -64,7 +65,14 @@ export function capture(s: Session, world: WorldGen, a: Vec3, b: Vec3): Blueprin
     const from = ids.get(l.from),
       to = ids.get(l.to);
     if (from !== undefined && to !== undefined)
-      bp.belts.push({ from, to, fromPort: l.fromPort, toPort: l.toPort, tier: l.tier ?? 1, style: l.style ?? "curve" });
+      bp.belts.push({
+        from,
+        to,
+        fromPort: l.fromPort,
+        toPort: l.toPort,
+        tier: beltTier(l.tier),
+        style: l.style ?? "curve",
+      });
   }
   for (const { state: l } of s.pipes.laid.values()) {
     const from = ids.get(l.a),

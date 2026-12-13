@@ -1,3 +1,6 @@
+import { FORGING, SYNTHESIS } from "../../gravity/forge";
+import type { Science } from "../../physics/catalog";
+import { cycles } from "../../physics/cycles";
 import { ITEMS, type ItemId } from "../items";
 import { ASSEMBLING } from "./assembling";
 import { MANUFACTURING } from "./manufacturing";
@@ -5,7 +8,14 @@ import { REFINING } from "./refining";
 import { SMELTING } from "./smelting";
 
 /** The machines that turn materials into products (each is also its kit's item id). */
-export type Producer = "smelter" | "assembler" | "refinery" | "manufacturer";
+export type Producer =
+  | Science
+  | "smelter"
+  | "assembler"
+  | "refinery"
+  | "manufacturer"
+  | "graviton_synth"
+  | "field_forge";
 
 const FLUID_SHORT = { water: "Agua", gas: "Gas" } as const;
 
@@ -14,10 +24,18 @@ const FLUID_SHORT = { water: "Agua", gas: "Gas" } as const;
  * refinery's rows carry their ingredients ("Carbón + Gas"): the same machine makes very different things.
  */
 const OUTPUTS: Record<Producer, readonly { output: ItemId; via?: string }[]> = {
+  ...(Object.fromEntries(
+    Object.entries(cycles).map(([id, c]) => [
+      id,
+      id === "cooling_tower" ? [] : [{ output: c.makes[0] }, ...(c.extra ? [{ output: c.extra[0] }] : [])],
+    ]),
+  ) as Record<Science, { output: ItemId }[]>),
   smelter: SMELTING,
   assembler: ASSEMBLING,
   refinery: REFINING.map((r) => ({ output: r.output, via: `${ITEMS[r.input].short} + ${FLUID_SHORT[r.fluid]}` })),
   manufacturer: MANUFACTURING,
+  graviton_synth: [{ output: SYNTHESIS.makes[0] }],
+  field_forge: FORGING.map((f) => ({ output: f.makes[0] })),
 };
 const PRODUCERS = Object.keys(OUTPUTS) as Producer[];
 

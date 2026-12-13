@@ -25,6 +25,8 @@ export const STRUCTURE_MESHES = {
   skylight_roof: "structure_skylight_roof",
   stairs: "structure_stairs",
   pillar: "structure_pillar",
+  grav_foundation: "structure_grav_foundation",
+  energy_rail: "structure_energy_rail",
 } as const satisfies Record<StructureType | "footing" | "window_glass", string>;
 
 export type StructurePart = keyof typeof STRUCTURE_MESHES;
@@ -55,6 +57,7 @@ export function structureGeometry(part: StructurePart): THREE.BufferGeometry {
   if (part === "window_glass") return new THREE.BoxGeometry(5.6, 2.2, 0.06).translate(0, 2.1, 0);
   if (part === "walkway") return new THREE.BoxGeometry(2.5, 0.3, 8).translate(0, -0.15, 0);
   if (part === "footing") return new THREE.BoxGeometry(7.4, 3, 7.4).translate(0, -2.5, 0);
+  if (part === "energy_rail") return new THREE.BoxGeometry(8, 1.1, 0.1).translate(0, 0.55, 0);
   if (isWall(part)) return new THREE.BoxGeometry(8, 4, 0.4).translate(0, 2, 0);
   if (isRoof(part)) return new THREE.BoxGeometry(8, 0.5, 8).translate(0, -0.25, 0);
   if (part === "pillar") return new THREE.BoxGeometry(1.2, 4, 1.2).translate(0, 2, 0);

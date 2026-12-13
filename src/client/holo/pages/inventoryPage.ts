@@ -1,9 +1,13 @@
 import { type GearSlot, ITEMS, type ItemId, isItemId } from "../../../shared/data/items";
 import { MACHINE_FOR_ITEM, MACHINES, type MachineType } from "../../../shared/data/machines";
+import { tierOf } from "../../../shared/data/ports";
+import { GRAVITY_DEPLOY } from "../../../shared/gravity/catalog";
+import { SCIENCE_ITEMS } from "../../../shared/physics/catalog";
 import { BELT } from "../../../shared/rules/belts";
 import { PIPE } from "../../../shared/rules/pipes";
 import { CABLE } from "../../../shared/rules/wiring";
 import { RAIL } from "../../../shared/trains/railCurve";
+import { LAY_NOTE } from "../../belts/beltPrompts";
 import { inventorySummary } from "../codex/links";
 import { C } from "../HoloUI";
 import { drawPreviewFrame, label } from "./chrome";
@@ -12,6 +16,15 @@ import { ITEM_GRID, itemGrid } from "./inventory/itemGrid";
 
 const IDS = Object.keys(ITEMS) as ItemId[];
 const DEPLOY: Record<MachineType, string> = {
+  ...GRAVITY_DEPLOY,
+  fusion: ITEMS.fusion.description,
+  annihilator: ITEMS.annihilator.description,
+  deep_drill: SCIENCE_ITEMS.deep_drill.description,
+  cryostat: SCIENCE_ITEMS.cryostat.description,
+  cooling_tower: SCIENCE_ITEMS.cooling_tower.description,
+  accelerator: SCIENCE_ITEMS.accelerator.description,
+  containment: SCIENCE_ITEMS.containment.description,
+  quantum_fab: SCIENCE_ITEMS.quantum_fab.description,
   extractor: "Se ancla sobre un yacimiento libre. Conéctalo con cable a un poste o a un generador.",
   generator: "Cárgalo con ramas, troncos o carbón y tiende cable hasta tus máquinas o postes.",
   pole: "Colócalo desde aquí o, más cómodo, con clic en el suelo mientras tiendes cable.",
@@ -81,7 +94,7 @@ export const inventoryPage: Page = {
     if (id === "place" && (c.inventory[c.sel.item] ?? 0) > 0) return { t: "place", item: c.sel.item };
     if (id === "wire" && (c.inventory.cable ?? 0) > 0) return { t: "wire", from: null };
     if (id === "lay" && (c.inventory[c.sel.item] ?? 0) > 0)
-      return { t: "lay", from: null, port: null, tier: c.sel.item === "belt2" ? 2 : 1 };
+      return { t: "lay", from: null, port: null, tier: tierOf(c.sel.item) };
     if (id === "pipe" && (c.inventory.pipe ?? 0) > 0) return { t: "pipe", from: null };
     if (id === "rail" && (c.inventory.rail ?? 0) > 0) return { t: "track", from: null };
     if (id === "equip" && ITEMS[c.sel.item].slot && (c.inventory[c.sel.item] ?? 0) > 0)
@@ -120,20 +133,20 @@ function card({ ui, inventory, gear, sel }: HoloContext, item: ItemId) {
   }
   if (def.fuelMJ && sel.compareFuel) {
     label(ui, "VALOR COMO COMBUSTIBLE", 656, 420);
-    IDS.filter((id) => ITEMS[id].fuelMJ).forEach((id, i) => {
-      const fy = 442 + i * 26;
+    const fuels = IDS.filter((id) => ITEMS[id].fuelMJ);
+    const step = fuels.length > 5 ? 19 : 26; // the high-energy fuels made the list longer: tighter rows, same block
+    fuels.forEach((id, i) => {
+      const fy = 442 + i * step;
       const mj = ITEMS[id].fuelMJ ?? 0;
-      ui.text(ITEMS[id].short, 658, fy + 8, { size: 17, color: id === item ? C.text : C.dim });
-      ui.bar(780, fy + 2, 330, 12, mj / MAX_FUEL, id === item ? C.amber : "rgba(255,192,74,0.35)");
-      ui.text(`${mj} MJ`, 1244, fy + 8, { size: 17, bold: true, align: "right" });
+      ui.text(ITEMS[id].short, 658, fy + 7, { size: step > 20 ? 17 : 14, color: id === item ? C.text : C.dim });
+      ui.bar(780, fy + 2, 330, 10, mj / MAX_FUEL, id === item ? C.amber : "rgba(255,192,74,0.35)");
+      ui.text(`${mj} MJ`, 1244, fy + 7, { size: step > 20 ? 17 : 14, bold: true, align: "right" });
     });
     const secs = Math.round((def.fuelMJ * 1000) / MACHINES.extractor.drawKW);
-    ui.text(`1 unidad mantiene un extractor ${secs} s · ${n} unidades ≈ ${Math.round((secs * n) / 60)} min`, 658, 556, {
-      size: 15,
-      color: C.dim,
-    });
-  } else if (item === "rover") {
-    ui.button("place", "DESPLEGAR ROVER", 656, 510, 350, 52, n > 0);
+    const text = `1 unidad = ${secs} s de un extractor · ${n} unidades ≈ ${Math.round((secs * n) / 60)} min`;
+    ui.text(text, 658, 452 + fuels.length * step, { size: 15, color: C.dim });
+  } else if (item === "rover" || item === "hover") {
+    ui.button("place", `DESPLEGAR ${ITEMS[item].short.toUpperCase()}`, 656, 510, 350, 52, n > 0);
   } else if (type) {
     label(ui, "DESPLIEGUE", 656, 420);
     ui.wrap(DEPLOY[type], 658, 454, 580, 26, { size: 17 });
@@ -156,9 +169,9 @@ function card({ ui, inventory, gear, sel }: HoloContext, item: ItemId) {
       { size: 17 },
     );
     ui.button("wire", n > 0 ? "TENDER CABLE" : "SIN CABLE", 656, 530, 300, 52, n > 0);
-  } else if (item === "belt" || item === "belt2") {
+  } else if (tierOf(item)) {
     label(ui, "TENDIDO", 656, 420);
-    const mk2 = item === "belt2" ? " Mk2: el doble de rápida; clic en una cinta normal la mejora sin vaciarla." : "";
+    const mk2 = LAY_NOTE[tierOf(item) ?? 1];
     const text = `Clic en una boca (cian salida, ámbar entrada) y luego en una del otro color; desde una salida, clic en el suelo pone un soporte (1 cinta normal) y sigue. Cada cinta cubre ${BELT.METERS_PER_ITEM} m; un tramo llega hasta ${BELT.MAX_SPAN} m.${mk2}`;
     ui.wrap(text, 658, 454, 580, 26, { size: 17 });
     ui.button("lay", n > 0 ? "TENDER CINTA" : "SIN CINTA", 656, 530, 300, 52, n > 0);

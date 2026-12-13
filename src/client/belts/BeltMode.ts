@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { nextVariant } from "../../shared/build/families";
-import { BELT_ITEM, type BeltTier } from "../../shared/data/ports";
+import { nextTier } from "../../shared/build/families";
+import { BELT_ITEM, BELT_TIERS, type BeltTier, beltTier } from "../../shared/data/ports";
 import type { BeltState, Inventory, MachineState } from "../../shared/net/protocol";
 import type { RouteStyle } from "../../shared/routing/route";
 import type { BeltPath } from "../../shared/rules/beltCurve";
@@ -18,7 +18,7 @@ import { groundAim } from "../world/groundAim";
 import type { Ground } from "../world/streaming/Ground";
 import { BeltPreview } from "./BeltPreview";
 import type { Belts } from "./Belts";
-import { layPrompt, startPrompt, takeUpPrompt } from "./beltPrompts";
+import { layPrompt, startPrompt, takeUpPrompt, variantHint } from "./beltPrompts";
 import {
   aimPort,
   type BeltTarget,
@@ -48,7 +48,7 @@ export class BeltMode {
   get midSpan() {
     return this.from !== null;
   }
-  /** The belt being laid: 1 plain, 2 Mk2. */
+  /** The belt being laid: 1 plain, 2 Mk2, 3 a gravitational conduit. */
   tier: BeltTier = 1;
   /** How the next belt runs: T switches. */
   style: RouteStyle = "curve";
@@ -81,7 +81,7 @@ export class BeltMode {
     this.from = from !== null && port !== null ? { id: from, port } : null;
     const inv = this.inventory();
     const have = (t: BeltTier) => (inv[BELT_ITEM[t]] ?? 0) > 0;
-    this.tier = tier ?? (have(this.tier) ? this.tier : have(1) ? 1 : have(2) ? 2 : this.tier);
+    this.tier = tier ?? (have(this.tier) ? this.tier : (BELT_TIERS.find(have) ?? this.tier));
   }
 
   stop() {
@@ -101,7 +101,7 @@ export class BeltMode {
     if (!this.active) return;
     if (input.pressed("secondary")) return this.stop();
     if (input.pressed("rotate")) {
-      this.tier = this.tier === 2 ? 1 : 2;
+      this.tier = nextTier(this.tier, this.inventory()) ?? this.tier; // the kinds carried: 1 → 2 → 3 → 1
       this.audio.ui("click");
     }
     if (input.pressed("mark")) {
@@ -131,7 +131,7 @@ export class BeltMode {
       target = portTarget(this.world, source, { machine: aimed, port }, belts, inv, this.tier, this.style);
     else if ((!aimed || on) && want === "in" && (inv.belt ?? 0) > 0) target = this.supportAt(source, belts, inv, on);
     const path = target?.check.path ?? this.loosePath(source);
-    this.preview.show(path, target?.check.ok ?? false, target?.kind === "support" ? target : null, dt);
+    this.preview.show(path, target?.check.ok ?? false, target?.kind === "support" ? target : null, dt, this.tier);
     this.prompt = layPrompt(source, want, target, on ? null : aimed, inv, this.tier, this.style);
     if (!input.pressed("primary") || !target) return;
     this.audio.ui(target.check.ok ? "click" : "error");
@@ -159,13 +159,13 @@ export class BeltMode {
     this.preview.hide();
     const port = aimed ? nearestPort(aimed, this.o, this.d, this.world) : null;
     const taken = !!aimed && port !== null && portTaken(belts, aimed.id, port);
-    const next = nextVariant(BELT_ITEM[this.tier], this.inventory());
+    const next = nextTier(this.tier, this.inventory());
     if (!aimed && next && input.pressed("interact")) {
-      this.tier = next === "belt2" ? 2 : 1;
+      this.tier = next;
       cue(this.audio, "variant");
     }
     this.prompt = startPrompt(aimed, port, taken, this.inventory(), this.tier);
-    if (!aimed && next) this.prompt.subtitle = `E variante · ${this.tier === 1 ? "Cinta → Mk2" : "Mk2 → Cinta"}`;
+    if (!aimed && next) this.prompt.subtitle = variantHint(this.tier, this.inventory());
     if (aimed && port !== null && !taken && input.pressed("primary")) {
       this.from = { id: aimed.id, port };
       this.audio.ui("click");
@@ -180,10 +180,10 @@ export class BeltMode {
     const inv = this.inventory();
     this.prompt = takeUpPrompt(b, this.tier, inv);
     if (input.pressed("interact")) this.net.send({ t: "unbelt", belt: b.id });
-    else if (input.pressed("primary") && this.tier === 2 && b.tier !== 2) {
-      const ok = (inv.belt2 ?? 0) >= b.cost;
+    else if (input.pressed("primary") && this.tier > beltTier(b.tier)) {
+      const ok = (inv[BELT_ITEM[this.tier]] ?? 0) >= b.cost;
       this.audio.ui(ok ? "click" : "error");
-      if (ok) this.net.send({ t: "upgradeBelt", belt: b.id });
+      if (ok) this.net.send({ t: "upgradeBelt", belt: b.id, tier: this.tier });
     }
     return true;
   }

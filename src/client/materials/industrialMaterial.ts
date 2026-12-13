@@ -124,6 +124,13 @@ export function machineMaterial(hue: number) {
   return material;
 }
 
+/** A body material of its own for one machine, in the paint of `like`, whose baked lights dim with `gain.value`. */
+export function dimmable(like: THREE.Material | THREE.Material[]) {
+  const tone = [...paints].find(([, m]) => m === like)?.[0] ?? 28;
+  const gain = { value: 1 };
+  return { material: applyIndustrial(createSuitMaterial(tone, false, gain)), gain };
+}
+
 let structure: THREE.MeshStandardMaterial | null = null;
 /** Foundations, ramps and walls: the item material's look with larger panels. */
 export function structureMaterial(): THREE.MeshStandardMaterial {

@@ -17,6 +17,12 @@ export async function readGlb(path: string): Promise<GltfJson> {
   return JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + jsonLength)));
 }
 
+/** Several .glb files read as one library: the file that holds the node called `name` (the first one if none does). */
+export async function readGlbs(paths: string[]): Promise<(name: string) => GltfJson> {
+  const all = await Promise.all(paths.map(readGlb));
+  return (name) => all.find((g) => g.nodes.some((n) => n.name === name)) ?? all[0]!;
+}
+
 /** Vertex attribute names of the node called `name` (empty if missing). */
 export function attributesOf(gltf: GltfJson, name: string): string[] {
   const node = gltf.nodes.find((n) => n.name === name);

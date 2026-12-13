@@ -1,5 +1,5 @@
 import { MACHINES, STANDBY_TYPES } from "../data/machines";
-import { isFilterRule, portKindOf } from "../data/ports";
+import { beltTier, isFilterRule, portKindOf } from "../data/ports";
 import { isDeck, isStructureType, isUpright, riseOf, STRUCTURE } from "../data/structures";
 import type { LogicCfg } from "../logic/fields";
 import { LOGIC_TYPES, sanitizeLogic, sanitizeText } from "../logic/logic";
@@ -97,7 +97,7 @@ function valid(p: Blueprint) {
       (l) =>
         keys(l, `${ports} tier`) &&
         link(l) &&
-        (l.tier === 1 || l.tier === 2) &&
+        beltTier(l.tier) === l.tier &&
         portKindOf(p.machines[l.from]!, l.fromPort) === "out" &&
         portKindOf(p.machines[l.to]!, l.toPort) === "in",
     )

@@ -1,12 +1,16 @@
+import { diagnosis } from "../../../../shared/control/status";
 import { ITEMS } from "../../../../shared/data/items";
 import { MACHINES } from "../../../../shared/data/machines";
+import { isGravity } from "../../../../shared/gravity/catalog";
 import type { Inventory, MachineState } from "../../../../shared/net/protocol";
 import { drawOf } from "../../../../shared/overclock/overclock";
+import { isLab } from "../../../../shared/physics/catalog";
 import { coverage, isGenerator, isPole, type NetworkStats } from "../../../../shared/rules/network";
 import { cycleOf, missing } from "../../../../shared/rules/production";
 import { droneHeader } from "../../../drones/dronePanel";
 import { FRONTIER_TYPES } from "../../../frontier/frontierFaces";
 import { frontierHeader } from "../../../frontier/logicPanel";
+import { gravityHeader } from "../../../gravity/ui/gravityFaces";
 import { refiningHeader } from "../../../refining/fluidPanels";
 import { REFINING_TYPES } from "../../../refining/refiningFaces";
 import { stationHeader } from "../../../trains/ui/stationPanel";
@@ -56,8 +60,14 @@ function consumerStatus(m: MachineState, net: NetworkStats, wired: boolean): [st
 
 /** `flowing`: items ride its belts or water its pipes (what tells a splitter, merger or pipe support at work). */
 function status(m: MachineState, net: NetworkStats, wired: boolean, flowing: boolean): [string, string] {
+  if (isLab(m.type))
+    return [
+      (diagnosis(m) ?? (m.working ? "EN PROCESO" : "EN ESPERA")).toUpperCase(),
+      m.tripped ? C.bad : m.working ? C.ok : C.amber,
+    ];
   if (REFINING_TYPES.has(m.type)) return refiningHeader(m, net, wired);
   if (FRONTIER_TYPES.has(m.type)) return frontierHeader(m);
+  if (isGravity(m.type)) return gravityHeader(m);
   if (isGenerator(m)) {
     if (m.working) return ["GENERANDO", C.ok];
     if (m.powered) return ["EN ESPERA · SIN CONSUMO", C.amber];

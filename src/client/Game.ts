@@ -11,11 +11,13 @@ import { controls } from "./control/Console";
 import { Input } from "./core/Input";
 import { Loop } from "./core/Loop";
 import type { NetClient } from "./net/NetClient";
+import { OrbitClient } from "./orbit/OrbitClient";
 import { RemotePlayers } from "./remote/RemotePlayers";
 import { MenuCamera } from "./render/MenuCamera";
 import type { QualitySettings } from "./render/Quality";
 import { Renderer } from "./render/Renderer";
 import { bindSessionNetwork } from "./session/bindNetwork";
+import { menuFrame } from "./session/menuFrame";
 import { netFlags, updatePlay } from "./session/playFrame";
 import { createSession, type Session, type Welcome } from "./session/Session";
 import { HUD } from "./ui/hud/HUD";
@@ -23,6 +25,7 @@ import { HudPresenter } from "./ui/hud/HudPresenter";
 import { WorldScene } from "./world/WorldScene";
 
 export class Game {
+  private orbit?: OrbitClient;
   private aura?: Aura;
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(78, 1, 0.05, 1500);
@@ -99,6 +102,7 @@ export class Game {
     this.session = session;
     this.aura = new Aura(session, scene, this.camera, this.settings);
     controls(session, input, welcome);
+    this.orbit = new OrbitClient(session, input, welcome, stage, this.remotes, this.aura);
     scene.day.set(welcome.day);
     for (const p of welcome.players) this.remotes.add(p);
     const revived = () => this.presenter?.vitals.revived();
@@ -134,7 +138,7 @@ export class Game {
 
   private fixed(dt: number) {
     const s = this.session;
-    if (s) {
+    if (s && !this.orbit?.busy) {
       s.player.sprintBlocked = s.mining.active || s.anim.swinging;
       if (!s.rovers.driving) s.player.fixed(dt, this.input);
     }
@@ -144,8 +148,14 @@ export class Game {
   private frame(dt: number, alpha: number) {
     this.time += dt;
     const s = this.session;
-    if (s) this.framePlaying(s, dt, alpha);
-    else this.menuCamera?.update(this.time);
+    if (this.campaign && this.orbit) this.campaign.station.modules = this.orbit.modules;
+    if (this.orbit?.frame(dt, this.renderer.gl)) {
+      this.input.endFrame();
+      return;
+    }
+    if (s) {
+      if (!this.orbit?.busy) this.framePlaying(s, dt, alpha);
+    } else this.menuCamera?.update(this.time);
 
     this.players.length = 0;
     if (s) this.players.push(s.player.pos);
@@ -166,19 +176,7 @@ export class Game {
     s.anim.update(dt);
 
     const p = s.player;
-    menu.update(dt, {
-      ...{ inventory: s.inventory, queue: s.queue, gear: s.gear, health: s.health, map: s.map, tech: s.tech },
-      campaign: s.campaign,
-      blueprints: s.blueprints,
-      day: this.world?.day.time ?? 0,
-      player: { ...s.self, room: s.room, players: this.remotes.list().length + 1, x: p.pos.x, z: p.pos.z, yaw: p.yaw },
-      machines: () => s.machines.footprints(),
-      machineById: (id) => s.machines.placed.get(id)?.state,
-      cablesOf: (id) => s.machines.cablesOf(id),
-      beltsOf: (id) => s.belts.of(id),
-      pipesOf: (id) => s.pipes.of(id),
-      networkOf: (id) => s.machines.networkOf(id),
-    });
+    menuFrame(s, dt, this.world?.day.time ?? 0, this.remotes.list().length + 1);
     s.viewModel.screen.update(dt, { x: p.pos.x, z: p.pos.z, yaw: p.yaw, inventory: s.inventory });
     if (!s.rovers.driving)
       s.net.sendState(dt, { x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw, pitch: p.pitch, flags: netFlags(s) });

@@ -1,6 +1,21 @@
 import type { MachineType } from "../data/machines";
 
 const roles: Record<MachineType, string> = {
+  graviton_synth: "Cristaliza materia estabilizada en cristales gravitónicos",
+  field_forge: "Ensambla bobinas, estabilizadores, núcleos y motores",
+  gravity_field: "Reduce o anula la gravedad dentro de su radio",
+  grav_anchor: "Sostiene cimientos antigravitacionales a su alrededor",
+  grav_coupler: "Envía materiales a otro acoplador de su canal",
+  grav_lift: "Sube y baja jugadores por una columna de energía",
+  hover_pad: "Recarga el Hover Explorer aparcado encima",
+  fusion: "Genera 12 MW con celdas de fusión y agua",
+  annihilator: "Genera 36 MW con antimateria y agua",
+  deep_drill: "Extrae iridio y helio-3 bajo un yacimiento libre",
+  cryostat: "Licúa gas con helio-3 para producir refrigerante",
+  cooling_tower: "Enfría máquinas en su red de agua con refrigerante",
+  accelerator: "Genera materia exótica con helio-3 y superconductores",
+  containment: "Estabiliza la materia exótica del acelerador",
+  quantum_fab: "Fabrica núcleos para la estación orbital",
   extractor: "Extrae mineral del yacimiento con energía eléctrica",
   generator: "Quema ramas, troncos o carbón para generar energía",
   pole: "Reparte electricidad entre máquinas mediante cables",

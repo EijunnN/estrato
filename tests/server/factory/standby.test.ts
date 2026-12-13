@@ -50,7 +50,8 @@ test("a paused drone port sends no drone (EN ESPERA); resumed, its load takes of
 
 test("only powered production machines and the utility towers can be paused", () => {
   expect([...STANDBY_TYPES].sort() as string[]).toEqual([
-    ...["assembler", "drone_port", "extractor", "floodlight", "gas_collector", "manufacturer", "pump"],
+    ...["accelerator", "assembler", "containment", "cooling_tower", "cryostat", "deep_drill"],
+    ...["drone_port", "extractor", "floodlight", "gas_collector", "manufacturer", "pump", "quantum_fab"],
     ...["radar_tower", "refinery", "roboport", "smelter"],
   ]);
   const { build, say } = droneRig();

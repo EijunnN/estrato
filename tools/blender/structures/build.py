@@ -17,6 +17,7 @@ Writes assets/structures/structures.glb, authored in game space (Y up, meters, S
   glass is `structure_window_glass` (a mesh of its own: the game draws it see-through, tinted cyan).
 - `structure_walkway`: a catwalk 2.5 m wide (X) and 8 m long (Z), its grating's top at y 0 on steel stringers 0.3 m
   deep, with railings 1.1 m tall along both sides and open ends.
+- `structure_grav_foundation` and `structure_energy_rail`: the floating deck and its energy railing (gravity_structures.py).
 """
 
 import math
@@ -30,6 +31,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.dirname(HERE)]
 
 from common import tris  # noqa: E402
+import gravity_structures  # noqa: E402
 import hall  # noqa: E402
 from kit import M, Part, at, box, export_glb, hull, mat  # noqa: E402
 
@@ -235,6 +237,7 @@ def main():
     pieces = (foundation(), footing(), ramp(), wall(), door_wall(), window_wall(), glass, walkway())
     pieces += (hall.portal(False), hall.portal(True), hall.roof(False), hall.roof(True),
                hall.skylight_glass(glass), hall.stairs(), hall.pillar())
+    pieces += (gravity_structures.grav_foundation(), gravity_structures.energy_rail())
     parts = {o.name: o for o in pieces}
     for name, obj in parts.items():
         print(f"  {name:<22} {tris(obj):>6} tris")

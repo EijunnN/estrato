@@ -1,4 +1,5 @@
 import { MACHINES } from "../../shared/data/machines";
+import { ANOMALY, isAnomalyCrystal } from "../../shared/gravity/anomalies";
 import type { ClientMsg } from "../../shared/net/protocol";
 import { CORES } from "../../shared/overclock/coreSites";
 import type { OverclockClientMsg } from "../../shared/overclock/msgs";
@@ -35,6 +36,7 @@ export class OverclockSystem {
 
   /** Take a core from the world; null when done, else why not. */
   pickup(p: ServerPlayer, id: number): string | null {
+    if (isAnomalyCrystal(id)) return this.harvest(p, id);
     const c = this.d.world.cores.site(id);
     if (!c || this.taken.has(id)) return "Ese núcleo ya no está";
     if (Math.hypot(p.state.x - c.x, p.state.z - c.z) > CORES.REACH + 1 || Math.abs(p.state.y - c.y) > 5)
@@ -42,6 +44,18 @@ export class OverclockSystem {
     if (!this.d.fits(p, [["overclock_core", 1]])) return "Inventario lleno";
     this.taken.add(id);
     this.d.give(p, "overclock_core", 1);
+    this.d.broadcast({ t: "cores", taken: [id], by: p.info.id });
+    return null;
+  }
+
+  /** A gravitonic fragment orbiting an anomaly (it shares the cores' ledger): three crystals, once per room. */
+  private harvest(p: ServerPlayer, id: number): string | null {
+    const s = this.d.world.anomalies.siteOf(id);
+    if (!s || this.taken.has(id)) return "Ese fragmento ya no está";
+    if (Math.hypot(p.state.x - s.x, p.state.z - s.z) > s.radius + ANOMALY.REACH) return "Demasiado lejos del fragmento";
+    if (!this.d.fits(p, [["graviton", ANOMALY.YIELD]])) return "Inventario lleno";
+    this.taken.add(id);
+    this.d.give(p, "graviton", ANOMALY.YIELD);
     this.d.broadcast({ t: "cores", taken: [id], by: p.info.id });
     return null;
   }

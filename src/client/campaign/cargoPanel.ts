@@ -1,3 +1,4 @@
+import { LAST_EXPANSION } from "../../shared/campaign/expansions";
 import { cargoFraction, cargoNeeds, phaseDef, phaseReady } from "../../shared/campaign/phases";
 import { ITEMS, type ItemId, isItemId } from "../../shared/data/items";
 import { producerName } from "../../shared/data/production/itemSource";
@@ -45,11 +46,37 @@ export function cargoPanel(c: HoloContext, top: number) {
   if (s.completed) {
     label(ui, "PROYECTO ESTRATO · CAMPAÑA COMPLETADA", 36, top);
     ui.text(`★ ${COMPLETE_LINE}`, 36, top + 46, { size: 24, bold: true, color: C.ok });
-    ui.wrap("Las cuatro fases están en órbita. La colonia sigue a tu cargo: juega libremente.", 36, top + 84, 596, 22, {
-      size: 15,
-      color: C.dim,
-    });
-    ui.button("phase:replay", "VER LANZAMIENTO ORBITAL", 36, top + 140, 596, 52, true, C.amber);
+    ui.wrap(
+      s.phase === 4
+        ? "El umbral cuántico · Investiga la singularidad desde la estación orbital."
+        : s.phase === 5
+          ? "Núcleos recibidos · Inicia la revolución energética."
+          : s.phase === 6
+            ? "Reservas orbitales recibidas · Investigación gravitatoria autorizada."
+            : s.phase === 7
+              ? "Motores recibidos · Inicia la fase 8 y pulsa O junto a un poste."
+              : "AURA · Proyecto Horizonte de Sucesos autorizado.",
+      36,
+      top + 84,
+      596,
+      22,
+      {
+        size: 15,
+        color: C.dim,
+      },
+    );
+    if (s.phase < LAST_EXPANSION)
+      ui.button("phase:begin", `INICIAR FASE ${s.phase + 1}`, 36, top + 140, 254, 52, true, C.ok);
+    ui.button(
+      "phase:replay",
+      "VER LANZAMIENTO ORBITAL",
+      s.phase < LAST_EXPANSION ? 300 : 36,
+      top + 140,
+      s.phase < LAST_EXPANSION ? 332 : 596,
+      52,
+      true,
+      C.amber,
+    );
     return;
   }
   label(ui, `CARGAMENTO DE FASE ${s.phase} · ${phaseDef(s).name.toUpperCase()}`, 36, top);
@@ -89,6 +116,7 @@ export function cargoPanel(c: HoloContext, top: number) {
 
 /** A click on the cargo block of nexus `id`. */
 export function cargoClick(id: string, nexusId: number): HoloAction {
+  if (id === "phase:begin") return { t: "phase_begin", nexusId };
   if (id === "phase:replay") return { t: "replay", nexusId };
   if (id === "phase:launch") return { t: "phase_launch", nexusId };
   if (id === "phase:deliver") return { t: "phase_deliver", nexusId };

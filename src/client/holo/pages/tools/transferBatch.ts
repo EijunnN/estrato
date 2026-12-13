@@ -1,6 +1,7 @@
 import type { ItemId } from "../../../../shared/data/items";
 import { MACHINES, type MachineType } from "../../../../shared/data/machines";
 import type { Inventory, MachineState } from "../../../../shared/net/protocol";
+import { LABS } from "../../../../shared/physics/catalog";
 import { fuelsFor } from "../../../../shared/refining/machines";
 import { C } from "../../HoloUI";
 import type { HoloContext } from "../context";
@@ -21,6 +22,7 @@ export const batch: { mode: BatchMode } = { mode: "all" };
 
 /** Machines whose page moves items to or from the inventory: they show the lot bar. */
 export const BATCH_TYPES: ReadonlySet<MachineType> = new Set<MachineType>([
+  ...(Object.keys(LABS) as MachineType[]),
   "extractor",
   "generator",
   "smelter",
@@ -29,6 +31,8 @@ export const BATCH_TYPES: ReadonlySet<MachineType> = new Set<MachineType>([
   "turbine",
   "refinery",
   "reactor",
+  "fusion",
+  "annihilator",
   "manufacturer",
 ]);
 

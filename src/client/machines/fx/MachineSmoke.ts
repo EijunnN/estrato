@@ -20,6 +20,8 @@ const ROCK = [0.45, 0.42, 0.38] as const;
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const _p = puff();
+const vent = new THREE.Vector3(0, 8, 0),
+  frost = new THREE.Vector3(0, 5.7, -0.95);
 
 /**
  * Smoke and sparks from working machines: the generator's dark exhaust (more and
@@ -56,6 +58,8 @@ export class MachineSmoke {
       else if (m.type === "smelter") this.furnace(m, y0, dt * lod);
       else if (m.type === "extractor") this.dust(m, y0, dt * lod);
       else if (m.type === "assembler" && view.struck) this.strike(m, y0);
+      else if (m.type === "cooling_tower" || m.type === "cryostat")
+        this.steam(m, y0, dt * lod, m.type === "cryostat" ? frost : vent, m.type === "cryostat" ? 0.42 : 1.45);
       else if (m.type === "turbine") this.steam(m, y0, dt * lod, MACHINE_ANCHORS.turbineSteam, 1);
       else if (m.type === "reactor") this.steam(m, y0, dt * lod, REFINING_ANCHORS.reactorSteam, 2.2);
       else if (m.type === "refinery") this.steam(m, y0, dt * lod * 0.6, REFINING_ANCHORS.refineryStack, 0.7);
@@ -130,8 +134,8 @@ export class MachineSmoke {
       const up = (rnd(2.6, 3.4) + 1.4 * load) * Math.sqrt(big);
       shoot(
         rnd(-0.25, 0.25),
-        up,
-        rnd(-0.25, 0.25),
+        m.type === "cryostat" ? -up * 0.55 : up,
+        m.type === "cryostat" ? -0.95 : rnd(-0.25, 0.25),
         rnd(3.5, 5) * Math.sqrt(big),
         (0.9 + 0.3 * load) * big,
         rnd(4, 5.5) * big,

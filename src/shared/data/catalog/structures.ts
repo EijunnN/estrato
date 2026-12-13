@@ -103,8 +103,26 @@ export const STRUCTURE_ITEMS = {
     stackSize: 100,
     color: "#98c5ce",
   },
+  grav_foundation: {
+    name: "Cimiento antigravitacional",
+    short: "Cimiento AG",
+    description:
+      "Losa de 8 × 8 m que flota: sola queda a 12 m del suelo, junto a otra losa sigue su nivel. Admite máquinas, cintas, tuberías y muros. La sostiene un anclaje gravitacional con energía a 48 m.",
+    kind: "structure",
+    stackSize: 100,
+    color: "#a98bff",
+  },
+  energy_rail: {
+    name: "Baranda energética",
+    short: "Baranda",
+    description: "Barrera de energía de 8 m y 1,1 m de alto para el borde de una losa: no deja caer a nadie al vacío.",
+    kind: "structure",
+    stackSize: 100,
+    color: "#7fe9ff",
+  },
 } satisfies Record<string, ItemBody>;
 
+const ARCHITECTURE = "architecture" as const;
 /** Every piece is made by hand, after Arquitectura industrial: cheap, so a whole hall is a matter of ingots. */
 export const STRUCTURE_RECIPES: Recipe[] = (
   [
@@ -120,10 +138,12 @@ export const STRUCTURE_RECIPES: Recipe[] = (
     ["skylight_roof", { ferrite_ingot: 2, steel_beam: 2 }, 2.5],
     ["stairs", { ferrite_ingot: 4, steel_beam: 1 }, 2],
     ["pillar", { ferrite_ingot: 2, steel_beam: 1 }, 1.5],
+    ["grav_foundation", { steel_beam: 4, grav_coil: 1 }, 2, "gravity"],
+    ["energy_rail", { steel_beam: 1, superconductor: 1 }, 1.5, "gravity"],
   ] as const
-).map(([id, inputs, seconds = 1.5]) => ({
+).map(([id, inputs, seconds = 1.5, tech = ARCHITECTURE]) => ({
   id,
-  tech: "architecture",
+  tech,
   category: "building",
   output: id,
   count: 1,

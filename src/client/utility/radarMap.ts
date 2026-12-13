@@ -62,6 +62,20 @@ export function drawRadar(g: G, v: MapView, map: MapSource, byId: Map<number, Ma
     g.strokeStyle = "rgba(160,240,255,0.7)";
     g.stroke();
   }
+  for (const a of seen.anomalies ?? []) {
+    const p = v.toScreen(a.x, a.z, _a);
+    g.beginPath();
+    g.arc(p.x, p.y, Math.max(5, a.radius * v.scale), 0, Math.PI * 2);
+    g.fillStyle = "rgba(179,155,255,0.16)";
+    g.fill();
+    g.setLineDash([4, 4]);
+    g.strokeStyle = "#b39bff";
+    g.lineWidth = 1.5;
+    g.stroke();
+    g.setLineDash([]);
+    g.fillStyle = "#d9ccff";
+    g.fillText("ANOMALÍA", p.x, p.y - Math.max(5, a.radius * v.scale) - 5);
+  }
   for (const c of seen.cores) {
     const p = v.toScreen(c.x, c.z, _a);
     const s = 6 + Math.sin(time * 3 + c.id) * 1.2;

@@ -1,3 +1,4 @@
+import { contractPhase } from "../../../shared/campaign/expansions";
 import { ITEMS } from "../../../shared/data/items";
 import { TECH_BY_ID, type TechId, type TechState, techFraction, techNeeds } from "../../../shared/data/tech";
 import { escapeHtml } from "./HUD";
@@ -46,7 +47,11 @@ export class TechHud {
   /** A technology was completed: a banner for a few seconds (the chord plays alongside). */
   unlocked(tech: TechId, by: string | null) {
     const def = TECH_BY_ID[tech];
-    const who = by ? `Último envío: ${escapeHtml(by)}` : "Completada por las cintas";
+    const who = contractPhase(tech)
+      ? "Contrato orbital del Nexo"
+      : by
+        ? `Último envío: ${escapeHtml(by)}`
+        : "Completada por las cintas";
     const opens = def.milestone ?? "Nuevos planos en FABRICAR";
     this.banner.innerHTML = `<small>TECNOLOGÍA DESBLOQUEADA</small><b>${escapeHtml(def.name)}</b><span>${escapeHtml(opens)} · ${who}</span>`;
     this.banner.classList.remove("on");

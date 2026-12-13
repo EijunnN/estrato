@@ -1,4 +1,5 @@
 import * as T from "three";
+import { hoverSurface, isHover } from "../../shared/vehicles/hover";
 import { type RoverState, SEAT } from "../../shared/vehicles/rover";
 import { height, type Road, surface } from "../../shared/vehicles/roverPhysics";
 import type { Input } from "../core/Input";
@@ -8,28 +9,35 @@ import type { RemotePlayers } from "../remote/RemotePlayers";
 import type { ToolDeps } from "../session/tools";
 import { groundAim } from "../world/groundAim";
 import { Drive } from "./drive";
+import { HoverView, type VehicleView, vehicleView } from "./HoverView";
 import { RoverFx } from "./RoverFx";
 import { Headlights, RoverView } from "./RoverView";
 
 export class Rovers {
   readonly all = new Map<number, RoverState>();
-  private views = new Map<number, RoverView>();
+  private views = new Map<number, VehicleView>();
   private lights: Headlights[] = [];
   private fx: RoverFx;
   private drive: Drive;
   private ghostMat = new T.MeshBasicMaterial({ transparent: true, opacity: 0.4, depthWrite: false });
-  private ghost = new RoverView(0, this.ghostMat);
+  private ghosts = { rover: new RoverView(0, this.ghostMat), hover: new HoverView(0, this.ghostMat) };
+  kind: "rover" | "hover" = "rover";
   private yaw = 0;
   driving: RoverState | null = null;
+  private get ghost() {
+    return this.ghosts[this.kind];
+  }
   get active() {
     return this.ghost.group.visible;
   }
-  start() {
+  start(kind: "rover" | "hover" = "rover") {
+    this.stop();
+    this.kind = kind;
     this.yaw = this.d.player.yaw;
     this.ghost.group.visible = true;
   }
   stop() {
-    this.ghost.group.visible = false;
+    for (const g of Object.values(this.ghosts)) g.group.visible = false;
   }
   constructor(
     private d: ToolDeps,
@@ -39,7 +47,7 @@ export class Rovers {
 
     this.fx = new RoverFx(d);
     this.drive = new Drive(d);
-    stage.add(this.ghost.group);
+    stage.add(this.ghosts.rover.group, this.ghosts.hover.group);
     this.stop();
     this.receive(welcome?.rovers ?? []);
     net.on("rovers", (m) => this.receive(m.list));
@@ -62,7 +70,7 @@ export class Rovers {
   private receive(list: RoverState[]) {
     for (const r of list) {
       if (!this.views.has(r.id)) {
-        const v = new RoverView(r.hue);
+        const v = vehicleView(r);
         v.group.visible = false;
         this.views.set(r.id, v);
         this.d.stage.add(v.group);
@@ -96,7 +104,8 @@ export class Rovers {
   }
   place(input: Input) {
     const { camera, scene, player, net, inventory } = this.d;
-    if (input.pressed("secondary") || !inventory().rover) {
+    const hover = this.kind === "hover";
+    if (input.pressed("secondary") || !inventory()[this.kind]) {
       this.stop();
       return null;
     }
@@ -105,15 +114,15 @@ export class Rovers {
       d = this.road();
     const { x, z } = groundAim(camera, scene.ground, player.pos, d.structures);
     const y = height(d, x, z, player.pos.y);
-    const g = surface(d, { id: 0, x, y, z, yaw });
+    const g = hover ? hoverSurface(d, { id: 0, x, y: y + 0.9, z, yaw }) : surface(d, { id: 0, x, y, z, yaw });
     this.ghost.group.position.set(x, g.y, z);
     this.ghost.group.rotation.set(g.pitch, yaw, g.roll, "YXZ");
     this.ghostMat.color.set(g.reason ? 0xff4433 : 0x22eeff);
     if (!g.reason && input.pressed("primary")) {
-      net.send({ t: "rover_place", x, z, yaw });
+      net.send({ t: "rover_place", x, z, yaw, ...(hover ? { kind: "hover" as const } : {}) });
       this.stop();
     }
-    return { key: "R", label: g.reason ?? "Girar · Clic desplegar Rover · Clic der. salir" };
+    return { key: "R", label: g.reason ?? `Girar · Clic desplegar ${hover ? "Hover" : "Rover"} · Clic der. salir` };
   }
   offer(o: T.Vector3, d: T.Vector3, input: Input, menu: HoloMenu) {
     const ray = new T.Raycaster(o, d, 0, 6);
@@ -135,8 +144,14 @@ export class Rovers {
     else if (free && input.pressed("dismantle")) this.d.net.send({ t: "rover_pickup", id });
     return {
       key: free ? "E" : "F",
-      label: free ? "Conducir Rover 4×4" : `Piloto · ${this.d.who(driver)?.name}`,
-      subtitle: hit.speed ? "En marcha" : `F maletero y combustible${free ? " · X desmontar" : ""}`,
+      label: free
+        ? isHover(hit)
+          ? "Pilotar Hover Explorer"
+          : "Conducir Rover 4×4"
+        : `Piloto · ${this.d.who(driver)?.name}`,
+      subtitle: hit.speed
+        ? "En marcha"
+        : `F maletero y ${isHover(hit) ? "carga" : "combustible"}${free ? " · X desmontar" : ""}`,
     };
   }
   update(input: Input, dt: number, menu: HoloMenu) {
@@ -166,8 +181,12 @@ export class Rovers {
       if (r.driver === null) continue;
       const root = remotes.get(r.driver)?.avatar.root;
       if (!root) continue;
-      const g = this.views.get(id)!.group;
-      root.position.set(SEAT.x, SEAT.y, SEAT.z).applyQuaternion(g.quaternion).add(g.position);
+      const v = this.views.get(id)!,
+        g = v.group;
+      root.position
+        .copy(v instanceof HoverView ? v.seat : SEAT)
+        .applyQuaternion(g.quaternion)
+        .add(g.position);
       root.quaternion.copy(g.quaternion);
     }
   }

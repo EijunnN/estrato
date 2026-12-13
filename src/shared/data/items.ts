@@ -1,3 +1,7 @@
+import { GRAVITY_ITEMS } from "../gravity/catalog";
+import { goods } from "../orbit/catalog";
+import { SCIENCE_ITEMS } from "../physics/catalog";
+import { ENERGY_ITEMS } from "../physics/energy";
 /** Item & resource registry. Data-driven so future ores/parts are just entries (machine kits in catalog/kits.ts). */
 
 import { LOGIC_ITEMS } from "../logic/catalog";
@@ -153,6 +157,10 @@ const DEFS = {
   ...STRUCTURE_ITEMS,
   ...UTILITY_ITEMS,
   ...LOGIC_ITEMS,
+  ...goods,
+  ...SCIENCE_ITEMS,
+  ...ENERGY_ITEMS,
+  ...GRAVITY_ITEMS,
   ...ROBOT_ITEMS,
 } satisfies Record<string, ItemBody>;
 

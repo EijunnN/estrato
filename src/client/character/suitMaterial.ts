@@ -9,7 +9,12 @@ import * as THREE from "three";
  * `firstPerson` compresses depth into the nearest 5% of the range so the arms
  * never clip into the world (same trick as the held tool).
  */
-export function createSuitMaterial(hue: number, firstPerson: boolean): THREE.MeshStandardMaterial {
+export function createSuitMaterial(
+  hue: number,
+  firstPerson: boolean,
+  /** Scales the baked emission (1: as authored). A machine that can go dark passes its own (PlantFx). */
+  gain: { value: number } = { value: 1 },
+): THREE.MeshStandardMaterial {
   const h = hue / 360;
   const suit = new THREE.Color().setHSL(h, 0.62, 0.5);
   const glow = new THREE.Color().setHSL(h, 0.95, 0.56);
@@ -17,6 +22,7 @@ export function createSuitMaterial(hue: number, firstPerson: boolean): THREE.Mes
   m.onBeforeCompile = (s) => {
     s.uniforms.uSuit = { value: suit };
     s.uniforms.uSuitGlow = { value: glow };
+    s.uniforms.uGlowGain = gain;
     s.vertexShader = s.vertexShader
       .replace(
         "#include <common>",
@@ -39,6 +45,7 @@ export function createSuitMaterial(hue: number, firstPerson: boolean): THREE.Mes
         "#include <common>",
         `#include <common>
         uniform vec3 uSuit, uSuitGlow;
+        uniform float uGlowGain;
         varying float vTint, vGlow, vRough, vMetal;`,
       )
       .replace(
@@ -49,9 +56,9 @@ export function createSuitMaterial(hue: number, firstPerson: boolean): THREE.Mes
       .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = vMetal;")
       .replace(
         "#include <emissivemap_fragment>",
-        "#include <emissivemap_fragment>\ntotalEmissiveRadiance += mix(vColor.rgb, uSuitGlow, vTint) * vGlow * 2.6;",
+        "#include <emissivemap_fragment>\ntotalEmissiveRadiance += mix(vColor.rgb, uSuitGlow, vTint) * vGlow * 2.6 * uGlowGain;",
       );
   };
-  m.customProgramCacheKey = () => `suit-v1-${firstPerson}`;
+  m.customProgramCacheKey = () => `suit-v2-${firstPerson}`;
   return m;
 }

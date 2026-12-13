@@ -1,4 +1,11 @@
 export const lines = {
+  phase8:
+    "La estación está lista para recibirnos. Abre el control orbital junto a un poste eléctrico, construye el puerto y prepara la lanzadera Aurora.",
+  arrival:
+    "Acoplamiento confirmado. Bienvenido a la estación Estrato. El traje activará sus propulsores en cuanto cruces la esclusa.",
+  discovery:
+    "Lectura confirmada. La energía de la singularidad supera toda la producción de nuestra colonia. Lleva los resultados al nexo.",
+  horizon: "El consejo ha recibido las mediciones. Autorizado el proyecto Horizonte de Sucesos.",
   delivery: "Para completar la automatización, lleva los lingotes de la fundidora al nexo o a un almacén.",
   connect: "Selecciona la entrada del nexo o de un almacén. El material irá desde la salida hasta esa entrada.",
   online: "Enlace orbital establecido. Sistemas del traje en línea.",
@@ -27,6 +34,17 @@ export const lines = {
   phase1: "Tu objetivo es automatizar el primer cargamento. Consulta el nexo para ver qué falta.",
   phase2: "Llegó la hora de procesar fluidos. Equipa un respirador antes de explorar el páramo tóxico.",
   phase3: "Usa trenes y drones para conectar las instalaciones más alejadas de la colonia.",
+  phase5:
+    "La estación ha detectado fluctuaciones gravitacionales. Usa un extractor profundo para obtener iridio y helio tres. Necesitamos núcleos cuánticos para investigar la singularidad.",
+  phase6:
+    "La estación necesita reservas de energía. Construye una central de fusión y una central de antimateria. Después envía celdas y cápsulas desde el nexo.",
+  phase7:
+    "La estación ha medido anomalías gravitacionales en la superficie. Sintetiza cristales gravitónicos y forja con ellos bobinas y estabilizadores. Desde hoy, la gravedad es una elección.",
+  departure:
+    "La nave de tránsito ya se ensambla en la estación. Muy pronto podremos abandonar la superficie del planeta.",
+  anomaly:
+    "Estás dentro de una anomalía gravitacional. Aquí las rocas flotan y tu peso disminuye. Recoge los cristales gravitónicos que orbitan a su alrededor.",
+  lowgrav: "Has entrado en un campo de gravedad alterada. Saltarás más alto y caerás más despacio.",
   phase4: "Ya podemos preparar el envío orbital. Revisa los componentes del último cargamento en el nexo.",
   complete: "La estación está operativa. Desde aquí seguiremos investigando la singularidad.",
   danger: "Detecto una atmósfera tóxica. Retrocede hasta tener un respirador equipado.",

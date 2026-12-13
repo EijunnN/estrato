@@ -1,4 +1,5 @@
 import { MACHINES, type MachineType } from "../data/machines";
+import { fieldLoad, type GravityFields } from "../gravity/fields";
 
 /** How many Stratic Cores a machine takes, and what each level does (0: none, 1: one core, 2: two). */
 export const OVERCLOCK = {
@@ -35,6 +36,6 @@ export const speedMult = (m: Clocked): number => OVERCLOCK.SPEED[levelOf(m)];
 /** How much power it draws, times normal. */
 export const powerMult = (m: Clocked): number => OVERCLOCK.POWER[levelOf(m)];
 /** What it draws while working (kW), cores included. */
-export const drawOf = (m: Clocked): number => MACHINES[m.type].drawKW * powerMult(m);
+export const drawOf = (m: Clocked & GravityFields): number => MACHINES[m.type].drawKW * powerMult(m) * fieldLoad(m);
 /** "150 %" and the like (null at normal speed). */
 export const overclockTag = (m: Clocked): string | null => (levelOf(m) ? `${Math.round(speedMult(m) * 100)} %` : null);

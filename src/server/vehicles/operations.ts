@@ -1,4 +1,5 @@
 import { type ItemId, isItemId } from "../../shared/data/items";
+import { HOVER } from "../../shared/vehicles/hover";
 import type { Drive, RoverClientMsg } from "../../shared/vehicles/msgs";
 import { burn, energy, entries, fuelValue, type RoverState, TANK, TRUNK, units } from "../../shared/vehicles/rover";
 import { type Road, surface } from "../../shared/vehicles/roverPhysics";
@@ -7,15 +8,16 @@ import type { BuildDeps } from "../machines/buildDeps";
 import type { ServerPlayer } from "../state/players";
 
 export function unload(d: BuildDeps, p: ServerPlayer, r: RoverState) {
-  const items: [ItemId, number][] = [["rover", 1], ...entries(r.trunk), ...entries(r.fuel)];
-  if (!d.fits(p, items)) return "No cabe el Rover con su carga";
+  const items: [ItemId, number][] = [[r.kind ?? "rover", 1], ...entries(r.trunk), ...entries(r.fuel)];
+  if (!d.fits(p, items)) return "No cabe el vehículo con su carga";
   for (const [i, n] of items) p.inventory[i] = (p.inventory[i] ?? 0) + n;
   d.syncInventory(p);
 }
 export function transfer(d: BuildDeps, p: ServerPlayer, r: RoverState, m: Extract<RoverClientMsg, { t: "rover_op" }>) {
   const { item: i, count = 1, op } = m;
   if (op === "same" || op === "collect") {
-    if (!bulk(p.inventory, r.trunk, TRUNK, op)) return "Sin espacio o materiales para transferir";
+    if (!bulk(p.inventory, r.trunk, r.kind ? HOVER.TRUNK : TRUNK, op))
+      return "Sin espacio o materiales para transferir";
     d.syncInventory(p);
     return;
   }
@@ -27,11 +29,13 @@ export function transfer(d: BuildDeps, p: ServerPlayer, r: RoverState, m: Extrac
     typeof op !== "string"
   )
     return "Lote no válido";
-  if (op === "fuel" && !fuelValue(i)) return "Combustible no válido";
+  if (op === "fuel" && (r.kind || !fuelValue(i)))
+    return r.kind ? "Se recarga sobre una estación" : "Combustible no válido";
+  const hold = r.kind ? HOVER.TRUNK : TRUNK;
   const out = op === "withdraw";
   const from = out ? r.trunk : p.inventory,
     to = out ? p.inventory : op === "fuel" ? r.fuel : r.trunk;
-  const n = Math.min(count, from[i] ?? 0, out ? count : (op === "fuel" ? TANK : TRUNK) - units(to));
+  const n = Math.min(count, from[i] ?? 0, out ? count : (op === "fuel" ? TANK : hold) - units(to));
   if (n <= 0 || (out && !d.fits(p, [[i, n]]))) return "Falta espacio o material";
   from[i] = (from[i] ?? 0) - n;
   to[i] = (to[i] ?? 0) + n;

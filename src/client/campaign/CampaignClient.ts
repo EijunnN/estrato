@@ -3,6 +3,7 @@ import type { CampaignState } from "../../shared/campaign/phases";
 import { MACHINES } from "../../shared/data/machines";
 import type { Audio } from "../audio/Audio";
 import type { Input } from "../core/Input";
+import { transitStage } from "../gravity/transitYard";
 import type { Session } from "../session/Session";
 import type { HUD } from "../ui/hud/HUD";
 import type { WorldScene } from "../world/WorldScene";
@@ -79,7 +80,8 @@ export class CampaignClient {
     if (!this.finale.approaching) this.comms.update(dt);
     const level = s.tech.sandbox ? 4 : stationStage(s.campaign);
     const hold = this.finale.approaching || this.launch.approaching;
-    this.station.update(dt, s.rig.eyePosition, hold ? Math.max(0, level - 1) : level);
+    const yard = s.tech.sandbox ? 2 : transitStage(s.campaign) - (hold && s.campaign.phase === 7 ? 1 : 0);
+    this.station.update(dt, s.rig.eyePosition, hold && s.campaign.phase < 5 ? Math.max(0, level - 1) : level, yard);
     this.launch.update(dt);
     this.finale.update();
     // A scanner pulse restarts its age: tell the server once (it only counts for the first phase).

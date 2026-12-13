@@ -1,5 +1,6 @@
 import { ITEMS, type ItemId, type ItemKind } from "../../../shared/data/items";
 import { MACHINE_FOR_ITEM } from "../../../shared/data/machines";
+import { tierOf } from "../../../shared/data/ports";
 import { STRUCTURE_FOR_ITEM } from "../../../shared/data/structures";
 import type { Inventory } from "../../../shared/net/protocol";
 
@@ -13,9 +14,9 @@ export type PlaceMode = "machine" | "structure" | "belt" | "pipe" | "wire" | "ra
 export function placeMode(item: ItemId): PlaceMode | null {
   if (MACHINE_FOR_ITEM[item]) return "machine";
   if (STRUCTURE_FOR_ITEM[item]) return "structure";
-  if (item === "belt" || item === "belt2") return "belt";
+  if (tierOf(item)) return "belt";
   if (item === "pipe") return "pipe";
-  if (item === "rover") return "rover";
+  if (item === "rover" || item === "hover") return "rover";
   if (item === "rail") return "rail";
   if (item === "cable") return "wire";
   return null;

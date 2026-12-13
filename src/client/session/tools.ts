@@ -3,6 +3,7 @@ import { ITEMS } from "../../shared/data/items";
 import { RECIPE_BY_ID } from "../../shared/data/recipes";
 import { STRUCTURE_FOR_ITEM } from "../../shared/data/structures";
 import { TECH_BY_ID } from "../../shared/data/tech";
+import { isAnomalyCrystal } from "../../shared/gravity/anomalies";
 import type { Inventory, PlayerInfo } from "../../shared/net/protocol";
 import type { Audio } from "../audio/Audio";
 import { MachineAudio } from "../audio/MachineAudio";
@@ -110,12 +111,13 @@ export function createTools(d: ToolDeps): Tools {
   const marks = new Marks(d.camera, scene.ground, net, audio);
   const scanner = new Scanner(scene.world, d.player.pos, audio, d.toast);
   const felling = new TreeFelling(scene.vegetation, scene.particles, audio);
-  const collected = (mine: boolean) => {
-    if (mine) d.toast("Núcleo Estrático recogido", "#c99cff");
+  const collected = (mine: boolean, id: number) => {
+    if (mine)
+      d.toast(isAnomalyCrystal(id) ? "Fragmento gravitónico · +3 cristales" : "Núcleo Estrático recogido", "#c99cff");
   };
   const cores = new CoreCrystals(scene.world, net, scanner, collected, d.welcome?.id ?? -1);
   cores.collect(d.welcome?.cores ?? []);
-  const frontier = new Frontier(d, machines, scanner);
+  const frontier = new Frontier(d, machines, scanner, cores.taken);
   const placed = [machines, smoke, ghosts, build, wire, belts, laying, pipes, piping, railway, structures, raising];
   for (const t of [...placed, marks, scanner, felling, cores, frontier]) d.stage.add(t.group);
   const all = {
@@ -151,7 +153,7 @@ export function holoActionHandler(menu: HoloMenu, net: NetClient, tools: Modes &
     if (a.t === "place" || a.t === "wire" || a.t === "lay" || a.t === "pipe" || a.t === "track") {
       menu.close();
       stopModes(tools);
-      if (a.t === "place" && a.item === "rover") tools.rovers.start();
+      if (a.t === "place" && (a.item === "rover" || a.item === "hover")) tools.rovers.start(a.item);
       else if (a.t === "place" && STRUCTURE_FOR_ITEM[a.item]) tools.raising.start(a.item);
       else if (a.t === "place") tools.build.start(a.item);
       else if (a.t === "wire") tools.wire.start(a.from);

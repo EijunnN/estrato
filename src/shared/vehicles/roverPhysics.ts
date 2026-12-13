@@ -30,7 +30,7 @@ export const wheels = [
 export function height(d: Road, x: number, z: number, y: number) {
   return surfaceHeight(d.world, d.structures, x, z, y + 1.1);
 }
-function blocked(d: Road, p: Pose, r: number) {
+export function blocked(d: Road, p: Pose, r: number) {
   const { x, y, z } = p;
   if (y < WORLD.SEA_LEVEL - 0.35) return "Agua profunda";
   for (const m of d.machines)

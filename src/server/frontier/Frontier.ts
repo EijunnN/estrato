@@ -1,6 +1,7 @@
 import type { CapsuleState } from "../../shared/capsules/capsule";
 import type { ClientMsg } from "../../shared/net/protocol";
 import { type CapsuleSave, CapsuleSystem } from "../capsules/CapsuleSystem";
+import { GravitySystem } from "../gravity/GravitySystem";
 import { LogicSystem } from "../logic/LogicSystem";
 import type { BuildDeps, BuildSystem } from "../machines/BuildSystem";
 import { type RobotSave, RobotSystem } from "../robots/RobotSystem";
@@ -26,18 +27,24 @@ export class Frontier {
   readonly capsules: CapsuleSystem;
   readonly logic: LogicSystem;
   readonly robots: RobotSystem;
+  readonly gravity: GravitySystem;
 
   constructor(build: BuildSystem, d: BuildDeps, sandbox: () => boolean) {
     this.capsules = new CapsuleSystem(d, () => build.machines, sandbox);
     this.logic = new LogicSystem(d, () => build.machines);
     this.robots = new RobotSystem(build, d);
+    this.gravity = new GravitySystem(
+      () => build.machines,
+      () => build.structures.all.values(),
+      () => ({ all: build.belts.all.values(), publish: (b) => d.broadcast({ t: "belts", list: [b] }) }),
+    );
     d.alts = (recipe) => this.capsules.allowed(recipe);
     d.busy = (id) => this.robots.busy(id);
     d.robotStamp = (p, bp, at) => this.robots.stamp(p, bp, at);
   }
 
   private get systems() {
-    return [this.capsules, this.logic, this.robots] as const;
+    return [this.capsules, this.logic, this.robots, this.gravity] as const;
   }
 
   handles(msg: ClientMsg): boolean {
@@ -52,6 +59,7 @@ export class Frontier {
     this.logic.tick(dt);
     this.capsules.tick(dt);
     this.robots.tick(players, dt);
+    this.gravity.tick(dt);
   }
 
   /** What a joining player needs of it (part of the welcome). */

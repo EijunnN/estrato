@@ -46,9 +46,9 @@ export function takesKind(m: MachineState, item: ItemId, research?: ResearchSink
     const r = smeltingFor(item);
     return !!r && (m.recipe === null || m.recipe === r.id || total(m.input) === 0);
   }
-  if (m.type === "assembler" || m.type === "manufacturer" || m.type === "refinery")
-    return !!cycleOf(m)?.uses.some(([i]) => i === item);
-  if (m.type === "drone_port") return m.droneMode !== "receive"; // a sending port loads its drone's cargo
+  if (MAKERS.has(m.type)) return !!cycleOf(m)?.uses.some(([i]) => i === item);
+  // A sending port loads its drone's cargo; a sending coupler what it throws to its partner.
+  if (m.type === "drone_port" || m.type === "grav_coupler") return m.droneMode !== "receive";
   if (m.type === "train_station") return m.trainMode !== "unload"; // a loading station fills its trains
   return m.type === "storage" || passesOn(m);
 }
@@ -78,7 +78,10 @@ export function takeOne(m: MachineState, wanted: (item: ItemId) => boolean): Ite
   const from =
     makes(m) || m.type === "reactor" // a reactor gives out its waste
       ? m.output
-      : m.type === "storage" || passesOn(m) || (m.type === "drone_port" && m.droneMode === "receive") || unloads(m)
+      : m.type === "storage" ||
+          passesOn(m) ||
+          ((m.type === "drone_port" || m.type === "grav_coupler") && m.droneMode === "receive") ||
+          unloads(m)
         ? m.items
         : null;
   return from ? pull(from, wanted) : null;

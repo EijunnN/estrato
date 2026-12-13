@@ -1,3 +1,4 @@
+import { beltTier } from "../data/ports";
 import type { StructureState } from "../data/structures";
 import type { BeltState, MachineState } from "../net/protocol";
 import { routePath } from "../routing/route";
@@ -34,10 +35,11 @@ export function splitPlan(site: Site, b: BeltState, type: Router, at: number) {
   const spot = checkPlacement(world, { ...site, type, x, z: pz, aimY: y - 0.9, machines: machines.values() });
   if (!spot.ok) return spot.reason;
   const mid = { id: -1, type, x, z: pz, y: spot.y, rot };
-  const unlimited = { belt: Infinity, belt2: Infinity };
-  const first = checkBelt(world, a, b.fromPort, mid, 0, [], unlimited, 0, b.tier, b.style);
+  const tier = beltTier(b.tier);
+  const unlimited = { belt: Infinity, belt2: Infinity, grav_conduit: Infinity };
+  const first = checkBelt(world, a, b.fromPort, mid, 0, [], unlimited, 0, tier, b.style);
   if (!first.ok) return first.reason;
-  const last = checkBelt(world, mid, type === "merger" ? 3 : 1, z, b.toPort, [], unlimited, 0, b.tier, b.style);
+  const last = checkBelt(world, mid, type === "merger" ? 3 : 1, z, b.toPort, [], unlimited, 0, tier, b.style);
   if (!last.ok) return last.reason;
   return { mid, first, last, delta: first.cost + last.cost - b.cost };
 }

@@ -1,60 +1,21 @@
 import * as THREE from "three";
-import type { BeltTier } from "../../shared/data/ports";
+import { type BeltTier, beltTier } from "../../shared/data/ports";
 import type { BeltState, MachineState } from "../../shared/net/protocol";
 import { type RouteStyle, routePath } from "../../shared/routing/route";
 import { type BeltPath, beltPath, type Heightfield, type PortEnd } from "../../shared/rules/beltCurve";
-import { beltSpeed, portEnd } from "../../shared/rules/belts";
-import { AO_LAYER, receiveAo } from "../render/post/receiveAo";
+import { flowSpeed, portEnd } from "../../shared/rules/belts";
+import { BeltLooks } from "../gravity/conduit/beltLooks";
+import { CONDUIT, conduitGeometry } from "../gravity/conduit/conduitGeometry";
+import { AO_LAYER } from "../render/post/receiveAo";
 import { BeltItems } from "./BeltItems";
-import { beltGeometry, TILE } from "./beltGeometry";
-
-/** Plain belts: rubber with amber chevrons. Mk2: a darker band with a cyan and a violet chevron. */
-const LOOKS = {
-  1: { band: "#1c1e23", ribs: "#2a2d33", chevrons: ["rgba(217,164,65,0.75)"], rails: "#59606b" },
-  2: {
-    band: "#111318",
-    ribs: "#1c2029",
-    chevrons: ["rgba(108,232,255,0.9)", "rgba(184,140,255,0.85)"],
-    rails: "#c9d3dc",
-  },
-} as const;
-
-/** The band's texture: its chevrons point the way it runs (+v). */
-function chevrons(look: (typeof LOOKS)[1 | 2]): THREE.CanvasTexture {
-  const c = document.createElement("canvas");
-  c.width = 64;
-  c.height = 128;
-  const g = c.getContext("2d");
-  if (g) {
-    g.fillStyle = look.band;
-    g.fillRect(0, 0, 64, 128);
-    g.fillStyle = look.ribs;
-    for (let y = 0; y < 128; y += 8) g.fillRect(0, y, 64, 2);
-    g.lineWidth = 7;
-    const n = look.chevrons.length;
-    look.chevrons.forEach((color, i) => {
-      // Tip toward the top of the canvas: textures upload flipped (flipY), so the top is +v, the way the belt runs.
-      const y = 88 - (n === 1 ? 0 : 64 * i - 22);
-      g.strokeStyle = color;
-      g.beginPath();
-      g.moveTo(10, y);
-      g.lineTo(32, y - 48 / n);
-      g.lineTo(54, y);
-      g.stroke();
-    });
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  return t;
-}
+import { beltGeometry } from "./beltGeometry";
 
 interface Laid {
   state: BeltState;
   path: BeltPath;
-  /** The state's tier, kept beside the path so the player can ride it (beltRide). */
+  /** The state's tier and whether it crawls, kept beside the path so the player can ride it (beltRide). */
   tier: BeltTier;
+  slow?: boolean;
   mesh: THREE.Mesh;
 }
 
@@ -63,7 +24,8 @@ const _closest = { x: 0, y: 0, z: 0 };
 /**
  * Conveyor belts in the world (server state): each drawn along the same curve
  * the server measured (shared beltCurve), its band scrolling at belt speed,
- * and the items riding them (BeltItems). A belt waits to be drawn until both
+ * and the items riding them (BeltItems). A gravitational conduit (tier 3) is an open channel of hoops instead of a
+ * band (gravity/conduit/conduitGeometry.ts), its items floating over it. A belt waits to be drawn until both
  * its machines are placed.
  */
 export class Belts {
@@ -71,15 +33,7 @@ export class Belts {
   readonly laid = new Map<number, Laid>();
   private readonly waiting = new Map<number, BeltState>();
   readonly items = new BeltItems();
-  /** Per tier: the band's scrolling texture, and [band, metal] materials. */
-  private readonly looks = ([1, 2] as const).map((tier) => {
-    const map = chevrons(LOOKS[tier]);
-    const band = new THREE.MeshStandardMaterial({ map, roughness: tier === 2 ? 0.6 : 0.85 });
-    band.onBeforeCompile = (s) => receiveAo(s);
-    const metal = new THREE.MeshStandardMaterial({ color: LOOKS[tier].rails, roughness: 0.4, metalness: 0.7 });
-    metal.onBeforeCompile = (s) => receiveAo(s);
-    return { tier, map, materials: [band, metal] };
-  });
+  private readonly looks = new BeltLooks();
 
   constructor(
     private readonly world: Heightfield,
@@ -102,8 +56,7 @@ export class Belts {
   set(list: BeltState[]) {
     for (const s of list) {
       const known = this.laid.get(s.id);
-      if (known && (known.state.tier ?? 1) !== (s.tier ?? 1)) known.mesh.material = this.materialsOf(s); // upgraded
-      if (known) [known.state, known.tier] = [s, s.tier ?? 1];
+      if (known) this.restyle(known, s);
       else this.waiting.set(s.id, s);
       this.items.sync(s.id, s.items);
     }
@@ -138,10 +91,11 @@ export class Belts {
 
   update(dt: number) {
     this.hangWaiting();
-    for (const look of this.looks) look.map.offset.y -= (beltSpeed(look.tier) * dt) / TILE;
+    this.looks.update(dt);
     this.items.update(dt, (id) => {
       const b = this.laid.get(id);
-      return b && { path: b.path, length: b.state.length, speed: beltSpeed(b.state.tier) };
+      const lift = b?.tier === 3 ? CONDUIT.FLOAT : 0;
+      return b && { path: b.path, length: b.state.length, speed: flowSpeed(b.state), lift };
     });
   }
 
@@ -165,8 +119,15 @@ export class Belts {
     return best;
   }
 
-  private materialsOf(s: BeltState): THREE.Material[] {
-    return (this.looks[(s.tier ?? 1) - 1] ?? this.looks[0])?.materials ?? [];
+  /** A belt keeps its curve under a new state: upgraded, it changes shape; a conduit that lost its anchor dims. */
+  private restyle(b: Laid, s: BeltState) {
+    const tier = beltTier(s.tier);
+    if ((b.tier === 3) !== (tier === 3)) {
+      b.mesh.geometry.dispose();
+      b.mesh.geometry = (tier === 3 ? conduitGeometry : beltGeometry)(b.path, this.world);
+    }
+    if (b.tier !== tier || !b.slow !== !s.slow) b.mesh.material = this.looks.materials(s);
+    Object.assign(b, { state: s, tier, slow: s.slow });
   }
 
   private hangWaiting() {
@@ -175,11 +136,15 @@ export class Belts {
       const b = this.machine(s.to);
       const path = a && b ? this.pathBetween(a, s.fromPort, b, s.toPort, s.style) : null;
       if (!path) continue;
-      const mesh = new THREE.Mesh(beltGeometry(path, this.world), this.materialsOf(s));
+      const tier = beltTier(s.tier);
+      const mesh = new THREE.Mesh(
+        (tier === 3 ? conduitGeometry : beltGeometry)(path, this.world),
+        this.looks.materials(s),
+      );
       mesh.castShadow = mesh.receiveShadow = true;
       mesh.layers.enable(AO_LAYER);
       this.group.add(mesh);
-      this.laid.set(id, { state: s, path, tier: s.tier ?? 1, mesh });
+      this.laid.set(id, { state: s, path, tier, slow: s.slow, mesh });
       this.waiting.delete(id);
     }
   }

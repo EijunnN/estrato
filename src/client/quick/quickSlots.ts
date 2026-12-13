@@ -1,5 +1,5 @@
 import type { ItemId } from "../../shared/data/items";
-import { BELT_ITEM, type BeltTier } from "../../shared/data/ports";
+import { BELT_ITEM, type BeltTier, tierOf } from "../../shared/data/ports";
 import type { Inventory } from "../../shared/net/protocol";
 import { Favorites } from "../control/Favorites";
 import { type Action, SLOTS } from "../core/Input";
@@ -7,7 +7,7 @@ import { HOTBAR_SIZE, placeMode, pressSlot, type Slots } from "../ui/hotbar/hotb
 
 /** The build modes the bar starts (BuildMode, StructureMode, BeltMode, PipeMode, WireMode, RailMode). */
 export interface QuickModes {
-  rovers?: { active: boolean; start(): void };
+  rovers?: { active: boolean; kind: "rover" | "hover"; start(kind?: "rover" | "hover"): void };
   build: { item: ItemId | null; start(item: ItemId): void };
   raising: { item: ItemId | null; start(item: ItemId): void };
   laying: { active: boolean; tier: BeltTier; start(from: null, port: null, tier: BeltTier): void };
@@ -18,7 +18,7 @@ export interface QuickModes {
 
 /**
  * The quick bar (keys 1–8): which item sits in each slot, and what is in hand. A placeable item (machine, building
- * piece, Mk1/Mk2 belt, pipe, cable) goes straight into its build mode; pressing its key again or right-clicking (the
+ * piece, Mk1/Mk2 belt or conduit, pipe, cable) goes straight into its build mode; pressing its key again or right-clicking (the
  * modes' own cancel) puts it away. Anything else is just held, so its name shows above the bar.
  */
 export class QuickSlots {
@@ -40,7 +40,7 @@ export class QuickSlots {
 
   get placingItem(): ItemId | null {
     const m = this.modes;
-    if (m.rovers?.active) return "rover";
+    if (m.rovers?.active) return m.rovers.kind;
     if (m.build.item) return m.build.item;
     if (m.raising.item) return m.raising.item;
     if (m.laying.active) return BELT_ITEM[m.laying.tier];
@@ -69,10 +69,10 @@ export class QuickSlots {
   place(item: ItemId) {
     const m = this.modes;
     const mode = placeMode(item);
-    if (mode === "rover") m.rovers?.start();
+    if (mode === "rover") m.rovers?.start(item === "hover" ? "hover" : "rover");
     else if (mode === "machine") m.build.start(item);
     else if (mode === "structure") m.raising.start(item);
-    else if (mode === "belt") m.laying.start(null, null, item === "belt2" ? 2 : 1);
+    else if (mode === "belt") m.laying.start(null, null, tierOf(item) ?? 1);
     else if (mode === "pipe") m.piping.start();
     else if (mode === "wire") m.wire.start();
     else if (mode === "rail") m.railway.mode.start();

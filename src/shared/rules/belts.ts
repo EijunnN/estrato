@@ -1,5 +1,13 @@
 import { MACHINES } from "../data/machines";
-import { BELT_ITEM, type BeltTier, machinePorts, type PortOwner, portKindOf } from "../data/ports";
+import {
+  BELT_ITEM,
+  BELT_TIERS,
+  type BeltTier,
+  beltTier,
+  machinePorts,
+  type PortOwner,
+  portKindOf,
+} from "../data/ports";
 import type { BeltState, Inventory, MachineState } from "../net/protocol";
 import { NO_SQUARE_ROUTE, type RouteStyle, routePath } from "../routing/route";
 import { type BeltPath, beltPath, type Heightfield, type PortEnd, portWorld } from "./beltCurve";
@@ -12,7 +20,7 @@ export const BELT = {
   /** Longest and shortest span between the two ports (m, horizontal). */
   MAX_SPAN: 28,
   MIN_SPAN: 1.5,
-  /** Item speed on a plain belt (m/s; Mk2 doubles it) and the closest two items ride (m). */
+  /** Item speed on a plain belt (m/s; Mk2 doubles it, a conduit runs at four times) and the closest two items ride (m). */
   SPEED: 1.5,
   ITEM_SPACING: 0.75,
   /** Steepest rise allowed (m per horizontal m, about 31°). */
@@ -21,8 +29,19 @@ export const BELT = {
 
 type End = Pick<MachineState, "id" | "type" | "x" | "z" | "rot" | "y"> & PortOwner;
 
-/** How fast items ride a belt of `tier` (m/s): 1.5 on a plain one, 3 on a Mk2. */
-export const beltSpeed = (tier: BeltTier = 1) => (tier === 2 ? BELT.SPEED * 2 : BELT.SPEED);
+/** How fast items ride a belt of `tier` (m/s): 1.5 on a plain one, 3 on a Mk2, 6 in a powered conduit. */
+export const beltSpeed = (tier: BeltTier = 1) => BELT.SPEED * (tier === 3 ? 4 : tier);
+
+/** How fast belt `b` runs now: a conduit with no powered gravity anchor in range (`slow`) crawls like a plain belt. */
+export const flowSpeed = (b: Pick<BeltState, "tier" | "slow">) =>
+  b.tier === 3 && b.slow ? BELT.SPEED : beltSpeed(beltTier(b.tier));
+
+/** How each tier reads after a count ("12 cintas Mk2"), and the refusal when `have` of them is not enough. */
+export const BELT_WORD: Record<BeltTier, string> = { 1: "cintas", 2: "cintas Mk2", 3: "conductos" };
+export const lacks = (tier: BeltTier, need: number, have: number) =>
+  `Necesitas ${need} ${BELT_WORD[tier]} (tienes ${have})`;
+/** Belt items of every tier in `inv`. */
+export const beltStock = (inv: Inventory) => BELT_TIERS.reduce((n, t) => n + (inv[BELT_ITEM[t]] ?? 0), 0);
 
 export type BeltCheck =
   | { ok: true; from: number; fromPort: number; to: number; toPort: number; path: BeltPath; cost: number }
@@ -49,7 +68,7 @@ export function portEnd(m: End, port: number, world: Heightfield): PortEnd | nul
  * must be an output and the other an input (either order: the answer says
  * which is which), each port takes one belt, both mouths must face the span,
  * and the belt must not be too short, long or steep. A Mk2 (`tier` 2) is paid
- * in belt2; the `extra` (a support) is always a plain belt. `style` "straight": square runs with 90° bends
+ * in belt2, a conduit (3) in grav_conduit; the `extra` (a support) is always a plain belt. `style` "straight": square runs with 90° bends
  * (routing/), whichever way the mouths face as long as such a route exists. Same rules on client and server.
  */
 export function checkBelt(
@@ -97,8 +116,8 @@ export function checkBelt(
   if (!path || path.slope > BELT.MAX_SLOPE) return fail("Demasiado empinada: busca un terreno más llano");
   const have = inv[BELT_ITEM[tier]] ?? 0;
   const plain = tier === 1 ? cost + extra : extra;
-  if (tier === 2 && have < cost) return fail(`Necesitas ${cost} cintas Mk2 (tienes ${have})`);
+  if (tier !== 1 && have < cost) return fail(lacks(tier, cost, have));
   if ((inv.belt ?? 0) < plain)
-    return fail(tier === 1 ? `Necesitas ${plain} cintas (tienes ${have})` : "Necesitas 1 cinta normal para el soporte");
+    return fail(tier === 1 ? lacks(1, plain, have) : "Necesitas 1 cinta normal para el soporte");
   return { ok: true, from: src.id, fromPort: sp, to: dst.id, toPort: dp, path, cost };
 }

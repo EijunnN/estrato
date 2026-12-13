@@ -8,6 +8,10 @@ import { SMELTING } from "../data/production/smelting";
 import { RECIPES } from "../data/recipes";
 import { RESOURCE_NODES } from "../data/resources";
 import type { TechId } from "../data/tech";
+import { FORGING, SYNTHESIS } from "../gravity/forge";
+import { goods, minerals } from "../orbit/catalog";
+import type { Science } from "../physics/catalog";
+import { cycles } from "../physics/cycles";
 
 export interface Source {
   kind: "world" | "craft" | "machine";
@@ -61,6 +65,20 @@ for (const r of REFINING) {
   if (r.extra) add("refinery", { ...r, output: r.extra[0], outCount: r.extra[1] }, solids, fluid, true);
 }
 for (const r of MANUFACTURING) add("manufacturer", r, r.inputs);
+const labs = (Object.keys(cycles) as Science[])
+  .filter((id) => id !== "cooling_tower")
+  .map((id) => [id, cycles[id]] as const);
+const forged = FORGING.map((f) => ["field_forge", f] as const);
+for (const [id, c] of [...labs, ["graviton_synth", SYNTHESIS] as const, ...forged]) {
+  const inputs = c.uses.map(([item, count]) => ({ item, count }));
+  add(
+    id,
+    { output: c.makes[0], outCount: c.makes[1], seconds: c.seconds },
+    inputs,
+    c.fluid ? { name: "Gas", litres: c.fluid[1], origin: "Zona tóxica", machineItem: "gas_collector" } : undefined,
+  );
+  if (c.extra) add(id, { output: c.extra[0], outCount: c.extra[1], seconds: c.seconds }, [], undefined, true);
+}
 export const production = industrial;
 
 const gather: Partial<Record<ItemId, string[]>> = {
@@ -72,6 +90,10 @@ const gather: Partial<Record<ItemId, string[]>> = {
 export function sourcesOf(id: ItemId) {
   const list: Source[] = [];
   const world = (title: string) => list.push({ kind: "world", title, count: 1, ingredients: [] });
+  if (Object.hasOwn(goods, id))
+    world(
+      Object.hasOwn(minerals, id) ? "Órbita · V escanear, E extraer o instala un extractor" : ITEMS[id].description,
+    );
   for (const text of gather[id] ?? []) world(text);
   if (Object.values(RESOURCE_NODES).some((node) => node.item === id)) {
     const place =

@@ -7,14 +7,18 @@ import { isConsumer, isGenerator } from "../rules/network";
 import { cycleOf, extraFull, fluidShort, MAKERS, missing, outputFull } from "../rules/production";
 export const MIN_WATER = 0.05;
 export function shortage(m: MachineState) {
-  if (!isGenerator(m) || m.standby || m.working) return;
+  if (!isGenerator(m) || m.standby || m.working || m.adrift) return;
   if (wasteFull(m) && m.burn <= 0) return "Residuos llenos";
   const water = MACHINES[m.type].tank > 0 && m.water < MIN_WATER;
   const fuel = m.burn <= 0 && !fuelsFor(m.type).some((i) => (m.fuel[i] ?? 0) > 0);
   return water ? (fuel ? "Sin agua ni combustible" : "Sin agua") : fuel ? "Sin combustible" : undefined;
 }
 export function diagnosis(m: MachineState) {
+  if (m.adrift) return "Sin sustentación · revisa el anclaje";
   if (m.standby) return "En pausa";
+  if (m.tripped) return "Parada térmica · reinicio a 60 °C";
+  if ((m.temperature ?? 0) >= 85) return "Sobrecalentamiento · revisa la torre";
+  if (m.type === "cooling_tower" && !m.cooling) return "Sin demanda térmica";
   if (m.working) return;
   if (isGenerator(m)) return shortage(m) ?? "Sin demanda";
   const def = MACHINES[m.type];

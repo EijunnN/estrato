@@ -1,6 +1,6 @@
 import { isRouter, redistribute, splitPlan } from "../../shared/build/inlineSplit";
 import type { PrecisionMsg } from "../../shared/build/msgs";
-import { BELT_ITEM } from "../../shared/data/ports";
+import { BELT_ITEM, beltTier } from "../../shared/data/ports";
 import { techDone } from "../../shared/data/tech";
 import type { BuildDeps, BuildSystem } from "../machines/BuildSystem";
 import type { ServerPlayer } from "../state/players";
@@ -31,7 +31,7 @@ export function insertRouter(
   );
   if (typeof plan === "string") return plan;
   const { mid, first, last, delta } = plan;
-  const item = BELT_ITEM[b.tier ?? 1];
+  const item = BELT_ITEM[beltTier(b.tier)];
   if ((p.inventory[item] ?? 0) < delta) return "Faltan tramos de cinta";
   if (delta < 0 && !d.fits(p, [[item, -delta]])) return "No cabe la cinta sobrante";
   const m = machines.add(type, mid.x, mid.z, mid.rot, p.info.hue, null);
@@ -41,7 +41,7 @@ export function insertRouter(
   belts.remove(b.id);
   const add = ({ from, to, fromPort, toPort, path, cost }: typeof first) => {
     const ends = { from: from === -1 ? m.id : from, to: to === -1 ? m.id : to, fromPort, toPort };
-    return belts.all.get(belts.add(ends, path.length, cost, b.tier, b.style).id)!;
+    return belts.all.get(belts.add(ends, path.length, cost, beltTier(b.tier), b.style).id)!;
   };
   const a = add(first),
     z = add(last);

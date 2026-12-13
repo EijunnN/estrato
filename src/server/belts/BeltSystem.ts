@@ -1,9 +1,9 @@
 import type { ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
-import { BELT_ITEM, type BeltTier, portKindOf } from "../../shared/data/ports";
+import { BELT_ITEM, BELT_TIERS, type BeltTier, beltTier, portKindOf } from "../../shared/data/ports";
 import type { BeltState, MachineState } from "../../shared/net/protocol";
 import { type RouteStyle, supportSpot } from "../../shared/routing/route";
-import { BELT, checkBelt, portEnd } from "../../shared/rules/belts";
+import { BELT, BELT_WORD, checkBelt, lacks, portEnd } from "../../shared/rules/belts";
 import { carriesAnother, pickSupportSpot, type SupportAt, supportY } from "../../shared/stacking/stacks";
 import type { BuildDeps } from "../machines/BuildSystem";
 import { contents } from "../machines/consumers";
@@ -32,8 +32,8 @@ export interface BeltRemoval {
 
 /**
  * Laying conveyor belts by hand (paying one belt item per started 2 m: belt2
- * for a Mk2), placing a support at the end of a new span to keep going (a plain
- * belt, whatever the tier), turning a plain belt into a Mk2 where it lies, and
+ * for a Mk2, grav_conduit for a conduit), placing a support at the end of a new span to keep going (a plain
+ * belt, whatever the tier), turning a belt into a Mk2 or a conduit where it lies, and
  * taking belts up: their belt items and whatever rides them go back to the
  * player, and a support left with no belt goes back into the inventory too.
  */
@@ -101,22 +101,31 @@ export class BeltSystem {
     if (why) this.fail(p, why);
   }
 
-  /** A plain belt becomes a Mk2 where it lies, items and all: pays its cost in belt2, gives the plain belts back. */
-  upgrade(p: ServerPlayer, id: number) {
+  /**
+   * A belt becomes a better one where it lies, items and all (`want` 3: a conduit; left out: a Mk2): pays its cost
+   * in the new kind and gives back what it was made of.
+   */
+  upgrade(p: ServerPlayer, id: number, want?: unknown) {
     const b = this.sim.all.get(id);
     const ends = b ? [this.machines.all.get(b.from), this.machines.all.get(b.to)] : [];
     if (!b || !ends.some((m) => m && this.near(p, m))) return;
-    if (b.tier === 2) return this.fail(p, "Esa cinta ya es Mk2");
-    const have = p.inventory.belt2 ?? 0;
-    if (have < b.cost) return this.fail(p, `Necesitas ${b.cost} cintas Mk2 (tienes ${have})`);
-    p.inventory.belt2 = have - b.cost;
-    if (!this.d.fits(p, [["belt", b.cost]])) {
-      p.inventory.belt2 = have;
-      return this.fail(p, "Inventario lleno: no caben las cintas normales que devuelve");
+    const [from, to] = [beltTier(b.tier), want === undefined ? 2 : beltTier(want)];
+    if (from === 3) return this.fail(p, "Ese tramo ya es un conducto");
+    if (from >= to) return this.fail(p, from === 2 ? "Esa cinta ya es Mk2" : "Elige Mk2 o conducto para mejorarla");
+    const [pay, old] = [BELT_ITEM[to], BELT_ITEM[from]];
+    const have = p.inventory[pay] ?? 0;
+    if (have < b.cost) return this.fail(p, lacks(to, b.cost, have));
+    p.inventory[pay] = have - b.cost;
+    if (!this.d.fits(p, [[old, b.cost]])) {
+      p.inventory[pay] = have;
+      return this.fail(
+        p,
+        `Inventario lleno: no caben las ${from === 1 ? "cintas normales" : BELT_WORD[from]} que devuelve`,
+      );
     }
-    this.d.give(p, "belt", b.cost);
+    this.d.give(p, old, b.cost);
     this.d.syncInventory(p);
-    const up = this.sim.setTier(b.id, 2);
+    const up = this.sim.setTier(b.id, to);
     if (up) this.d.broadcast({ t: "belts", list: [up] });
     this.d.send(p, { t: "belted", ok: true });
   }
@@ -128,8 +137,8 @@ export class BeltSystem {
   removal(belts: BeltState[], keep?: number): BeltRemoval {
     const ids = new Set(belts.map((b) => b.id));
     const back: Array<[ItemId, number]> = [];
-    for (const tier of [1, 2] as const) {
-      const n = belts.filter((b) => (b.tier ?? 1) === tier).reduce((sum, b) => sum + b.cost, 0);
+    for (const tier of BELT_TIERS) {
+      const n = belts.filter((b) => beltTier(b.tier) === tier).reduce((sum, b) => sum + b.cost, 0);
       if (n > 0) back.push([BELT_ITEM[tier], n]);
     }
     for (const b of belts) for (const it of b.items) back.push([it.item, 1]);

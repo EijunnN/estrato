@@ -82,6 +82,62 @@ function needs(c: HoloContext) {
   const { ui, tech } = c;
   const t = TECH_BY_ID[c.sel.tech];
   const done = techDone(tech, t.id);
+  if (t.id === "orbit") {
+    label(ui, "CONTRATO ORBITAL · FASE 8", 656, 404);
+    ui.wrap(
+      done
+        ? "Pulsa O junto a un poste para construir el puerto."
+        : "Completa la fase 7 y acepta el contrato en el Nexo.",
+      656,
+      448,
+      560,
+      26,
+      { size: 18 },
+    );
+    return;
+  }
+  if (t.id === "gravity") {
+    label(ui, "CONTRATO ORBITAL · FASE 7", 656, 404);
+    ui.wrap(
+      done
+        ? "Fabrica el sintetizador gravitónico y la forja de campos en Producción. Los anclajes sostienen cimientos, conductos y bases flotantes."
+        : "Completa Revolución energética y elige INICIAR FASE 7 en el Nexo.",
+      656,
+      448,
+      560,
+      26,
+      { size: 18 },
+    );
+    return;
+  }
+  if (t.id === "energy") {
+    label(ui, "CONTRATO ORBITAL · FASE 6", 656, 404);
+    ui.wrap(
+      done
+        ? "Fabrica centrales en Energía. Selecciona las celdas y las cápsulas en el ensamblador. Conecta agua por tubería."
+        : "Completa El umbral cuántico y elige INICIAR FASE 6 en el Nexo.",
+      656,
+      448,
+      560,
+      26,
+      { size: 18 },
+    );
+    return;
+  }
+  if (t.id === "physics") {
+    label(ui, "CONTRATO ORBITAL · FASE 5", 656, 404);
+    ui.wrap(
+      done
+        ? "Fabrica un extractor profundo y un destilador en Extracción. Busca la torre de refrigeración en Energía."
+        : "Completa el lanzamiento de la Fase 4 y selecciona INICIAR FASE 5 en el Nexo. La colonia comparte los planos.",
+      656,
+      448,
+      560,
+      26,
+      { size: 18 },
+    );
+    return;
+  }
   label(ui, "MATERIALES · SE ENTREGAN EN UN NEXO", 656, 404);
   const list = techNeeds(tech, t.id);
   const step = list.length > 3 ? 32 : 40; // four materials still clear the requirements line

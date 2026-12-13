@@ -4,6 +4,7 @@ import { groupFluid } from "../../shared/refining/fluidNet";
 import type { RouteStyle } from "../../shared/routing/route";
 import { networks } from "../../shared/rules/network";
 import type { MachineSim } from "../machines/MachineSim";
+import { distributeCooling } from "../physics/thermal";
 import { moveFluid } from "./fluidFlow";
 
 /** Seconds between pipe broadcasts (only pipes whose flow or fluid changed). */
@@ -91,6 +92,7 @@ export class PipeSim {
 
   /** Move one network's fluid; returns the flow (L/s). Tanks adopt the fluid they take and show their rate. */
   private network(members: MachineState[], kind: "water" | "gas", dt: number): number {
+    if (kind === "water") distributeCooling(members, (id) => this.machines.touch(id));
     const move = moveFluid(members, kind, dt, (m, l) => this.fill(m, l));
     for (const t of members.filter((m) => m.type === "fluid_tank")) {
       const rate = Math.round(((move.tanks.get(t) ?? 0) / dt) * 10) / 10;

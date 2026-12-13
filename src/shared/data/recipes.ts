@@ -1,5 +1,8 @@
+import { GRAVITY_RECIPES } from "../gravity/catalog";
 import { LOGIC_RECIPES } from "../logic/catalog";
 import { MANUFACTURING_RECIPES } from "../manufacturing/catalog";
+import { SCIENCE_RECIPES } from "../physics/catalog";
+import { ENERGY_RECIPES } from "../physics/energy";
 import { REFINING_RECIPES } from "../refining/catalog";
 import { ROBOT_RECIPES } from "../robots/catalog";
 import { TRAIN_RECIPES } from "../trains/catalog";
@@ -179,6 +182,9 @@ export const RECIPES: Recipe[] = [
   ...STRUCTURE_RECIPES, // building pieces (catalog/structures.ts)
   ...UTILITY_RECIPES, // floodlight and radar tower (shared/utility/catalog.ts)
   ...LOGIC_RECIPES, // sensor, power switch and LED sign (shared/logic/catalog.ts)
+  ...SCIENCE_RECIPES,
+  ...ENERGY_RECIPES,
+  ...GRAVITY_RECIPES,
   ...ROBOT_RECIPES, // roboport and construction bots (shared/robots/catalog.ts)
 ];
 

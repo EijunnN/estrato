@@ -1,3 +1,4 @@
+import type { AnomalySite } from "../gravity/anomalies";
 import type { CoreSite } from "../overclock/coreSites";
 import type { ResourceNodeSpawn } from "../world/deposits";
 import type { WorldGen } from "../world/worldgen";
@@ -7,6 +8,8 @@ import { UTILITY } from "./catalog";
 export interface RadarReveal {
   deposits: ResourceNodeSpawn[];
   cores: CoreSite[];
+  /** Gravity anomalies in reach (they stay where they are, harvested or not). */
+  anomalies?: AnomalySite[];
 }
 
 /** A radar tower as the reveal sees it. */
@@ -27,7 +30,10 @@ export function radarReveal(world: WorldGen, radars: Iterable<RadarSpot>, taken:
     for (const d of world.depositsNear(r.x, r.z, R)) deposits.set(d.id, d);
     for (const c of world.cores.near(r.x, r.z, R)) if (!taken.has(c.id)) cores.set(c.id, c);
   }
-  return { deposits: [...deposits.values()], cores: [...cores.values()] };
+  const anomalies = new Map<number, AnomalySite>();
+  for (const r of radars) for (const a of world.anomalies.near(r.x, r.z, R)) anomalies.set(a.id, a);
+  const found = { deposits: [...deposits.values()], cores: [...cores.values()] };
+  return anomalies.size ? { ...found, anomalies: [...anomalies.values()] } : found;
 }
 
 /** The radar towers of a list of machines that are working (powered and not on standby). */

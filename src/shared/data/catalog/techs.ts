@@ -1,3 +1,4 @@
+import { orbitTech } from "../../orbit/catalog";
 import type { TechDef } from "../tech";
 
 /** The technologies of the tree, in the order the wrist menu lists them (tech.ts has the rules). Pure data. */
@@ -165,6 +166,34 @@ export const TECHS: TechDef[] = [
     requires: ["drones", "manufacturing"],
     cost: { quantum_cpu: 12, heavy_frame: 12, power_cell: 20, circuit: 40 },
     col: 4,
+    row: 4,
+  },
+  orbitTech,
+  {
+    id: "energy",
+    name: "Revolución energética",
+    description: "Inicia la fase 6 en el Nexo para desbloquear fusión y antimateria.",
+    requires: ["physics"],
+    cost: {},
+    col: 1,
+    row: 4,
+  },
+  {
+    id: "gravity",
+    name: "Ingeniería gravitacional",
+    description: "Inicia la fase 7 en el Nexo para sintetizar cristales gravitónicos y controlar la gravedad.",
+    requires: ["energy"],
+    cost: {},
+    col: 2,
+    row: 4,
+  },
+  {
+    id: "physics",
+    name: "Física avanzada",
+    description: "Al completar la fase 4, inicia El umbral cuántico desde el Nexo para activar esta tecnología.",
+    requires: [],
+    cost: {},
+    col: 0,
     row: 4,
   },
 ];

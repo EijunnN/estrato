@@ -1,3 +1,4 @@
+import { Anomalies } from "../gravity/anomalies";
 import { CoreSites } from "../overclock/coreSites";
 import { LruCache } from "../util/lruCache";
 import { BiomeField, type BiomeWeights } from "./biomes/biomeField";
@@ -36,6 +37,8 @@ export class WorldGen {
   readonly biome: BiomeField;
   /** Where the Stratic Cores float (overclock/coreSites.ts). */
   readonly cores: CoreSites;
+  /** Gravity anomalies: floating rock over zones of low gravity (gravity/anomalies.ts). */
+  readonly anomalies: Anomalies;
   /** Where the world's guaranteed uranium deposit sits (uranium.ts). */
   readonly uranium: { x: number; z: number };
   private readonly regions = new LruCache<DepositSet>(2048);
@@ -50,6 +53,7 @@ export class WorldGen {
     this.uranium = pickUraniumAnchor(seed, this.terrain, this.toxic);
     this.starter = buildStarterDeposits(seed, this.terrain);
     this.cores = new CoreSites(this);
+    this.anomalies = new Anomalies(this);
   }
 
   // ------------------------------------------------------------ height

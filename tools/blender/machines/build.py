@@ -18,6 +18,7 @@ import bpy
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.dirname(HERE)]
 
+import fusion, annihilator
 import assembler  # noqa: E402
 import battery  # noqa: E402
 import bot_model  # noqa: E402
@@ -43,6 +44,7 @@ import rail_pillar  # noqa: E402
 import reactor  # noqa: E402
 import refinery  # noqa: E402
 import roboport  # noqa: E402
+import deep_drill, cryostat, cooling_tower, accelerator, containment, quantum_fab
 import pump  # noqa: E402
 import radar_tower  # noqa: E402
 import sign_panel  # noqa: E402
@@ -83,7 +85,7 @@ def main():
     t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     os.makedirs(OUT, exist_ok=True)
-    modules = (extractor, generator, pole, smelter, storage, support, splitter, merger, assembler, pump, turbine, pipe_support, nexus, smart_splitter, lift, solar, battery, drone_port, power_tower, train_station, rail_pillar, fluid_tank, gas_collector, refinery, reactor, manufacturer, floodlight, radar_tower, roboport, logic_sensor, power_switch, sign_panel)
+    modules = (extractor, generator, pole, smelter, storage, support, splitter, merger, assembler, pump, turbine, pipe_support, nexus, smart_splitter, lift, solar, battery, drone_port, power_tower, train_station, rail_pillar, fluid_tank, gas_collector, refinery, reactor, manufacturer, floodlight, radar_tower, roboport, logic_sensor, power_switch, sign_panel, deep_drill, cryostat, cooling_tower, accelerator, containment, quantum_fab, fusion, annihilator)
     parts = {o.name: o for m in modules for o in m.build_all()}
     for obj in list(parts.values()):
         if obj.name.endswith(("_base", "_body")) and tris(obj) > 2500:

@@ -1,9 +1,10 @@
-import { PHASES } from "../campaign/phases";
+import { ALL_PHASES } from "../campaign/phases";
 import { ITEMS, type ItemId } from "../data/items";
 import { MACHINES, machineFor } from "../data/machines";
 import { RECIPES } from "../data/recipes";
 import { isStructureType, STRUCTURES } from "../data/structures";
 import { TECH_BY_ID, type TechId } from "../data/tech";
+import { goods } from "../orbit/catalog";
 import { OVERCLOCKABLE } from "../overclock/overclock";
 import { fuelsFor } from "../refining/machines";
 import { machineRole } from "./machineRoles";
@@ -50,11 +51,12 @@ function usesOf(id: ItemId) {
   const def = ITEMS[id];
   const type = machineFor(id);
   const role = (label: string, detail: string, item?: ItemId) => uses.push({ kind: "role", label, detail, item });
+  if (Object.hasOwn(goods, id)) role("O · Industria y cargamento orbital", "ÓRBITA");
   if (type) role(machineRole(type), "FUNCIÓN", id);
   if (isStructureType(id)) role(STRUCTURES[id].name, "CONSTRUCCIÓN", id);
   if (def.slot) role(`Equipar en ${{ face: "rostro", hands: "manos", back: "espalda" }[def.slot]}`, "EQUIPO");
   if (def.fuelMJ)
-    for (const m of ["generator", "turbine", "reactor"] as const)
+    for (const m of ["generator", "turbine", "reactor", "fusion", "annihilator"] as const)
       if (fuelsFor(m).includes(id)) role(MACHINES[m].name, `${def.fuelMJ} MJ · COMBUSTIBLE`, m);
   if (id === "overclock_core")
     for (const m of OVERCLOCKABLE) role(MACHINES[m].name, "E · Instalar para acelerar", MACHINES[m].item);
@@ -62,9 +64,12 @@ function usesOf(id: ItemId) {
   if (id === "constructor_bot") role("Cargar en una torre robótica con E", "ROBÓTICA", "roboport");
   if (id === "train") role("Desplegar en una estación", "TRANSPORTE", "train_station");
   for (const m of Object.values(MACHINES)) if (m.item === id && m.type !== type) role(machineRole(m.type), m.name);
+  if (id === "coolant") role("Refrigerar la red de agua", "TORRE", "cooling_tower");
   if (id === "rover") role("E conducir · F maletero y combustible · X desmontar", "TRANSPORTE");
-  if (ITEMS[id].fuelMJ || id === "power_cell") role("Reposta el Rover con F", "TRANSPORTE", "rover");
-  if (id === "belt2") role("Mejora una cinta existente con un clic", "TENDIDO");
+  if (id !== "fusion_cell" && id !== "antimatter" && (ITEMS[id].fuelMJ || id === "power_cell"))
+    role("Reposta el Rover con F", "TRANSPORTE", "rover");
+  if (id === "hover") role("E pilotar · F maletero · se recarga en una estación", "TRANSPORTE", "hover_pad");
+  if (id === "belt2" || id === "grav_conduit") role("Mejora una cinta existente con un clic", "TENDIDO");
   if (id === "cable") role("Une generadores y consumidores", "RED ELÉCTRICA", "generator");
   for (const { output, source } of production) {
     const input = source.ingredients.find((i) => i.item === id);
@@ -87,7 +92,7 @@ function usesOf(id: ItemId) {
       });
   for (const t of Object.values(TECH_BY_ID))
     if (t.cost[id]) uses.push({ kind: "tech", label: t.name, detail: `${t.cost[id]} × · Nexo / TECH`, techId: t.id });
-  for (const p of PHASES)
+  for (const p of ALL_PHASES)
     if (p.cargo[id]) uses.push({ kind: "phase", label: p.name, phase: p.n, detail: `${p.cargo[id]} × · Fase ${p.n}` });
   return uses;
 }

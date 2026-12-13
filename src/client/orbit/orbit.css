@@ -1,0 +1,82 @@
+#orbital {
+  position: fixed;
+  inset: 0;
+  z-index: 24;
+  pointer-events: none;
+  color: #ecf8ff;
+  font:
+    500 clamp(13px, 1.2vw, 18px) / 1.45 "Chakra Petch",
+    sans-serif;
+}
+.in-orbit #hud {
+  visibility: hidden;
+}
+#orbital section,
+#orbital header,
+#orbital footer,
+#orbital aside {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(115deg, #071725fa, #102432ed);
+  border: 1px solid #6592a966;
+  padding: 10px 20px;
+  white-space: nowrap;
+}
+#orbital section {
+  top: 47%;
+  transform: translate(-50%, -50%);
+  width: min(650px, 86vw);
+  white-space: normal;
+  padding: 24px 30px;
+  max-height: 79vh;
+  overflow: auto;
+  box-shadow: 0 30px 100px #0008;
+  border-top: 3px solid #80efff;
+}
+#orbital h2 {
+  font-size: 1.18em;
+  color: #7794a9;
+  margin: 0.8em 0;
+  border-bottom: 1px solid #57859a66;
+  padding-bottom: 0.7em;
+}
+#orbital b {
+  color: #87faff;
+}
+#orbital section div {
+  padding: 7px 14px;
+  background: #34658045;
+  border-left: 2px solid #60d7ff;
+  margin: 6px 0;
+}
+#orbital small {
+  color: #ffcc81;
+  letter-spacing: 0.09em;
+}
+#orbital p {
+  color: #b4cedb;
+  margin: 0.8em 0;
+}
+#orbital header {
+  top: 4%;
+}
+#orbital footer {
+  max-width: 95vw;
+  width: max-content;
+  white-space: normal;
+  text-align: center;
+  bottom: 4%;
+  border-bottom: 2px solid #60eafa;
+}
+#orbital footer:empty {
+  display: none;
+}
+#orbital aside {
+  max-width: 82vw;
+  white-space: normal;
+  text-align: center;
+  width: max-content;
+  bottom: 12%;
+  color: #ffbd75;
+}

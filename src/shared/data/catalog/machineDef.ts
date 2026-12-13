@@ -3,6 +3,9 @@ import type { ItemId } from "../items";
 /** The shape of a machine definition and the helpers machines.ts builds them with. */
 
 export type MachineType =
+  | import("../../physics/energy").Plant
+  | import("../../gravity/catalog").Gravity
+  | import("../../physics/catalog").Science
   | "extractor"
   | "generator"
   | "pole"

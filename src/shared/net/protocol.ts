@@ -63,6 +63,7 @@ export interface QueueState {
 }
 
 export type ClientMsg =
+  | import("../orbit/model").Command
   /** `token`: the operator's secret (never shown to others); `pass`/`private`: a new room's access (or its password). */
   | { t: "hello"; name: string; hue: number; token?: string; pass?: string; private?: boolean }
   | { t: "mine"; node: number }
@@ -74,6 +75,7 @@ export type ClientMsg =
   | PipeClientMsg
   | SurvivalClientMsg
   | TechClientMsg
+  | import("../gravity/msgs").GravityClientMsg
   | StructureClientMsg
   | DroneClientMsg
   | TrainClientMsg
@@ -89,8 +91,10 @@ export type ClientMsg =
   | ChatClientMsg;
 
 export type ServerMsg =
+  | import("../orbit/model").Signal
   | {
       t: "welcome";
+      orbit?: import("../orbit/model").View;
       rovers?: import("../vehicles/rover").RoverState[];
       pins?: import("../control/pins").Pin[];
       blueprints?: Blueprint[];

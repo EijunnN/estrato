@@ -91,7 +91,7 @@ export class Headlights {
   constructor(private scene: T.Scene) {
     this.attach();
   }
-  attach(view?: RoverView) {
+  attach(view?: { group: T.Group }) {
     const parent = view?.group ?? this.scene;
     for (const l of this.beams) {
       l.intensity = view ? 115 : 0;

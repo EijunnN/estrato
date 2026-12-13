@@ -90,9 +90,68 @@ Elige **ESTAMPAR**, gira con **R** y cambia de piso con la rueda o **[** y **]**
 
 WASD moverse · Shift correr · Espacio saltar (en el aire con jetpack: volar) · Ctrl/C agacharse · Clic minar / talar · E recoger ramas / abrir máquina / recoger un objeto de una cinta / subir a un tren (apuntando a la locomotora; E o Espacio para bajar) · Q computadora de muñeca · M mapa táctico · K tecnologías · G guía táctica · T marcar un punto · V escanear yacimientos (mantener V: cambiar entre Ferrita, Carbón, Cobre y Titanio) · F inspeccionar herramienta (junto a un cable con la tirolina en las manos: engancharse) · Clic central cuentagotas · Esc pausa (volumen, sensibilidad, reportar, volver al menú) · Shift+C / Shift+V copiar / pegar la configuración de la máquina apuntada · L linterna · H/1 guardar herramienta · Tab jugadores · **Enter chat del equipo** (Enter envía, Esc cancela; `/pos` comparte tu posición, `/help` lista los comandos) · F2 ocultar / mostrar el HUD (capturas limpias) · F3 rendimiento
 
+**Desmontaje rápido.** En modo libre, mantén el clic derecho durante 0,7 s sobre una pieza. El resaltado incluye las conexiones que se retirarán y la barra muestra los materiales recuperables. Suelta o aparta la mira para cancelar. Para desmontar otra pieza, vuelve a pulsar. Usa **X** para seleccionar un lote.
+
 Construyendo: Clic colocar · R / rueda girar · F invertir el sentido de un elevador de cinta · **T (elevador): Altura 1–4 pisos** · Clic derecho o Q cancelar. Colocando un soporte de cinta o de tubería: **Shift+rueda o RePág / AvPág** cambian su altura (+0 a +10 m en pasos de 2 m) y apuntar a otro soporte apila uno encima. Tendiendo cinta o tubería: **T** cambia entre trazado curvo y **recto a 90°**. Tendiendo cinta: R cambia entre cinta normal y Mk2 si llevas las dos; apuntando a una cinta normal con cintas Mk2, Clic la mejora y E la quita. En modo de estructuras, mantén **X** para desmontar. Pulsa **Z** para alternar entre Individual y Fila (Zoop). Un clic fija el inicio y el siguiente coloca hasta 10 piezas. Clic derecho cancela la fila. E recoge un Núcleo Estrático apuntado.
 
 ## Ciclo de juego
+
+### G4 · El umbral cuántico
+
+Tras el lanzamiento del Arca, abre el Nexo con **E** y elige **INICIAR FASE 5**. Es una ampliación opcional para toda la sala. La estación permanece encendida.
+
+1. Coloca un extractor profundo en un yacimiento libre. Separa el iridio del helio-3 con un divisor inteligente. Si se llena cualquiera de las dos salidas, el sondeo se detiene.
+2. Ensambla superconductores con iridio y lingotes de cobre. Reserva parte del helio-3 para el criostato y conecta gas por tubería para producir refrigerante.
+3. Alimenta la torre con refrigerante y conecta una bomba, la torre y los equipos calientes a la misma red de agua. La torre reparte su capacidad entre las cargas. A partir de 60 °C baja el rendimiento. A 100 °C el equipo se protege hasta volver a 60 °C.
+4. Introduce helio-3 y superconductores en el acelerador. Pasa la materia exótica por la cámara de contención y lleva la materia estabilizada al fabricador cuántico junto con superconductores y procesadores cuánticos.
+5. Entrega al Nexo 12 núcleos cuánticos, 32 superconductores y 6 unidades de materia estabilizada para el lanzamiento.
+
+### G5 · Revolución energética
+
+Con la Fase 5 lanzada, abre el Nexo con **E** y elige **INICIAR FASE 6**. Toda la sala recibe la tecnología **Revolución energética** (no se investiga: llega al aceptar el contrato; en modo libre ya está abierta). La estación sigue encendida y puedes seguir jugando al terminar.
+
+1. En el ensamblador, elige **Celda F**: 4 de helio-3 y 2 de refrigerante dan una celda de fusión cada 8 s (1.440 MJ).
+2. Fabrica la **Central de fusión** en FABRICAR › Energía (12 bastidores pesados, 16 superconductores, 2 núcleos cuánticos). Da hasta **12 MW**. Conéctale agua por tubería (gasta hasta 4 L/s) y celdas por cinta o a mano.
+3. En otro ensamblador, elige **Cápsula AM**: 4 de materia estabilizada y 1 núcleo cuántico dan una cápsula de antimateria cada 24 s (10.800 MJ).
+4. Fabrica la **Central de antimateria** (20 bastidores pesados, 32 superconductores, 6 núcleos cuánticos, 12 de materia estabilizada). Da hasta **36 MW** y gasta hasta 8 L/s de agua.
+5. Une las dos centrales y un acelerador en marcha a la misma red de cables. Un interruptor abierto entre ellos no cuenta.
+6. Entrega al Nexo 24 celdas de fusión, 8 cápsulas de antimateria y 6 núcleos cuánticos, y elige **SELLAR Y LANZAR**.
+
+Las dos centrales gastan combustible y agua según la carga real de la red: sin demanda no consumen nada, y sin agua o sin combustible se paran y vuelven a arrancar solas al reponerlos. No dejan residuos. Cada combustible sirve solo en su central: ni generadores, ni turbinas, ni el reactor, ni el Rover los aceptan. Su página en el R·I·G muestra la potencia entregada, la reserva, la autonomía, el agua y el motivo de una parada.
+
+En el modelo se ve su estado: el plasma de la central de fusión solo existe con combustible y agua, y gira y pulsa más rápido con la carga. El núcleo de la central de antimateria reposa en su cuna cuando está apagada, flota cuando tiene combustible y solo lanza descargas mientras entrega potencia.
+
+### G6 · Ingeniería gravitacional
+
+Con la Fase 6 lanzada, abre el Nexo con **E** y elige **INICIAR FASE 7 · La gravedad es una elección**. Toda la sala recibe la tecnología **Ingeniería gravitacional** (llega con el contrato; en modo libre ya está abierta). AURA presenta cada hallazgo la primera vez que lo encuentras.
+
+1. **Sintetizador gravitónico** (6 MW): 2 de materia estabilizada y 2 superconductores dan un cristal gravitónico cada 10 s.
+2. **Forja de campos** (3,2 MW, 3 entradas): eliges la pieza en su página. Bobina gravitacional (1 gravitón, 4 superconductores, 2 de iridio), estabilizador de campo (2 gravitones, 2 de refrigerante, 1 procesador cuántico), núcleo antigravitacional (2 bobinas, 1 estabilizador, 1 núcleo cuántico) y motor de distorsión (2 núcleos AG, 2 cápsulas de antimateria, 4 de helio-3). Todo entra y sale por cinta.
+3. **Generador de campo gravitacional** (hasta 2,4 MW): en su página eliges el modo (normal, reducida 38 %, casi cero 8 %, sustentación industrial 20 %) y el radio, de 8 a 32 m. El consumo crece con el área y con la intensidad. Al abrir su página o colocarlo se ve la cúpula de influencia. Dentro saltas más alto y caes más despacio; el servidor usa la misma gravedad para todos.
+4. **Cimiento antigravitacional** (Construcción): una losa que flota 12 m sobre el terreno; las siguientes se encajan a su lado. Un **anclaje gravitacional** (0,4 a 1,6 MW según carga) sostiene hasta 24 cimientos a menos de 48 m. Encima se construye como en el suelo: máquinas, cintas, tuberías, cables, estructuras y planos. Si el anclaje se queda sin energía, nada cae: los cimientos se bloquean en su sitio, las máquinas que llevan encima se detienen y el resplandor inferior pasa de violeta a ámbar intermitente hasta que vuelve la energía. La **baranda energética** cierra los bordes.
+5. **Elevador gravitacional** (300 kW): una columna que sube y baja jugadores hasta 48 m. Entra, **ESPACIO** sube, **C** baja y al soltar te quedas quieto.
+6. **Conducto gravitacional**: una cinta de nivel 3 que lleva los objetos suspendidos a 6 m/s (8 objetos/s) si hay un anclaje con energía a menos de 48 m; sin él va a velocidad de cinta. Con conductos en la mano, clic sobre una cinta la mejora.
+7. **Acoplador gravitacional** (hasta 900 kW): dos terminales en el mismo canal (1 a 8), uno en **ENVÍA** y otro en **RECIBE**, a menos de 120 m. Pasa hasta 8 objetos/s y gasta más cuanto más lejos. No sustituye a trenes ni drones: el alcance es corto y cada par ocupa un canal.
+8. **Hover Explorer**: se despliega como el Rover. Flota sobre tierra y agua, se inclina en los giros, **R / Z** cambian la altura, **MAYÚS** es el turbo y **ESPACIO** el freno gravitacional. Tiene cabina y cámara exterior (**C**), faros (**L**), bocina (**H**) y maletero compartido (**F**). Sale sin carga: apárcalo sobre una **estación de recarga** (4 MW, unos 100 s de vacío a lleno). Aparece en la brújula y el mapa de todos.
+9. **Arnés gravitacional** (ranura ESPALDA): en el aire, **ESPACIO** lo activa y te quedas suspendido para construir desde arriba; **ESPACIO** sube y **C** baja. Funciona mientras haya una máquina con energía a menos de 45 m; lejos de ella quedan 8 s de reserva y después te posa despacio. El Jetpack J-4 sigue siendo la opción para viajar lejos de la red.
+10. **Anomalías gravitacionales**: zonas de baja gravedad repartidas por el mundo (la primera, a poco más de 300 m del inicio), con una isla y rocas flotando y fragmentos gravitónicos en órbita. Se ven de lejos por las motas que suben, el escáner (**V**) las hace destellar, la torre de radar las marca como ANOMALÍA y la brújula las señala al acercarte. Cada fragmento (**E**) da 3 cristales gravitónicos, una vez por sala. El terreno no cambia.
+11. **Cargamento final**: entrega al Nexo 4 motores de distorsión, 12 núcleos antigravitacionales, 24 estabilizadores y 32 bobinas, con los cinco objetivos cumplidos (síntesis en marcha, campo activo, industria suspendida, transporte sin peso y un motor de distorsión forjado), y elige **SELLAR Y LANZAR**. Junto a la estación orbital aparece el astillero de la nave de tránsito, primero en obras y, tras el lanzamiento, terminado.
+
+Los modelos de G6 viven en `assets/machines/gravity.glb` y se cargan junto a `machines.glb`; las reglas están en `src/shared/gravity/`.
+
+## G7 · Más allá de la atmósfera
+
+Tras sellar la fase 7, inicia la fase 8 en el Nexo. En modo libre se habilita directamente. **O** abre y cierra el control orbital. Usa ← → para cambiar de página, la rueda o ↑ ↓ para seleccionar y los números para ejecutar las acciones indicadas.
+
+1. **Puerto y vuelo.** Busca un poste con 600 kW disponibles y una explanada de 22 m de diámetro centrada 14 m al este. En Vuelo construye el puerto, ensambla Aurora y reposta. Cada ascenso consume dos celdas de fusión y un refrigerante. Carga admite hasta 300 unidades en la bodega compartida. Espera a que embarquen los demás (cuatro plazas), vuelve a abrir **O** y despega. **C** cambia de cámara. El regreso está incluido. Si Aurora está en el otro muelle, puedes solicitarla vacía.
+2. **Estación.** Desde Carga deposita los materiales de construcción en el almacén orbital. Las consolas también se abren con **E**. Cruza una puerta central para activar el traje EVA. **WASD** impulsa según la mirada, **Espacio / C** suben y bajan, **Mayús** frena, **F** activa botas y **L** enciende la luz. Vuelve por una esclusa para recargar. **H** solicita rescate y **M** permite rescatar a un compañero.
+3. **Minería.** En el mapa **M** elige una roca, cierra con **O** y activa la guía con **V**. A menos de 5 m, **E** extrae tres unidades y **R** instala o recupera una plataforma. Cada plataforma requiere dos bastidores pesados y un dron en el almacén orbital. También puedes asignar un extractor desde el taller.
+4. **Taller.** Elige módulo y pulsa **R** para elegir receta o asteroide. **1** inicia la colocación en la rejilla exterior de 6 m. Usa **H** y flechas para ajustar, **R** para girar, clic para construir, clic derecho para salir y **X** para recuperar la pieza. Casco y ventana admiten sustitución. **B** copia un área de 3 × 3 en el plano orbital de la sala. Elige **2** en Taller para estamparlo.
+5. **Industria.** Cada proceso necesita 2 MW. La base aporta 6 MW y cada panel añade 8 MW. Instala radiadores para evitar el límite térmico de 100 °C. Funde platino y osmio, refina hielo y cristal de vacío, y usa el laboratorio para fabricar lentes y núcleos. El ensamblador combina lentes y aleaciones en sensores.
+6. **Rutas.** Construye un almacén a 36 m o menos del puerto. Elige almacén con **R** y material con la rueda. Pulsa la misma acción para activar, priorizar o eliminar una ruta. Cada viaje lleva hasta 60 unidades en 24 s y consume una celda y un refrigerante. Activa el repostaje automático si quieres tomarlos del almacén seleccionado.
+7. **Observatorio.** Instálalo, completa los siete objetivos y devuelve al Nexo cuatro aleaciones, dos lentes, dos sensores y un núcleo oscuro. Sella la fase para escuchar la autorización de AURA.
+
+## Mecánicas de superficie
 
 1. **Recolectar**: mena de ferrita, carbón y mena de cobre con el pico (los 3 yacimientos iniciales son de ferrita; fuera de ellos, cerca de un 45 % son de ferrita, un 25 % de carbón y un 30 % de cobre, y alrededor del inicio siempre hay carbón y cobre). El cobre se reconoce de lejos: roca casi negra con vetas verdes y racimos de malaquita. El **escáner** (V) lanza un pulso que marca durante 10 s los 3 yacimientos más cercanos del recurso elegido a menos de 320 m, con una columna de luz y su distancia; manteniendo V se alterna entre Ferrita, Carbón y Cobre; talando árboles (5 golpes aprox.) consigues troncos y ramas, y los árboles **no vuelven a crecer**. También quedan algunas ramas sueltas por el suelo (E).
 2. **Fabricar** desde la computadora de muñeca (Q): un holograma proyectado desde el brazo con páginas Fabricar (categorías, planos, costes, cola de 8 trabajos cancelables), Inventario, Equipo y Máquina. Recetas en `shared/data/recipes.ts`.

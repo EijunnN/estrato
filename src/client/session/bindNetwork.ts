@@ -58,7 +58,7 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio, rev
     const slot = (["face", "back", "hands"] as const).find((k) => gear[k] !== s.gear[k]) ?? "face";
     const on = !!gear[slot];
     s.gear = gear;
-    s.jetpack.worn = !!gear.back;
+    s.jetpack.wear(gear.back);
     s.zipline.worn = !!gear.hands;
     if (!gear.hands) s.zipline.stop();
     audio.ui(on ? "done" : "close");

@@ -5,6 +5,8 @@ import { Soundscape } from "../audio/feel/soundscape";
 import { CapsuleViews } from "../capsules/CapsuleViews";
 import { capsulePrompt } from "../capsules/capsulePrompt";
 import { chooseAlt } from "../capsules/offer";
+import { AnomalyField } from "../gravity/AnomalyField";
+import { type GravityFrame, GravityWorld } from "../gravity/GravityWorld";
 import type { Machines } from "../machines/Machines";
 import { BotSwarm } from "../robots/BotSwarm";
 import { JobGhosts } from "../robots/JobGhosts";
@@ -31,6 +33,8 @@ export class Frontier {
   readonly capsules: CapsuleViews;
   readonly swarm: BotSwarm;
   readonly ghosts = new JobGhosts();
+  readonly gravity: GravityWorld;
+  readonly anomalies: AnomalyField;
   private readonly ring = zoneRing();
   private sounds: Soundscape;
   private choosing = false;
@@ -39,6 +43,7 @@ export class Frontier {
     private readonly d: ToolDeps,
     machines: Machines,
     scanner: { age: number },
+    taken: ReadonlySet<number> = new Set(),
   ) {
     this.sounds = new Soundscape(d, machines);
     const { net, scene, welcome: w } = d;
@@ -55,7 +60,16 @@ export class Frontier {
     };
     this.swarm = new BotSwarm(dock, (at, up) => scene.particles.zipSparks(at, up, true));
     this.ghosts.set(frontier.jobs);
-    this.group.add(this.capsules.group, this.swarm.group, this.ghosts.group, this.ring);
+    this.anomalies = new AnomalyField(scene.world, taken, scanner);
+    this.gravity = new GravityWorld(machines, (x, z) => scene.ground.height(x, z));
+    this.group.add(
+      this.capsules.group,
+      this.swarm.group,
+      this.ghosts.group,
+      this.ring,
+      this.gravity.group,
+      this.anomalies.group,
+    );
     net.on("capsules", ({ list }) => {
       for (const c of list) {
         const prev = this.capsules.state(c.id);
@@ -131,8 +145,10 @@ export class Frontier {
     return o.prompt;
   }
 
-  update(dt: number, s: Frame) {
+  update(dt: number, s: Frame & GravityFrame) {
     this.capsules.update(dt, s.player.pos);
+    this.gravity.update(dt, s);
+    this.anomalies.update(dt, s.player.pos);
     this.swarm.update(dt);
     this.sounds.update(this.capsules, this.swarm, s.map.monitor.alerts, !!s.gear.face);
     this.ghosts.update(dt);

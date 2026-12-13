@@ -1,5 +1,6 @@
 import {
   isDeck,
+  isRail,
   isWall,
   quarterTurn,
   riseOf,
@@ -27,6 +28,7 @@ export function walkwaySpots(list: StructureState[]): Spot[] {
     out.push({ x, y, z, rot: quarterTurn(rot) });
   };
   for (const n of list) {
+    if (isRail(n.type)) continue;
     if (isWall(n.type)) at(n, 0, 0, n.y + FLOOR, n.rot + Math.PI / 2);
     else if (isDeck(n.type)) {
       for (const side of [-1, 1]) {

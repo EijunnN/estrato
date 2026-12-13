@@ -1,10 +1,12 @@
+import { contractHint } from "../../shared/campaign/expansions";
 import type { ItemId } from "../../shared/data/items";
 import { assembleRecipe } from "../../shared/data/production/assembling";
 import { refineRecipe } from "../../shared/data/production/refining";
 import { type TechState, techDone } from "../../shared/data/tech";
+import { forgeRecipe } from "../../shared/gravity/forge";
 import type { MachineState } from "../../shared/net/protocol";
 import { FLUIDS, type FluidKind } from "../../shared/refining/fluids";
-import { cycleOf } from "../../shared/rules/production";
+import { cycleOf, MAKERS } from "../../shared/rules/production";
 
 /** What a recipe change needs of the room and the player. */
 export interface RecipeCtx {
@@ -21,7 +23,7 @@ export interface RecipeCtx {
 
 /** The ingredients an assembler's, manufacturer's or refinery's recipe takes (undefined: none picked, or another machine). */
 export function recipeInputs(m: MachineState): ItemId[] | undefined {
-  if (m.type !== "assembler" && m.type !== "manufacturer" && m.type !== "refinery") return undefined;
+  if (!MAKERS.has(m.type) || m.type === "smelter") return undefined;
   return cycleOf(m)?.uses.map(([item]) => item);
 }
 
@@ -44,8 +46,13 @@ export const altLocked = (r: { id: string; alt?: boolean; name?: string }, ctx: 
 
 /** Pick an assembler's recipe; what it made stays to collect. */
 export function assemblerRecipe(m: MachineState, id: unknown, ctx: RecipeCtx): boolean {
+  if (m.type === "field_forge") {
+    const f = forgeRecipe(id);
+    return !!f && m.recipe !== f.id && swap(m, f.id, ctx, "la forja");
+  }
   const r = assembleRecipe(id);
   if (m.type !== "assembler" || !r || m.recipe === r.id || altLocked(r, ctx)) return false;
+  if (r.tech && ctx.tech && !techDone(ctx.tech, r.tech)) return ctx.fail(contractHint(r.tech));
   return swap(m, r.id, ctx, "el ensamblador");
 }
 

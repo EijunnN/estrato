@@ -2,7 +2,7 @@
 
     blender -b -P tools/blender/items/build.py -- [--preview <dir>]
 
-Writes assets/items/items.glb (item_* meshes, see models.py, metals.py, survival.py, trains.py, refining.py, nuclear.py and manufacturing.py; the construction bot comes from bot_model.py): what rides the
+Writes assets/items/items.glb (item_* meshes, see models.py, metals.py, survival.py, trains.py, refining.py, nuclear.py, manufacturing.py and gravity_items.py; the construction bot comes from bot_model.py): what rides the
 belts and turns in the wrist computer's hologram.
 """
 
@@ -25,6 +25,8 @@ import survival  # noqa: E402
 import trains  # noqa: E402
 from common import tris  # noqa: E402
 import rover_model
+import physics_items, orbital_items
+import gravity_items  # noqa: E402
 import bot_model  # noqa: E402
 from kit import at, export_glb  # noqa: E402
 
@@ -50,7 +52,7 @@ def main():
     t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     os.makedirs(OUT, exist_ok=True)
-    parts = models.build_all() + metals.build_all() + survival.build_all() + trains.build_all() + refining.build_all() + manufacturing.build_all() + overclock.build_all() + [rover_model.build_item()] + nuclear.build_all() + [bot_model.build_item()]
+    parts = models.build_all() + metals.build_all() + survival.build_all() + trains.build_all() + refining.build_all() + manufacturing.build_all() + overclock.build_all() + [rover_model.build_item()] + nuclear.build_all() + [bot_model.build_item()] + physics_items.build_all() + gravity_items.build_all() + orbital_items.build_all()
     for obj in parts:
         print(f"  {obj.name:<20} {tris(obj):>6} tris")
     export_glb(os.path.join(OUT, "items.glb"))

@@ -1,8 +1,10 @@
 import * as T from "three";
 import type { CampaignState } from "../../../shared/campaign/phases";
+import { TransitYard } from "../../gravity/transitYard";
 import { black, flare, gold, Hull, ice, ochre, steel, white } from "./model";
 
-export const stationStage = (c: Pick<CampaignState, "phase" | "completed">) => (c.completed ? 4 : c.phase - 1);
+export const stationStage = (c: Pick<CampaignState, "phase" | "completed">) =>
+  c.completed ? 4 : Math.min(4, c.phase - 1);
 
 function core() {
   const b = new Hull();
@@ -69,6 +71,7 @@ export class OrbitalStation {
   private readonly flash = flare(ice);
   private readonly confirmation = flare(gold);
   private readonly beacons = [flare(ice), flare(gold)];
+  private readonly yard = new TransitYard();
   private readonly wave = new T.Mesh(
     new T.TorusGeometry(1, 0.014, 6, 104),
     new T.MeshBasicMaterial({
@@ -79,6 +82,18 @@ export class OrbitalStation {
       blending: T.AdditiveBlending,
     }),
   );
+  modules = 0;
+  private wings = Array.from({ length: 4 }, (_, i) => {
+    const h = new Hull(),
+      x = i % 2 ? -42 : 42,
+      y = i < 2 ? -40 : 40;
+    h.box(white, x / 2, y, 0, 42, 2, 2);
+    for (let j = -2; j <= 2; j++) {
+      h.box(0x4265aa, x + j * 5, y, 0, 4, 17, 1);
+      h.box(ice, x + j * 5, y + 8.6, 0, 4, 0.6, 1);
+    }
+    return h.mesh();
+  });
   private age = 100;
   private epic = false;
   private time = 0;
@@ -96,7 +111,16 @@ export class OrbitalStation {
     for (const [i, m] of this.beacons.entries()) m.position.set(i ? 102 : -102, 0, 4);
     this.confirmation.position.z = 80;
     this.confirmation.rotation.z = Math.PI / 2;
-    this.root.add(...this.stages, this.glint, ...this.beacons, this.flash, this.confirmation, this.wave);
+    this.root.add(
+      ...this.stages,
+      ...this.wings,
+      this.glint,
+      ...this.beacons,
+      this.flash,
+      this.confirmation,
+      this.yard.root,
+      this.wave,
+    );
     stage.add(this.root);
   }
   pulseDock(epic: boolean) {
@@ -104,8 +128,13 @@ export class OrbitalStation {
     this.epic = epic;
     this.flash.material.uniforms.tint!.value.copy(epic ? ice : gold);
   }
-  update(dt: number, eye: T.Vector3, level: number) {
+  /** `transit`: how far the transit yard has grown (transitYard.ts). */
+  update(dt: number, eye: T.Vector3, level: number, transit = 0) {
     this.time += dt;
+    this.yard.update(this.time, transit);
+    this.wings.forEach((wing, i) => {
+      wing.visible = this.modules > i * 4;
+    });
     this.age += dt;
     this.root.position.copy(eye).addScaledVector(this.direction, 860);
     this.stages.forEach((part, i) => {

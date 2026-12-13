@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { MachineType } from "../../shared/data/machines";
 import { FRONTIER_CABLE_PORTS, type FRONTIER_EXTRA, FRONTIER_PARTS } from "../frontier/frontierModels";
+import { type ANOMALY_PARTS, GRAVITY_CABLES, GRAVITY_PARTS, GRAVITY_URL, type HOVER_PARTS } from "../gravity/parts";
 import { MANUFACTURING_CABLE_PORTS, MANUFACTURING_PARTS } from "../manufacturing/manufacturingModels";
 import { REFINING_CABLE_PORTS, REFINING_PARTS } from "../refining/refiningModels";
 import { UTILITY_CABLE_PORTS, UTILITY_PARTS } from "../utility/utilityModels";
@@ -48,6 +49,15 @@ export const MACHINE_PARTS = {
   ...MANUFACTURING_PARTS,
   ...UTILITY_PARTS,
   ...FRONTIER_PARTS,
+  fusion: ["fusion_body", "fusion_rotor", "fusion_screen"],
+  annihilator: ["annihilator_body", "annihilator_rotor", "annihilator_screen"],
+  deep_drill: ["deep_drill_body", "deep_drill_rotor", "deep_drill_screen"],
+  cryostat: ["cryostat_body", "cryostat_rotor", "cryostat_screen"],
+  cooling_tower: ["cooling_tower_body", "cooling_tower_rotor", "cooling_tower_screen"],
+  accelerator: ["accelerator_body", "accelerator_rotor", "accelerator_screen"],
+  containment: ["containment_body", "containment_rotor", "containment_screen"],
+  quantum_fab: ["quantum_fab_body", "quantum_fab_rotor", "quantum_fab_screen"],
+  ...GRAVITY_PARTS,
 } as const satisfies Record<MachineType, readonly string[]>;
 /** The cargo drone's meshes (tools/blender/drone_model.py), put together by client/drones/DroneView. */
 export const DRONE_PARTS = ["drone_body", "drone_rotor", "drone_pod", "drone_lights"] as const;
@@ -57,7 +67,7 @@ export const TRAIN_PARTS = [
 ] as const;
 export const ROVER_PARTS = ["rover_body", "rover_wheel"] as const;
 export type MachinePart =
-  | (typeof ROVER_PARTS)[number]
+  | (typeof ROVER_PARTS | typeof HOVER_PARTS | typeof ANOMALY_PARTS)[number]
   | (typeof MACHINE_PARTS)[MachineType][number]
   | (typeof DRONE_PARTS)[number]
   | (typeof FRONTIER_EXTRA)[number]
@@ -132,6 +142,7 @@ export const MACHINE_ANCHORS = {
 
 /** Where cables land on each machine (storage and the belt pieces take none). */
 export const CABLE_PORTS: Record<MachineType, THREE.Vector3 | null> = {
+  ...GRAVITY_CABLES,
   extractor: MACHINE_ANCHORS.extractorPort,
   generator: MACHINE_ANCHORS.generatorPort,
   pole: MACHINE_ANCHORS.polePort,
@@ -157,16 +168,24 @@ export const CABLE_PORTS: Record<MachineType, THREE.Vector3 | null> = {
   ...MANUFACTURING_CABLE_PORTS,
   ...UTILITY_CABLE_PORTS,
   ...FRONTIER_CABLE_PORTS,
+  fusion: new THREE.Vector3(-2.32, 2.45, -1.67),
+  annihilator: new THREE.Vector3(-2.32, 2.45, -1.67),
+  deep_drill: new THREE.Vector3(-1.91, 2.24, -1.78),
+  cryostat: new THREE.Vector3(-1.91, 2.24, -1.78),
+  cooling_tower: new THREE.Vector3(-1.91, 2.24, -1.78),
+  accelerator: new THREE.Vector3(-1.91, 2.24, -1.78),
+  containment: new THREE.Vector3(-1.91, 2.24, -1.78),
+  quantum_fab: new THREE.Vector3(-1.91, 2.24, -1.78),
 };
-
 let loading: Promise<void> | null = null;
 const parts = new Map<string, THREE.BufferGeometry>();
 
 export function loadMachines(): Promise<void> {
-  loading ??= new GLTFLoader().loadAsync(machinesUrl).then((gltf) => {
-    gltf.scene.traverse((o) => {
-      if (o instanceof THREE.Mesh) parts.set(o.name, o.geometry);
-    });
+  loading ??= Promise.all([machinesUrl, GRAVITY_URL].map((u) => new GLTFLoader().loadAsync(u))).then((all) => {
+    for (const gltf of all)
+      gltf.scene.traverse((o) => {
+        if (o instanceof THREE.Mesh) parts.set(o.name, o.geometry);
+      });
   });
   return loading;
 }

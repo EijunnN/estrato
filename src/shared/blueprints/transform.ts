@@ -27,7 +27,7 @@ export function rotateBlueprint(bp: Blueprint, x: number, y: number, z: number, 
   return { x: ox, y, z: oz, structures: bp.structures.map(turn), machines: bp.machines.map(turn) };
 }
 export type Layout = ReturnType<typeof rotateBlueprint>;
-const stock = { belt: Infinity, belt2: Infinity, cable: Infinity, pipe: Infinity };
+const stock = { belt: Infinity, belt2: Infinity, grav_conduit: Infinity, cable: Infinity, pipe: Infinity };
 const flat = { height: () => -100 };
 export function connections(bp: Blueprint, ms: Layout["machines"], world: Heightfield) {
   const cost: Inventory = {};
@@ -73,6 +73,8 @@ export function blueprintTechs(bp: Blueprint, cost = blueprintCost(bp)) {
   const techs = new Set<TechId>();
   for (const r of RECIPES) if (r.tech && cost[r.output]) techs.add(r.tech);
   for (const m of bp.machines) {
+    if (m.type === "assembler" && (m.recipe === "antimatter" || m.recipe === "fusion_cell")) techs.add("energy");
+    if (m.type === "assembler" && m.recipe === "superconductor") techs.add("physics");
     const r =
       m.type === "manufacturer"
         ? manufactureRecipe(m.recipe)
