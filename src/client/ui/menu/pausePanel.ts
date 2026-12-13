@@ -7,6 +7,8 @@ export interface PauseActions {
   resume: () => void;
   /** Leave the room for the main menu. */
   leave: () => void;
+  /** A room kept on this device: save it now (adds "Guardar partida"). */
+  save?: () => Promise<void>;
 }
 
 /**
@@ -31,7 +33,27 @@ export function bindPausePanel(settings: Settings, apply: (s: Settings) => void,
     leave.textContent = "Guardando y saliendo…";
     act.leave();
   });
+  const save = act.save;
+  if (save) {
+    const button = Object.assign(document.createElement("button"), {
+      type: "button",
+      className: "ghost",
+      id: "p-save",
+    });
+    const idle = "Guardar partida";
+    button.textContent = idle;
+    leave.before(button);
+    button.addEventListener("click", async () => {
+      button.textContent = "Guardando…";
+      button.textContent = await save().then(
+        () => "Guardado en este dispositivo ✓",
+        () => "No se pudo guardar",
+      );
+      setTimeout(() => (button.textContent = idle), 1800);
+    });
+  }
   return () => {
     for (const r of reload) r();
+    void save?.().catch(() => undefined); // pausing a local room saves it
   };
 }

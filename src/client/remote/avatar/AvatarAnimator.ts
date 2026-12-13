@@ -2,86 +2,116 @@ import type * as THREE from "three";
 import { MINING } from "../../../shared/data/constants";
 import { PlayerFlags } from "../../../shared/net/protocol";
 import { clamp, damp } from "../../../shared/util/math";
-import type { AvatarJoints } from "./avatarRig";
-
-const smooth = (t: number) => t * t * (3 - 2 * t);
+import { type AvatarJoints, holdTool, RIG, WRIST } from "./avatarJoints";
+import { type AvatarPose, blend, CROUCH, HANG, HOVER, JUMP, READ, SEATED, swing } from "./avatarPoses";
 
 /**
- * Drives the avatar joints from replicated state: velocity-driven gait (with
- * backpedal), crouch, airborne pose, head look, and a mining swing loop synced
- * to the first-person timing.
+ * Drives the avatar joints from replicated state, in layers: the gait from the velocity (arms opposite to the legs,
+ * backpedal), crouch, airborne or jetpack hover, then what the player is doing: reading the wrist computer, hanging
+ * from the zipline, sitting at a rover's wheel, and the tool's blow on the first-person swing's beat. Every angle
+ * keeps to the anatomy (avatarJoints.ts): knees only fold back, elbows only flex forward, the torso leans forward.
  */
 export class AvatarAnimator {
   private phase = 0;
   private speed = 0;
   private crouch = 0;
   private air = 0;
-  private miningT = -1;
+  private hover = 0;
+  private read = 0;
+  private hang = 0;
+  private seat = 0;
+  private armed = 1;
+  /** Where the running swing is (0..1), -1 when none; `late`: how far it trails a blow the server confirmed. */
+  private swingT = -1;
+  private late = 0;
   private time = Math.random() * 10;
+  private readonly pose = {} as AvatarPose;
+
+  /** Their blow just landed (the server said so): bring the swing to its impact, so both happen together. */
+  strike() {
+    if (this.swingT < 0) this.swingT = MINING.STRIKE_AT * 0.85;
+    const d = MINING.STRIKE_AT - this.swingT;
+    this.late = d > 0.5 ? d - 1 : d < -0.5 ? d + 1 : d;
+  }
 
   /** @param vel world-space velocity estimated from interpolation */
   update(j: AvatarJoints, dt: number, yaw: number, pitch: number, flags: number, vel: THREE.Vector3) {
     this.time += dt;
+    const has = (f: PlayerFlags) => (flags & f) !== 0;
+    const seated = has(PlayerFlags.Driving);
+    const hanging = has(PlayerFlags.Zipline) && !seated;
+    const carried = seated || hanging;
+    const grounded = has(PlayerFlags.Grounded) && !carried;
+    const crouching = has(PlayerFlags.Crouching) && grounded;
+    const sprinting = has(PlayerFlags.Sprinting) && grounded;
 
-    const grounded = (flags & PlayerFlags.Grounded) !== 0;
-    const crouching = (flags & PlayerFlags.Crouching) !== 0;
-    const sprinting = (flags & PlayerFlags.Sprinting) !== 0;
-    const mining = (flags & PlayerFlags.Mining) !== 0;
-
-    const hs = Math.hypot(vel.x, vel.z);
-    this.speed = damp(this.speed, grounded ? hs : 0, 10, dt);
+    this.speed = damp(this.speed, grounded ? Math.hypot(vel.x, vel.z) : 0, 10, dt);
     this.crouch = damp(this.crouch, crouching ? 1 : 0, 10, dt);
-    this.air = damp(this.air, grounded ? 0 : 1, 12, dt);
+    this.air = damp(this.air, grounded || carried ? 0 : 1, 12, dt);
+    this.hover = damp(this.hover, has(PlayerFlags.Thrusting) && !grounded ? 1 : 0, 8, dt);
+    this.read = damp(this.read, has(PlayerFlags.Menu) && !hanging ? 1 : 0, 9, dt);
+    this.hang = damp(this.hang, hanging ? 1 : 0, 12, dt);
+    this.seat = damp(this.seat, seated ? 1 : 0, 14, dt);
+    this.armed = damp(this.armed, has(PlayerFlags.Holstered) ? 0 : 1, 10, dt);
     const stride = sprinting ? 2.5 : crouching ? 1.25 : 1.75;
     this.phase += (this.speed / stride) * Math.PI * dt;
 
     const w = clamp(this.speed / 5, 0, 1.6);
     const s = Math.sin(this.phase);
     const c = Math.cos(this.phase);
-    const legAmp = 0.55 * w + this.crouch * 0.1;
+    // Movement direction relative to facing: walking backwards swings the limbs the other way round.
+    const dir = -(vel.x * Math.sin(yaw) + vel.z * Math.cos(yaw)) < -0.3 ? -1 : 1;
+    const run = sprinting ? 1 : 0;
+    const step = s * (0.55 * w + this.crouch * 0.1) * dir;
+    const reach = s * 0.45 * w * dir;
+    const carry = 0.3 * this.armed; // the tool's weight keeps the right elbow bent
 
-    // Movement direction relative to facing (for backpedal).
-    const fwd = -(vel.x * Math.sin(yaw) + vel.z * Math.cos(yaw));
-    const dirSign = fwd < -0.3 ? -1 : 1;
+    const p = Object.assign(this.pose, {
+      hipsY: RIG.HIPS_Y + Math.abs(c) * 0.04 * w,
+      lean: -(0.06 * w + 0.12 * run) + Math.sin(this.time * 1.7) * 0.012,
+      twist: s * 0.16 * w, // the shoulder follows its arm; the pelvis turns the other way, with its leg
+      ...{ hipL: step, hipR: -step, kneeL: -Math.max(0, c) * 0.9 * w, kneeR: -Math.max(0, -c) * 0.9 * w },
+      ...{ armL: -reach, armLTurn: 0, armLOut: -0.1, elbowL: 0.18 + (0.35 + 0.4 * run) * w },
+      ...{ armR: reach + 0.12 * carry, armRTurn: 0, armROut: 0.1, elbowR: 0.18 + carry + (0.35 + 0.4 * run) * w },
+      wrist: WRIST.CARRY,
+    } satisfies AvatarPose);
+    blend(p, { ...CROUCH, hipL: 1.0 + step, hipR: 1.0 - step }, this.crouch);
+    blend(p, JUMP, this.air * (1 - this.hover));
+    blend(p, HOVER, this.air * this.hover);
+    blend(p, READ, this.read);
+    if (this.swingT >= 0 || has(PlayerFlags.Mining)) this.swing(p, dt, has(PlayerFlags.Mining) && !carried);
+    blend(p, HANG, this.hang);
+    blend(p, SEATED, this.seat);
+    this.apply(j, p, pitch, s * w);
+    j.tool.visible = this.armed > 0.5 && this.hang < 0.5 && this.seat < 0.5;
+    j.screen.visible = this.read > 0.05;
+    j.screen.scale.setScalar(Math.max(this.read, 0.001));
+  }
 
-    // Legs.
-    j.hipL.rotation.x = -s * legAmp * dirSign - this.crouch * 0.9 - this.air * 0.6;
-    j.hipR.rotation.x = s * legAmp * dirSign - this.crouch * 0.9 - this.air * 0.3;
-    j.kneeL.rotation.x = Math.max(0, c) * 0.9 * w + this.crouch * 1.5 + this.air * 1.0;
-    j.kneeR.rotation.x = Math.max(0, -c) * 0.9 * w + this.crouch * 1.5 + this.air * 0.6;
+  /** Advance the swing loop (one per MINING.SWING_INTERVAL while they keep at it) and lay it over the pose. */
+  private swing(p: AvatarPose, dt: number, mining: boolean) {
+    if (this.swingT < 0) this.swingT = 0;
+    const catchUp = this.late * Math.min(1, dt * 14);
+    this.late -= catchUp;
+    this.swingT += dt / MINING.SWING_INTERVAL + catchUp;
+    if (this.swingT >= 1) this.swingT = mining ? this.swingT - 1 : -1;
+    if (this.swingT >= 0) swing(p, Math.max(this.swingT, 0));
+  }
 
-    // Hips/torso.
-    j.hips.position.y = 0.98 - this.crouch * 0.38 + Math.abs(c) * 0.04 * w - this.air * 0.05;
-    j.hips.rotation.y = s * 0.12 * w;
-    const breathe = Math.sin(this.time * 1.7) * 0.015;
-    j.spine.rotation.set(0.08 * w + (sprinting ? 0.15 : 0) + this.crouch * 0.25 + breathe, -s * 0.18 * w, 0);
-    j.head.rotation.set(clamp(pitch, -1.2, 1.2) - j.spine.rotation.x * 0.8, s * 0.1 * w, 0);
-
-    // Arms (counter-swing).
-    const armAmp = 0.45 * w;
-    j.shoulderL.rotation.set(s * armAmp * dirSign + this.air * -0.8, 0, -0.12 - this.air * 0.4);
-    j.elbowL.rotation.x = -0.25 - 0.35 * w;
-    let rx = -s * armAmp * dirSign - 0.25;
-    let ex = -0.55;
-    // Mining swing loop (same timing as first person).
-    if (mining || this.miningT >= 0) {
-      if (this.miningT < 0) this.miningT = 0;
-      this.miningT += dt / MINING.SWING_INTERVAL;
-      if (this.miningT >= 1) this.miningT = mining ? 0 : -1;
-      const t = Math.max(this.miningT, 0);
-      const raise =
-        t < 0.3
-          ? smooth(t / 0.3)
-          : t < 0.42
-            ? 1 - ((t - 0.3) / 0.12) ** 2 * 1.6
-            : -0.6 + smooth((t - 0.42) / 0.58) * 0.6;
-      rx = -1.4 - raise * 1.4;
-      ex = -0.4 - Math.max(raise, 0) * 0.9;
-      j.shoulderL.rotation.x = rx * 0.8;
-      j.elbowL.rotation.x = ex;
-      j.spine.rotation.x += -raise * 0.15 + 0.12;
-    }
-    j.shoulderR.rotation.set(rx, 0, 0.12 + this.air * 0.4);
-    j.elbowR.rotation.x = ex;
+  private apply(j: AvatarJoints, p: AvatarPose, pitch: number, sway: number) {
+    j.hips.position.y = p.hipsY;
+    j.hips.rotation.y = -sway * 0.12 * (1 - this.seat);
+    j.spine.rotation.set(p.lean, p.twist, 0);
+    // The head keeps the player's look whatever the torso does, and drops to the wrist computer while reading it.
+    j.head.rotation.set(clamp(pitch, -1.2, 1.2) - p.lean * 0.8 - 0.4 * this.read, -p.twist * 0.8, 0);
+    j.hipL.rotation.x = p.hipL;
+    j.hipR.rotation.x = p.hipR;
+    j.kneeL.rotation.x = Math.min(0, p.kneeL);
+    j.kneeR.rotation.x = Math.min(0, p.kneeR);
+    j.shoulderL.rotation.set(p.armL, p.armLTurn, p.armLOut);
+    j.shoulderR.rotation.set(p.armR, p.armRTurn, p.armROut);
+    j.elbowL.rotation.x = Math.max(0, p.elbowL);
+    j.elbowR.rotation.x = Math.max(0, p.elbowR);
+    holdTool(j, p.wrist);
   }
 }

@@ -38,6 +38,12 @@ export const SAVE_VERSION = 24;
 /** Every version this server reads: 1 to SAVE_VERSION. */
 export const LOADABLE_VERSIONS: readonly number[] = Array.from({ length: SAVE_VERSION }, (_, i) => i + 1);
 
+/** Where a room keeps its save: SQLite on the server (RoomStore), the browser's storage for a local room. */
+export interface RoomSaves {
+  load(name: string): RoomSave | null;
+  save(name: string, save: RoomSave): void;
+}
+
 /** Everything a room has changed in its world, as saved. Times are relative (ms left). */
 export interface RoomSave extends FrontierSave {
   v: number;

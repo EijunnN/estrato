@@ -9,13 +9,13 @@ const ROOM_WORDS = ["basalto", "cobalto", "ambar", "cuarzo", "nebula", "zafiro",
 /** The access fields, added under "Modo libre" from here (index.html stays short). */
 function accessFields(after: Element | null) {
   const row = document.createElement("label");
-  row.className = "toggle";
+  row.className = "toggle net-only";
   row.innerHTML = '<input type="checkbox" id="m-private" /><span></span>Sala privada (oculta del listado público)';
   const pass = document.createElement("input");
   Object.assign(pass, { id: "m-pass", type: "password", maxLength: MAX_PASS, placeholder: "Contraseña (opcional)" });
   Object.assign(pass, { autocomplete: "new-password", spellcheck: false });
   const box = document.createElement("div");
-  box.className = "input-row";
+  box.className = "input-row net-only";
   box.append(pass);
   after?.after(row, box);
   return { row, box: row.querySelector("input") as HTMLInputElement, pass };

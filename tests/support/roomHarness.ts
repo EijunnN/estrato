@@ -1,4 +1,4 @@
-import { sha256Hex } from "../../src/server/access/OperatorRegistry";
+import { SERVER_KEYS, sha256Hex } from "../../src/server/access/serverKeys";
 import type { RoomStore } from "../../src/server/persist/RoomStore";
 import { Room } from "../../src/server/Room";
 import type { GameSocket, Publisher, RoomOptions, SocketData } from "../../src/server/types";
@@ -58,9 +58,13 @@ export const testToken = (name: string) => `test-operator-token-${name}`;
 export const testKey = (name: string) => sha256Hex(testToken(name));
 
 /** A room plus helpers to connect players and move them around (a sandbox unless asked otherwise: all recipes known). */
-export function createRoom(name: string, store: RoomStore | null = null, opts: RoomOptions = { sandbox: true }) {
+export function createRoom(
+  name: string,
+  store: RoomStore | null = null,
+  opts: Omit<RoomOptions, "keys"> = { sandbox: true },
+) {
   const bus = new FakeBus();
-  const room = new Room(name, bus, store, opts);
+  const room = new Room(name, bus, store, { keys: SERVER_KEYS, ...opts });
   /** Each name joins with its own operator token (as a browser would), unless `extra` says otherwise. */
   const join = (playerName: string, hue = 10, extra: object = {}) => {
     const s = new FakeSocket(bus);

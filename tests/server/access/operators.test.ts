@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { sha256Hex } from "../../../src/server/access/OperatorRegistry";
 import { REFUSED, REPLACED } from "../../../src/server/access/RoomGate";
+import { sha256Hex } from "../../../src/server/access/serverKeys";
 import { RoomStore } from "../../../src/server/persist/RoomStore";
 import { LOADABLE_VERSIONS, SAVE_VERSION } from "../../../src/server/persist/roomSave";
 import { createRoom } from "../../support/roomHarness";

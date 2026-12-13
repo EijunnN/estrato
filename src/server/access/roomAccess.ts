@@ -1,5 +1,3 @@
-import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
-
 /** Longest room password a player may set. */
 export const MAX_PASS = 40;
 
@@ -13,33 +11,36 @@ export interface RoomAccess {
   hash?: string;
 }
 
+/**
+ * The secrets side of a room's door, given to the room by whoever hosts it: the game server hashes operator tokens
+ * and passwords (serverKeys.ts, node:crypto); a room played on one device has a single operator and no password
+ * (LOCAL_KEYS), so the same Room runs in a browser.
+ */
+export interface RoomKeys {
+  /** The operator key for a client's secret token (a throwaway "~…" key when it has none). */
+  ownerKey(token: unknown): string;
+  /** The access a creator asks for (`private` flag and optional password). */
+  makeAccess(wantPrivate: unknown, rawPass: unknown): RoomAccess;
+  /** True if the room has no password, or `rawPass` is it. */
+  passOk(access: RoomAccess, rawPass: unknown): boolean;
+}
+
 /** A public room with no password: every room saved before v20. */
 export const OPEN: RoomAccess = { private: false };
 
-const derive = (pass: string, salt: string) => scryptSync(pass, Buffer.from(salt, "hex"), 32);
+/** The operator key of whoever plays a room on their own device. */
+export const LOCAL_KEY = "local";
+
+/** A room on one device: one operator who owns everything in it, never a password. */
+export const LOCAL_KEYS: RoomKeys = {
+  ownerKey: () => LOCAL_KEY,
+  makeAccess: () => ({ ...OPEN }),
+  passOk: () => true,
+};
 
 /** A password as a client sends it: a string of 1..MAX_PASS characters, or nothing. */
 export function cleanPass(raw: unknown): string | null {
   return typeof raw === "string" && raw.length > 0 && raw.length <= MAX_PASS ? raw : null;
-}
-
-/** The access a creator asks for (`private` flag and optional password). */
-export function makeAccess(wantPrivate: unknown, rawPass: unknown): RoomAccess {
-  const access: RoomAccess = { private: wantPrivate === true };
-  const pass = cleanPass(rawPass);
-  if (!pass) return access;
-  const salt = randomBytes(16).toString("hex");
-  return { ...access, salt, hash: derive(pass, salt).toString("hex") };
-}
-
-/** True if the room has no password, or `rawPass` is it (compared in constant time). */
-export function passOk(access: RoomAccess, rawPass: unknown): boolean {
-  if (!access.hash || !access.salt) return true;
-  const pass = cleanPass(rawPass);
-  if (!pass) return false;
-  const want = Buffer.from(access.hash, "hex");
-  const got = derive(pass, access.salt);
-  return want.length === got.length && timingSafeEqual(want, got);
 }
 
 const HEX = /^[0-9a-f]+$/;

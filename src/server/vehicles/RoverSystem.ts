@@ -1,5 +1,5 @@
 import { BUILD_REACH } from "../../shared/data/machines";
-import type { ClientMsg } from "../../shared/net/protocol";
+import { type ClientMsg, PlayerFlags } from "../../shared/net/protocol";
 import type { RoverClientMsg } from "../../shared/vehicles/msgs";
 import { parked, type RoverState, type SavedRover } from "../../shared/vehicles/rover";
 import { exitPoint, height, type Road, surface } from "../../shared/vehicles/roverPhysics";
@@ -50,12 +50,12 @@ export class RoverSystem {
   }
   private follow(p: ServerPlayer, r: RoverState) {
     const { x, y, z, yaw } = r;
-    Object.assign(p.state, { x, y, z, yaw, flags: 0 });
+    Object.assign(p.state, { x, y, z, yaw, flags: PlayerFlags.Driving });
   }
   leave(p: ServerPlayer, revived = false) {
     const r = this.seats.get(p.info.id);
     if (!r) return;
-    if (!revived) Object.assign(p.state, exitPoint(this.road(r), r));
+    if (!revived) Object.assign(p.state, exitPoint(this.road(r), r), { flags: 0 });
     this.seats.delete(p.info.id);
     this.last.delete(r.id);
     Object.assign(r, parked);

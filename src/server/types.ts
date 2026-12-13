@@ -1,4 +1,5 @@
 import { type ClientMsg, decodeClientState } from "../shared/net/protocol";
+import type { RoomKeys } from "./access/roomAccess";
 import type { ServerPlayer } from "./state/players";
 
 export interface SocketData {
@@ -8,8 +9,12 @@ export interface SocketData {
   sandbox?: boolean;
 }
 
-/** How a room is opened: `sandbox` unlocks every recipe (only for a new room: a saved one keeps its own). */
+/**
+ * How a room is opened: `keys` are its host's (the server's hashes, or one device's single operator); `sandbox`
+ * unlocks every recipe (only for a new room: a saved one keeps its own).
+ */
 export interface RoomOptions {
+  keys: RoomKeys;
   sandbox?: boolean;
 }
 

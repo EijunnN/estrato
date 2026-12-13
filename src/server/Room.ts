@@ -13,8 +13,7 @@ import { Frontier, type Handler } from "./frontier/Frontier";
 import { BuildSystem } from "./machines/BuildSystem";
 import { roomBuildDeps } from "./machines/buildDeps";
 import { OverclockSystem } from "./overclock/OverclockSystem";
-import type { RoomStore } from "./persist/RoomStore";
-import { collectRoom, type RoomParts, restoreRoom, roomView } from "./persist/roomSave";
+import { collectRoom, type RoomParts, type RoomSaves, restoreRoom, roomView } from "./persist/roomSave";
 import { BranchLedger } from "./state/BranchLedger";
 import { DepositLedger } from "./state/DepositLedger";
 import { GatherSystem } from "./state/GatherSystem";
@@ -53,7 +52,7 @@ export class Room {
   private readonly overclock: OverclockSystem;
   private readonly chat: ChatSystem;
   private readonly day = new DayClock();
-  readonly gate = new RoomGate(); // who may find and enter the room
+  readonly gate: RoomGate; // who may find and enter the room
   private saveIn = AUTOSAVE;
   private readonly ids = new PlayerIds();
   private readonly startedAt = performance.now();
@@ -62,9 +61,10 @@ export class Room {
   constructor(
     readonly name: string,
     private readonly pub: Publisher,
-    private readonly store: RoomStore | null = null,
-    opts: RoomOptions = {},
+    private readonly store: RoomSaves | null,
+    opts: RoomOptions,
   ) {
+    this.gate = new RoomGate(opts.keys);
     this.topic = `room:${name}`;
     this.seed = roomSeed(name);
     this.world = new WorldGen(this.seed);

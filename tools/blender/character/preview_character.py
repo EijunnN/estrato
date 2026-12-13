@@ -21,14 +21,15 @@ def third_person(parts, mat, x):
     for s in (-1, 1):
         m = MIRROR if s < 0 else Matrix()
         sh = spine @ at(0.26 * s, 0.5, 0, rz=0.12 * s)
-        el = sh @ at(0, -0.3, 0, rx=-0.3)
+        el = sh @ at(0, -0.3, 0, rx=0.3)  # elbows flex forward
         place(parts["tp_upperarm"], sh @ m, mat)
         place(parts["tp_forearm"], el @ m, mat)
         place(parts["tp_hand"], el @ m, mat)
         if s < 0:
             place(parts["tp_device"], el, mat)
         else:
-            place(parts["tp_pick"], el @ at(0, -0.33, 0, rx=-math.pi / 2), mat)
+            # the field tool in the fist, as avatarJoints.ts carries it (WRIST.CARRY)
+            place(parts["fp_tool"], el @ at(0, -0.33, 0, rx=1.22 - math.pi) @ at(0, -0.091, -0.012), mat)
         hp = hips @ at(0.11 * s, -0.05, 0)
         place(parts["tp_thigh"], hp @ m, mat)
         place(parts["tp_shin"], hp @ at(0, -0.45, 0) @ m, mat)

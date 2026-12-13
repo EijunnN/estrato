@@ -6,12 +6,16 @@ import { Audio } from "./audio/Audio";
 import { loadCharacter } from "./character/characterLibrary";
 import { Game } from "./Game";
 import { loadItems } from "./items/itemLibrary";
+import { LocalWorlds } from "./local/LocalWorlds";
+import { joinLocal } from "./local/playLocal";
+import { indexedDb } from "./local/saveDb";
 import { loadMachines } from "./machines/machineLibrary";
 import { NetClient } from "./net/NetClient";
 import { detectQuality, QUALITY, type QualityLevel, type QualitySettings } from "./render/Quality";
 import { loadStructures } from "./structures/structureLibrary";
 import { byId } from "./ui/dom";
 import { bindHudToggle } from "./ui/hudToggle";
+import { LocalPanel, startMode } from "./ui/menu/localPanel";
 import { bindMenuNav } from "./ui/menu/nav";
 import { bindPausePanel } from "./ui/menu/pausePanel";
 import { PlayPanel } from "./ui/menu/playPanel";
@@ -25,11 +29,21 @@ import { loadModels } from "./world/models/modelLibrary";
 takeInviteKey(location, (url) => history.replaceState(null, "", url));
 const params = new URLSearchParams(location.search);
 const settings = loadSettings();
-const room = sanitizeRoom(params.get("room") ?? localStorage.getItem("estrato.room") ?? "default");
+// A room on the server, or one kept on this device (`?local=`): either way its name is its world.
+const startLocal = startMode(params) === "local";
+const room = sanitizeRoom(
+  startLocal
+    ? (params.get("local") ?? localStorage.getItem("estrato.local") ?? "mi-mundo")
+    : (params.get("room") ?? localStorage.getItem("estrato.room") ?? "default"),
+);
 const level = pickLevel();
 const audio = new Audio();
 const game = new Game(byId("game", HTMLCanvasElement), qualityWithOverrides(level), audio, settings);
 window.__game = game;
+
+/** Trees & props would pop in otherwise (their failures are logged elsewhere); the suit is required. */
+const loadAssets = () =>
+  Promise.all([loadModels().catch(() => undefined), loadCharacter(), loadMachines(), loadItems(), loadStructures()]);
 
 // ---------------------------------------------------------------- menu
 bindMenuNav();
@@ -45,7 +59,15 @@ const status = new ServerStatus(
     panel.setListed(rows.map((r) => r.room));
   },
 );
-const panel = new PlayPanel(settings, room, () => status.refresh());
+const panel = new PlayPanel(settings, room, () => modes?.mode !== "local" && status.refresh());
+const worlds = new LocalWorlds(indexedDb());
+const modes: LocalPanel = new LocalPanel(worlds, panel, startLocal ? "local" : "net", (mode) => {
+  if (mode === "net") return void status.refresh();
+  status.stop();
+  byId("srv-dot").className = "dot ok";
+  byId("srv-text").textContent = "Local · se guarda en este dispositivo";
+  void loadAssets().catch(() => undefined); // ready to play even if the server goes away
+});
 bindSettingsPanel(settings, level, (s) => game.applySettings(s));
 bindReportPanel(() => {
   const s = game.session;
@@ -64,7 +86,7 @@ bindReportPanel(() => {
     },
   };
 });
-status.refresh();
+if (modes.mode === "net") status.refresh();
 panel.playButton.addEventListener("click", play);
 window.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !byId("menu").hidden && document.activeElement?.tagName !== "BUTTON") play();
@@ -81,18 +103,22 @@ requestAnimationFrame(() =>
 );
 
 // ---------------------------------------------------------------- join
+
 async function play() {
   if (panel.playButton.disabled) return;
   const target = panel.selectedRoom();
+  const local = modes.mode === "local";
+  const free = panel.sandbox.checked ? "&sandbox=1" : "";
+  const home = `/?${local ? "local" : "room"}=${encodeURIComponent(target)}`;
   settings.name = panel.name.value.trim().slice(0, 20) || settings.name || "Pionero";
   saveSettings(settings);
-  localStorage.setItem("estrato.room", target);
+  localStorage.setItem(local ? "estrato.local" : "estrato.room", target);
   // Asked before a reload into this room (a password never goes in the URL), else what the panel says now.
   const asked = takeJoin(target) ?? panel.requested();
   if (target !== room) {
-    stashJoin({ room: target, ...panel.requested() });
+    if (!local) stashJoin({ room: target, ...panel.requested() });
     // A different room is a different world: reload into it.
-    location.href = `/?room=${encodeURIComponent(target)}${panel.sandbox.checked ? "&sandbox=1" : ""}&autoplay`;
+    location.href = `${home}${free}&autoplay`;
     return;
   }
   if (!game.world) return; // still generating; autoplay retries once ready
@@ -100,32 +126,29 @@ async function play() {
   panel.error.textContent = "";
   setLoading("Cargando el mundo…");
   try {
-    // Trees & props would pop in otherwise (their failures are logged elsewhere); the suit is required.
-    await Promise.all([
-      loadModels().catch(() => undefined),
-      loadCharacter(),
-      loadMachines(),
-      loadItems(),
-      loadStructures(),
-    ]);
-    setLoading("Conectando…");
+    await loadAssets();
+    setLoading(local ? "Abriendo la sala local…" : "Conectando…");
     audio.init();
     game.applySettings(settings);
-    const net = new NetClient();
+    const mine = local ? await joinLocal(worlds, target, panel.sandbox.checked, settings.name, settings.hue) : null;
+    const net = mine?.net ?? new NetClient();
     const pass = asked.pass || roomKey(target)?.pass;
     const access = { token: getOperatorToken(), private: asked.private, ...(pass ? { pass } : {}) };
-    const welcome = await net.connect(target, settings.name, settings.hue, panel.sandbox.checked, access);
+    const welcome =
+      mine?.welcome ?? (await net.connect(target, settings.name, settings.hue, panel.sandbox.checked, access));
     const kept = welcome.access;
     if (kept?.private || kept?.locked)
       rememberRoom({ room: target, ...(kept.locked && pass ? { pass } : {}), sandbox: welcome.tech.sandbox === true });
-    history.replaceState(null, "", `?room=${encodeURIComponent(target)}`);
+    history.replaceState(null, "", home);
     game.join(net, welcome, settings.name, settings.hue);
-    const free = panel.sandbox.checked ? "&sandbox=1" : "";
     game.pauseSync = bindPausePanel(settings, (s) => game.applySettings(s), {
       resume: () => game.input.requestLock(),
-      leave: () => {
-        net.close(); // the server saves the room when its last player goes
-        location.href = `/?room=${encodeURIComponent(target)}${free}`;
+      ...(mine ? { save: mine.save } : {}),
+      leave: async () => {
+        // The server saves the room when its last player goes; a local one is on disk before the page changes.
+        if (mine) await mine.leave().catch(() => undefined);
+        else net.close();
+        location.href = `${home}${free}`;
       },
     });
     byId("menu").hidden = true;

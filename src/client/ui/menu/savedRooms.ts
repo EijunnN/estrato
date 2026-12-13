@@ -11,14 +11,14 @@ export interface RoomRow {
   private?: { sandbox: boolean; at: number };
 }
 
-const ago = (t: number) => {
+export const ago = (t: number) => {
   const min = Math.max(0, Math.round((Date.now() - t) / 60000));
   if (min < 1) return "ahora";
   if (min < 60) return `hace ${min} min`;
   const h = Math.round(min / 60);
   return h < 48 ? `hace ${h} h` : `hace ${Math.round(h / 24)} d`;
 };
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function mode(r: RoomRow) {
   if (r.private) return `🔒 Privada${r.private.sandbox ? " · Modo libre" : ""}`;

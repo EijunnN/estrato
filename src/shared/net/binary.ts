@@ -19,6 +19,12 @@ export enum PlayerFlags {
   /** Wears a jetpack (server-set); firing it (client-sent, kept only while worn). */
   Jetpack = 1 << 6,
   Thrusting = 1 << 7,
+  /** Reading the wrist computer (the R·I·G menu is open). */
+  Menu = 1 << 8,
+  /** Hanging from a cable by the zipline. */
+  Zipline = 1 << 9,
+  /** At the wheel of a rover (seated in its cab). */
+  Driving = 1 << 10,
 }
 
 export interface PlayerNetState {
@@ -30,7 +36,8 @@ export interface PlayerNetState {
   flags: number;
 }
 
-const CLIENT_STATE_SIZE = 1 + 4 * 5 + 1;
+/** Opcode, five floats and the 16 flag bits. */
+export const CLIENT_STATE_SIZE = 1 + 4 * 5 + 2;
 
 export function encodeClientState(s: PlayerNetState, buf = new ArrayBuffer(CLIENT_STATE_SIZE)): ArrayBuffer {
   const v = new DataView(buf);
@@ -40,7 +47,7 @@ export function encodeClientState(s: PlayerNetState, buf = new ArrayBuffer(CLIEN
   v.setFloat32(9, s.z, true);
   v.setFloat32(13, s.yaw, true);
   v.setFloat32(17, s.pitch, true);
-  v.setUint8(21, s.flags);
+  v.setUint16(21, s.flags, true);
   return buf;
 }
 
@@ -53,14 +60,14 @@ export function decodeClientState(buf: ArrayBuffer | Uint8Array): PlayerNetState
     z: v.getFloat32(9, true),
     yaw: v.getFloat32(13, true),
     pitch: v.getFloat32(17, true),
-    flags: v.getUint8(21),
+    flags: v.getUint16(21, true),
   };
   if (![s.x, s.y, s.z, s.yaw, s.pitch].every(Number.isFinite)) return null;
   return s;
 }
 
 const SNAP_HEADER = 1 + 8 + 1;
-const SNAP_ENTRY = 2 + 4 * 5 + 1;
+const SNAP_ENTRY = 2 + 4 * 5 + 2;
 
 export interface SnapshotEntry extends PlayerNetState {
   id: number;
@@ -80,7 +87,7 @@ export function encodeSnapshot(time: number, entries: SnapshotEntry[]): Uint8Arr
     v.setFloat32(o + 10, e.z, true);
     v.setFloat32(o + 14, e.yaw, true);
     v.setFloat32(o + 18, e.pitch, true);
-    v.setUint8(o + 22, e.flags);
+    v.setUint16(o + 22, e.flags, true);
     o += SNAP_ENTRY;
   }
   return new Uint8Array(buf);
@@ -102,7 +109,7 @@ export function decodeSnapshot(buf: ArrayBuffer | Uint8Array): { time: number; e
       z: v.getFloat32(o + 10, true),
       yaw: v.getFloat32(o + 14, true),
       pitch: v.getFloat32(o + 18, true),
-      flags: v.getUint8(o + 22),
+      flags: v.getUint16(o + 22, true),
     });
     o += SNAP_ENTRY;
   }

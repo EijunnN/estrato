@@ -45,6 +45,11 @@ export class RemoteAvatar {
     this.root.add(this.tag);
   }
 
+  /** Their tool just hit a deposit or a trunk (the server said so). */
+  strike() {
+    this.animator.strike();
+  }
+
   /** @param vel world-space velocity estimated from interpolation */
   update(dt: number, pos: THREE.Vector3, yaw: number, pitch: number, flags: number, vel: THREE.Vector3) {
     this.root.position.copy(pos);

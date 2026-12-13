@@ -20,6 +20,13 @@ export interface RoverState {
 }
 export type SavedRover = Omit<RoverState, "speed" | "steer" | "driver" | "braking">;
 export const parked = { speed: 0, steer: 0, driver: null, braking: false };
+/**
+ * The cab in the rover's frame (tools/blender/rover_model.py: nose -Z): from the dashboard back to the rear wall,
+ * between the doors, under the roof and above the underbody. SEAT is where the driver's feet-origin sits in it (a
+ * bucket seat sunk into the deck: only head, shoulders and arms show through the glass).
+ */
+export const CAB = { x: [-0.76, 0.76], y: [0.44, 2.07], z: [-0.885, 0.45] } as const;
+export const SEAT = { x: 0, y: 0.6, z: -0.05 } as const;
 export const TRUNK = 600;
 export const TANK = 100;
 export const units = (inv: Inventory) => Object.values(inv).reduce((n, v) => n + v, 0);

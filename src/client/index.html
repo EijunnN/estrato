@@ -49,16 +49,16 @@
             <input id="m-room" maxlength="32" autocomplete="off" spellcheck="false" />
             <button type="button" class="ghost" id="m-room-random" title="Sala nueva">Nueva</button>
           </div>
-          <p class="hint" id="m-room-hint">Cada sala es un mundo distinto. Comparte su enlace para jugar en cooperativo.</p>
+          <p class="hint net-only" id="m-room-hint">Cada sala es un mundo distinto. Comparte su enlace para jugar en cooperativo.</p>
           <label class="toggle"><input type="checkbox" id="m-sandbox" /><span></span>Modo libre (todo desbloqueado)</label>
         </div>
-        <div class="field" id="m-saved-field" hidden>
+        <div class="field net-only" id="m-saved-field" hidden>
           <span class="label">Salas guardadas</span>
           <ul class="saved-rooms" id="m-saved"></ul>
         </div>
         <div class="actions">
           <button type="button" class="primary" id="m-play"><span>Entrar al mundo</span><kbd>↵</kbd></button>
-          <button type="button" class="ghost" id="m-copy">Copiar enlace</button>
+          <button type="button" class="ghost net-only" id="m-copy">Copiar enlace</button>
         </div>
         <p class="error" id="m-error"></p>
       </section>

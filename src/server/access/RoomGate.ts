@@ -3,8 +3,8 @@ import type { RoomParts, RoomSave } from "../persist/roomSave";
 import type { SavedSpawn } from "../state/PlayerSpawns";
 import { type ServerPlayer, sanitizeHue, sanitizeName } from "../state/players";
 import type { GameSocket } from "../types";
-import { OperatorRegistry, ownerKeyOf } from "./OperatorRegistry";
-import { accessOf, makeAccess, OPEN, passOk, type RoomAccess } from "./roomAccess";
+import { OperatorRegistry } from "./OperatorRegistry";
+import { accessOf, OPEN, type RoomAccess, type RoomKeys } from "./roomAccess";
 
 /** What a client says when it joins (the hello message's access fields). */
 export interface HelloAccess {
@@ -40,6 +40,8 @@ export class RoomGate {
   readonly operators = new OperatorRegistry();
   private access: RoomAccess | null = null;
 
+  constructor(private readonly keys: RoomKeys) {}
+
   get isPrivate() {
     return this.access?.private === true;
   }
@@ -51,9 +53,9 @@ export class RoomGate {
 
   /** May this hello join as `name`? A new room takes the access it asks for first. */
   admit(name: string, hello: HelloAccess): Admission {
-    this.access ??= makeAccess(hello.private, hello.pass);
-    if (!passOk(this.access, hello.pass)) return { ok: false, ...REFUSED.pass };
-    const key = ownerKeyOf(hello.token);
+    this.access ??= this.keys.makeAccess(hello.private, hello.pass);
+    if (!this.keys.passOk(this.access, hello.pass)) return { ok: false, ...REFUSED.pass };
+    const key = this.keys.ownerKey(hello.token);
     if (!this.operators.mayUse(key, name)) return { ok: false, ...REFUSED.name };
     return { ok: true, key };
   }

@@ -24,11 +24,18 @@ describe("protocol", () => {
   test("snapshot round-trips", () => {
     const entries = [
       { id: 1, x: 1, y: 2, z: 3, yaw: 0.1, pitch: 0.2, flags: 1 },
-      { id: 65535, x: -1, y: -2, z: -3, yaw: -0.1, pitch: -0.2, flags: 31 },
+      { id: 65535, x: -1, y: -2, z: -3, yaw: -0.1, pitch: -0.2, flags: 31 | PlayerFlags.Zipline | PlayerFlags.Driving },
     ];
     const d = decodeSnapshot(encodeSnapshot(1234.5, entries))!;
     expect(d.time).toBe(1234.5);
     expect(d.entries.map((e) => e.id)).toEqual([1, 65535]);
-    expect(d.entries[1]!.flags).toBe(31);
+    expect(d.entries[1]!.flags).toBe(31 | PlayerFlags.Zipline | PlayerFlags.Driving);
+  });
+
+  test("the activity flags past the first byte (menu, zipline, driving) travel both ways", () => {
+    const flags = PlayerFlags.Grounded | PlayerFlags.Thrusting | PlayerFlags.Menu | PlayerFlags.Zipline;
+    const state = { x: 1, y: 2, z: 3, yaw: 0, pitch: 0, flags };
+    expect(decodeClientState(new Uint8Array(encodeClientState(state)))?.flags).toBe(flags);
+    expect(encodeClientState(state).byteLength).toBe(23); // one opcode, five floats, sixteen flag bits
   });
 });

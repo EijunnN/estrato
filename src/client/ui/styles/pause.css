@@ -100,6 +100,38 @@ body.no-hud #hud {
   color: #59e08f;
 }
 
+/* Multiplayer / local choice and this device's rooms. */
+.mode-tabs {
+  grid-template-columns: 1fr 1fr;
+}
+
+#panel-play[data-mode="local"] .net-only,
+#panel-play[data-mode="net"] .local-only {
+  display: none;
+}
+
+.local-rooms em {
+  display: flex;
+  gap: 6px;
+}
+
+.local-rooms .ghost {
+  padding: 5px 9px;
+  font-size: 12px;
+}
+
+.local-rooms .danger,
+#l-hint.bad {
+  color: #ff8f73;
+  border-color: rgba(255, 110, 80, 0.6);
+}
+
+.local-rooms .none {
+  display: block;
+  color: var(--muted);
+  cursor: default;
+}
+
 /* Report dialog (main menu and pause): over everything, typing never reaches the game. */
 #report {
   position: fixed;

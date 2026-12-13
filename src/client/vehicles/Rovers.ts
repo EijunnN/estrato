@@ -1,5 +1,5 @@
 import * as T from "three";
-import type { RoverState } from "../../shared/vehicles/rover";
+import { type RoverState, SEAT } from "../../shared/vehicles/rover";
 import { height, type Road, surface } from "../../shared/vehicles/roverPhysics";
 import type { Input } from "../core/Input";
 import type { HoloMenu } from "../holo/HoloMenu";
@@ -167,7 +167,7 @@ export class Rovers {
       const root = remotes.get(r.driver)?.avatar.root;
       if (!root) continue;
       const g = this.views.get(id)!.group;
-      root.position.set(0, 0.19, -0.2).applyQuaternion(g.quaternion).add(g.position);
+      root.position.set(SEAT.x, SEAT.y, SEAT.z).applyQuaternion(g.quaternion).add(g.position);
       root.quaternion.copy(g.quaternion);
     }
   }

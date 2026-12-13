@@ -1,8 +1,8 @@
-"""Third-person limbs, hand, wrist device and pick.
+"""Third-person limbs, hand and wrist device.
 
 Limbs hang along -Y from their pivots (shoulder, elbow, hip, knee) and are authored
 for the RIGHT side (outer side +X, forward -Z); the game mirrors them for the left.
-The fist is in elbow space around the pick handle (along Z at y = -0.33); the
+The fist is in elbow space around the tool's grip (along Z at y = -0.33; the tool itself is fp_tool, tool.py); the
 device sits on the outer side of the LEFT forearm (-X) and is not mirrored.
 """
 
@@ -93,20 +93,5 @@ def tp_shin():
     return p.build("tp_shin", 0.08)
 
 
-def tp_pick():
-    """Pick in its own frame: handle along +Y, head at y 0.58 with the spike toward -Z."""
-    p = Part()
-    p.add(cyl(0.016, 0.018, 0.7, at(0, 0.25, 0), segs=12), M["housing"])
-    p.add(lathe(ribbed(-0.08, 0.13, 0.021, 0.021, pitch=0.03, depth=0.003), at(), 12), M["rubber"])
-    p.add(cyl(0.025, 0.023, 0.06, at(0, 0.52, 0), segs=14), M["gunmetal"])
-    p.add(box(0.058, 0.08, 0.105, at(0, 0.58, 0), bevel=0.01), M["gunmetal"])
-    p.add(cyl(0.022, 0.03, 0.12, at(0, 0.584, -0.11, rx=-math.pi / 2 - 0.08), segs=10), M["steel"])
-    p.add(cyl(0.022, 0.0, 0.13, at(0, 0.57, -0.225, rx=-math.pi / 2 - 0.22), segs=10, bevel=0.0), M["steel"])
-    p.add(cyl(0.034, 0.03, 0.08, at(0, 0.58, 0.09, rx=math.pi / 2), segs=16), M["steel"])
-    for s in (-1, 1):
-        p.add(box(0.004, 0.012, 0.075, at(s * 0.03, 0.598, 0), bevel=0.001, segs=1), M["accent"])
-    return p.build("tp_pick", 0.05)
-
-
 def build_all():
-    return [tp_upperarm(), tp_forearm(), tp_device(), tp_hand(), tp_thigh(), tp_shin(), tp_pick()]
+    return [tp_upperarm(), tp_forearm(), tp_device(), tp_hand(), tp_thigh(), tp_shin()]

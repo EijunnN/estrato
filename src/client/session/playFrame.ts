@@ -185,5 +185,7 @@ export function netFlags(s: Session): number {
   if (s.mining.active || s.anim.swinging) f |= PlayerFlags.Mining;
   if (s.anim.holstered) f |= PlayerFlags.Holstered;
   if (s.jetpack.thrusting) f |= PlayerFlags.Thrusting;
+  if (s.menu.isOpen) f |= PlayerFlags.Menu;
+  if (s.zipline.riding) f |= PlayerFlags.Zipline;
   return f;
 }

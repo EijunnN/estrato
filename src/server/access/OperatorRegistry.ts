@@ -1,19 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
-
-/** A token a client may present: 16 to 256 printable ASCII characters (the game makes 64 hex digits). */
-const TOKEN = /^[\x21-\x7e]{16,256}$/;
-
-export const sha256Hex = (s: string) => createHash("sha256").update(s).digest("hex");
-
-/**
- * The operator key for a client's secret token: its sha256, so the token itself is never stored or sent on. A client
- * with no (valid) token gets a throwaway key for this connection only: it starts empty and nothing is kept for it.
- * Throwaway keys start with "~", which neither a hash nor a player name can (see sanitizeName).
- */
-export function ownerKeyOf(token: unknown): string {
-  return typeof token === "string" && TOKEN.test(token) ? sha256Hex(token) : `~${randomBytes(12).toString("hex")}`;
-}
-
+/** Throwaway operator keys (a client with no valid token: see RoomKeys.ownerKey) start with "~" and keep nothing. */
 export const isEphemeral = (key: string) => key.startsWith("~");
 
 /** Names compare without case or surrounding spaces: "Eijun" and " eijun" are the same operator's. */

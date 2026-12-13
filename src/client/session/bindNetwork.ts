@@ -38,7 +38,9 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio, rev
   net.on("snapshot", ({ time, entries }) => remotes.pushSnapshot(time, entries, s.self.id));
   net.on("node", ({ id, amount }) => scene.nodes.setAmount(id, amount));
   net.on("hit", ({ player, node, ok }) => {
-    if (player !== s.self.id) s.mining.remoteHit(node, ok);
+    if (player === s.self.id) return;
+    s.mining.remoteHit(node, ok);
+    remotes.get(player)?.avatar.strike();
   });
   net.on("inv", ({ inventory }) => {
     for (const [k, v] of Object.entries(inventory) as [ItemId, number][]) {
@@ -144,6 +146,7 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio, rev
   });
   net.on("chopped", ({ tree, player, hits, felled }) => {
     s.mining.treeHits.set(tree, hits);
+    if (player !== s.self.id) remotes.get(player)?.avatar.strike();
     if (!felled) {
       if (player !== s.self.id) s.mining.remoteChop(tree);
       return;
