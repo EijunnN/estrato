@@ -1,53 +1,54 @@
-# Contribuir a Estrato
+# Contributing to Estrato
 
-¡Gracias por querer ayudar! Estrato es un juego web de construcción de fábricas en primera persona, cooperativo y en un mundo procedural infinito. Toda ayuda suma: código, modelos, ideas, pruebas y reportes de errores.
+Thanks for wanting to help. Estrato is a first-person, co-op factory-building game for the browser, set in an infinite procedural world. Code, models, ideas, tests and bug reports are all welcome.
 
-## Cómo empezar
+## Getting started
 
 ```bash
 bun install
 bun run dev      # http://localhost:3000
 ```
 
-Para probar el co-op abre `http://localhost:3000/?room=mi-sala` en dos pestañas. Con `&sandbox=1` la sala nace con todas las recetas desbloqueadas.
+To try co-op, open `http://localhost:3000/?room=my-room` in two tabs. With `&sandbox=1` the room starts with every recipe unlocked.
 
-## Flujo de trabajo
+## Workflow
 
-1. Haz un fork y crea una rama desde `main` (`feat/…`, `fix/…`, `docs/…`).
-2. Haz cambios pequeños y enfocados: un pull request por tema.
-3. Ejecuta `bun run check` antes de cada commit (TypeScript estricto, Biome y todos los tests). Un PR con el check en rojo no se fusiona.
-4. Abre el pull request explicando **qué** cambia, **por qué** y cómo probarlo. Si cambia algo visible, añade una captura o un vídeo corto.
+1. Fork the repository and create a branch from `main` (`feat/…`, `fix/…`, `docs/…`).
+2. Keep changes small and focused: one pull request per topic.
+3. Run `bun run check` before every commit (strict TypeScript, Biome and all the tests). A pull request with a failing check is not merged.
+4. Open the pull request saying **what** changes, **why**, and how to try it. If it changes something visible, add a screenshot or a short video.
 
-## Convenciones del código
+## Code conventions
 
-- **Archivos pequeños**: como mucho 200 líneas por archivo y 8 archivos por carpeta (`tests/codebase.test.ts` lo comprueba). Si algo crece, divídelo por responsabilidad o en subcarpetas.
-- **Tipado estricto**: sin `any` ni `as unknown as`. Los mensajes de red y los eventos van tipados de punta a punta.
-- **Organización por dominio**: cada carpeta agrupa una sola cosa (ver la sección Arquitectura del README).
-- **Lógica compartida en `src/shared/`**: las reglas que usan cliente y servidor (colocación, cables, cintas…) viven ahí y deben ser deterministas.
-- **El servidor manda**: cualquier cambio de estado del juego se valida en el servidor; el cliente solo predice y muestra.
-- **GLSL en módulos propios** (`*.glsl.ts`, `*Shader.ts`), separado de la lógica.
-- Formato con Biome (`bun run format`), 120 columnas.
+- **Small files**: at most 200 lines per file and 8 files per folder (`tests/codebase.test.ts` enforces it). When something grows, split it by responsibility or into subfolders.
+- **Strict typing**: no `any` and no `as unknown as`. Network messages and events are typed end to end.
+- **Organised by domain**: each folder holds one thing (see [Architecture](docs/DEVELOPMENT.md#architecture)).
+- **Shared logic in `src/shared/`**: the rules both client and server use (placement, cables, belts…) live there and must be deterministic.
+- **The server decides**: every change to the game state is validated on the server; the client only predicts and draws.
+- **GLSL in its own modules** (`*.glsl.ts`, `*Shader.ts`), apart from the logic.
+- **Two languages**: every text a player reads goes through `t()` and exists in Spanish and English (see [Languages](docs/DEVELOPMENT.md#languages-es--en)). The tests fail on a missing key or a stray hard-coded string.
+- Formatting with Biome (`bun run format`), 120 columns.
 
-## Modelos 3D
+## 3D models
 
-Los modelos no se editan a mano: salen de scripts de Python que se ejecutan dentro de Blender (`tools/blender/`). Para cambiar un modelo, edita su script y regenera el `.glb`:
+Models are not edited by hand: they come from Python scripts that run inside Blender (`tools/blender/`). To change a model, edit its script and regenerate the `.glb`:
 
 ```bash
-blender -b -P tools/blender/machines/build.py -- --preview <carpeta>
+blender -b -P tools/blender/machines/build.py -- --preview <folder>
 ```
 
-Incluye en el PR el script y el `.glb` regenerado. Los tests de `tests/assets/` comprueban que estén todas las mallas que el juego espera.
+Include both the script and the regenerated `.glb` in the pull request. The tests in `tests/assets/` check that every mesh the game expects is there.
 
-## Reportar errores e ideas
+## Reporting bugs and ideas
 
-Abre un issue con:
+Open an issue with:
 
-- qué esperabas y qué pasó;
-- pasos para reproducirlo (sala, posición, qué tenías equipado);
-- navegador, sistema operativo y, si puedes, una captura y la salida de la consola (F3 muestra el rendimiento).
+- what you expected and what happened;
+- steps to reproduce it (room, position, what you had equipped);
+- browser, operating system and, if you can, a screenshot and the console output (F3 shows performance).
 
-Las ideas de diseño también son bienvenidas como issue: describe el problema que resuelven en el ciclo de juego.
+Design ideas are welcome as issues too: describe the problem they solve in the gameplay loop.
 
-## Licencia
+## License
 
-Al contribuir aceptas que tu aportación se publique bajo la [licencia MIT](LICENSE) del proyecto.
+By contributing you agree that your contribution is published under the project's [MIT license](LICENSE).
