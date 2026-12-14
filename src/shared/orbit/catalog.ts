@@ -92,8 +92,12 @@ export const processes: Partial<Record<Kind, [ItemId, Inventory][]>> = {
   lab: [
     ["gravity_lens", { void_matrix: 1, void_crystal: 1 }],
     ["dark_core", { void_matrix: 1, dark_shard: 2 }],
+    ["deep_nav", { field_data: 20, dark_core: 1, quantum_core: 2 }],
   ],
-  assemble: [["singular_sensor", { gravity_lens: 1, orbital_alloy: 1 }]],
+  assemble: [
+    ["singular_sensor", { gravity_lens: 1, orbital_alloy: 1 }],
+    ["deep_probe", { singular_sensor: 1, orbital_alloy: 2, quantum_cpu: 2 }],
+  ],
 };
 export const entries = (inv: Inventory) => Object.entries(inv) as [ItemId, number][];
 export const fits = (inv: Inventory, bill: Inventory) => entries(bill).every(([id, n]) => (inv[id] ?? 0) >= n);

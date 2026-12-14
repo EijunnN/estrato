@@ -25,19 +25,25 @@ export function phaseHint(s: Session, ms: Node[]): Hint {
   });
   return {
     line:
-      n === 8
+      n === 9
         ? campaign.completed
-          ? "horizon"
-          : "phase8"
-        : campaign.completed
-          ? n === 7
-            ? "departure"
-            : "complete"
-          : ((["phase1", "phase2", "phase3", "phase4", "phase5", "phase6", "phase7"] as const)[n - 1] ?? "phase1"),
+          ? "dawn_final"
+          : "phase9"
+        : n === 8
+          ? campaign.completed
+            ? "horizon"
+            : "phase8"
+          : campaign.completed
+            ? n === 7
+              ? "departure"
+              : "complete"
+            : ((["phase1", "phase2", "phase3", "phase4", "phase5", "phase6", "phase7"] as const)[n - 1] ?? "phase1"),
     action:
       campaign.completed && n >= 4 && n < LAST_EXPANSION
         ? `E · Abre el Nexo para iniciar la Fase ${n + 1}`
-        : action || "M · Consulta el estado de tu colonia",
+        : n === 9
+          ? "J · Proyecto Horizonte"
+          : action || "M · Consulta el estado de tu colonia",
   };
 }
 

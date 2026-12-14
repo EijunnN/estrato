@@ -1,4 +1,7 @@
 @import "./orbit/orbit.css";
+@import "./horizon/horizon.css";
+@import "./horizon/charts.css";
+@import "./horizon/dawn.css";
 @import "./control/control.css";
 /* Entry stylesheet: one small file per UI area. */
 @import "./ui/styles/base.css";
@@ -11,6 +14,8 @@
 @import "./ui/styles/hud-panels.css";
 @import "./ui/styles/pause.css";
 @import "./aura/style.css";
+@import "./ui/menu/design/play.css";
+@import "./ui/menu/design/pause.css";
 @import "./ui/hud/vitals.css";
 @import "./ui/hud/suit.css";
 @import "./ui/hud/tech.css";
@@ -20,6 +25,9 @@
 @import "./ui/hotbar/hotbar.css";
 @import "./ui/hotbar/placing.css";
 @import "./chat/chat.css";
+@import "./ui/hud/layout/dock.css";
+@import "./ui/hud/layout/panels.css";
+@import "./ui/hud/layout/compact.css";
 
 #crosshair.salvage {
   outline: 2px solid #ff552c;

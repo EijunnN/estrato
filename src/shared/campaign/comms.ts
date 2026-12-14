@@ -17,6 +17,7 @@ export const PHASE_BRIEF: Record<number, string> = {
   4: "Fase 4 autorizada. Ensamblaje orbital del Proyecto Estrato. Prioridad máxima.",
   8: "Aurora autorizada. Pulsa O junto a un poste eléctrico para iniciar la construcción del puerto.",
   7: "Fase 7 · La gravedad es una elección. La singularidad curva nuestras órbitas. Cristaliza materia estabilizada y aprende a anular el peso.",
+  9: "Fase 9 · Proyecto Horizonte de Sucesos. Sube a la estación, abre la consola del proyecto con J y mide la singularidad.",
 };
 
 /** When an objective is met. */
@@ -50,6 +51,10 @@ export const OBJECTIVE_DONE: Record<ObjectiveId, string> = {
   scope:
     "AURA · La energía disponible supera la producción de la colonia. Autorizado el Proyecto Horizonte de Sucesos.",
   warp: "Motor de distorsión ensamblado. La estación prepara el dique de la nave de tránsito.",
+  echo: "AURA · Órbita de trabajo fijada fuera del horizonte. Ya sabemos por dónde acercarnos.",
+  umbra: "AURA · Base profunda estable y abastecida. Umbra tiene camino de ida y de vuelta.",
+  corona: "AURA · Primer enlace activo. La energía de la singularidad ya alimenta una red de la colonia.",
+  dawn: "AURA · Corona de Horizonte en servicio.",
   integrated: "Red integrada: drones y ferrocarril operando en paralelo.",
 };
 
@@ -66,5 +71,6 @@ export const LAUNCHED: Record<number, string> = {
   5: "Núcleos cuánticos recibidos. Estación lista para investigar nuevas fuentes de energía.",
   8: "AURA · Datos verificados. Proyecto Horizonte de Sucesos autorizado.",
   7: "Componentes de tránsito recibidos. La estación construye la nave: pronto podréis abandonar la superficie.",
+  9: "AURA · La primera vez que miramos al cielo, buscábamos una forma de salir de este mundo. Hoy, desde aquí, podemos mantenerlo encendido.",
   4: "Ensamblaje orbital completado. Proyecto Estrato operativo. Colonia Estrato: bienvenida a la órbita.",
 };

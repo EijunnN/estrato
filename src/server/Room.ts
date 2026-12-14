@@ -129,7 +129,7 @@ export class Room {
     if (msg.t === "hello") return this.hello(p, msg);
     if (msg.t === "ping") return this.send(p, { t: "pong", id: msg.id, time: this.now() });
     if (!p.joined) return;
-    if (msg.t === "orbit") return this.rovers.driving(p) ? undefined : this.orbit.handle(p, msg);
+    if (msg.t === "orbit" || msg.t === "horizon") return this.rovers.driving(p) ? undefined : this.orbit.handle(p, msg);
     if (this.orbit.away(p) && !this.chat.handles(msg)) return;
     const { rovers, blueprints, build, gather, gear, tech, campaign, overclock, chat, pins, frontier } = this;
     const all: Handler[] = [pins, rovers, blueprints, build, gather, gear, tech, campaign, overclock, chat, frontier];
@@ -162,7 +162,7 @@ export class Room {
     const { deposits, branches, inventories, gear, spawns, tech, campaign, day, overclock: cores, gate } = this;
     return {
       ...{ deposits, branches, inventories, gear, spawns, tech, campaign, day, cores, gate },
-      ...{ orbit: this.orbit, pins: this.pins, frontier: this.frontier },
+      ...{ orbit: this.orbit, horizon: this.orbit.deep, pins: this.pins, frontier: this.frontier },
       rovers: this.rovers,
       blueprints: this.blueprints,
       ...this.build.parts(),

@@ -1,5 +1,7 @@
 import * as T from "three";
 import { black, flare, gold, Hull, ice, ochre, steel, white } from "../../campaign/finale/model";
+import { airframe, exhaust } from "../detail/airframe";
+import { bridge } from "../detail/bridge";
 import { alloy, fairing, gantry } from "./finish";
 import { Screen } from "./instruments";
 export function aurora() {
@@ -36,14 +38,16 @@ export function aurora() {
   h.box(black, 0, 1.05, 0, 3.74, 0.48, 8.8);
   h.box(skin, 0, 3.51, 0.48, 3.94, 0.28, 7.4);
   h.box(black, 0, 1.64, -3.5, 3.66, 0.66, 0.85);
-  for (let j = -8; j <= 8; j++) h.box(j % 4 ? ice : gold, j * 0.2, 2, -3.4, 0.125, 0.025, 0.32);
+  h.box(steel, 0, 2, -3.42, 3.55, 0.04, 0.36);
   h.box(steel, 0, 2.35, 1.69, 3.65, 2.3, 0.22);
   h.box(black, 0, 2.24, 3, 3.44, 2, 2.3);
   for (let j = 0; j < 5; j++) h.box(steel, 0, 1.5 + j * 0.35, 4.17, 3.33, 0.22, 0.11);
   h.box(ice, 0, 2.25, 4.26, 3, 0.064, 0.07);
-  h.box(black, 0, 2.71, -3.83, 0.084, 1.68, 0.1);
+
   h.box(white, 0, 3.4, -3.52, 3.79, 0.24, 0.92);
+  bridge(h);
   fairing(h);
+  airframe(h);
   root.add(alloy(h));
   const door = new T.Mesh(new T.BoxGeometry(2.9, 1.9, 0.11), new T.MeshStandardMaterial({ color: ochre }));
   door.position.set(0, 2.24, 4.3);
@@ -71,7 +75,10 @@ export function aurora() {
     mesh.scale.setScalar(0.45);
     root.add(mesh);
   });
-  return { root, door, engines, screens };
+  const plume = exhaust();
+  plume.visible = false;
+  root.add(plume);
+  return { root, door, engines, screens, plume };
 }
 export function launchpad() {
   const b = new Hull(),

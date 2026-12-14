@@ -1,0 +1,168 @@
+@media (max-width: 860px) {
+  #compass {
+    width: min(94vw, 530px);
+    top: 4px;
+  }
+  #hud :is(#jobs, #objective) {
+    top: 76px;
+    width: min(44vw, 214px);
+  }
+  #objective header {
+    letter-spacing: 0;
+    white-space: normal;
+    gap: 3px;
+  }
+  #campaign-phase,
+  #campaign-count,
+  #campaign-cargo .cargo-head {
+    letter-spacing: 0;
+  }
+  #prompt,
+  #comms,
+  #warning {
+    max-width: 88vw;
+    width: max-content;
+  }
+  #comms,
+  #warning {
+    top: 76px;
+  }
+  #hud:has(#comms.on) :is(#jobs, #objective) {
+    visibility: hidden;
+  }
+  #aura:not(.compact) {
+    bottom: 190px;
+    width: min(46vw, 230px);
+  }
+  #hud:has(#aura:not([hidden])) #jobs {
+    visibility: hidden;
+  }
+  #hud #chat {
+    bottom: 190px;
+    width: min(85vw, 340px);
+  }
+  #toasts {
+    max-width: 44vw;
+  }
+}
+@media (max-width: 620px), (max-height: 520px) {
+  #hud #jobs {
+    font-size: 11px;
+    padding: 6px;
+  }
+  #jobs div {
+    font-size: 10px;
+  }
+  #campaign-name,
+  #research-card small,
+  #campaign-goals li:has(span) span {
+    display: none;
+  }
+  #campaign-goals li:has(span) small {
+    grid-column: 2;
+  }
+  #campaign-goals {
+    margin: 4px 0;
+  }
+  #prompt {
+    top: calc(50% + 21px);
+    padding: 4px 6px;
+  }
+  #toasts {
+    bottom: 108px;
+  }
+  #hud:has(#prompt.on) #toasts {
+    visibility: hidden;
+  }
+  #aura:not(.compact) {
+    top: 76px;
+    bottom: auto;
+  }
+  #aura:not(.compact) strong {
+    font-size: 12px;
+  }
+  #aura header span {
+    display: none;
+  }
+}
+@media (max-height: 520px) and (min-width: 621px) {
+  #hud :is(#jobs, #objective) {
+    top: 6px;
+    width: 174px;
+  }
+  #compass,
+  #comms,
+  #warning {
+    width: calc(100vw - 388px);
+    max-width: 520px;
+  }
+  #aura:not(.compact) {
+    top: 6px;
+    width: 174px;
+  }
+  #aura:not(.compact) p {
+    display: none;
+  }
+  #hud:has(#aura:not([hidden])) #jobs {
+    visibility: hidden;
+  }
+}
+#jobs b {
+  white-space: normal;
+  letter-spacing: 0;
+  font-size: 11px;
+}
+#jobs div {
+  overflow-wrap: anywhere;
+}
+#aura header b {
+  white-space: nowrap;
+}
+#aura header {
+  gap: 6px;
+}
+#hud :is(#jobs, #warning) {
+  z-index: 1;
+}
+#pause {
+  z-index: 4;
+}
+#warning {
+  top: max(82px, 14%);
+}
+#campaign-cargo .cargo-head span:last-child {
+  white-space: nowrap;
+}
+@media (max-width: 1240px), (max-height: 760px) {
+  #aura header i {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  #hud #warning {
+    top: 76px;
+    width: min(100vw - 464px, 360px);
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 680px) {
+  #hud #warning {
+    width: max-content;
+    top: 72px;
+  }
+  #hud:has(#warning:not([hidden])) :is(#objective, #jobs, #aura:not(.compact)) {
+    top: 114px;
+  }
+  #jobs b {
+    font-size: 10px;
+  }
+}
+@media (max-height: 520px) and (min-width: 600px) {
+  #hud #warning {
+    width: calc(100vw - 390px);
+  }
+  #hud:has(#warning:not([hidden])) :is(#objective, #jobs, #aura:not(.compact)) {
+    top: 6px;
+  }
+}

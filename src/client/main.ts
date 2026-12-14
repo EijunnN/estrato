@@ -59,7 +59,7 @@ const loadAssets = () =>
   Promise.all([loadModels().catch(() => undefined), loadCharacter(), loadMachines(), loadItems(), loadStructures()]);
 
 // ---------------------------------------------------------------- menu
-bindMenuNav();
+bindMenuNav(play);
 bindHudToggle(params);
 const saved = new SavedRooms(
   (r, sandbox) => panel.pick(r, sandbox),
@@ -101,10 +101,6 @@ bindReportPanel(() => {
 });
 if (modes.mode === "net") status.refresh();
 panel.playButton.addEventListener("click", play);
-window.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && !byId("menu").hidden && document.activeElement?.tagName !== "BUTTON") play();
-});
-
 // Build the world after first paint so the menu shows instantly.
 requestAnimationFrame(() =>
   setTimeout(() => {

@@ -52,6 +52,8 @@ export class Flight {
     const t = flightPosition(s),
       u = Math.max(0, (FLIGHT - t) / 17);
     space.shuttle.root.visible = s.ship && t >= 11;
+    space.shuttle.plume.visible = u > 0.025;
+    space.shuttle.plume.scale.z = 0.98 + 0.018 * Math.sin(t * 41);
     space.shuttle.root.position.set(0, 1 + u * u * 84, 21 + u * u * 365);
     space.shuttle.door.position.y = 2.24 + Math.max(0, 1 - (FLIGHT - t)) * 2.2;
     for (const f of space.shuttle.engines) f.scale.setScalar(8 * Math.min(1, u * 8));
@@ -68,10 +70,14 @@ export class Flight {
     cam.position.copy(ship.root.position);
     if (this.exterior) {
       const tilt = T.MathUtils.smoothstep(t, 5, 10) * (1 - T.MathUtils.smoothstep(t, 11, 16));
-      cam.position.add(new T.Vector3(10 - 6 * tilt, 6 + 11 * tilt, 14 - 9 * tilt));
+      cam.position.add(new T.Vector3(9 - 5 * tilt, 6 + 11 * tilt, 13 - 8 * tilt));
       cam.lookAt(ship.root.position);
     } else {
-      cam.position.add(new T.Vector3(p.seat % 2 ? 0.85 : -0.85, 2.65, p.seat < 2 ? -2 : 0.45));
+      // Rear passengers get the forward instrument camera above the centre console.
+      const rear = p.seat >= 2;
+      cam.position.add(
+        new T.Vector3((p.seat % 2 ? 1 : -1) * (rear ? 0.16 : 0.65), rear ? 2.75 : 2.69, rear ? -2.26 : -1.96),
+      );
       cam.rotation.set(surface ? -0.17 + 0.39 * T.MathUtils.smoothstep(t, 5, 9) : -0.09, 0, 0);
     }
     if (!s.time) return { surface, text: "AURORA　 /　 O · Vuelo　 C · Cámara", flash: 0 };

@@ -1,7 +1,7 @@
 import * as T from "three";
-import { ITEMS } from "../../../shared/data/items";
 import type { Pilot, rocks, State } from "../../../shared/orbit/model";
 import { disposeTree } from "../../campaign/finale/model";
+import { asteroid } from "../detail/asteroid";
 import { miningDrone, telemetry } from "./instruments";
 import { aurora } from "./ship";
 import { cosmos } from "./sky";
@@ -28,40 +28,7 @@ export class Space {
       this.expansion,
       this.shuttle.root,
     );
-    for (const r of belt) {
-      const geo = new T.IcosahedronGeometry(r.radius, 3);
-      const pos = geo.attributes.position!;
-      for (let i = 0; i < pos.count; i++) {
-        const v = new T.Vector3().fromBufferAttribute(pos, i);
-        v.multiplyScalar(
-          0.95 +
-            0.079 * Math.sin(v.x * 0.76) * Math.cos(v.z * 0.64) * Math.sin(v.y * 0.8) +
-            0.075 * Math.sin(v.z * 0.53 + r.id),
-        );
-        pos.setXYZ(i, v.x, v.y, v.z);
-      }
-      geo.computeVertexNormals();
-      const rock = new T.Mesh(
-        geo,
-        new T.MeshStandardMaterial({ color: new T.Color(ITEMS[r.ore].color).multiplyScalar(0.42), flatShading: true }),
-      );
-      rock.position.copy(r);
-      const gems = new T.InstancedMesh(
-        new T.OctahedronGeometry(0.7),
-        new T.MeshStandardMaterial({
-          color: ITEMS[r.ore].color,
-          emissive: ITEMS[r.ore].color,
-          emissiveIntensity: 0.44,
-        }),
-        16,
-      );
-      for (let j = 0; j < 16; j++) {
-        const v = new T.Vector3(Math.sin(j * 13), Math.cos(j * 83), Math.cos(j * 43)).setLength(r.radius * 0.94);
-        gems.setMatrixAt(j, new T.Matrix4().makeTranslation(v));
-      }
-      rock.add(gems);
-      this.scene.add(rock);
-    }
+    for (const r of belt) this.scene.add(asteroid(r));
   }
   update(s: State, p: Pilot, time: number, light: boolean) {
     telemetry(s, this.base.panels);

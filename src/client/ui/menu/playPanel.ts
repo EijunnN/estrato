@@ -10,9 +10,15 @@ const ROOM_WORDS = ["basalto", "cobalto", "ambar", "cuarzo", "nebula", "zafiro",
 function accessFields(after: Element | null) {
   const row = document.createElement("label");
   row.className = "toggle net-only";
-  row.innerHTML = '<input type="checkbox" id="m-private" /><span></span>Sala privada (oculta del listado público)';
+  row.innerHTML = '<input type="checkbox" id="m-private" /><span></span>Sala privada';
   const pass = document.createElement("input");
-  Object.assign(pass, { id: "m-pass", type: "password", maxLength: MAX_PASS, placeholder: "Contraseña (opcional)" });
+  Object.assign(pass, {
+    id: "m-pass",
+    type: "password",
+    ariaLabel: "Contraseña de la sala",
+    maxLength: MAX_PASS,
+    placeholder: "Contraseña (opcional)",
+  });
   Object.assign(pass, { autocomplete: "new-password", spellcheck: false });
   const box = document.createElement("div");
   box.className = "input-row net-only";
@@ -90,7 +96,7 @@ export class PlayPanel {
   private renderSwatches() {
     this.swatches.innerHTML = HUES.map((h) => {
       const on = h === this.settings.hue ? " on" : "";
-      return `<button type="button" class="swatch${on}" data-h="${h}" style="--c:hsl(${h} 80% 48%)" aria-label="Color ${h}"></button>`;
+      return `<button type="button" class="swatch${on}" aria-pressed="${!!on}" data-h="${h}" style="--c:hsl(${h} 80% 48%)" aria-label="Color ${h}"></button>`;
     }).join("");
   }
 
@@ -100,14 +106,13 @@ export class PlayPanel {
     this.settings.hue = Number(h);
     saveSettings(this.settings);
     this.renderSwatches();
+    this.swatches.querySelector<HTMLButtonElement>(".on")?.focus({ preventScroll: true });
   }
 
   private updateHint() {
     const r = this.selectedRoom();
     this.hint.textContent =
-      r === this.loadedRoom
-        ? "Cada sala es un mundo distinto. Comparte su enlace para jugar en cooperativo."
-        : `Al entrar se generará el mundo de «${r}».`;
+      r === this.loadedRoom ? "Comparte el enlace para jugar en equipo." : `Al entrar se generará el mundo de «${r}».`;
     this.updateAccess();
     this.onRoomChange();
   }

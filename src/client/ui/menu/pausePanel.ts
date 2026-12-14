@@ -27,6 +27,17 @@ export function bindPausePanel(settings: Settings, apply: (s: Settings) => void,
     bindRange("p-sens", "sensitivity", FORMAT.sensitivity, settings, apply),
   ];
   const pause = byId("pause");
+  const tabs = byId("p-tabs").querySelectorAll("button");
+  function select(index: number) {
+    tabs.forEach((tab, i) => {
+      tab.classList.toggle("on", i === index);
+      tab.setAttribute("aria-pressed", String(i === index));
+      byId(tab.getAttribute("aria-controls")!).hidden = i !== index;
+    });
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => select(i));
+  });
   pause.addEventListener("click", (e) => {
     if (e.target === pause) act.resume();
   });
@@ -46,7 +57,7 @@ export function bindPausePanel(settings: Settings, apply: (s: Settings) => void,
     });
     const idle = "Guardar partida";
     button.textContent = idle;
-    leave.before(button);
+    byId("p-actions").prepend(button);
     button.addEventListener("click", async () => {
       button.textContent = "Guardando…";
       button.textContent = await save().then(
@@ -57,6 +68,7 @@ export function bindPausePanel(settings: Settings, apply: (s: Settings) => void,
     });
   }
   return () => {
+    select(0);
     for (const r of reload) r();
     void save?.().catch(() => undefined); // pausing a local room saves it
   };

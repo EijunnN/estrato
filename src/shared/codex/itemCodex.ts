@@ -4,6 +4,7 @@ import { MACHINES, machineFor } from "../data/machines";
 import { RECIPES } from "../data/recipes";
 import { isStructureType, STRUCTURES } from "../data/structures";
 import { TECH_BY_ID, type TechId } from "../data/tech";
+import { HORIZON_ITEMS } from "../horizon/catalog";
 import { goods } from "../orbit/catalog";
 import { OVERCLOCKABLE } from "../overclock/overclock";
 import { fuelsFor } from "../refining/machines";
@@ -52,6 +53,7 @@ function usesOf(id: ItemId) {
   const type = machineFor(id);
   const role = (label: string, detail: string, item?: ItemId) => uses.push({ kind: "role", label, detail, item });
   if (Object.hasOwn(goods, id)) role("O · Industria y cargamento orbital", "ÓRBITA");
+  if (Object.hasOwn(HORIZON_ITEMS, id)) role("J · Proyecto Horizonte de Sucesos", "HORIZONTE");
   if (type) role(machineRole(type), "FUNCIÓN", id);
   if (isStructureType(id)) role(STRUCTURES[id].name, "CONSTRUCCIÓN", id);
   if (def.slot) role(`Equipar en ${{ face: "rostro", hands: "manos", back: "espalda" }[def.slot]}`, "EQUIPO");

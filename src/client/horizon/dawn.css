@@ -1,0 +1,138 @@
+#dawn {
+  position: fixed;
+  inset: 0;
+  z-index: 26;
+  pointer-events: none;
+  color: #ecf8ff;
+  font:
+    500 clamp(13px, 1.15vw, 17px) / 1.5 "Chakra Petch",
+    sans-serif;
+  transition: background 0.25s linear;
+}
+#dawn u {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 11vh;
+  background: #000;
+}
+#dawn u:first-child {
+  top: 0;
+}
+#dawn u + u {
+  bottom: 0;
+}
+#dawn > p {
+  position: absolute;
+  left: 50%;
+  bottom: 13vh;
+  transform: translateX(-50%);
+  width: min(560px, 80vw);
+  margin: 0;
+  text-align: center;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 6px #000c;
+}
+#dawn > p b {
+  display: block;
+  color: #ffc98a;
+  font-size: 0.78em;
+  letter-spacing: 0.34em;
+}
+#dawn > p i {
+  display: block;
+  height: 2px;
+  margin: 8px 0;
+  background: linear-gradient(90deg, #ffb05a, #fff2d8);
+}
+#dawn > p small {
+  color: #9fb6c6;
+  font-size: 0.68em;
+}
+#dawn section {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  transform: translate(-50%, -50%);
+  width: min(620px, 88vw);
+  padding: 26px 32px;
+  background: linear-gradient(120deg, #0a1722f7, #1a1410f0);
+  border: 1px solid #b98a5466;
+  border-top: 3px solid #ffb05a;
+  box-shadow: 0 30px 110px #000a;
+}
+#dawn h2 {
+  margin: 4px 0 14px;
+  color: #ffd9a8;
+  font-size: 1.7em;
+  letter-spacing: 0.06em;
+}
+#dawn section small,
+#dawn .dim {
+  color: #8ea4b3;
+  font-size: 0.78em;
+  letter-spacing: 0.12em;
+}
+#dawn .dim {
+  letter-spacing: 0;
+}
+#dawn .rows div {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 0;
+  border-bottom: 1px solid #5c768a33;
+}
+#dawn .rows b,
+#dawn section p b {
+  color: #ffc98a;
+}
+#dawn section footer {
+  margin-top: 14px;
+  color: #9fb6c6;
+  font-size: 0.82em;
+}
+.hz-sector {
+  fill: none;
+  stroke: #41566a;
+  stroke-width: 9;
+  stroke-dasharray: 3 5;
+}
+.hz-sector.idle,
+.hz-sector.on,
+.hz-sector.fault {
+  stroke-dasharray: none;
+  stroke: #6f8799;
+}
+.hz-sector.fault {
+  stroke: #ff5d4a;
+}
+.hz-sector.sel {
+  filter: drop-shadow(0 0 5px #9fefff);
+  stroke-width: 12;
+}
+.hz-arcs {
+  fill: none;
+  stroke: #6b5a48;
+}
+.hz-arcs.on {
+  stroke: #ffb05a;
+  filter: drop-shadow(0 0 6px #ffb05a);
+}
+.hz-heat {
+  fill: none;
+  stroke: #ff6a3d;
+  stroke-width: 3;
+}
+#horizon .dim {
+  color: #8ea4b3;
+  font-size: 0.86em;
+}
+.hz-row.wide {
+  grid-template-columns: 1fr 8.5em 8.5em 0;
+  padding: 4px 12px;
+  margin: 3px 0;
+}
+.hz-row.keys {
+  grid-template-columns: 7em 1fr 1.4fr 0;
+}

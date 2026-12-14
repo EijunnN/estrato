@@ -64,7 +64,9 @@ export function build(s: State, p: Pilot, m: Command, free: boolean) {
 }
 export function industry(s: State, dt: number, belt: ReturnType<typeof rocks>, note: (d: Deed) => void) {
   const count = (kind: string) => s.pieces.filter((p) => p.kind === kind).length;
-  s.kw = 6 + 8 * count("solar");
+  const own = 6 + 8 * count("solar");
+  const lent = Math.floor(Math.max(0, s.beam ?? 0) / dt); // whole MW the crown's prepaid energy covers this step
+  s.kw = own + lent;
   s.heat = Math.max(0, s.heat - dt * (0.35 + count("radiator") * 3));
   if (count("scope")) note("scope");
   for (const b of s.pieces) {
@@ -85,6 +87,7 @@ export function industry(s: State, dt: number, belt: ReturnType<typeof rocks>, n
     s.stock[item] = (s.stock[item] ?? 0) + (drone ? 3 : 1);
     note(drone ? "rock" : "spacework");
   }
+  if (lent) s.beam = (s.beam ?? 0) - Math.max(0, lent - s.kw) * dt; // the station's own power is spent first
 }
 export function freight(s: State, all: Map<number, MachineState>, dt: number, note: (d: Deed) => void) {
   if (!s.port) return;

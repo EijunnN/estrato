@@ -12,13 +12,13 @@ import { Controls } from "./controls";
 import { Flight } from "./flight";
 import { Terminal } from "./terminal";
 export class OrbitClient {
-  private v: View;
-  private ui = document.createElement("div");
-  private space?: Space;
+  protected v: View;
+  protected ui = document.createElement("div");
+  protected space?: Space;
   private flight: Flight;
-  private controls: Controls;
-  private time = 0;
-  private last = "";
+  protected controls: Controls;
+  protected time = 0;
+  protected last = "";
   private avatars = new Map<number, RemoteAvatar>();
   private notice = "";
   private until = 0;
@@ -26,12 +26,12 @@ export class OrbitClient {
   private previous = "ground";
   private progress = 0;
   constructor(
-    private s: Session,
-    private input: Input,
+    protected s: Session,
+    protected input: Input,
     w: Welcome,
     stage: T.Scene,
     private remotes: RemotePlayers,
-    private aura: Aura,
+    protected aura: Aura,
   ) {
     this.v = w.orbit ?? { state: initial(), crew: [] };
     this.progress = performance.now();

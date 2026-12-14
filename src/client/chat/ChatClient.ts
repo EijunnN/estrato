@@ -8,13 +8,9 @@ const FADE_AFTER = 10;
 export interface ChatHooks {
   /** May Enter open the chat now (playing, mouse captured, wrist menu closed)? */
   canOpen(): boolean;
-  /** Capture the mouse for the game again, and whether it is. */
+  /** Capture the mouse for the game again, after closing chat. */
   lock(): void;
-  locked(): boolean;
 }
-
-/** If the browser has not given the mouse back by then (ms), the game shows its pause screen as usual. */
-const RELOCK_MS = 600;
 
 /**
  * Team chat (Enter). Enter while playing opens the entry line: the game lets the mouse go (so Esc is an ordinary key
@@ -76,10 +72,6 @@ export class ChatClient {
     this.view.set(false, false);
     if (send && text) this.say(text);
     this.hooks.lock();
-    // Refused (no user gesture)? Let the game see it lost the mouse: it shows the pause screen (Game.ts).
-    window.setTimeout(() => {
-      if (!this.isOpen && !this.hooks.locked()) document.dispatchEvent(new Event("pointerlockchange"));
-    }, RELOCK_MS);
   }
 
   private say(text: string) {

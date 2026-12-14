@@ -1,37 +1,110 @@
-/* Menu panels, loading overlay, responsive layout. */
 .panel {
-  position: relative;
   display: grid;
-  gap: 20px;
-  padding: 28px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  backdrop-filter: blur(18px) saturate(1.2);
-  -webkit-backdrop-filter: blur(18px) saturate(1.2);
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
-  animation: panel-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  flex: 0 1 auto;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #7796ac78 transparent;
+  gap: 16px;
+  padding: 22px 25px;
+  background: linear-gradient(120deg, #0c1622f7, #08101cea);
+  border: 1px solid var(--line-strong);
+  border-top: none;
+  border-radius: 0 0 14px 14px;
+  backdrop-filter: blur(18px);
+  box-shadow: 0 24px 68px #0006;
 }
-
-@keyframes panel-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
+.panel,
+.panel > * {
+  min-width: 0;
 }
-
 .panel header h2 {
-  margin: 0 0 4px;
-  font: 700 20px / 1.2 var(--display);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.panel header p {
   margin: 0;
+  font: 700 22px / 1.2 var(--display);
+  letter-spacing: 0.035em;
+}
+.panel header p {
+  margin: 3px 0 0;
   color: var(--muted);
 }
-
+.panel .field {
+  min-width: 0;
+}
+#menu .toggle input {
+  display: block;
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+#menu .toggle {
+  justify-content: start;
+  gap: 8px;
+  text-transform: none;
+  color: var(--text);
+  font: 500 14px var(--body);
+  letter-spacing: 0;
+}
+#menu .toggle span {
+  flex: none;
+}
+#panel-settings {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 22px;
+}
+#panel-settings :is(header, .operator-key) {
+  grid-column: 1 / -1;
+}
+#panel-settings .field > label {
+  font-size: 11px;
+  letter-spacing: 0.025em;
+}
+#panel-settings input[type="range"] {
+  min-width: 0;
+}
+#panel-settings .field:has(.segmented) {
+  align-content: start;
+}
+#panel-settings .segmented button {
+  font-size: 12px;
+}
+@media (max-height: 800px) {
+  #panel-settings {
+    gap: 10px 16px;
+    padding-block: 15px;
+  }
+  #panel-settings .field {
+    gap: 5px;
+  }
+}
+.keys dd {
+  line-height: 1.5;
+}
+@media (max-width: 930px) {
+  .panel {
+    overflow: visible;
+  }
+}
+@media (max-width: 490px) {
+  #panel-settings {
+    grid-template-columns: 1fr;
+  }
+  .panel {
+    padding: 16px;
+  }
+  .keys {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .keys dd {
+    margin-bottom: 7px;
+  }
+  .operator-key .input-row {
+    flex-wrap: wrap;
+  }
+  #s-op {
+    flex-basis: 100%;
+  }
+}
 #loading {
   position: fixed;
   inset: 0;
@@ -71,54 +144,4 @@
   to {
     transform: translateX(250%);
   }
-}
-
-@media (max-width: 900px) {
-  #menu {
-    grid-template-columns: 1fr;
-    overflow-y: auto;
-    align-content: start;
-    padding: 24px 16px;
-    gap: 20px;
-  }
-  .menu-left {
-    height: auto;
-    gap: 24px;
-    padding: 8px 0 0;
-  }
-  .menu-nav {
-    grid-auto-flow: column;
-  }
-  .nav-item {
-    font-size: 16px;
-    border-left: 0;
-    border-bottom: 2px solid transparent;
-    padding: 10px 0;
-  }
-  .nav-item.active {
-    border-bottom-color: var(--accent);
-  }
-}
-
-/* Short viewports (laptops, small windows): tighter panel, scroll instead of clipping. */
-@media (max-height: 760px) {
-  #menu {
-    overflow-y: auto;
-  }
-  .panel {
-    gap: 14px;
-    padding: 20px 22px;
-  }
-  .menu-left {
-    gap: 28px;
-  }
-  .brand h1 {
-    font-size: clamp(44px, 6vw, 64px);
-  }
-}
-
-/* Let grid/flex children shrink instead of overflowing the panel. */
-.panel,
-.panel > * {
-  min-width: 0;
 }

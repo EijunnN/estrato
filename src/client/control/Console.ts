@@ -122,7 +122,7 @@ export function controls(s: Session, input: Input, w: Welcome) {
         }
         return true;
       }
-      if (e.code === "KeyJ") {
+      if (e.code === "KeyJ" && e.altKey) {
         map.tasks.counts.clear();
         return true;
       }

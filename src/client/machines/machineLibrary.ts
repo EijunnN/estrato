@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { MachineType } from "../../shared/data/machines";
 import { FRONTIER_CABLE_PORTS, type FRONTIER_EXTRA, FRONTIER_PARTS } from "../frontier/frontierModels";
-import { type ANOMALY_PARTS, GRAVITY_CABLES, GRAVITY_PARTS, GRAVITY_URL, type HOVER_PARTS } from "../gravity/parts";
+import { type ANOMALY_PARTS, type HOVER_PARTS, LATE_CABLES, LATE_PARTS, LATE_URLS } from "../gravity/parts";
 import { MANUFACTURING_CABLE_PORTS, MANUFACTURING_PARTS } from "../manufacturing/manufacturingModels";
 import { REFINING_CABLE_PORTS, REFINING_PARTS } from "../refining/refiningModels";
 import { UTILITY_CABLE_PORTS, UTILITY_PARTS } from "../utility/utilityModels";
@@ -57,7 +57,7 @@ export const MACHINE_PARTS = {
   accelerator: ["accelerator_body", "accelerator_rotor", "accelerator_screen"],
   containment: ["containment_body", "containment_rotor", "containment_screen"],
   quantum_fab: ["quantum_fab_body", "quantum_fab_rotor", "quantum_fab_screen"],
-  ...GRAVITY_PARTS,
+  ...LATE_PARTS,
 } as const satisfies Record<MachineType, readonly string[]>;
 /** The cargo drone's meshes (tools/blender/drone_model.py), put together by client/drones/DroneView. */
 export const DRONE_PARTS = ["drone_body", "drone_rotor", "drone_pod", "drone_lights"] as const;
@@ -142,7 +142,7 @@ export const MACHINE_ANCHORS = {
 
 /** Where cables land on each machine (storage and the belt pieces take none). */
 export const CABLE_PORTS: Record<MachineType, THREE.Vector3 | null> = {
-  ...GRAVITY_CABLES,
+  ...LATE_CABLES,
   extractor: MACHINE_ANCHORS.extractorPort,
   generator: MACHINE_ANCHORS.generatorPort,
   pole: MACHINE_ANCHORS.polePort,
@@ -181,7 +181,7 @@ let loading: Promise<void> | null = null;
 const parts = new Map<string, THREE.BufferGeometry>();
 
 export function loadMachines(): Promise<void> {
-  loading ??= Promise.all([machinesUrl, GRAVITY_URL].map((u) => new GLTFLoader().loadAsync(u))).then((all) => {
+  loading ??= Promise.all([machinesUrl, ...LATE_URLS].map((u) => new GLTFLoader().loadAsync(u))).then((all) => {
     for (const gltf of all)
       gltf.scene.traverse((o) => {
         if (o instanceof THREE.Mesh) parts.set(o.name, o.geometry);

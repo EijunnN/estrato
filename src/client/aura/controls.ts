@@ -27,7 +27,7 @@ export function choose(settings: Settings, mode: Mode) {
   return modes[mode];
 }
 export function auraControls(settings: Settings) {
-  for (const id of ["m-sandbox", "p-resume"]) {
+  for (const id of ["m-sandbox", "p-options"]) {
     const anchor = document.getElementById(id)!;
     const row = document.createElement("div");
     row.className = "aura-mode";
@@ -48,7 +48,7 @@ export function auraControls(settings: Settings) {
     }
     row.append(title, tabs, document.createElement("p"));
     rows.push(row);
-    if (id === "p-resume") anchor.before(row);
+    if (id === "p-options") anchor.append(row);
     else anchor.parentElement!.after(row);
   }
   show(settings.auraMode);

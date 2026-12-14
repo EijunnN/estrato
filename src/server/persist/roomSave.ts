@@ -48,6 +48,8 @@ export interface RoomSaves {
 export interface RoomSave extends FrontierSave {
   v: number;
   orbit?: import("../../shared/orbit/model").Save;
+  /** Proyecto Horizonte (G8); missing in a room saved before it. */
+  horizon?: unknown;
   pins?: import("../../shared/control/pins").Pin[];
   rovers?: import("../../shared/vehicles/rover").SavedRover[];
   blueprints?: Blueprint[]; // v22
@@ -107,6 +109,7 @@ export function collectRoom(r: RoomParts, online: Iterable<ServerPlayer>, now: n
   return {
     v: SAVE_VERSION,
     orbit: r.orbit.save(),
+    horizon: r.horizon.save(),
     deposits: r.deposits.save(),
     branches: r.branches.save(now),
     felled: [...r.trees.felled],
@@ -139,6 +142,7 @@ export function roomView(r: RoomParts) {
   return {
     nodes: r.deposits.snapshot(),
     orbit: r.orbit.view(),
+    horizon: r.horizon.view(),
     taken: r.branches.ids(),
     machines: [...r.machines.all.values()],
     cables: [...r.machines.cables.values()],
@@ -161,6 +165,7 @@ export function roomView(r: RoomParts) {
 
 export function restoreRoom(r: RoomParts, s: RoomSave, now: number) {
   r.orbit.load(s.orbit);
+  r.horizon.load(s.horizon);
   r.pins.load(s.pins);
   r.rovers.load(s.v >= 23 ? s.rovers : undefined);
   r.blueprints.load(s.v >= 22 ? s.blueprints : undefined);

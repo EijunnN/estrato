@@ -1,6 +1,7 @@
 import type { MachineType } from "../data/machines";
 
 const roles: Record<MachineType, string> = {
+  beam_receiver: "Entrega a su red la energía que envía la Corona",
   graviton_synth: "Cristaliza materia estabilizada en cristales gravitónicos",
   field_forge: "Ensambla bobinas, estabilizadores, núcleos y motores",
   gravity_field: "Reduce o anula la gravedad dentro de su radio",

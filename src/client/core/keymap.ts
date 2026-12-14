@@ -5,6 +5,7 @@ const ACTIONS = [
   ...["forward", "back", "left", "right", "jump", "sprint", "crouch", "primary", "secondary", "menu", "rotate", "mark"],
   ...[
     "orbit",
+    "horizon",
     "aura",
     "auraMode",
     "scan",
@@ -30,6 +31,7 @@ export type Action = (typeof ACTIONS)[number] | (typeof SLOTS)[number];
 
 export const KEYMAP: Record<string, Action> = {
   KeyO: "orbit",
+  KeyJ: "horizon",
   KeyW: "forward",
   ArrowUp: "nudgeFwd",
   KeyS: "back",

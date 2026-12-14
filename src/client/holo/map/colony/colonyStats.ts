@@ -18,6 +18,9 @@ export interface ColonyStats {
   unpowered: number;
   /** Items per minute being made right now (cores and power shortages included), most first. */
   production: Array<[ItemId, number]>;
+  /** Corona de Horizonte: receivers on the ground and what their networks are taking from the beam. */
+  receivers: number;
+  beamKW: number;
 }
 
 /** Sum the room's networks and makers (smelters, assemblers, refineries, manufacturers). */
@@ -30,8 +33,13 @@ export function colonyStats(
   for (const m of machines) byId.set(m.id, m);
   const s: ColonyStats = {
     ...{ capacityKW: 0, demandKW: 0, storedMJ: 0, storeMJ: 0 },
-    ...{ networks: 0, overloaded: 0, unpowered: 0, production: [] },
+    ...{ networks: 0, overloaded: 0, unpowered: 0, production: [], receivers: 0, beamKW: 0 },
   };
+  for (const m of byId.values()) {
+    if (m.type !== "beam_receiver") continue;
+    s.receivers++;
+    s.beamKW += m.flow ?? 0;
+  }
   const made = new Map<ItemId, number>();
   for (const ids of networks(byId.keys(), cables)) {
     const members = ids.map((id) => byId.get(id)).filter((m): m is MachineState => !!m);

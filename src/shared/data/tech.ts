@@ -30,6 +30,7 @@ export type TechId =
   | "robotics"
   | "energy"
   | "orbit"
+  | "horizon"
   | "gravity"
   | "physics";
 

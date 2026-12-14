@@ -5,7 +5,7 @@ import { MACHINES } from "../../shared/data/machines";
 import type { MachineState } from "../../shared/net/protocol";
 import { drawOf } from "../../shared/overclock/overclock";
 import { fuelsFor, WASTE, wasteFull } from "../../shared/refining/machines";
-import { isBattery, isConsumer, isGenerator, isPole, isSolar } from "../../shared/rules/network";
+import { isBattery, isBeam, isConsumer, isGenerator, isPole, isSolar } from "../../shared/rules/network";
 import { thermalTick } from "../physics/thermal";
 import { runConsumer, wantsPower } from "./consumers";
 
@@ -24,7 +24,8 @@ const sum = <T>(list: T[], f: (x: T) => number) => list.reduce((n, x) => n + f(x
 
 /**
  * One power network for `dt` seconds, in order of priority:
- *  1. solar panels cover the demand first (free: by day they spare the generators' fuel and water);
+ *  1. solar panels cover the demand first (free: by day they spare the generators' fuel and water), then beam
+ *     receivers, with the energy the crown has already sent them (it leaves their charge as it is used);
  *  2. generators, turbines and reactors with fuel (and water) cover the rest;
  *  3. what is left over charges the batteries with room, up to CHARGE_KW each, shared by how much each can take
  *     (generators burn for that too, never for nothing);
@@ -55,16 +56,28 @@ export function runNetwork(members: MachineState[], dt: number, sun: number, out
   const stock = sum(batteries, gives);
 
   const solar = sun * sum(panels, (p) => MACHINES[p.type].outputKW);
+  const beams = members.filter(isBeam);
+  const lends = (b: MachineState) => (dt > 0 ? Math.min(b.beamKW ?? 0, ((b.charge ?? 0) * 1000) / dt) : 0);
+  const beam = sum(beams, lends);
   const gens = members.filter(isGenerator);
-  const fueled = gens.filter((g) => refuel(g, demand + room > solar, out));
+  const fueled = gens.filter((g) => refuel(g, demand + room > solar + beam, out));
   const capacity = sum(fueled, (g) => MACHINES[g.type].outputKW);
 
   const solarToDemand = Math.min(solar, demand);
-  const genToDemand = Math.min(capacity, demand - solarToDemand);
-  const fromBatteries = Math.min(stock, demand - solarToDemand - genToDemand);
+  const beamToDemand = Math.min(beam, demand - solarToDemand);
+  const genToDemand = Math.min(capacity, demand - solarToDemand - beamToDemand);
+  const fromBatteries = Math.min(stock, demand - solarToDemand - beamToDemand - genToDemand);
   const solarToCharge = Math.min(solar - solarToDemand, room);
-  const genToCharge = Math.min(capacity - genToDemand, room - solarToCharge);
-  const charging = solarToCharge + genToCharge;
+  const beamToCharge = Math.min(beam - beamToDemand, room - solarToCharge);
+  const genToCharge = Math.min(capacity - genToDemand, room - solarToCharge - beamToCharge);
+  const charging = solarToCharge + beamToCharge + genToCharge;
+  for (const b of beams) {
+    const kw = beam > 0 ? (beamToDemand + beamToCharge) * (lends(b) / beam) : 0;
+    b.charge = Math.max(0, (b.charge ?? 0) - (kw * dt) / 1000);
+    out.set(b, "powered", lends(b) > 0 || kw > 0);
+    out.set(b, "working", kw > 0.5);
+    flow(b, Math.round(kw), out);
+  }
 
   burn(gens, fueled, capacity, genToDemand + genToCharge, dt, out);
   const solarUsed = solarToDemand + solarToCharge;
@@ -87,8 +100,8 @@ export function runNetwork(members: MachineState[], dt: number, sun: number, out
     flow(b, Math.round(kw), out);
   }
 
-  const supplied = solarToDemand + genToDemand + fromBatteries;
-  const available = solar + capacity + stock;
+  const supplied = solarToDemand + beamToDemand + genToDemand + fromBatteries;
+  const available = solar + beam + capacity + stock;
   const factor = available > 0 ? (demand > 0 ? supplied / demand : 0) : -1;
   for (const m of consumers) {
     const working = factor > 0 && wanting.includes(m);

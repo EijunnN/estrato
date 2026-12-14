@@ -68,8 +68,8 @@ export function bindSettingsPanel(settings: Settings, activeLevel: QualityLevel,
   hint.parentElement?.after(ao);
   for (const [label, value] of [
     ["Auto", null],
-    ["Activada", true],
-    ["Desactivada", false],
+    ["Sí", true],
+    ["No", false],
   ] as const) {
     const button = document.createElement("button");
     button.type = "button";

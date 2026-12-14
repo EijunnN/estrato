@@ -10,8 +10,9 @@ import { ChatClient } from "./chat/ChatClient";
 import { controls } from "./control/Console";
 import { Input } from "./core/Input";
 import { Loop } from "./core/Loop";
+import { bindPlayFocus } from "./core/playFocus";
+import { HorizonClient as OrbitClient } from "./horizon/HorizonClient";
 import type { NetClient } from "./net/NetClient";
-import { OrbitClient } from "./orbit/OrbitClient";
 import { RemotePlayers } from "./remote/RemotePlayers";
 import { MenuCamera } from "./render/MenuCamera";
 import type { QualitySettings } from "./render/Quality";
@@ -75,6 +76,7 @@ export class Game {
   loadWorld(seed: number) {
     const w = new WorldScene(this.scene, this.renderer, this.quality, seed);
     this.world = w;
+    w.day.set(0.504); // Dusk on the title screen. Join restores the room clock.
     this.menuCamera = new MenuCamera(this.camera, w.ground, w.sky.giantDir);
     const frameMs = () => this.loop.frameMs;
     const day = () => w.day.time;
@@ -102,7 +104,7 @@ export class Game {
     this.session = session;
     this.aura = new Aura(session, scene, this.camera, this.settings);
     controls(session, input, welcome);
-    this.orbit = new OrbitClient(session, input, welcome, stage, this.remotes, this.aura);
+    this.orbit = new OrbitClient(session, input, welcome, stage, this.remotes, this.aura, this.quality, scene.sky);
     scene.day.set(welcome.day);
     for (const p of welcome.players) this.remotes.add(p);
     const revived = () => this.presenter?.vitals.revived();
@@ -111,19 +113,20 @@ export class Game {
     const players = () => this.remotes.list().length + 1;
     this.campaign = new CampaignClient(session, scene, stage, audio, this.hud, input, players);
     this.chat = new ChatClient(net, welcome.chat, {
-      ...{ canOpen: () => input.locked && !session.menu.isOpen, lock: () => input.requestLock() },
-      locked: () => input.locked,
+      canOpen: () => input.locked && !session.menu.isOpen,
+      lock: () => input.requestLock(),
     });
-
     this.renderer.canvas.addEventListener("click", () => this.input.requestLock());
     this.renderer.beforeRender = (gl) => session.menu.backdrop.capture(gl, stage, camera, session.menu.root);
-    document.addEventListener("pointerlockchange", () => {
-      const paused = !this.input.locked && !this.chat?.isOpen && !this.campaign?.summary.dialog.open;
-      if (paused) this.pauseSync();
-      this.hud.setPaused(paused);
-    });
     this.hud.show();
-    this.hud.setPaused(!this.input.locked);
+    bindPlayFocus(
+      input,
+      () => !!this.chat?.isOpen || !!this.campaign?.summary.dialog.open || !document.getElementById("status")?.hidden,
+      (open) => {
+        if (open) this.pauseSync();
+        this.hud.setPaused(open);
+      },
+    );
   }
 
   debugSetView(x: number, z: number, yaw: number, pitch: number) {

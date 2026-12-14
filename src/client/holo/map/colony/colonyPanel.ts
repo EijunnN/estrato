@@ -31,8 +31,14 @@ export function drawColonyPanel(c: HoloContext, x: number, right: number, top: n
     color: trouble ? C.bad : C.ok,
   });
 
-  map.monitor.chart(ui, x, top + 180, w);
-  const productionY = top + 308;
+  const crown = s.receivers ? 24 : 0;
+  if (crown) {
+    ui.text(`Corona · ${power(s.beamKW)} recibidos`, x, top + 174, { size: 15, bold: true, color: C.amber });
+    const n = `${s.receivers} ${s.receivers === 1 ? "receptor" : "receptores"}`;
+    ui.text(n, right, top + 174, { size: 14, color: C.dim, align: "right" });
+  }
+  map.monitor.chart(ui, x, top + 180 + crown, w);
+  const productionY = top + 308 + crown;
   label(ui, "PRODUCCIÓN / MIN", x, productionY);
   if (!s.production.length) ui.text("Nada fabricándose ahora", x, productionY + 28, { size: 15, color: C.dim });
   const most = s.production[0]?.[1] ?? 1;

@@ -1,0 +1,108 @@
+/* Upper corners share the screen with a variable-width compass. */
+#compass {
+  width: min(560px, 100vw - 640px);
+}
+#hud #jobs {
+  top: 18px;
+  left: 14px;
+  width: 260px;
+}
+#jobs div {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+#jobs span {
+  white-space: nowrap;
+}
+#comms,
+#warning,
+#prompt {
+  max-width: min(600px, 100vw - 640px);
+}
+#comms {
+  top: 82px;
+}
+#hud:has(#comms.on) #warning {
+  visibility: hidden;
+}
+#toasts {
+  max-width: 280px;
+}
+#hud #chat {
+  bottom: 150px;
+}
+#hud:has(#aura:not([hidden])) #chat:not(.open) {
+  display: none;
+}
+#hud:has(#chat.open) :is(#jobs, #aura) {
+  visibility: hidden;
+}
+
+@media (max-width: 1240px), (max-height: 760px) {
+  #objective {
+    top: 10px;
+    right: 10px;
+    width: 248px;
+    padding: 8px 10px;
+  }
+  #campaign-goals li:not(:has(small)),
+  #campaign-cargo > div > span small,
+  #objective-rows {
+    display: none;
+  }
+  #hud #jobs {
+    top: 10px;
+    left: 10px;
+    width: 232px;
+    font-size: 12px;
+    padding: 8px 10px;
+  }
+  #compass {
+    width: min(560px, 100vw - 536px);
+  }
+  #comms,
+  #warning,
+  #prompt {
+    max-width: min(560px, 100vw - 536px);
+  }
+  #aura:not(.compact) {
+    left: 10px;
+    width: 244px;
+    bottom: 122px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  #aura footer {
+    display: none;
+  }
+  #toasts {
+    right: 10px;
+    bottom: 90px;
+    max-width: 242px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 1080px), (max-height: 620px) {
+  #campaign-cargo > div:has(b) {
+    display: none;
+  }
+  #toasts .toast:not(:last-child) {
+    display: none;
+  }
+  #hud #jobs {
+    width: 210px;
+    min-width: 0;
+  }
+  #jobs span {
+    font-size: 11px;
+  }
+  #toasts {
+    max-width: 210px;
+    bottom: 110px;
+  }
+  #prompt,
+  #prompt-label:not([data-role=""])::after {
+    font-size: 12px;
+  }
+}

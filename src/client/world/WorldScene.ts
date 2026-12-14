@@ -56,7 +56,11 @@ export class WorldScene {
     this.ground = new Ground(this.world);
 
     this.lighting = new Lighting(scene, quality);
-    this.sky = new Sky(this.lighting.sunDir, new URLSearchParams(location.search).get("sky") === "giant");
+    this.sky = new Sky(
+      this.lighting.sunDir,
+      new URLSearchParams(location.search).get("sky") === "giant",
+      quality.level === "high",
+    );
     scene.add(this.sky.mesh);
     scene.environment = this.sky.bakeEnvironment(renderer.gl);
     scene.environmentIntensity = 0.55;

@@ -1,5 +1,5 @@
 import { LAUNCHED, OBJECTIVE_DONE, OBJECTIVES_MET, PHASE_BRIEF, READY_TO_LAUNCH } from "../../shared/campaign/comms";
-import { type ContractTech, EXPANSIONS } from "../../shared/campaign/expansions";
+import { type ContractTech, EXPANSION_PHASES, EXPANSIONS } from "../../shared/campaign/expansions";
 import {
   type CampaignState,
   cargoStillNeeded,
@@ -9,6 +9,7 @@ import {
   phaseDef,
   phaseReady,
   sanitizeCampaign,
+  selfSealing,
 } from "../../shared/campaign/phases";
 import { ITEMS, type ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
@@ -143,6 +144,8 @@ export class CampaignSystem {
       if (objectivesMet(s)) this.say(phaseReady(s) ? READY_TO_LAUNCH : OBJECTIVES_MET);
       changed = true;
     }
+    if (selfSealing(s)) this.say(LAUNCHED[s.phase]!);
+    s.completed ||= selfSealing(s);
     if (changed) this.publish();
   }
 
@@ -155,8 +158,8 @@ export class CampaignSystem {
     this.checkIn = 0;
   }
 
-  record(deed: "warp" | "grav_logistics" | import("../../shared/orbit/catalog").Deed) {
-    const phase = deed === "warp" || deed === "grav_logistics" ? 7 : 8;
+  record(deed: Parameters<typeof objectiveMet>[0]) {
+    const phase = EXPANSION_PHASES.find((p) => p.objectives.some((o) => o.id === deed))?.n;
     if (this.state.phase === phase && !this.state.completed && this.flag(deed)) this.checkIn = 0;
   }
   private note(f: string) {

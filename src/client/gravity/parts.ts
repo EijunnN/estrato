@@ -2,6 +2,9 @@ import * as THREE from "three";
 
 /** G6 models live in their own file (tools/blender/gravity/build.py), loaded with machines.glb. */
 export const GRAVITY_URL = "/assets/machines/gravity.glb";
+/** G8 models (tools/blender/horizon/build.py): the beam receiver here, the rest in client/horizon. */
+export const HORIZON_URL = "/assets/horizon/horizon.glb";
+export const LATE_URLS = [GRAVITY_URL, HORIZON_URL];
 /** The meshes of each gravity machine (tools/blender/machines/gravity.py) and where a cable lands on it. */
 const trio = <T extends string>(t: T) => [`${t}_body`, `${t}_rotor`, `${t}_screen`] as const;
 const duo = <T extends string>(t: T) => [`${t}_body`, `${t}_rotor`] as const;
@@ -27,3 +30,9 @@ export const GRAVITY_CABLES = {
   grav_lift: new THREE.Vector3(-1.3, 1.5, -0.75),
   hover_pad: new THREE.Vector3(-2.7, 1.1, -1.55),
 };
+/** Everything that loads after machines.glb: the G6 machines and the G8 beam receiver (its dish turns to the crown). */
+export const LATE_PARTS = {
+  ...GRAVITY_PARTS,
+  beam_receiver: ["beam_receiver_base", "beam_receiver_dish", "beam_receiver_glow"],
+} as const;
+export const LATE_CABLES = { ...GRAVITY_CABLES, beam_receiver: new THREE.Vector3(-2.9, 2.2, -2.9) };

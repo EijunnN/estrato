@@ -1,0 +1,90 @@
+#pause {
+  cursor: default;
+  background: radial-gradient(ellipse, #05091140, #030913ad);
+  backdrop-filter: blur(5px);
+}
+#pause .pause-card {
+  width: min(416px, 94vw);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+  padding: clamp(14px, 3vh, 24px);
+  gap: 16px;
+  text-align: left;
+  background: linear-gradient(140deg, #192333f7, #0a101afa 75%);
+  border-color: var(--line-strong);
+  box-shadow: 0 18px 64px #0007;
+}
+.pause-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  letter-spacing: 0.09em;
+}
+.pause-card h3::before {
+  content: "";
+  width: 4px;
+  height: 16px;
+  border-inline: 4px solid var(--accent-2);
+}
+#p-tabs {
+  grid-template-columns: 1fr 1fr;
+  background: #070b133d;
+}
+#p-tabs .on {
+  color: var(--accent-2);
+  background: #ff87361c;
+  box-shadow: inset 0 0 0 1px #ff984445;
+}
+#p-tabs button:hover {
+  color: white;
+}
+#p-actions {
+  display: grid;
+  gap: 8px;
+}
+#p-actions .ghost {
+  white-space: normal;
+  padding-block: 12px;
+}
+#p-resume {
+  background: linear-gradient(110deg, #ffb568, #ff813a);
+  box-shadow: 0 4px 14px #ff74241c;
+}
+.pause-fields {
+  display: grid;
+  position: relative;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 14px;
+  align-items: center;
+  padding-right: 54px;
+  font-size: 13px;
+}
+.pause-fields output {
+  position: absolute;
+  right: 0;
+  color: var(--accent-2);
+  font-variant-numeric: tabular-nums;
+}
+.pause-fields input {
+  margin: 0;
+  min-width: 0;
+}
+#p-options .aura-mode {
+  border-top: 1px solid var(--line-strong);
+  margin-top: 14px;
+  padding-top: 14px;
+}
+#p-options .aura-mode p {
+  color: #b7c4d3;
+}
+@media (max-height: 560px) {
+  #pause .pause-card {
+    gap: 10px;
+  }
+  .pause-fields {
+    row-gap: 2px;
+  }
+}

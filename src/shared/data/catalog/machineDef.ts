@@ -37,7 +37,8 @@ export type MachineType =
   | "roboport"
   | "logic_sensor"
   | "power_switch"
-  | "sign_panel";
+  | "sign_panel"
+  | "beam_receiver";
 
 /**
  * Belt mouths: where items enter (`in`) or leave (`out`), the lip's center in machine space (m, Y up, before yaw; at

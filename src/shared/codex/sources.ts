@@ -9,6 +9,7 @@ import { RECIPES } from "../data/recipes";
 import { RESOURCE_NODES } from "../data/resources";
 import type { TechId } from "../data/tech";
 import { FORGING, SYNTHESIS } from "../gravity/forge";
+import { HORIZON_ITEMS } from "../horizon/catalog";
 import { goods, minerals } from "../orbit/catalog";
 import type { Science } from "../physics/catalog";
 import { cycles } from "../physics/cycles";
@@ -90,7 +91,7 @@ const gather: Partial<Record<ItemId, string[]>> = {
 export function sourcesOf(id: ItemId) {
   const list: Source[] = [];
   const world = (title: string) => list.push({ kind: "world", title, count: 1, ingredients: [] });
-  if (Object.hasOwn(goods, id))
+  if (Object.hasOwn(goods, id) || Object.hasOwn(HORIZON_ITEMS, id))
     world(
       Object.hasOwn(minerals, id) ? "Órbita · V escanear, E extraer o instala un extractor" : ITEMS[id].description,
     );

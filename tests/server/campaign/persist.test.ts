@@ -49,7 +49,7 @@ test("saves from before v15 start at phase 1 and have their objectives checked a
 
 test("a broken campaign in a save is cleaned up rather than trusted", () => {
   const store = new RoomStore(":memory:");
-  const bad = { phase: 9, done: ["nope", "recon"], cargo: { ferrite_ingot: -3, unobtainium: 5 }, flags: [7] };
+  const bad = { phase: 99, done: ["nope", "recon"], cargo: { ferrite_ingot: -3, unobtainium: 5 }, flags: [7] };
   store.save("rota", saved(15, { campaign: bad }));
   const r = createRoom("rota", store, { sandbox: false });
   const w = r.join("Ana").last("welcome")?.campaign;

@@ -12,7 +12,9 @@ void main() {
     bool nearLens=dot(d,axis)>.66 && h>-.05;
     vec2 pDisk=diskPlane(d,axis);
     float radius=length(pDisk);
+    #if !TRACE_DISK
     if(nearLens) field=lensRay(d,axis,radius);
+    #endif
   #endif
   vec3 space = uNight > 0.01 ? stars(field) * uNight * smoothstep(0.0, 0.12, h) : vec3(0.0);
   float body = 0.0; // how much of a planet, moon or ring is in this direction
@@ -32,7 +34,15 @@ void main() {
     #ifdef SINGULARITY
     if(nearLens){
       float transmission=smoothstep(-.045,.105,h);
+      #if TRACE_DISK
+      vec3 lensed=horizonLight(d,axis,.189);
+      diskLight=lensed.r;
+      float cover=smoothstep(.0,.32,diskLight);
+      body=max(cover,1.-smoothstep(.95,1.,radius));
+      lensed=mix(space,lensed,1.-smoothstep(3.6,5.,radius));
+      #else
       vec3 lensed=singularity(pDisk,radius,space,body,diskLight);
+      #endif
       space=mix(space,lensed,transmission);
       body*=transmission;diskLight*=transmission;
       core=1.-smoothstep(.925,1.,radius);

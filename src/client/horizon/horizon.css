@@ -1,0 +1,122 @@
+#horizon {
+  position: fixed;
+  inset: 0;
+  z-index: 26;
+  pointer-events: none;
+  color: #e9f4fb;
+  font:
+    500 clamp(12px, 1.05vw, 16px) / 1.4 "Chakra Petch",
+    sans-serif;
+}
+#horizon section {
+  position: absolute;
+  left: 50%;
+  top: 49%;
+  transform: translate(-50%, -50%);
+  width: min(1040px, 94vw);
+  max-height: 90vh;
+  overflow: hidden;
+  padding: 20px 26px 16px;
+  background: linear-gradient(160deg, #05080f, #0a121cfc 60%, #17110bfa);
+  border: 1px solid #ffb05a44;
+  border-top: 2px solid #ffb05a;
+  box-shadow:
+    0 40px 120px #000c,
+    inset 0 0 80px #ff7a2e0d;
+}
+#horizon small {
+  color: #ffb05a;
+  letter-spacing: 0.14em;
+  font-size: 0.78em;
+}
+#horizon nav {
+  display: flex;
+  gap: 4px;
+  margin: 10px 0 14px;
+  border-bottom: 1px solid #5c768a55;
+}
+#horizon nav span,
+#horizon nav b {
+  padding: 6px 14px;
+  color: #6f8798;
+  letter-spacing: 0.06em;
+}
+#horizon nav b {
+  color: #05080f;
+  background: #ffb05a;
+}
+.hz-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.hz-side p,
+#horizon section > p {
+  margin: 8px 0;
+  color: #a9bfcd;
+}
+#horizon b {
+  color: #8fe9ff;
+}
+#horizon .ok {
+  color: #7dffd0;
+}
+#horizon .bad {
+  color: #ff8d7a;
+}
+#horizon h4 {
+  margin: 12px 0 4px;
+  font-size: 0.78em;
+  letter-spacing: 0.14em;
+  color: #6f8798;
+}
+.hz-meter {
+  display: grid;
+  grid-template-columns: 8em 1fr 5.6em;
+  gap: 10px;
+  align-items: center;
+  margin: 5px 0;
+  font-variant-numeric: tabular-nums;
+}
+.hz-meter span {
+  color: #8ea5b5;
+  font-size: 0.84em;
+  letter-spacing: 0.08em;
+}
+.hz-meter i {
+  height: 7px;
+  background: #ffffff12;
+  overflow: hidden;
+}
+.hz-meter u {
+  display: block;
+  height: 100%;
+  background: #8fe9ff;
+  transition: width 0.25s linear;
+}
+.hz-meter em {
+  font-style: normal;
+  text-align: right;
+  color: #e9f4fb;
+}
+.hz-meter.amber u {
+  background: linear-gradient(90deg, #ff7a2e, #ffd9a0);
+}
+.hz-meter.mint u {
+  background: #7dffd0;
+}
+.hz-meter.red u {
+  background: #ff5d4d;
+}
+.hz-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px 26px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #5c768a33;
+}
+.hz-steps .hz-meter {
+  grid-template-columns: 9.5em 1fr 5.4em;
+}

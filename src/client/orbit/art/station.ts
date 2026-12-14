@@ -1,6 +1,8 @@
 import * as T from "three";
 import type { Piece } from "../../../shared/orbit/model";
 import { black, gold, Hull, ice, ochre, steel, white } from "../../campaign/finale/model";
+import { bulkhead, habitat } from "../detail/habitat";
+import { yard } from "../detail/yard";
 import { alloy, deck } from "./finish";
 import { doorTrim, Screen } from "./instruments";
 export function sign(title: string) {
@@ -23,19 +25,12 @@ export function station() {
     root = new T.Group(),
     doors = [],
     panels: Screen[] = [];
-  for (let i = -2; i <= 2; i++)
-    for (let j = -2; j <= 2; j++) {
-      h.box(0x354963, i * 6, -0.24, j * 6, 5.94, 0.48, 5.94);
-      h.box(steel, i * 6, -0.046, j * 6, 5.66, 0.1, 5.66);
-      for (const s of [-1, 1]) {
-        h.box(black, i * 6 + s * 2.52, 0.013, j * 6, 0.14, 0.02, 5.87);
-        h.box(i === 0 ? ice : ochre, i * 6 + s * 2.52, 0.026, j * 6, 0.09, 0.01, 0.75);
-      }
-    }
+  habitat(root);
+  h.box(black, 0, -0.27, 0, 30, 0.54, 30);
   for (let i = 0; i < 4; i++) {
     const side = new T.Group(),
       b = new Hull();
-    for (const x of [-14, -11, -8, -5, -2, 2, 5, 8, 11, 14]) {
+    for (const x of [-14, -11, -8, -5, -2, 2, 6.5, 8, 11, 14]) {
       b.box(black, x, 2.5, 0, 0.27, 5, 0.52);
       b.box(white, x, 2.4, 0.3, 0.18, 4.8, 0.14);
       b.box(ice, x, 1, 0.39, 0.08, 1.52, 0.06);
@@ -50,8 +45,9 @@ export function station() {
       side.add(door);
       doors.push({ door, s, i });
     }
+    bulkhead(b);
     const title = sign(["01   /   OBSERVATORIO", "02   /   LABORATORIO", "03   /   HANGAR", "04   /   ENERGÍA"][i]!);
-    title.position.set(0, 4, 0.43);
+    title.position.set(0, 4.1, 1.05);
     side.add(alloy(b), title);
     side.rotation.y = (i * Math.PI) / 2;
     side.translateZ(-15);
@@ -59,11 +55,6 @@ export function station() {
   }
   for (const x of [-10, 10])
     for (const z of [-10, 10]) {
-      h.box(black, x, 0.53, z, 5, 1, 2.1);
-      for (let j = 0; j < 6; j++) {
-        h.box(white, x - 2 + j * 0.8, 1.05, z, 0.73, 0.1, 1.88);
-        h.box(j % 2 ? ice : gold, x - 2 + j * 0.8, 1.14, z, 0.51, 0.09, 1.1);
-      }
       const label = sign(
         x > 0
           ? z > 0
@@ -84,6 +75,7 @@ export function station() {
     }
   h.box(black, 0, 5.16, 0, 30, 0.32, 30);
   for (let i = -2; i <= 2; i++) {
+    if (Math.abs(i) < 2) continue;
     h.box(white, i * 6, 4.91, 0, 0.38, 0.26, 30);
     h.box(ice, i * 6, 4.76, 0, 0.21, 0.06, 29);
   }
@@ -98,6 +90,7 @@ export function station() {
   h.add(new T.TorusGeometry(26, 0.7, 8, 84).rotateX(Math.PI / 2), white, 0, -4);
   h.add(new T.TorusGeometry(26.7, 0.13, 8, 84).rotateX(Math.PI / 2), ice, 0, -4);
   deck(h);
+  yard(h);
   root.add(alloy(h));
   return { root, doors, panels };
 }

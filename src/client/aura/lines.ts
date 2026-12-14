@@ -1,4 +1,7 @@
+import { HORIZON_LINES } from "../horizon/lines";
+
 export const lines = {
+  ...HORIZON_LINES,
   phase8:
     "La estación está lista para recibirnos. Abre el control orbital junto a un poste eléctrico, construye el puerto y prepara la lanzadera Aurora.",
   arrival:

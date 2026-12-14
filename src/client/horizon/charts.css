@@ -1,0 +1,168 @@
+#horizon svg {
+  display: block;
+  width: 100%;
+  background: #02040a;
+  border: 1px solid #5c768a44;
+}
+#horizon svg text {
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  fill: #8ea5b5;
+}
+.hz-ripple {
+  fill: none;
+  stroke: #8fe9ff;
+  stroke-width: 0.7;
+}
+.hz-orbit {
+  fill: none;
+  stroke: #6f8798;
+  stroke-dasharray: 3 6;
+}
+.hz-orbit.found {
+  stroke: #ffb05a;
+  stroke-dasharray: none;
+  stroke-width: 1.6;
+}
+.hz-flare {
+  fill: #fff1d6;
+}
+#horizon svg text.hz-cap {
+  fill: #ffb05a;
+}
+.hz-probe circle {
+  fill: #8fe9ff;
+}
+.hz-probe.weak circle {
+  fill: #ffd267;
+}
+.hz-probe.dead circle {
+  fill: #ff5d4d;
+}
+.hz-slot circle {
+  fill: none;
+  stroke: #6f8798;
+}
+.hz-colony circle {
+  fill: #4fa3e6;
+  stroke: #cfeaff;
+}
+.hz-strip {
+  margin-top: 8px;
+}
+.hz-open {
+  fill: #7dffd022;
+}
+.hz-storm {
+  fill: #ff5d4d44;
+}
+.hz-limit {
+  stroke: #7dffd0;
+  stroke-dasharray: 2 4;
+}
+.hz-trace,
+.hz-corr .net {
+  fill: none;
+  stroke: #8fe9ff;
+  stroke-width: 1.5;
+}
+.hz-corr .ref {
+  fill: none;
+  stroke: #ffb05a;
+  stroke-width: 2.6;
+  opacity: 0.75;
+}
+.hz-corr rect,
+.hz-lens rect {
+  fill: #ffffff06;
+  stroke: #5c768a44;
+}
+.hz-key {
+  display: inline-block;
+  width: 18px;
+  height: 3px;
+  margin-right: 6px;
+  vertical-align: middle;
+  background: #8fe9ff;
+}
+.hz-key.ref {
+  background: #ffb05a;
+}
+.hz-lens {
+  max-height: 56vh;
+}
+.hz-grid {
+  stroke: #5c768a33;
+}
+.hz-image {
+  fill: #ff7a2e55;
+  stroke: #ffd9a0;
+}
+.hz-core {
+  fill: #fff1d6;
+}
+.hz-ring,
+.hz-cross,
+.hz-hint {
+  fill: none;
+  stroke: #8fe9ff;
+  stroke-width: 1.4;
+}
+.hz-lens.on .hz-ring,
+.hz-lens.on .hz-cross {
+  stroke: #7dffd0;
+  stroke-width: 2.2;
+}
+.hz-hint {
+  stroke: #ffb05a;
+  stroke-width: 2.4;
+}
+.hz-row {
+  display: grid;
+  grid-template-columns: 2.6em 9em 7.5em 1fr;
+  gap: 10px;
+  align-items: center;
+  padding: 7px 12px;
+  margin: 4px 0;
+  background: #ffffff08;
+  border-left: 2px solid #5c768a66;
+}
+.hz-row.sel {
+  background: #8fe9ff1c;
+  border-left-color: #8fe9ff;
+}
+.hz-row.bad span {
+  color: #ff8d7a;
+}
+.hz-row .hz-meter {
+  grid-template-columns: 0 1fr 3.4em;
+  margin: 0;
+}
+.hz-acts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px 12px;
+  margin-top: 12px;
+}
+.hz-act {
+  padding: 7px 12px;
+  background: #ffb05a14;
+  border-left: 2px solid #ffb05a;
+}
+#horizon kbd {
+  display: inline-block;
+  min-width: 1.5em;
+  margin-right: 10px;
+  text-align: center;
+  font: inherit;
+  color: #05080f;
+  background: #ffb05a;
+}
+#horizon footer {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid #5c768a33;
+  color: #6f8798;
+  font-size: 0.84em;
+  letter-spacing: 0.06em;
+}

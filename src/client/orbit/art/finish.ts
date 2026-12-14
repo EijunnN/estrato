@@ -7,10 +7,22 @@ export function alloy(h: Hull) {
   baked.material.dispose();
   const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.36 });
   m.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      "varying vec3 panelPos;\n" +
+      shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\npanelPos=position;");
+    shader.fragmentShader = `varying vec3 panelPos;\n${shader.fragmentShader}`;
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <color_fragment>",
       `#include <color_fragment>
-totalEmissiveRadiance += vColor.rgb * (0.105 + step(1.2,max(vColor.r,vColor.g)));`,
+vec3 worldNormal=inverseTransformDirection(normalize(vNormal),viewMatrix);
+float rim=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),3.);
+float metallic=1.-step(1.2,max(vColor.r,vColor.g));
+float grain=fract(sin(dot(floor(panelPos*230.),vec3(3.1,12.71,5.3)))*43758.);
+float up=worldNormal.y*.5+.5;
+vec3 reflection=mix(vec3(.02,.045,.08),vec3(.22,.37,.57),up);
+float specLine=pow(max(0.,1.-abs(reflect(-normalize(vViewPosition),normalize(vNormal)).y-.25)),9.);
+diffuseColor.rgb*=.93+.09*grain;
+totalEmissiveRadiance+=vColor.rgb*(.085+1.-metallic)+metallic*(rim*reflection*.52+specLine*reflection*.19);`,
     );
   };
   return new T.Mesh(baked.geometry, m);

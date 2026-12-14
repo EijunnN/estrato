@@ -3,48 +3,6 @@ body.no-hud #hud {
   display: none;
 }
 
-/* Pause screen (Esc): live volume and sensitivity, back to the game or to the main menu. */
-#pause {
-  cursor: default;
-}
-
-#pause .pause-card {
-  width: min(380px, 90vw);
-  gap: 12px;
-  padding: 26px 30px;
-  text-align: left;
-}
-
-#pause .pause-card h3 {
-  text-align: center;
-}
-
-.pause-fields {
-  display: grid;
-  gap: 6px;
-  margin: 4px 0 6px;
-}
-
-.pause-fields label {
-  display: flex;
-  justify-content: space-between;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.pause-fields input[type="range"] {
-  margin-bottom: 8px;
-}
-
-#pause .ghost {
-  width: 100%;
-}
-
-#pause .hint {
-  text-align: center;
-  font-size: 12px;
-}
-
 /* Saved rooms in the Expedición panel. */
 .saved-rooms {
   display: grid;

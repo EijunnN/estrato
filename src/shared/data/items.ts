@@ -1,4 +1,5 @@
 import { GRAVITY_ITEMS } from "../gravity/catalog";
+import { HORIZON_ITEMS } from "../horizon/catalog";
 import { goods } from "../orbit/catalog";
 import { SCIENCE_ITEMS } from "../physics/catalog";
 import { ENERGY_ITEMS } from "../physics/energy";
@@ -158,6 +159,7 @@ const DEFS = {
   ...UTILITY_ITEMS,
   ...LOGIC_ITEMS,
   ...goods,
+  ...HORIZON_ITEMS,
   ...SCIENCE_ITEMS,
   ...ENERGY_ITEMS,
   ...GRAVITY_ITEMS,

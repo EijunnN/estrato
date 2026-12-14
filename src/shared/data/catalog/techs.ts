@@ -1,4 +1,4 @@
-import { orbitTech } from "../../orbit/catalog";
+import { SPACE_TECHS } from "../../horizon/catalog";
 import type { TechDef } from "../tech";
 
 /** The technologies of the tree, in the order the wrist menu lists them (tech.ts has the rules). Pure data. */
@@ -168,7 +168,7 @@ export const TECHS: TechDef[] = [
     col: 4,
     row: 4,
   },
-  orbitTech,
+  ...SPACE_TECHS,
   {
     id: "energy",
     name: "Revolución energética",

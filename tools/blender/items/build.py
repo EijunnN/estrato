@@ -27,6 +27,7 @@ from common import tris  # noqa: E402
 import rover_model
 import physics_items, orbital_items
 import gravity_items  # noqa: E402
+import horizon_items  # noqa: E402
 import bot_model  # noqa: E402
 from kit import at, export_glb  # noqa: E402
 
@@ -52,7 +53,7 @@ def main():
     t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     os.makedirs(OUT, exist_ok=True)
-    parts = models.build_all() + metals.build_all() + survival.build_all() + trains.build_all() + refining.build_all() + manufacturing.build_all() + overclock.build_all() + [rover_model.build_item()] + nuclear.build_all() + [bot_model.build_item()] + physics_items.build_all() + gravity_items.build_all() + orbital_items.build_all()
+    parts = models.build_all() + metals.build_all() + survival.build_all() + trains.build_all() + refining.build_all() + manufacturing.build_all() + overclock.build_all() + [rover_model.build_item()] + nuclear.build_all() + [bot_model.build_item()] + physics_items.build_all() + gravity_items.build_all() + orbital_items.build_all() + horizon_items.build_all()
     for obj in parts:
         print(f"  {obj.name:<20} {tris(obj):>6} tris")
     export_glb(os.path.join(OUT, "items.glb"))

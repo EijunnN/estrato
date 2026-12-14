@@ -3,6 +3,7 @@ import type { ItemId } from "../data/items";
 import type { MachineType } from "../data/machines";
 import type { BeltTier, FilterRule, LiftFloors } from "../data/ports";
 import type { GravityFields } from "../gravity/fields";
+import type { BeamFields } from "../horizon/receiver";
 import type { FrontierFields } from "../logic/fields";
 import type { ThermalFields } from "../physics/cycles";
 import type { FluidKind } from "../refining/fluids";
@@ -15,7 +16,7 @@ export type { BeltItem, BeltState } from "../build/beltState";
 
 import type { Inventory } from "./protocol";
 
-export interface MachineState extends FrontierFields, ThermalFields, GravityFields {
+export interface MachineState extends FrontierFields, ThermalFields, GravityFields, BeamFields {
   id: number;
   type: MachineType;
   x: number;

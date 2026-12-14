@@ -36,6 +36,7 @@ export class Sky {
   constructor(
     sunDir: THREE.Vector3,
     readonly legacy = false,
+    detailed = false,
   ) {
     const sun = sunDir.clone().normalize();
     const sunAz = THREE.MathUtils.radToDeg(Math.atan2(sun.z, sun.x));
@@ -68,7 +69,7 @@ export class Sky {
     };
 
     const mat = new THREE.ShaderMaterial({
-      defines: legacy ? {} : { SINGULARITY: 1 },
+      defines: legacy ? {} : { SINGULARITY: 1, TRACE_DISK: detailed ? 1 : 0 },
       uniforms: this.uniforms,
       side: THREE.BackSide,
       depthWrite: false,

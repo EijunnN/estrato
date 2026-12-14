@@ -30,24 +30,27 @@ export class Widgets {
       this.jobs.hidden = true;
       return;
     }
-    const pages = Math.max(1, Math.ceil(items.length / 7), Math.ceil(names.length / 3));
+    const compact = innerWidth < 1100 || innerHeight < 740;
+    const lines = innerWidth < 620 || innerHeight < 520 ? 2 : compact ? 4 : 7;
+    const goals = compact ? 1 : 3;
+    const pages = Math.max(1, Math.ceil(items.length / lines), Math.ceil(names.length / goals));
     const i = Math.floor(this.page / 5) % pages;
     const pageOf = <T>(rows: T[], size: number) => {
       const first = (i % Math.max(1, Math.ceil(rows.length / size))) * size;
       return rows.slice(first, first + size);
     };
-    const key = JSON.stringify([i, names, items.map(([id, need]) => [id, need, s.inventory[id]])]);
+    const key = JSON.stringify([i, lines, names, items.map(([id, need]) => [id, need, s.inventory[id]])]);
     if (this.previous === key) return;
     this.previous = key;
     const title = document.createElement("b");
-    title.textContent = `TAREAS  ${pages > 1 ? `${i + 1}/${pages}` : ""}     J · VACIAR`;
+    title.textContent = `TAREAS  ${pages > 1 ? `${i + 1}/${pages}` : ""}     ALT+J · VACIAR`;
     this.jobs.replaceChildren(title);
-    for (const name of pageOf(names, 3)) {
+    for (const name of pageOf(names, goals)) {
       const p = document.createElement("strong");
       p.textContent = name;
       this.jobs.append(p);
     }
-    for (const [id, need] of pageOf(items, 7)) {
+    for (const [id, need] of pageOf(items, lines)) {
       const p = document.createElement("div"),
         n = document.createElement("span"),
         have = s.inventory[id] ?? 0;

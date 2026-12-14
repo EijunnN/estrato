@@ -29,7 +29,7 @@ const KEYS: Array<[string, string]> = [
   ["N · TAB", "Buscar y calcular · Tab cerrar · ↵ abrir ficha"],
   ["EN BÚSQUEDA", "Mayús ↵ receta · Alt ↵ fabricar ×1 · Ctrl ↵ construir"],
   ["U / SHIFT + U", "AURA · Repetir consejo / cambiar asistencia"],
-  ["J", "Vaciar tareas de Fabricar y Planos"],
+  ["J / ALT+J", "Proyecto Horizonte / Vaciar tareas"],
   ["K / O", "Tecnologías / Control orbital (Fase 8)"],
   ["G / B", "Guía táctica / Planos de fábrica"],
   ["V", "Escanear yacimientos (mantén: cambiar mineral)"],

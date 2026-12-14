@@ -20,7 +20,7 @@ export class Input {
   constructor(private readonly canvas: HTMLCanvasElement) {
     window.addEventListener("keydown", this.onKeyDown);
     window.addEventListener("keyup", this.onKeyUp);
-    window.addEventListener("blur", () => this.held.clear());
+    window.addEventListener("blur", () => this.reset());
     canvas.addEventListener("mousedown", this.onMouseDown);
     window.addEventListener("mouseup", this.onMouseUp);
     document.addEventListener("mousemove", this.onMouseMove);
@@ -33,8 +33,15 @@ export class Input {
     window.addEventListener("wheel", wheel, { passive: true });
     document.addEventListener("pointerlockchange", () => {
       this.locked = document.pointerLockElement === this.canvas;
-      if (!this.locked) this.held.clear();
+      if (!this.locked) this.reset();
     });
+  }
+
+  private reset() {
+    this.held.clear();
+    this.edges.clear();
+    this.fixedEdges.clear();
+    this.mdx = this.mdy = this.wheel = 0;
   }
 
   requestLock() {
@@ -49,6 +56,7 @@ export class Input {
   sweeping = false;
   down(a: Action): boolean {
     const alt = alternate[a];
+    if (this.quiet) return false;
     return (
       this.held.has(a) ||
       (!this.nudging && !!alt && this.held.has(alt)) ||
@@ -94,7 +102,15 @@ export class Input {
   /** Call once at the end of each rendered frame. */
   endFrame() {
     this.edges.clear();
+    this.quiet = false;
   }
+
+  /** A panel that owns the keyboard took what it wanted: nothing else reads keys for the rest of this frame. */
+  swallow() {
+    this.edges.clear();
+    this.quiet = true;
+  }
+  private quiet = false;
 
   private press(a: Action) {
     if (!this.held.has(a)) {

@@ -1,3 +1,5 @@
+import { DISK } from "./lens/disk";
+
 /** Shared tangent plane in shadow radii. The same projection follows a reflected water ray. */
 export const DISK_GLSL = /* glsl */ `
 vec2 diskPlane(vec3 ray, vec3 axis) {
@@ -31,6 +33,15 @@ vec3 reflectedDisk(vec3 ray, vec3 axis) {
 export const SINGULARITY_GLSL = /* glsl */ `
 #ifdef SINGULARITY
 ${DISK_GLSL}
+#if TRACE_DISK
+float diskTime(){return uTime;}
+float noiseAt(vec2 p){return vnoise2(p);}
+vec3 backgroundLight(vec3 d){
+  if(uNight<=.01 || d.y<=0.) return vec3(0.);
+  return stars(d)*uNight*smoothstep(.0,.12,d.y);
+}
+${DISK}
+#else
 // A bounded thin lens. Only directions sampling the star field are bent.
 vec3 lensRay(vec3 ray,vec3 axis,float r) {
   float bend=(1.-smoothstep(1.3,4.1,r))*1.53/max(r*r,1.);
@@ -86,5 +97,6 @@ vec3 singularity(vec2 p,float r,vec3 background,out float mask,out float radianc
   mask=max(hole,smoothstep(.04,.8,radiance));
   return background*(1.-mask)+glow*mix(.44,1.,dusk);
 }
+#endif
 #endif
 `;

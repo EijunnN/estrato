@@ -1,5 +1,6 @@
 import type { TechId } from "../data/tech";
 import { REQUIRED_DECKS } from "../gravity/deeds";
+import { HORIZON_PHASE } from "../horizon/catalog";
 import { orbitalPhase } from "../orbit/catalog";
 import type { PhaseDef } from "./phases";
 
@@ -58,10 +59,11 @@ export const EXPANSIONS: Record<number, { def: PhaseDef; tech: TechId }> = {
   6: { def: ENERGY_PHASE, tech: "energy" },
   8: { def: orbitalPhase, tech: "orbit" },
   7: { def: GRAVITY_PHASE, tech: "gravity" },
+  9: { def: HORIZON_PHASE, tech: "horizon" },
 };
-export const LAST_EXPANSION = 8;
-export const EXPANSION_PHASES = [QUANTUM_PHASE, ENERGY_PHASE, GRAVITY_PHASE, orbitalPhase];
+export const LAST_EXPANSION = 9;
+export const EXPANSION_PHASES = [QUANTUM_PHASE, ENERGY_PHASE, GRAVITY_PHASE, orbitalPhase, HORIZON_PHASE];
 /** The phase whose contract grants `tech` (undefined: a technology researched the usual way). */
-export const contractPhase = (tech: TechId | undefined) => [5, 6, 7, 8].find((n) => EXPANSIONS[n]?.tech === tech);
+export const contractPhase = (tech: TechId | undefined) => [5, 6, 7, 8, 9].find((n) => EXPANSIONS[n]?.tech === tech);
 /** What a player reads when a recipe or a machine waits for its contract. */
 export const contractHint = (tech: TechId | undefined) => `Inicia la fase ${contractPhase(tech)} en el Nexo`;

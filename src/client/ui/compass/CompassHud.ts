@@ -1,6 +1,5 @@
 import { bearing, type CompassMark, distanceLabel, heading } from "./compassMarks";
 
-const W = 560;
 const H = 64;
 /** The two rows marker labels go in, under the cardinal points. */
 const ROWS = [47, 58];
@@ -19,15 +18,18 @@ export class CompassHud {
   private last = "";
 
   constructor(parent: HTMLElement) {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
     this.canvas.id = "compass";
-    this.canvas.width = W * dpr;
-    this.canvas.height = H * dpr;
-    this.canvas.style.width = `${W}px`;
     this.canvas.style.height = `${H}px`;
     parent.append(this.canvas);
     this.g = this.canvas.getContext("2d");
-    this.g?.scale(dpr, dpr);
+    new ResizeObserver(([entry]) => {
+      if (!entry?.contentRect.width) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      this.canvas.width = Math.round(entry.contentRect.width * dpr);
+      this.canvas.height = H * dpr;
+      this.g?.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this.last = "";
+    }).observe(this.canvas);
   }
 
   update(at: { x: number; z: number }, yaw: number, marks: CompassMark[]) {
@@ -42,6 +44,7 @@ export class CompassHud {
   }
 
   private draw(g: CanvasRenderingContext2D, head: number, shown: Array<{ m: CompassMark; rel: number; d: number }>) {
+    const W = this.canvas.width / g.getTransform().a;
     const x = (rel: number) => W / 2 + (rel / HALF_FOV) * (W / 2 - 10);
     g.clearRect(0, 0, W, H);
     g.textAlign = "center";
@@ -68,6 +71,7 @@ export class CompassHud {
       const text = m.tag ? `${m.tag} ${distanceLabel(d)}` : distanceLabel(d);
       const half = g.measureText(text).width / 2 + 4;
       const at = x(rel);
+      if (at < half || at + half > W) continue;
       const row = taken.findIndex((spans) => spans.every(([a, b]) => at + half < a || at - half > b));
       if (row < 0) continue;
       taken[row]?.push([at - half, at + half]);

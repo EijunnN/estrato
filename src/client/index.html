@@ -14,43 +14,35 @@
     <!-- ================= MAIN MENU ================= -->
     <div id="menu">
       <div class="scrim"></div>
-      <aside class="menu-left">
+      <div class="menu-left">
         <div class="brand">
-          <span class="pill">v1.1</span>
+          <svg viewBox="0 0 64 64" aria-hidden="true" fill="currentColor"><path d="M32 1 62 36 32 23 2 36Z"/><path d="m2 42 30-13 30 13-8 5-22-9-22 9Z"/><path d="m16 51 16-7 16 7-16 10Z"/></svg>
           <h1>Estrato</h1>
-          <p class="tagline">Explora un planeta infinito, extrae sus recursos y construye industria junto a tu equipo.</p>
         </div>
-        <nav class="menu-nav">
-          <button type="button" class="nav-item active" data-panel="play"><span class="idx">01</span>Jugar</button>
-          <button type="button" class="nav-item" data-panel="settings"><span class="idx">02</span>Ajustes</button>
-          <button type="button" class="nav-item" data-panel="controls"><span class="idx">03</span>Controles</button>
+        <nav class="menu-nav" aria-label="Menú principal">
+          <button type="button" class="nav-item active" data-panel="play"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4 20 12 6 20Z"/></svg>Jugar</button>
+          <button type="button" class="nav-item" data-panel="settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>Ajustes</button>
+          <button type="button" class="nav-item" data-panel="controls"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="3"/><path d="M5 9h1m3 0h1m3 0h1m3 0h1M5 12h1m3 0h1m3 0h1m3 0h1M8 15h8"/></svg>Controles</button>
         </nav>
-        <button type="button" class="ghost menu-report" id="m-report">Reportar un problema o una idea</button>
-        <footer class="menu-status">
-          <span class="dot" id="srv-dot"></span>
-          <span id="srv-text">Conectando con el servidor…</span>
-        </footer>
-      </aside>
-
       <section class="panel" id="panel-play" data-panel="play">
-        <header><h2>Expedición</h2><p>Elige tu identidad y la sala donde aterrizarás.</p></header>
+        <header><h2>Expedición</h2></header>
         <div class="field">
-          <label for="m-name">Nombre</label>
-          <input id="m-name" maxlength="20" autocomplete="off" spellcheck="false" />
+          <label for="m-name">Operador</label>
+          <input id="m-name" placeholder="Pionero" maxlength="20" autocomplete="off" spellcheck="false" />
         </div>
         <div class="field">
           <span class="label">Color del traje</span>
           <div class="swatches" id="m-swatches"></div>
         </div>
         <div class="field">
-          <label for="m-room">Sala</label>
+          <label for="m-room">Nombre de la sala</label>
           <div class="input-row">
             <span class="prefix">#</span>
             <input id="m-room" maxlength="32" autocomplete="off" spellcheck="false" />
             <button type="button" class="ghost" id="m-room-random" title="Sala nueva">Nueva</button>
           </div>
-          <p class="hint net-only" id="m-room-hint">Cada sala es un mundo distinto. Comparte su enlace para jugar en cooperativo.</p>
-          <label class="toggle"><input type="checkbox" id="m-sandbox" /><span></span>Modo libre (todo desbloqueado)</label>
+          <p class="hint net-only" id="m-room-hint">Comparte el enlace para jugar en equipo.</p>
+          <label class="toggle"><input type="checkbox" id="m-sandbox" /><span></span>Modo libre</label>
         </div>
         <div class="field net-only" id="m-saved-field" hidden>
           <span class="label">Salas guardadas</span>
@@ -60,7 +52,7 @@
           <button type="button" class="primary" id="m-play"><span>Entrar al mundo</span><kbd>↵</kbd></button>
           <button type="button" class="ghost net-only" id="m-copy">Copiar enlace</button>
         </div>
-        <p class="error" id="m-error"></p>
+        <p class="error" id="m-error" role="alert"></p>
       </section>
 
       <section class="panel" id="panel-settings" data-panel="settings" hidden>
@@ -111,9 +103,16 @@
           <dt><kbd>H</kbd></dt><dd>Guardar herramienta</dd>
           <dt><kbd>Tab</kbd></dt><dd>Jugadores en la sala</dd>
           <dt><kbd>Enter</kbd></dt><dd>Chat del equipo · <code>/pos</code> comparte tu posición</dd>
+          <dt><kbd>Esc</kbd></dt><dd>Opciones y salir al menú</dd>
           <dt><kbd>F3</kbd></dt><dd>Rendimiento</dd>
         </dl>
       </section>
+      </div>
+      <footer class="menu-status">
+        <span class="dot" id="srv-dot"></span>
+        <span id="srv-text">Conectando con el servidor…</span>
+      </footer>
+      <button type="button" class="menu-report" id="m-report">Reportar un problema o idea ↗</button>
     </div>
 
     <div id="loading" hidden>
@@ -176,19 +175,20 @@
       <div id="revive-flash"></div>
       <div id="pause" hidden>
         <div class="pause-card">
-          <h3>En pausa</h3>
-          <div class="pause-fields">
-            <label for="p-vol">Maestro <output id="p-vol-v"></output></label>
-            <input type="range" id="p-vol" min="0" max="1" step="0.01" />
-            <label for="p-music">Música <output id="p-music-v"></output></label>
-            <input type="range" id="p-music" min="0" max="1" step="0.01" />
-            <label for="p-sens">Sensibilidad del ratón <output id="p-sens-v"></output></label>
-            <input type="range" id="p-sens" min="0.2" max="3" step="0.05" />
+          <h3>Opciones</h3>
+          <div class="segmented" id="p-tabs">
+            <button type="button" aria-controls="p-actions">Partida</button><button type="button" aria-controls="p-options">Ajustes</button>
+          </div>
+          <div id="p-options" hidden><div class="pause-fields">
+            <label for="p-vol">Maestro <output id="p-vol-v"></output></label><input type="range" id="p-vol" min="0" max="1" step="0.01" />
+            <label for="p-music">Música <output id="p-music-v"></output></label><input type="range" id="p-music" min="0" max="1" step="0.01" />
+            <label for="p-sens">Sensibilidad <output id="p-sens-v"></output></label><input type="range" id="p-sens" min="0.2" max="3" step="0.05" />
+          </div></div>
+          <div id="p-actions">
+            <button type="button" class="ghost" id="p-report">Reportar un problema</button>
+            <button type="button" class="ghost" id="p-leave">Volver al menú principal</button>
           </div>
           <button type="button" class="primary" id="p-resume"><span>Volver al juego</span></button>
-          <button type="button" class="ghost" id="p-report">Reportar un problema</button>
-          <button type="button" class="ghost" id="p-leave">Volver al menú principal</button>
-          <p class="hint">Tab: jugadores · F3: rendimiento</p>
         </div>
       </div>
     </div>

@@ -1,9 +1,12 @@
 import { techDone } from "../../shared/data/tech";
+import type { HorizonDeed } from "../../shared/horizon/catalog";
+import type { HorizonCommand } from "../../shared/horizon/model";
 import type { Deed } from "../../shared/orbit/catalog";
 import type { Command, Pilot, Point, Save, View } from "../../shared/orbit/model";
 import { distance, initial, pilot, rocks } from "../../shared/orbit/model";
 import { isPole } from "../../shared/rules/network";
 import { isEphemeral } from "../access/OperatorRegistry";
+import { far, Horizon } from "../horizon/Horizon";
 import type { BuildDeps, BuildSystem } from "../machines/BuildSystem";
 import type { ServerPlayer } from "../state/players";
 import { build, freight, industry, rig, supply } from "./industry";
@@ -18,14 +21,17 @@ export class Orbit {
   private sync = 0;
   private mine = new Map<number, number>();
   readonly belt;
+  /** Proyecto Horizonte (G8): it shares this station's stock and crew. */
+  readonly deep: Horizon;
   constructor(
     seed: number,
     readonly factory: BuildSystem,
     readonly deps: BuildDeps,
     readonly players: Map<number, ServerPlayer>,
-    readonly note: (d: Deed) => void,
+    readonly note: (d: Deed | HorizonDeed) => void,
   ) {
     this.belt = rocks(seed);
+    this.deep = new Horizon(seed, this, deps, note);
   }
   save(): Save {
     return structuredClone({ state: this.state, crew: [...this.crew].filter(([key]) => !isEphemeral(key)) });
@@ -46,7 +52,7 @@ export class Orbit {
     const crew = [];
     for (const player of this.players.values()) {
       const p = this.crew.get(player.ownerKey);
-      if (p && player.joined) crew.push({ ...p, ...player.info });
+      if (p && player.joined && !far(p)) crew.push({ ...p, ...player.info });
     }
     return { state: this.state, crew };
   }
@@ -60,7 +66,8 @@ export class Orbit {
     if (q?.zone === "seat" && !this.state.time && this.state.up) home(q);
     if (isEphemeral(p.ownerKey) || (q?.zone === "seat" && !this.state.time)) this.crew.delete(p.ownerKey);
   }
-  handle(p: ServerPlayer, m: Command) {
+  handle(p: ServerPlayer, m: Command | HorizonCommand) {
+    if (m.t === "horizon") return this.deep.handle(p, m);
     if (!this.deps.research || !techDone(this.deps.research.state, "orbit")) return;
     const error = this.act(p, m);
     if (m.op === "move") return;
@@ -78,6 +85,7 @@ export class Orbit {
       op = m.op,
       id = p.info.id;
     const a = this.crew.get(p.ownerKey) ?? pilot();
+    if (far(a)) return op === "move" ? undefined : "Estás fuera de la estación";
     if (op === "move") {
       if (a.zone !== "station" && a.zone !== "eva") return;
       const q = m.point;
@@ -130,6 +138,7 @@ export class Orbit {
     return terminal(this, p, a, m);
   }
   tick(dt: number) {
+    this.deep.tick(dt);
     const s = this.state,
       port = s.port;
     if (!port) return;
@@ -155,7 +164,7 @@ export class Orbit {
     for (const p of this.players.values()) {
       const q = this.crew.get(p.ownerKey),
         id = p.info.id;
-      if (!q || q.zone === "seat") continue;
+      if (!q || q.zone === "seat" || far(q)) continue;
       const v = this.vectors.get(id);
       if (v) v.age += dt;
       move(q, v && v.age < 0.35 ? v : { x: 0, y: 0, z: 0 }, s, this.belt, dt, this.note);

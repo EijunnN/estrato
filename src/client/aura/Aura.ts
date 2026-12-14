@@ -51,10 +51,10 @@ export class Aura {
     this.crew = s.machines.placed.size >= 2 || s.campaign.phase > 1;
     this.age = s.scanner.age;
   }
-  announce(line: "arrival" | "discovery" | "horizon") {
+  announce(line: Line, action = "O · Control orbital") {
     if (this.settings.auraMode === "off") return;
     this.voice.volume(this.settings.auraVolume);
-    this.display({ line, action: "O · Control orbital" }, false);
+    this.display({ line, action }, false);
   }
   private mark(id: string) {
     if (this.flags.has(id)) return;

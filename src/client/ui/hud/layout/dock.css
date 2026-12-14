@@ -1,0 +1,143 @@
+/* Reserve the counter to the left of the eight slots. */
+#hotbar-label {
+  max-width: min(520px, 94vw);
+}
+#hotbar-label b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 1400px) {
+  #keyguide {
+    grid-template-columns: repeat(3, auto);
+    gap: 6px 8px;
+  }
+  #keyguide span:nth-child(n + 7) {
+    display: none;
+  }
+}
+@media (max-width: 1240px), (max-height: 680px) {
+  #hud {
+    --slot: clamp(30px, calc((100vw - 76px) / 8), 52px);
+    --bar-x: max(50%, 532px);
+  }
+  #suit {
+    left: 10px;
+    bottom: 10px;
+    width: 248px;
+    gap: 4px;
+    padding: 7px 10px;
+  }
+  #suit-gear {
+    padding-top: 4px;
+  }
+  #hotbar,
+  #hotbar-label {
+    left: var(--bar-x);
+  }
+  #hotbar {
+    gap: 3px;
+    bottom: 10px;
+  }
+  #hotbar .slot {
+    width: var(--slot);
+    height: var(--slot);
+    --cut: 5px;
+  }
+  #hotbar .slot img {
+    width: 84%;
+    height: auto;
+  }
+  #hotbar .slot kbd {
+    left: 5px;
+  }
+  #hotbar .slot b {
+    right: 5px;
+  }
+  #hotbar-label {
+    bottom: calc(var(--slot) + 17px);
+    max-width: min(445px, 94vw);
+  }
+  #keyguide {
+    right: 10px;
+    bottom: 10px;
+  }
+}
+@media (max-width: 1080px) {
+  #keyguide {
+    display: none;
+  }
+}
+@media (max-width: 775px) {
+  #hud {
+    --bar-x: calc(50% + 16px);
+  }
+  #hotbar::before {
+    right: calc(100% + 4px);
+    font-size: 11px;
+    padding: 4px;
+  }
+  #hotbar-label {
+    left: 50%;
+    gap: 5px;
+  }
+  #hotbar-label em {
+    letter-spacing: 0;
+  }
+  #suit {
+    bottom: calc(var(--slot) + 54px);
+    width: 184px;
+    padding: 6px 9px;
+  }
+  #suit-gear,
+  #suit header span:nth-child(2) {
+    display: none;
+  }
+  #suit-health {
+    gap: 1px;
+  }
+  #suit .suit-row {
+    gap: 3px;
+  }
+  #hud:has(#drive:not([hidden])) #suit {
+    bottom: 130px;
+  }
+  #hud:has(#drive:not([hidden])) #drive {
+    bottom: 8px;
+  }
+}
+@media (max-width: 460px) {
+  #hotbar .slot :is(kbd, b, .tier) {
+    font-size: 10px;
+  }
+  #hotbar .slot kbd {
+    top: 0;
+    left: 2px;
+  }
+  #hotbar .slot b {
+    right: 3px;
+    bottom: 0;
+  }
+  #hotbar-label b {
+    font-size: 11px;
+  }
+}
+@media (max-height: 520px) and (min-width: 500px) and (max-width: 775px) {
+  #suit {
+    bottom: 8px;
+    width: 154px;
+  }
+  #suit header {
+    display: none;
+  }
+  #hud {
+    --bar-x: calc(50% + 100px);
+    --slot: min(46px, calc((100vw - 246px) / 8));
+  }
+  #hotbar-label {
+    left: var(--bar-x);
+    max-width: calc(100vw - 220px);
+  }
+  #hotbar-label em {
+    display: none;
+  }
+}

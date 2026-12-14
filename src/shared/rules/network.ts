@@ -44,7 +44,10 @@ export const isPole = (m: Pick<MachineState, "type">) => m.type === "pole" || m.
 /** Batteries: store what the network has to spare and give it back when it falls short. */
 export const isBattery = (m: Pick<MachineState, "type">) => m.type === "battery";
 /** Machines that burn fuel for power (each its own `outputKW`): generators and steam turbines. */
-export const isGenerator = (m: Pick<MachineState, "type">) => MACHINES[m.type].outputKW > 0 && !isSolar(m);
+export const isGenerator = (m: Pick<MachineState, "type">) =>
+  MACHINES[m.type].outputKW > 0 && !isSolar(m) && !isBeam(m);
+/** Beam receivers: they give what the crown has sent them (shared/horizon/receiver.ts), before any fuel burns. */
+export const isBeam = (m: Pick<MachineState, "type">) => m.type === "beam_receiver";
 
 /** What a network holds and does, for the wrist-menu pages. */
 export interface NetworkStats {
@@ -85,6 +88,10 @@ export function networkStats(members: MachineState[]): NetworkStats {
       s.storeMJ += def.capacity;
       if (!m.adrift && (m.charge ?? 0) > 0) s.capacityKW += POWER.DISCHARGE_KW;
       s.usedKW += Math.max(0, -(m.flow ?? 0)); // what it gives (charging is drawn from the others' output)
+    } else if (isBeam(m)) {
+      s.generators++;
+      s.capacityKW += m.beamKW ?? 0; // what the crown is sending it now
+      s.usedKW += m.flow ?? 0;
     } else if (isGenerator(m)) {
       s.generators++;
       if (m.powered) s.capacityKW += def.outputKW;

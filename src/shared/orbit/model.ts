@@ -33,7 +33,8 @@ export interface Piece {
   remote?: boolean;
 }
 export interface Pilot extends Point {
-  zone: "ground" | "seat" | "station" | "eva";
+  /** "umbra" and "deep" belong to Proyecto Horizonte (shared/horizon): aboard its ship, and out at the deep base. */
+  zone: "ground" | "seat" | "station" | "eva" | "umbra" | "deep";
   oxygen: number;
   energy: number;
   boots: boolean;
@@ -71,6 +72,8 @@ export interface State {
   freight?: Route & { left: number; qty: number };
   heat: number;
   kw: number;
+  /** Energy the crown has sent the station's receivers and industry has not used yet (MJ; shared/horizon). */
+  beam?: number;
   pin?: Point;
   plan: Piece[];
 }

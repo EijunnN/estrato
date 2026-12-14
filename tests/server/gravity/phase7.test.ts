@@ -98,7 +98,7 @@ test("the five objectives read the real world, and the transit cargo closes the 
   expect(heard).toContainEqual({ t: "comms", text: LAUNCHED[7]! });
   expect(LAUNCHED[7]).toContain("abandonar la superficie"); // the bridge to what comes next
   campaign.handle(p, { t: "phase_begin", nexusId: nexus.id });
-  expect([campaign.state.phase, campaign.state.completed, LAST_EXPANSION]).toEqual([8, false, 8]); // orbital exploration follows the launch
+  expect([campaign.state.phase, campaign.state.completed, LAST_EXPANSION]).toEqual([8, false, 9]); // orbital exploration follows the launch
   expect([transitStage(campaign.state), stationStage(campaign.state)]).toEqual([2, 4]); // the ship is docked
   expect([4, 5, 6].map((phase) => transitStage({ phase, completed: true }))).toEqual([0, 0, 0]);
 });
@@ -152,5 +152,6 @@ test("older saves keep their campaign, and phase 7 cargo is clamped to what the 
   expect(sanitizeCampaign({ phase: 6, completed: true })).toMatchObject({ phase: 6, completed: true });
   expect(sanitizeCampaign({ phase: 7, done: ["warp", "plasma"] })).toMatchObject({ phase: 7, done: ["warp"] });
   expect(sanitizeCampaign({ phase: 7, cargo: { warp_engine: 99, coal: 5 } }).cargo).toEqual({ warp_engine: 4 });
-  expect(sanitizeCampaign({ phase: 9 }).phase).toBe(4);
+  expect(sanitizeCampaign({ phase: 9 }).phase).toBe(9); // Proyecto Horizonte (G8)
+  expect(sanitizeCampaign({ phase: 10 }).phase).toBe(4);
 });

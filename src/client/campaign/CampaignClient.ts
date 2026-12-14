@@ -44,7 +44,6 @@ export class CampaignClient {
     this.comms = new CommsBand(audio);
     this.station = new OrbitalStation(stage, scene.sky.giantDir);
     this.summary = new ColonySummary(() => {
-      hud.setPaused(!input.locked);
       input.requestLock();
     });
     this.finale = new FinaleSequence(stage, this.station, s, audio, this.summary, players);

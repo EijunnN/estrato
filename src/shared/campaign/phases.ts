@@ -11,6 +11,7 @@ import { EXPANSION_PHASES, EXPANSIONS } from "./expansions";
 
 export type ObjectiveId =
   | import("../orbit/catalog").Deed
+  | import("../horizon/catalog").HorizonDeed
   | "recon"
   | "first_power"
   | "smelt_nexus"
@@ -102,7 +103,7 @@ export { ENERGY_PHASE, QUANTUM_PHASE } from "./expansions";
 
 /** The room's campaign as saved and sent to players. */
 export interface CampaignState {
-  /** The phase in play, 1..4, or 5–7 after accepting an expansion (expansions.ts). */
+  /** The phase in play, 1..4, or 5–9 after accepting an expansion (expansions.ts). */
   phase: number;
   /** Objectives of the phase in play already met (they stay met). */
   done: ObjectiveId[];
@@ -172,6 +173,10 @@ export const objectivesMet = (s: CampaignState) => phaseDef(s).objectives.every(
 
 /** Every objective met and the cargo full: the phase may be sealed and launched from a nexus. */
 export const phaseReady = (s: CampaignState) => !s.completed && objectivesMet(s) && cargoFraction(s) >= 1;
+
+/** Objectives met in a phase that asks for no cargo (phase 9): it closes itself, with nothing to launch. */
+export const selfSealing = (s: CampaignState) =>
+  !s.completed && objectivesMet(s) && !Object.keys(phaseDef(s).cargo).length;
 
 export const isObjectiveId = (v: unknown): v is ObjectiveId => typeof v === "string" && OBJECTIVE_IDS.has(v);
 

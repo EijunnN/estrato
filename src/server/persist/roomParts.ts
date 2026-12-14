@@ -19,6 +19,7 @@ import type { DayClock } from "../world/DayClock";
 /** The parts of a room that hold saved state. */
 export interface RoomParts {
   orbit: import("../orbit/Orbit").Orbit;
+  horizon: Pick<import("../horizon/Horizon").Horizon, "save" | "load" | "view">;
   pins: import("../control/Pins").Pins;
   rovers: import("../vehicles/RoverSystem").RoverSystem;
   blueprints: BlueprintSystem;

@@ -2,7 +2,7 @@ import { readFileSync, statSync } from "node:fs";
 import { gzipSync } from "bun";
 
 /** Only these files are served: game models, foliage atlas and local AURA speech. */
-const ASSET = /^\/assets\/(world|machines|items|structures|character)\/[a-z0-9_-]+\.(glb|webp)$/;
+const ASSET = /^\/assets\/(world|machines|items|structures|character|horizon)\/[a-z0-9_-]+\.(glb|webp)$/;
 const TYPES: Record<string, string> = { mp3: "audio/mpeg", glb: "model/gltf-binary", webp: "image/webp" };
 
 interface Cached {

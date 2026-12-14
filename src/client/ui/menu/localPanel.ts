@@ -17,7 +17,7 @@ const MARKUP = `<span class="label">Salas locales</span>
 <ul class="saved-rooms local-rooms" id="l-saved"></ul>
 <p class="hint" id="l-hint"></p>
 <div class="actions">
-  <button type="button" class="ghost" id="l-import">Importar partida (.json)</button>
+  <button type="button" class="ghost" id="l-import">Importar partida</button>
   <input type="file" id="l-file" accept=".json,application/json" hidden />
 </div>`;
 
@@ -49,8 +49,8 @@ export class LocalPanel {
     this.mode = start;
     this.tabs.className = "segmented mode-tabs";
     this.tabs.innerHTML =
-      '<button type="button" data-mode="net">Multijugador (Servidor)</button><button type="button" data-mode="local">Local (Este dispositivo)</button>';
-    this.panel.querySelector("header")?.after(this.tabs);
+      '<button type="button" data-mode="net">Multijugador</button><button type="button" data-mode="local">Local</button>';
+    this.panel.querySelector("header")?.append(this.tabs);
     this.field.className = "field local-only";
     this.field.innerHTML = MARKUP;
     byId("m-saved-field").after(this.field);
@@ -72,7 +72,10 @@ export class LocalPanel {
     this.mode = mode;
     localStorage.setItem(MODE_KEY, mode);
     this.panel.dataset.mode = mode;
-    for (const b of this.tabs.querySelectorAll("button")) b.classList.toggle("on", b.dataset.mode === mode);
+    for (const b of this.tabs.querySelectorAll("button")) {
+      b.classList.toggle("on", b.dataset.mode === mode);
+      b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
+    }
     this.onMode(mode);
     if (mode === "local") void this.refresh();
   }
@@ -99,7 +102,7 @@ export class LocalPanel {
       this.note?.text ??
       (known
         ? `Continuarás «${here}» donde la dejaste. Se guarda sola en este dispositivo.`
-        : `«${here}» será una sala local nueva: solo en este dispositivo, sin servidor ni contraseña.`);
+        : `Se creará «${here}» en este dispositivo.`);
     this.list.innerHTML = this.rooms
       .map((r) => {
         const what = r.sandbox ? "Modo libre" : r.completed ? "Campaña completada" : `Fase ${r.phase ?? 1}`;
@@ -112,8 +115,7 @@ export class LocalPanel {
 <button type="button" class="ghost${sure ? " danger" : ""}" data-act="remove">${sure ? "¿Eliminar del todo?" : "Eliminar"}</button></em></li>`;
       })
       .join("");
-    if (!this.rooms.length)
-      this.list.innerHTML = '<li class="none">Aún no hay salas locales: escribe un nombre y entra.</li>';
+    this.list.hidden = !this.rooms.length;
   }
 
   private async clicked(e: Event) {

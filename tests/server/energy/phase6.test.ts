@@ -129,7 +129,7 @@ test("older saves keep their campaign: phases 1-4 as they were, anything unknown
   expect(sanitizeCampaign({ phase: 4, completed: true })).toMatchObject({ phase: 4, completed: true });
   expect(sanitizeCampaign({ phase: 2, done: ["compound"] })).toMatchObject({ phase: 2, done: ["compound"] });
   expect(sanitizeCampaign({ phase: 5, completed: true, done: ["plasma"] })).toMatchObject({ phase: 5, done: [] });
-  expect(sanitizeCampaign({ phase: 9 }).phase).toBe(4);
+  expect(sanitizeCampaign({ phase: 10 }).phase).toBe(4);
   expect(sanitizeCampaign(undefined)).toMatchObject({ phase: 1, completed: false });
   expect(sanitizeCampaign({ phase: 6, cargo: { fusion_cell: 99, coal: 5 } }).cargo).toEqual({ fusion_cell: 24 });
 });
