@@ -1,7 +1,9 @@
+import { onLocale } from "../../shared/i18n/locale";
 import { t } from "../../shared/i18n/t";
 import { bonus, contract, unlocked } from "../../shared/industry/contracts";
 
 import type { Input } from "../core/Input";
+import { translateDom } from "../i18n/dom";
 import type { Session, Welcome } from "../session/Session";
 import { order, stats } from "./readout";
 
@@ -21,9 +23,13 @@ export class IndustryPanel {
   ) {
     const d = this.panel;
     d.id = "industry";
-    d.innerHTML = `<header><b>R·I·G　 /　 ${t("industry.title")}</b><button id="metrics"></button><button id="leave">ESC ×</button></header>
+    d.innerHTML = `<header><b>R·I·G　 /　 <span data-t="industry.title"></span></b><button id="metrics"></button><button id="leave">ESC ×</button></header>
  <h2></h2><article></article><footer><span></span><button id="order"></button></footer>`;
     document.body.append(d);
+    translateDom(d); // the title follows the language with the rest of the page (i18n/dom.ts)
+    onLocale(() => {
+      if (d.isConnected && d.open) this.draw();
+    });
     const close = () => {
       d.close();
       input.requestLock();

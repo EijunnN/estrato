@@ -101,6 +101,7 @@ bun run check        # strict TypeScript + Biome + the whole test suite
 | | |
 |---|---|
 | [Gameplay reference](docs/GAMEPLAY.md) | Controls, the campaign and what follows it, every mechanic, the world |
+| [Industrial Revolution](docs/INDUSTRY.md) | The room-wide production contracts that follow the campaign |
 | [Development](docs/DEVELOPMENT.md) | Conventions, architecture, the two-language system, models, performance |
 | [Deployment](docs/DEPLOYMENT.md) | Docker or systemd, how deploys reach connected players, player reports |
 | [Contributing](CONTRIBUTING.md) | How to send a change |
