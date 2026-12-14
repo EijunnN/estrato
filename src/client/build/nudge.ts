@@ -1,6 +1,7 @@
 import * as T from "three";
 import { nextVariant } from "../../shared/build/families";
 import { ITEMS, type ItemId } from "../../shared/data/items";
+import { t } from "../../shared/i18n/t";
 import type { Inventory } from "../../shared/net/protocol";
 import type { Vec3 } from "../../shared/rules/beltCurve";
 import type { Input } from "../core/Input";
@@ -10,7 +11,8 @@ export function nudge(yaw: number, forward: number, right: number, step = 1) {
     s = Math.round(Math.sin(angle));
   return { x: (right * c - forward * s) * step, z: (-forward * c - right * s) * step };
 }
-export const lockHint = "BLOQUEADO · Flechas mover · Shift paso fino · Clic colocar · H soltar";
+/** What the prompt says while a position is locked (H). */
+export const lockHint = () => t("prompts.nudgeLocked");
 const ring = new T.RingGeometry(1.46, 1.52, 4, 1, Math.PI / 4);
 export class Nudge {
   private point?: Vec3;
@@ -36,12 +38,12 @@ export class Nudge {
     return !!this.point;
   }
   get hint() {
-    return performance.now() < this.until ? this.change : this.locked ? lockHint : "H bloquear";
+    return performance.now() < this.until ? this.change : this.locked ? lockHint() : t("prompts.nudgeLock");
   }
   variant(input: Input, item: ItemId, inv: Inventory) {
     const next = nextVariant(item, inv);
     if (!input.pressed("interact") || !next) return null;
-    this.change = `E variante · ${ITEMS[item].short} → ${ITEMS[next].short}`;
+    this.change = t("prompts.nudgeVariant", { a: ITEMS[item].short, b: ITEMS[next].short });
     this.until = performance.now() + 1400;
     return next;
   }

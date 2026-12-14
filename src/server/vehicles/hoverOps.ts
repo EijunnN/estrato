@@ -1,4 +1,5 @@
 import { MACHINES } from "../../shared/data/machines";
+import { t } from "../../shared/i18n/t";
 import type { MachineState } from "../../shared/net/protocol";
 import { altOf, HOVER, hoverSurface, isHover, NO_CHARGE } from "../../shared/vehicles/hover";
 import type { Drive } from "../../shared/vehicles/msgs";
@@ -34,9 +35,9 @@ export function steer(r: RoverState, m: Drive, d: Road, dt: number) {
     alt > HOVER.MAX_ALT ||
     Math.abs(alt - altOf(r)) > HOVER.LIFT * dt + 0.05
   )
-    return "Movimiento inválido";
+    return t("fleet.badMove");
   const cost = len * HOVER.COST * (Math.abs(speed) > HOVER.TOP + 0.5 ? HOVER.BOOST_COST : 1);
-  if ((len || speed) && r.fuelMJ <= cost) return NO_CHARGE;
+  if ((len || speed) && r.fuelMJ <= cost) return NO_CHARGE();
   const steps = Math.max(1, Math.ceil(len / 0.5));
   const at = { ...r, alt };
   for (let i = 1; i <= steps; i++) {
@@ -47,7 +48,7 @@ export function steer(r: RoverState, m: Drive, d: Road, dt: number) {
     at.y = Math.max(g.y - 0.5, Math.min(at.y, g.y + 40)); // it may still be floating down to it
   }
   const rest = hoverSurface(d, at).y;
-  if (y < rest - 0.6 || y > Math.max(r.y, rest) + 0.6) return "Altura inválida";
+  if (y < rest - 0.6 || y > Math.max(r.y, rest) + 0.6) return t("fleet.badHeight");
   r.fuelMJ -= cost;
   Object.assign(r, { x, y, z, yaw, pitch, roll, speed, steer: turn, braking, alt });
 }

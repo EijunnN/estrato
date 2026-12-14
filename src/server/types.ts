@@ -7,6 +7,8 @@ export interface SocketData {
   playerId: number;
   /** Asked for a sandbox room (`/ws?room=…&sandbox=1`). */
   sandbox?: boolean;
+  /** The language asked for when connecting (`&lang=en`), for what is said before the hello. */
+  lang?: string;
 }
 
 /**

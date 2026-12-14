@@ -11,7 +11,7 @@ En **Expedición guiada**, AURA explica la misión y acompaña tus primeros paso
 
 Pulsa **U** para repetir la indicación o **Mayús + U** para alternar entre **Expedición guiada**, **Solo consejos** y **Operador autónomo**. También puedes cambiar de modo en el menú de entrada y en pausa. Baja el volumen de AURA a cero para conservar solo los subtítulos.
 
-La voz de AURA se generó con Camila (español de Perú, `es-PE-CamilaNeural`) y se procesó con WORLD para darle un timbre robótico suave. Las locuciones se reproducen desde los recursos del juego. AURA reacciona a tu partida y no necesita micrófono ni servicios de conversación.
+La voz de AURA en español se generó con Camila (español de Perú, `es-PE-CamilaNeural`) y se procesó con WORLD para darle un timbre robótico suave. Las locuciones se reproducen desde los recursos del juego. AURA reacciona a tu partida y no necesita micrófono ni servicios de conversación.
 
 ## Capturas
 
@@ -52,6 +52,61 @@ Co-op: abre `http://<host>:3000/?room=mi-sala` en varias máquinas/pestañas (un
 - **Archivos pequeños**: máximo 200 líneas, una responsabilidad por archivo. Un test (`tests/codebase.test.ts`) falla si alguno se pasa.
 - **Tipado estricto**: sin `any` ni `as unknown as` (Biome lo bloquea). Mensajes de red y eventos tipados de punta a punta.
 - **GLSL en módulos propios** (`*.glsl.ts`, `*Shader.ts`) separado de la lógica.
+
+### Idiomas (ES / EN)
+
+El juego habla español e inglés. Quien entra por primera vez lo ve en español si su navegador está en español (`es`,
+`es-MX`…) y en inglés en cualquier otro caso; el selector **Español | English** está junto al título del menú, en
+Ajustes y en la pausa (Esc → Ajustes). El cambio se guarda en el navegador y se aplica al instante, sin recargar ni
+salir de la sala. Los ids (ítems, máquinas, recetas, tecnologías, fases, planos) no dependen del idioma: una partida
+guardada vale igual en los dos.
+
+- `src/shared/i18n/locale.ts`: el idioma activo (`setLocale`, `onLocale`, `detectLocale`, `withLocale`).
+- `src/shared/i18n/localize.ts`: las tablas del juego (`ITEMS`, `MACHINES`, tecnologías, fases, biomas…) conservan su
+  texto en español donde se definen y `localize` les superpone el inglés por id desde `i18n/catalog/en/`;
+  `ITEMS.coal.name` se lee en el idioma activo.
+- `src/shared/i18n/t.ts`: las frases que escriben las reglas (`t("rules.maxCables", { name, max })`), con un texto
+  por idioma en `i18n/messages/<idioma>/<dominio>.ts`, valores `{nombre}` y plurales `{n|uno|varios}`.
+- `tests/shared/i18n/`: paridad ES ↔ EN (claves, valores, tablas completas), inglés sin español colado y ningún
+  texto en español en `src/shared` ni en `src/server` fuera de las tablas y diccionarios traducidos.
+
+**Co-op bilingüe.** En una misma sala cada jugador lee al servidor en su idioma. El cliente lo dice al conectar
+(`/ws?…&lang=en` y `hello.lang`) y cada vez que cambia (`{ t: "lang" }`), en red y en las partidas offline; un cliente
+que no lo dice se atiende en español.
+
+- `Room.onText` atiende cada petición con `withLocale(jugador.locale, …)`: los rechazos que escribe el servidor con
+  `t("works.…")` (`i18n/messages/<idioma>/server/`) salen ya en el idioma de quien pidió.
+- `src/server/presence/Outbox.ts`: lo que oye toda la sala y lleva una frase (Control Orbital, líneas de sistema del
+  chat, obras de los bots) se escribe una vez por idioma con `announce(d, () => …)`; `told(p, () => …)` es para
+  escribirle a un jugador fuera de su propia petición. Los estados sin texto se difunden como siempre.
+- El chat guarda sus líneas de sistema como «cómo escribirlas», así quien entra después las lee en su idioma; lo que
+  teclean los jugadores no se toca. Nada de lo guardado depende del idioma.
+- `tests/server/i18n/` y `tests/client/i18n/live.test.ts`: dos jugadores en español e inglés en la misma sala, cambio
+  de idioma en caliente (en red y offline), la puerta (contraseña, nombre, sala llena) y el cliente antiguo.
+
+**Interfaz del cliente.** Todo lo que el cliente escribe en pantalla sale de los diccionarios
+`i18n/messages/<idioma>/client/` (`screen/` lobby, pausa y HUD; `holo/` la terminal holográfica; `field/` máquinas,
+órbita y Horizonte) y cambia al instante con el selector.
+
+- `src/client/index.html` no lleva frases propias: cada texto es `data-t="lobby.navPlay"` (o `data-t-title`,
+  `data-t-placeholder`, `data-t-aria-label`) y `src/client/i18n/dom.ts` lo escribe en el idioma activo al arrancar y
+  en cada cambio; el DOM que se crea en código se marca con `mark(el, clave)`.
+- La terminal y los paneles en Canvas llaman a `t()` al dibujar, y `HoloMenu` se redibuja al cambiar de idioma. Lo
+  que se pinta una sola vez (carteles, pantallas de máquina) lleva el idioma en su clave de cambio o se repinta con
+  `onLocale`. Ninguna tabla de módulo guarda texto ya traducido: guarda la clave.
+- `tests/client/i18n/`: la página sin texto fuera de claves, cambio en caliente del DOM, las vistas de la terminal
+  (Fabricar, Inventario, Tech, Guía y paneles de máquina) en los dos idiomas y un vocabulario único por término.
+
+**AURA en los dos idiomas.** Sus 63 líneas son el dominio `auraSay` del diccionario (subtítulo) y cada una tiene
+su locución por idioma: `assets/aura/<clave>.mp3` en español y `assets/aura/en/<clave>.mp3` en inglés (Ava,
+`en-US-AvaNeural`, con el mismo procesado y volumen que Camila). Lo que pide hacer en su tarjeta es el dominio
+`auraDo`. La voz carga el clip del idioma activo; si cambias de idioma mientras habla, se calla y el subtítulo pasa
+al nuevo idioma, y **U** la repite ya en él. Si un clip no carga o no se decodifica, queda el subtítulo.
+`tests/client/aura/voice.test.ts` exige las 63 líneas en ambos idiomas, un `.mp3` válido por línea e idioma y
+ningún clip huérfano.
+
+Las cuatro fases están completas: I1 (catálogo y reglas compartidas), I2 (servidor), I3 (interfaz del cliente) e
+I4 (AURA con voz y subtítulos). El detector de español recorre `shared`, `server` y `client` sin excepciones.
 
 ### Desplegar (factory.bezenti.com)
 

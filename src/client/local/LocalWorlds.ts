@@ -1,5 +1,6 @@
 import { LOADABLE_VERSIONS, type RoomSave } from "../../server/persist/roomSave";
 import { exportSave, localized, readSaveFile, saveProblem, summarize } from "../../server/persist/saveFile";
+import { t } from "../../shared/i18n/t";
 import { sanitizeRoom } from "../../shared/util/math";
 import { LocalHost } from "./LocalHost";
 import type { LocalRow, SaveDb } from "./saveDb";
@@ -83,7 +84,7 @@ export class LocalWorlds {
   async exportJson(room: string): Promise<string> {
     const name = sanitizeRoom(room);
     const save = await this.load(name);
-    if (!save) throw new Error(`No hay ninguna sala local «${name}».`);
+    if (!save) throw new Error(t("lobbyMore.noLocalRoom", { room: name }));
     return exportSave(name, save, this.now());
   }
 
@@ -101,9 +102,9 @@ export class LocalWorlds {
       const problem = saveProblem(JSON.parse(JSON.stringify(out.at(-1) ?? null)));
       if (problem) throw new Error(problem);
     } catch (e) {
-      throw new Error(`La partida está dañada y no se puede cargar (${e instanceof Error ? e.message : String(e)}).`);
+      throw new Error(t("lobbyMore.saveBroken", { reason: e instanceof Error ? e.message : String(e) }));
     }
-    if ((await this.has(room)) && !replace(room)) throw new Error("Importación cancelada.");
+    if ((await this.has(room)) && !replace(room)) throw new Error(t("lobbyMore.importCancelled"));
     await this.put(room, mine);
     return room;
   }

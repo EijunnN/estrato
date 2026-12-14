@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { t } from "../../shared/i18n/t";
 import { damp } from "../../shared/util/math";
 import type { Audio } from "../audio/Audio";
 import { ZipAudio } from "../audio/zipAudio";
@@ -16,11 +17,11 @@ const _back = new THREE.Vector3();
  */
 export function zipPrompt(s: Session, input: Input, o: THREE.Vector3, d: THREE.Vector3): InteractPrompt | null {
   const z = s.zipline;
-  if (z.riding) return { key: "F", label: `Soltar · ESPACIO saltar · ${Math.round(z.speed)} m/s · SHIFT acelerar` };
+  if (z.riding) return { key: "F", label: t("prompts.zipRelease", { speed: Math.round(z.speed) }) };
   z.scan(s.player, o, d);
   if (!z.near) return null;
   if (input.pressed("inspect") && z.grab(s.player)) s.zipFx.hook();
-  return { key: "F", label: "Tirolina" };
+  return { key: "F", label: t("prompts.zipline") };
 }
 
 /** What riding a zipline looks and sounds like: sparks off the pulley and its hiss, livelier on a live cable. */

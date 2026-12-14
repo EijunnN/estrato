@@ -1,6 +1,9 @@
 import { type Camera, Vector3 } from "three";
 import { MACHINES } from "../../shared/data/machines";
+import { getLocale } from "../../shared/i18n/locale";
+import { t } from "../../shared/i18n/t";
 import { portEnd } from "../../shared/rules/belts";
+import { translateDom } from "../i18n/dom";
 import type { WorldScene } from "../world/WorldScene";
 import type { Hint, Target } from "./guide";
 import { lines } from "./lines";
@@ -15,8 +18,9 @@ export class AuraView {
     this.card.id = "aura";
     this.pin.id = "aura-pin";
     this.pin.hidden = this.card.hidden = true;
-    this.card.innerHTML = `<header><b>◈ A U R A</b><i>▂▅▇▃▆▂</i><span></span></header><p></p><strong></strong><footer>U · Repetir　 Mayús + U · Cambiar asistencia</footer><meter min="0" max="12"></meter>`;
+    this.card.innerHTML = `<header><b>◈ A U R A</b><i>▂▅▇▃▆▂</i><span></span></header><p></p><strong></strong><footer data-t="aura.keys"></footer><meter min="0" max="12"></meter>`;
     this.card.setAttribute("aria-live", "polite");
+    translateDom(this.card);
     document.getElementById("hud")!.append(this.pin, this.card);
   }
   show(h: Hint | undefined, menu: boolean, speaking: boolean) {
@@ -26,10 +30,10 @@ export class AuraView {
     if (!h) return;
     this.card.classList.toggle("talk", speaking);
     this.card.classList.toggle("compact", menu);
-    const key = h.line + h.action + h.step;
+    const key = h.line + h.action + h.step + getLocale();
     if (key === this.last) return;
     this.last = key;
-    this.card.querySelector("span")!.textContent = h.step ? `INICIACIÓN　${h.step}/12` : "ENLACE ORBITAL";
+    this.card.querySelector("span")!.textContent = h.step ? t("aura.training", { step: h.step }) : t("aura.link");
     this.card.querySelector("p")!.textContent = lines[h.line];
     this.card.querySelector("strong")!.textContent = h.action;
     const bar = this.card.querySelector("meter")!;

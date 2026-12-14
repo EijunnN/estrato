@@ -1,4 +1,5 @@
 import { HEALTH, NET } from "../../shared/data/constants";
+import { isLocale, type Locale } from "../../shared/i18n/locale";
 import {
   type GearState,
   type Inventory,
@@ -18,6 +19,8 @@ export interface ServerPlayer {
   ownerKey: string;
   state: PlayerNetState;
   joined: boolean;
+  /** The language they read in: answers and the room's announcements reach them in it. */
+  locale: Locale;
   lastMineAt: number;
   inventory: Inventory;
   queue: CraftQueue;
@@ -36,6 +39,7 @@ export function newPlayer(ws: GameSocket, id: number, height: (x: number, z: num
   const info = { id, name: `Pionero ${id}`, hue: 30 };
   const fresh = {
     joined: false,
+    locale: isLocale(ws.data.lang) ? ws.data.lang : ("es" as Locale),
     lastMineAt: 0,
     inventory: {},
     queue: new CraftQueue(),

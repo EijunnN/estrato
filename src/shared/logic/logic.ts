@@ -1,5 +1,6 @@
 import { type ItemId, isItemId } from "../data/items";
 import { MACHINES, type MachineType } from "../data/machines";
+import { t } from "../i18n/t";
 import type { MachineState } from "../net/protocol";
 import type { Cmp, LogicCfg } from "./fields";
 
@@ -91,6 +92,6 @@ export function describe(cfg: LogicCfg, target: Pick<MachineState, "type"> | und
     ? cfg.item && target.type === "storage"
       ? itemName
       : MACHINES[target.type].name
-    : "Red eléctrica";
-  return `${what ?? "Almacén"} ${cfg.cmp} ${cfg.value} ${unitOf(cfg, target)}`;
+    : t("status.gridName");
+  return `${what ?? t("status.storeName")} ${cfg.cmp} ${cfg.value} ${unitOf(cfg, target)}`;
 }

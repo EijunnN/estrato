@@ -1,3 +1,6 @@
+import { EN_STRUCTURES } from "../i18n/catalog/en/world/structures";
+import { localize } from "../i18n/localize";
+import { STRUCTURES } from "../structures/catalog";
 import type { STRUCTURE_ITEMS } from "./catalog/structures";
 export type StructureType = keyof typeof STRUCTURE_ITEMS;
 
@@ -47,6 +50,9 @@ const HALF = STRUCTURE.GRID / 2;
 export const STEP_UP = 1.5;
 
 export { isStructureType, STRUCTURE_FOR_ITEM, STRUCTURES, type StructureDef } from "../structures/catalog";
+
+// Structure names follow the language (they are the item names without the size, built at load).
+localize("structures", STRUCTURES, { en: EN_STRUCTURES }, ["name"]);
 
 export const isRoof = (t: StructureType) => t === "roof" || t === "skylight_roof";
 export const isDeck = (t: StructureType) => t === "foundation" || t === "grav_foundation" || isRoof(t);

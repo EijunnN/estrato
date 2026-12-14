@@ -1,4 +1,5 @@
 import { MACHINES } from "../../shared/data/machines";
+import { t } from "../../shared/i18n/t";
 import type { MachineState } from "../../shared/net/protocol";
 import { isConsumer } from "../../shared/rules/network";
 import { checkWire, maxSpan } from "../../shared/rules/wiring";
@@ -29,9 +30,9 @@ export class WireSystem {
   wire(p: ServerPlayer, a: number, b: number) {
     const ma = this.sim.all.get(a);
     const mb = this.sim.all.get(b);
-    if (!ma || !mb) return this.fail(p, "Esa máquina ya no existe");
+    if (!ma || !mb) return this.fail(p, t("works.machineGone"));
     const reach = maxSpan(ma, mb);
-    if (!this.near(p, ma, reach) || !this.near(p, mb, reach)) return this.fail(p, "Acércate más a las máquinas");
+    if (!this.near(p, ma, reach) || !this.near(p, mb, reach)) return this.fail(p, t("works.nearMachines"));
     if (!this.connect(p, ma, mb)) return;
     // A line ends at a machine that draws power: the next cable starts again from the source.
     this.d.send(p, { t: "wired", ok: true, end: isConsumer(mb) ? ma.id : mb.id });
@@ -43,9 +44,9 @@ export class WireSystem {
    */
   wirePole(p: ServerPlayer, from: number, x: number, z: number, rot: number, kind: PoleKind = "pole") {
     const mf = this.sim.all.get(from);
-    if (!mf) return this.fail(p, "Esa máquina ya no existe");
-    if (!this.near(p, mf, maxSpan(mf, { type: kind }))) return this.fail(p, "Acércate más a la máquina");
-    if ((p.inventory[kind] ?? 0) < 1) return this.fail(p, kind === "pole" ? "No tienes postes" : "No tienes torres");
+    if (!mf) return this.fail(p, t("works.machineGone"));
+    if (!this.near(p, mf, maxSpan(mf, { type: kind }))) return this.fail(p, t("works.nearMachine"));
+    if ((p.inventory[kind] ?? 0) < 1) return this.fail(p, kind === "pole" ? t("works.noPoles") : t("works.noTowers"));
     // Check the span against where the pole would stand before building anything.
     const probe = checkWire(mf, { id: -1, type: kind, x, z }, this.sim.cables.values(), p.inventory);
     if (!probe.ok) return this.fail(p, probe.reason);
@@ -61,7 +62,7 @@ export class WireSystem {
     const ends = c ? [this.sim.all.get(c.a), this.sim.all.get(c.b)] : [];
     const [a, b] = ends;
     if (!c || !a || !b || !ends.some((m) => m && this.near(p, m, maxSpan(a, b)))) return;
-    if (!this.d.fits(p, [["cable", c.cost]])) return this.fail(p, "Inventario lleno: no caben los rollos");
+    if (!this.d.fits(p, [["cable", c.cost]])) return this.fail(p, t("works.fullRolls"));
     this.sim.removeCable(id);
     this.d.broadcast({ t: "uncable", ids: [id] });
     this.d.give(p, "cable", c.cost);

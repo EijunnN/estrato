@@ -1,4 +1,5 @@
 import { colors, MAX_PINS, type Pin, type PinMsg } from "../../shared/control/pins";
+import { t } from "../../shared/i18n/t";
 import type { MapSource } from "../holo/map/MapSource";
 import type { HoloContext } from "../holo/pages/context";
 export class MapPins {
@@ -45,17 +46,13 @@ export class MapPins {
     const y = p.y > 500 ? 128 : 526;
     ui.fill(161, y, 634, 102, "#031823fa");
     ui.stroke(161, y, 634, 102, tone, 2);
-    ui.text(`◆   ${d.name || "Nombre del marcador"}${d.id ? "" : " ▏"}`, 184, y + 32, {
+    ui.text(`◆   ${d.name || t("hudMore.pinName")}${d.id ? "" : " ▏"}`, 184, y + 32, {
       size: 22,
       bold: true,
       color: tone,
     });
     ui.text(
-      d.id
-        ? "SUPR eliminar para todos    ·    TAB cancelar"
-        : this.list.length >= MAX_PINS
-          ? "Límite de marcadores alcanzado · TAB salir"
-          : "← → color    ·    ENTER compartir    ·    TAB cancelar",
+      d.id ? t("hudMore.pinHintDel") : this.list.length >= MAX_PINS ? t("hudMore.pinLimit") : t("hudMore.pinHint"),
       184,
       y + 74,
       { size: 16 },

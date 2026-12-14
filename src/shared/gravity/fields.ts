@@ -1,3 +1,5 @@
+import { EN_FIELD_MODES } from "../i18n/catalog/en/world/gravityModes";
+import { localize } from "../i18n/localize";
 import type { MachineState } from "../net/protocol";
 
 /** What a gravity machine keeps besides the usual: a field generator's mode and reach, a coupler's partner. */
@@ -23,6 +25,9 @@ export const FIELD_MODES = [
   { name: "Sustentación industrial", gravity: 0.2, load: 0.75 },
 ] as const;
 type Field = Pick<MachineState, "type" | "field" | "reach" | "span">;
+// The mode names follow the language: each mode is localized in place, by its index.
+const MODES_BY_INDEX: Record<string, { name: string }> = Object.fromEntries(FIELD_MODES.map((m, i) => [i, m]));
+localize("gravity.modes", MODES_BY_INDEX, { en: EN_FIELD_MODES }, ["name"]);
 export const fieldMode = (m: Field) => FIELD_MODES[m.field ?? 0] ?? FIELD_MODES[0];
 export const fieldReach = (m: Field) => Math.min(FIELD.MAX, Math.max(FIELD.MIN, m.reach ?? FIELD.DEFAULT));
 /** Share of its 2.4 MW a field generator draws: by the area it covers and how hard the mode bends gravity. */

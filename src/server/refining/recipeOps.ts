@@ -2,8 +2,9 @@ import { contractHint } from "../../shared/campaign/expansions";
 import type { ItemId } from "../../shared/data/items";
 import { assembleRecipe } from "../../shared/data/production/assembling";
 import { refineRecipe } from "../../shared/data/production/refining";
-import { type TechState, techDone } from "../../shared/data/tech";
+import { TECH_BY_ID, type TechState, techDone } from "../../shared/data/tech";
 import { forgeRecipe } from "../../shared/gravity/forge";
+import { t } from "../../shared/i18n/t";
 import type { MachineState } from "../../shared/net/protocol";
 import { FLUIDS, type FluidKind } from "../../shared/refining/fluids";
 import { cycleOf, MAKERS } from "../../shared/rules/production";
@@ -27,10 +28,19 @@ export function recipeInputs(m: MachineState): ItemId[] | undefined {
   return cycleOf(m)?.uses.map(([item]) => item);
 }
 
+/** The machine whose recipe changes, for the "empty it first" refusal. */
+type Maker = "forge" | "assembler" | "refinery" | "manufacturer";
+const FULL: Record<Maker, () => string> = {
+  forge: () => t("plant.refineFullForge"),
+  assembler: () => t("plant.refineFullAssembler"),
+  refinery: () => t("plant.refineFullRefinery"),
+  manufacturer: () => t("plant.refineFullManufacturer"),
+};
+
 /** Swap the recipe: the old ingredients go back to the player (all of them, or the change is refused). */
-export function swap(m: MachineState, recipe: string, ctx: RecipeCtx, what: string): boolean {
+export function swap(m: MachineState, recipe: string, ctx: RecipeCtx, what: Maker): boolean {
   const back = (Object.entries(m.input) as [ItemId, number][]).filter(([, n]) => n > 0);
-  if (!ctx.giveBack(back)) return ctx.fail(`Inventario lleno: vacía antes ${what}`);
+  if (!ctx.giveBack(back)) return ctx.fail(FULL[what]());
   m.input = {};
   m.recipe = recipe;
   m.progress = 0;
@@ -42,18 +52,18 @@ export const altLocked = (r: { id: string; alt?: boolean; name?: string }, ctx: 
   !!r.alt &&
   !!ctx.alts &&
   !ctx.alts(r.id) &&
-  ctx.fail(`${r.name ?? "Receta"} (ALT): abre antes la cápsula que la guarda`) === false;
+  ctx.fail(t("plant.refineAltLocked", { name: r.name ?? t("plant.refineRecipeFallback") })) === false;
 
 /** Pick an assembler's recipe; what it made stays to collect. */
 export function assemblerRecipe(m: MachineState, id: unknown, ctx: RecipeCtx): boolean {
   if (m.type === "field_forge") {
     const f = forgeRecipe(id);
-    return !!f && m.recipe !== f.id && swap(m, f.id, ctx, "la forja");
+    return !!f && m.recipe !== f.id && swap(m, f.id, ctx, "forge");
   }
   const r = assembleRecipe(id);
   if (m.type !== "assembler" || !r || m.recipe === r.id || altLocked(r, ctx)) return false;
   if (r.tech && ctx.tech && !techDone(ctx.tech, r.tech)) return ctx.fail(contractHint(r.tech));
-  return swap(m, r.id, ctx, "el ensamblador");
+  return swap(m, r.id, ctx, "assembler");
 }
 
 /**
@@ -64,11 +74,12 @@ export function assemblerRecipe(m: MachineState, id: unknown, ctx: RecipeCtx): b
 export function refineryRecipe(m: MachineState, id: unknown, ctx: RecipeCtx): boolean {
   const r = refineRecipe(id);
   if (m.type !== "refinery" || !r || m.recipe === r.id || altLocked(r, ctx)) return false;
-  if (r.tech && ctx.tech && !techDone(ctx.tech, r.tech)) return ctx.fail(`${r.name}: necesita Energía Nuclear`);
+  if (r.tech && ctx.tech && !techDone(ctx.tech, r.tech))
+    return ctx.fail(t("plant.refineNeedTech", { name: r.name, tech: TECH_BY_ID.nuclear.name }));
   const around = ctx.around();
   if (around && around !== r.fluid)
-    return ctx.fail(`La tubería lleva ${FLUIDS[around].name}: esta receta necesita ${FLUIDS[r.fluid].name}`);
-  if (!swap(m, r.id, ctx, "la refinería")) return false;
+    return ctx.fail(t("plant.refineFluidClash", { have: FLUIDS[around].name, need: FLUIDS[r.fluid].name }));
+  if (!swap(m, r.id, ctx, "refinery")) return false;
   if (m.fluid !== r.fluid) {
     m.water = 0;
     m.fluid = r.fluid;

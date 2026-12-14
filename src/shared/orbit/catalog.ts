@@ -1,6 +1,9 @@
 import type { PhaseDef } from "../campaign/phases";
+import { localizePhase } from "../campaign/phaseText";
 import type { ItemBody, ItemId } from "../data/items";
 import type { TechDef } from "../data/tech";
+import { EN_MODULES, EN_ORBITAL } from "../i18n/catalog/en/campaign/orbit";
+import { localizeText } from "../i18n/localize";
 import type { Inventory } from "../net/protocol";
 
 function part(name: string, description: string, color: string): ItemBody {
@@ -40,46 +43,55 @@ export const goals = {
   scope: "Construye el observatorio gravitacional",
 };
 export type Deed = keyof typeof goals;
-export const orbitalPhase: PhaseDef = {
-  n: 8,
-  name: "Más allá de la atmósfera",
-  objectives: (Object.keys(goals) as Deed[]).map((id, i) => ({
-    id,
-    name: [
-      "Puerto Estrato",
-      "Acoplamiento",
-      "Paseo espacial",
-      "Minería orbital",
-      "Microgravedad",
-      "Puente logístico",
-      "Observatorio",
-    ][i]!,
-    hint: goals[id],
-  })),
-  cargo: { orbital_alloy: 4, gravity_lens: 2, singular_sensor: 2, dark_core: 1 },
-};
+export const orbitalPhase: PhaseDef = localizePhase(
+  {
+    n: 8,
+    name: "Más allá de la atmósfera",
+    objectives: (Object.keys(goals) as Deed[]).map((id, i) => ({
+      id,
+      name: [
+        "Puerto Estrato",
+        "Acoplamiento",
+        "Paseo espacial",
+        "Minería orbital",
+        "Microgravedad",
+        "Puente logístico",
+        "Observatorio",
+      ][i]!,
+      hint: goals[id],
+    })),
+    cargo: { orbital_alloy: 4, gravity_lens: 2, singular_sensor: 2, dark_core: 1 },
+  },
+  EN_ORBITAL,
+);
 export const portCost: Inventory = { heavy_frame: 24, superconductor: 16, antigrav_core: 4, quantum_core: 6 };
 export const shipCost: Inventory = { warp_engine: 2, orbital_module: 4, field_stabilizer: 6 };
-export const modules = {
-  deck: "Cimiento orbital",
-  hull: "Panel de casco",
-  glass: "Ventana panorámica",
-  tube: "Pasillo presurizado",
-  hab: "Hábitat",
-  lock: "Esclusa",
-  dock: "Acoplador",
-  ring: "Anillo gravitatorio",
-  antenna: "Antena",
-  solar: "Panel solar",
-  radiator: "Radiador",
-  extractor: "Extractor + dron",
-  smelt: "Fundidora de microgravedad",
-  refine: "Refinador de vacío",
-  lab: "Laboratorio orbital",
-  assemble: "Ensamblador espacial",
-  scope: "Observatorio",
-};
-export type Kind = keyof typeof modules;
+export type Kind =
+  | ("deck" | "hull" | "glass" | "tube" | "hab" | "lock" | "dock" | "ring" | "antenna")
+  | ("solar" | "radiator" | "extractor" | "smelt" | "refine" | "lab" | "assemble" | "scope");
+export const modules: Record<Kind, string> = localizeText(
+  "modules",
+  {
+    deck: "Cimiento orbital",
+    hull: "Panel de casco",
+    glass: "Ventana panorámica",
+    tube: "Pasillo presurizado",
+    hab: "Hábitat",
+    lock: "Esclusa",
+    dock: "Acoplador",
+    ring: "Anillo gravitatorio",
+    antenna: "Antena",
+    solar: "Panel solar",
+    radiator: "Radiador",
+    extractor: "Extractor + dron",
+    smelt: "Fundidora de microgravedad",
+    refine: "Refinador de vacío",
+    lab: "Laboratorio orbital",
+    assemble: "Ensamblador espacial",
+    scope: "Observatorio",
+  },
+  { en: EN_MODULES },
+);
 export function cost(k: Kind): Inventory {
   if (k === "scope") return { singular_sensor: 2, dark_core: 1, orbital_alloy: 3 };
   if (k === "extractor") return { heavy_frame: 2, drone: 1 };

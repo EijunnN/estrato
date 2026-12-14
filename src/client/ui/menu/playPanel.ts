@@ -1,6 +1,9 @@
+import { onLocale } from "../../../shared/i18n/locale";
+import { t } from "../../../shared/i18n/t";
 import { sanitizeRoom } from "../../../shared/util/math";
 import { inviteUrl, MAX_PASS, roomKey } from "../../app/roomKeys";
 import { type Settings, saveSettings } from "../../app/settings";
+import { mark, translateDom } from "../../i18n/dom";
 import { byId } from "../dom";
 
 const HUES = [24, 8, 45, 95, 160, 195, 220, 265, 300, 340];
@@ -10,16 +13,13 @@ const ROOM_WORDS = ["basalto", "cobalto", "ambar", "cuarzo", "nebula", "zafiro",
 function accessFields(after: Element | null) {
   const row = document.createElement("label");
   row.className = "toggle net-only";
-  row.innerHTML = '<input type="checkbox" id="m-private" /><span></span>Sala privada';
+  row.innerHTML = '<input type="checkbox" id="m-private" /><span></span><bdi data-t="lobbyMore.privateRoom"></bdi>';
+  translateDom(row);
   const pass = document.createElement("input");
-  Object.assign(pass, {
-    id: "m-pass",
-    type: "password",
-    ariaLabel: "Contraseña de la sala",
-    maxLength: MAX_PASS,
-    placeholder: "Contraseña (opcional)",
-  });
+  Object.assign(pass, { id: "m-pass", type: "password", maxLength: MAX_PASS });
   Object.assign(pass, { autocomplete: "new-password", spellcheck: false });
+  mark(pass, "lobbyMore.passLabel", "aria-label");
+  mark(pass, "lobbyMore.passPh", "placeholder");
   const box = document.createElement("div");
   box.className = "input-row net-only";
   box.append(pass);
@@ -54,6 +54,12 @@ export class PlayPanel {
     this.name.value = settings.name;
     this.room.value = loadedRoom;
     this.sandbox.checked = new URLSearchParams(location.search).get("sandbox") === "1";
+    this.hint.removeAttribute("data-t"); // from here on the hint follows the room field
+    this.paintHint();
+    onLocale(() => {
+      this.renderSwatches();
+      this.paintHint();
+    });
     this.renderSwatches();
     this.swatches.addEventListener("click", (e) => this.pickHue(e));
     this.name.addEventListener("change", () => {
@@ -96,7 +102,7 @@ export class PlayPanel {
   private renderSwatches() {
     this.swatches.innerHTML = HUES.map((h) => {
       const on = h === this.settings.hue ? " on" : "";
-      return `<button type="button" class="swatch${on}" aria-pressed="${!!on}" data-h="${h}" style="--c:hsl(${h} 80% 48%)" aria-label="Color ${h}"></button>`;
+      return `<button type="button" class="swatch${on}" aria-pressed="${!!on}" data-h="${h}" style="--c:hsl(${h} 80% 48%)" aria-label="${t("lobbyMore.swatch", { h })}"></button>`;
     }).join("");
   }
 
@@ -109,10 +115,13 @@ export class PlayPanel {
     this.swatches.querySelector<HTMLButtonElement>(".on")?.focus({ preventScroll: true });
   }
 
-  private updateHint() {
+  private paintHint() {
     const r = this.selectedRoom();
-    this.hint.textContent =
-      r === this.loadedRoom ? "Comparte el enlace para jugar en equipo." : `Al entrar se generará el mundo de «${r}».`;
+    this.hint.textContent = r === this.loadedRoom ? t("lobby.roomHint") : t("lobbyMore.hintWorld", { room: r });
+  }
+
+  private updateHint() {
+    this.paintHint();
     this.updateAccess();
     this.onRoomChange();
   }
@@ -130,8 +139,8 @@ export class PlayPanel {
     const url = inviteUrl(location.origin, room, this.access.pass.value || roomKey(room)?.pass);
     try {
       await navigator.clipboard.writeText(url);
-      this.copy.textContent = "¡Copiado!";
-      setTimeout(() => (this.copy.textContent = "Copiar enlace"), 1500);
+      mark(this.copy, "lobbyMore.copied");
+      setTimeout(() => mark(this.copy, "lobby.copyLink"), 1500);
     } catch {
       this.error.textContent = url;
     }

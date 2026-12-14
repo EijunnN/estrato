@@ -1,6 +1,7 @@
 import { techDone } from "../../shared/data/tech";
 import type { HorizonDeed } from "../../shared/horizon/catalog";
 import type { HorizonCommand } from "../../shared/horizon/model";
+import { t } from "../../shared/i18n/t";
 import type { Deed } from "../../shared/orbit/catalog";
 import type { Command, Pilot, Point, Save, View } from "../../shared/orbit/model";
 import { distance, initial, pilot, rocks } from "../../shared/orbit/model";
@@ -85,7 +86,7 @@ export class Orbit {
       op = m.op,
       id = p.info.id;
     const a = this.crew.get(p.ownerKey) ?? pilot();
-    if (far(a)) return op === "move" ? undefined : "Estás fuera de la estación";
+    if (far(a)) return op === "move" ? undefined : t("orbitOps.outOfStation");
     if (op === "move") {
       if (a.zone !== "station" && a.zone !== "eva") return;
       const q = m.point;
@@ -95,13 +96,13 @@ export class Orbit {
     }
     const free = !!this.deps.research?.state.sandbox;
     if (op === "port") return assemble(this, p, a, op, free);
-    if (!s.port) return "Construye el puerto primero";
+    if (!s.port) return t("orbitOps.buildPortFirst");
     if (
       a.zone === "ground" &&
       Math.hypot(p.state.x - s.port.x, p.state.z - s.port.z) > 24 &&
       !["rescue", "route"].includes(op)
     )
-      return "Acércate al puerto";
+      return t("orbitOps.nearPort");
     if (op === "ship" && a.zone === "ground") return assemble(this, p, a, op, free);
     if (op === "rescue") {
       const target = this.players.get(m.index ?? id);
@@ -125,10 +126,10 @@ export class Orbit {
       if (op === "rig" && a.zone === "eva") return rig(s, a, this.belt, free);
       if (op === "mine" && a.zone === "eva") {
         const rock = this.belt.find((b) => distance(a, b) < b.radius + 5);
-        if (!rock) return "Acércate a menos de 5 m de la roca";
+        if (!rock) return t("orbitOps.nearRock");
         if ((this.mine.get(id) ?? 0) > 0) return;
         this.mine.set(id, 1);
-        if ((s.stock[rock.ore] ?? 0) > 9996) return "Almacén orbital lleno";
+        if ((s.stock[rock.ore] ?? 0) > 9996) return t("orbitOps.stockFull");
         s.stock[rock.ore] = (s.stock[rock.ore] ?? 0) + 3;
         this.note("rock");
         return;

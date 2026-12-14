@@ -1,3 +1,5 @@
+import { withLocale } from "../../shared/i18n/locale";
+import { t } from "../../shared/i18n/t";
 import type { ClientMsg, ServerMsg } from "../../shared/net/protocol";
 import type { RoomParts, RoomSave } from "../persist/roomSave";
 import type { SavedSpawn } from "../state/PlayerSpawns";
@@ -13,10 +15,20 @@ export interface HelloAccess {
   private?: unknown;
 }
 
-/** Why a hello is turned away, with the WebSocket close code the client gets. */
+/** Why a hello is turned away (read in the language of whoever knocks), with the close code the client gets. */
 export const REFUSED = {
-  pass: { code: 4003, message: "Contraseña incorrecta para esta sala privada." },
-  name: { code: 4004, message: "Ese nombre ya pertenece a otro operador en esta sala." },
+  pass: {
+    code: 4003,
+    get message() {
+      return t("room.badPass");
+    },
+  },
+  name: {
+    code: 4004,
+    get message() {
+      return t("room.nameTaken");
+    },
+  },
 } as const;
 
 /** Close code for a socket replaced by a newer one of the same operator (they reconnected or opened another tab). */
@@ -75,7 +87,10 @@ export class RoomGate {
     }
     for (const old of [...room.players].filter((o) => o.joined && o.ownerKey === door.key)) {
       room.remove(old.ws);
-      old.ws.close(REPLACED, "Sesión abierta en otro lugar");
+      old.ws.close(
+        REPLACED,
+        withLocale(old.locale, () => t("room.replaced")),
+      );
     }
     p.info = { id: p.info.id, name, hue: sanitizeHue(hello.hue) };
     p.ownerKey = door.key;

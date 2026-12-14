@@ -4,6 +4,7 @@ import { ITEMS, type ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
 import { BELT_ITEM, beltTier } from "../../shared/data/ports";
 import { STRUCTURES } from "../../shared/data/structures";
+import { t } from "../../shared/i18n/t";
 import type { Input } from "../core/Input";
 import type { Session } from "../session/Session";
 import { stopModes } from "../session/tools";
@@ -26,14 +27,14 @@ type Pick = { item: ItemId; start: () => void };
 export function updateQuickKeys(s: Session, input: Input, o: THREE.Vector3, d: THREE.Vector3) {
   if (input.pressed("copyConfig") || input.pressed("pasteConfig")) {
     const m = s.machines.aim(o, d, USE_REACH);
-    if (!m) s.toast("Apunta a una máquina para copiar o pegar su configuración", "#ffc04a");
+    if (!m) s.toast(t("prompts.aimMachine"), "#ffc04a");
     else s.toast(...useConfig(input.pressed("copyConfig") ? "copy" : "paste", m, (msg) => s.net.send(msg)));
   }
   if (!input.pressed("pick")) return;
   const pick = picked(s, o, d);
   if (!pick) return;
   if ((s.inventory[pick.item] ?? 0) <= 0) {
-    s.toast(`No tienes ${ITEMS[pick.item].name} en el inventario`, "#ff8a50");
+    s.toast(t("prompts.noStock", { name: ITEMS[pick.item].name }), "#ff8a50");
     return;
   }
   stopModes(s);

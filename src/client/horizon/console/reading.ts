@@ -1,6 +1,7 @@
 import { ECHO, SLOTS } from "../../../shared/horizon/catalog";
 import type { HState } from "../../../shared/horizon/model";
 import { reading, STORM, stormAt, WINDOW, windowAt } from "../../../shared/horizon/sim";
+import { t as tr } from "../../../shared/i18n/t";
 import { clock, dot, line, meter, orbit, pct, spans } from "./svg";
 
 /** Nominal power of the disc at the working orbit (MW): what the readings are scaled to. */
@@ -33,7 +34,7 @@ export function discChart(h: HState, seed: number, t: number) {
     if (p[1] > 150)
       s += `<circle class="hz-flare" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(2 + 4 * r.activity).toFixed(1)}"/>`;
   }
-  s += `<text class="hz-cap" x="260" y="232" text-anchor="middle">${h.route ? "ÓRBITA DE TRABAJO FIJADA" : "ÓRBITA DE TRABAJO SIN FIJAR"}</text>`;
+  s += `<text class="hz-cap" x="260" y="232" text-anchor="middle">${tr(h.route ? "deepUi.rdSet" : "deepUi.rdUnset")}</text>`;
   for (let i = 0; i < SLOTS; i++) {
     const p = h.probes.find((q) => q.slot === i);
     s += dot(
@@ -43,7 +44,7 @@ export function discChart(h: HState, seed: number, t: number) {
       p ? `S${i + 1}` : "",
     );
   }
-  s += dot(orbit(2.5 + t / 900, 244, 128), 6, "hz-colony", "COLONIA");
+  s += dot(orbit(2.5 + t / 900, 244, 128), 6, "hz-colony", tr("deepUi.rdColony"));
   return `${s}</svg>`;
 }
 
@@ -52,7 +53,7 @@ export function forecast(seed: number, t: number) {
   const at = (k: number) => reading(seed, t + k * 300);
   return `<svg class="hz-strip" viewBox="0 0 520 74">${spans((k) => at(k).distortion < WINDOW, 100, 0, 6, 520, 52, "hz-open")}${spans((k) => at(k).activity > STORM, 100, 0, 6, 520, 52, "hz-storm")}
 <path class="hz-limit" d="M0 ${(58 - 52 * WINDOW).toFixed(1)}H520"/><path class="hz-trace" d="${line((k) => at(k).distortion, 100, 0, 6, 520, 52)}"/>
-<text x="2" y="72">AHORA</text><text x="518" y="72" text-anchor="end">+5 MIN</text><text x="260" y="72" text-anchor="middle">DISTORSIÓN · VENTANAS DE APROXIMACIÓN</text></svg>`;
+<text x="2" y="72">${tr("deepUi.rdNow")}</text><text x="518" y="72" text-anchor="end">+5 MIN</text><text x="260" y="72" text-anchor="middle">${tr("deepUi.rdWindows")}</text></svg>`;
 }
 
 export function readingPage(h: HState, seed: number, t: number) {
@@ -61,16 +62,16 @@ export function readingPage(h: HState, seed: number, t: number) {
   const st = stormAt(seed, t);
   const band = (i: number) => reading(seed, t + 24 - i * 12).activity;
   const side =
-    meter("ACTIVIDAD", r.activity, pct(r.activity), r.activity > STORM ? "red" : "amber") +
-    meter("DISTORSIÓN", r.distortion, pct(r.distortion), r.distortion < WINDOW ? "mint" : "cyan") +
-    meter("FLUJO", r.flux, `${Math.round(r.flux * NOMINAL_MW)} MW`, "amber") +
-    meter("ESTABILIDAD", r.stability, pct(r.stability), r.stability < 0.4 ? "red" : "mint") +
-    `<h4>BANDAS</h4>${meter("GAMMA", band(0), "+24 s", "amber")}${meter("RAYOS X", band(1), "+12 s", "amber")}${meter("RADIO", band(2), "ahora", "amber")}` +
-    `<p class="${w.open ? "ok" : ""}">${w.open ? `Ventana abierta · ${clock(w.left)}` : `Próxima ventana en ${clock(w.wait)}`}</p>` +
-    `<p class="${st.on ? "bad" : ""}">${st.on ? `Perturbación en curso · ${clock(st.left)}` : st.wait >= 600 ? "Sin perturbaciones a la vista" : `Perturbación en ${clock(st.wait)}`}</p>`;
+    meter(tr("deepUi.rdActivity"), r.activity, pct(r.activity), r.activity > STORM ? "red" : "amber") +
+    meter(tr("deepUi.rdDistortion"), r.distortion, pct(r.distortion), r.distortion < WINDOW ? "mint" : "cyan") +
+    meter(tr("deepUi.rdFlux"), r.flux, `${Math.round(r.flux * NOMINAL_MW)} MW`, "amber") +
+    meter(tr("deepUi.rdStability"), r.stability, pct(r.stability), r.stability < 0.4 ? "red" : "mint") +
+    `<h4>${tr("deepUi.rdBands")}</h4>${meter("GAMMA", band(0), "+24 s", "amber")}${meter(tr("deepUi.rdXray"), band(1), "+12 s", "amber")}${meter("RADIO", band(2), tr("deepUi.rdNowLow"), "amber")}` +
+    `<p class="${w.open ? "ok" : ""}">${w.open ? tr("deepUi.rdWinOpen", { t: clock(w.left) }) : tr("deepUi.rdWinNext", { t: clock(w.wait) })}</p>` +
+    `<p class="${st.on ? "bad" : ""}">${st.on ? tr("deepUi.rdStormOn", { t: clock(st.left) }) : st.wait >= 600 ? tr("deepUi.rdStormNone") : tr("deepUi.rdStormIn", { t: clock(st.wait) })}</p>`;
   const steps =
-    meter("1 · LENTE", h.lens, h.lens >= 1 ? "ALINEADA" : pct(h.lens), "cyan") +
-    meter("2 · RED DE SONDAS", h.net, h.net >= 1 ? "COMPLETA" : pct(h.net), "cyan") +
-    meter("3 · CORRELACIÓN", h.corr / ECHO.PICKS, `${Math.min(h.corr, ECHO.PICKS)} / ${ECHO.PICKS}`, "cyan");
+    meter(tr("deepUi.rdStepLens"), h.lens, h.lens >= 1 ? tr("deepUi.rdAligned") : pct(h.lens), "cyan") +
+    meter(tr("deepUi.rdStepNet"), h.net, h.net >= 1 ? tr("deepUi.complete") : pct(h.net), "cyan") +
+    meter(tr("deepUi.rdStepCorr"), h.corr / ECHO.PICKS, `${Math.min(h.corr, ECHO.PICKS)} / ${ECHO.PICKS}`, "cyan");
   return `<div class="hz-cols"><div>${discChart(h, seed, t)}${forecast(seed, t)}</div><div class="hz-side">${side}</div></div><div class="hz-steps">${steps}</div>`;
 }

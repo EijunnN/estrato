@@ -1,7 +1,7 @@
 import { type ItemPort, machine } from "../data/catalog/machineDef";
 import type { ItemBody } from "../data/items";
 import type { Cost, Recipe } from "../data/recipes";
-import { RECEIVER_DEPLOY, RECEIVER_ITEMS, RECEIVER_MACHINES, RECEIVER_RECIPES } from "../horizon/receiver";
+import { RECEIVER_ITEMS, RECEIVER_MACHINES, RECEIVER_RECIPES } from "../horizon/receiver";
 import { PLANTS } from "../physics/energy";
 import { GEAR_RECIPES, GRAVITY_GEAR } from "./gear";
 
@@ -120,11 +120,6 @@ export const GRAVITY_MACHINES = {
 };
 /** Every machine of the post-campaign power and gravity tiers (machines.ts spreads them together). */
 export const STELLAR_MACHINES = { ...PLANTS, ...GRAVITY_MACHINES, ...RECEIVER_MACHINES };
-/** What each kit says when deployed from the inventory. */
-export const GRAVITY_DEPLOY = Object.fromEntries(
-  (Object.keys(GRAVITY_MACHINES) as Gravity[]).map((k) => [k, GRAVITY_ITEMS[k].description]),
-) as Record<Gravity, string> & typeof RECEIVER_DEPLOY;
-Object.assign(GRAVITY_DEPLOY, RECEIVER_DEPLOY);
 export const isGravity = (type: string): type is Gravity => Object.hasOwn(GRAVITY_MACHINES, type);
 
 function recipe(id: Gravity, inputs: Cost, seconds: number): Recipe {

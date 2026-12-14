@@ -1,10 +1,8 @@
+import { getLocale } from "../../../shared/i18n/locale";
+import { t } from "../../../shared/i18n/t";
 import type { HealthState } from "../../../shared/net/protocol";
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
-
-const WARN = "ATMÓSFERA TÓXICA · EQUIPA UN RESPIRADOR";
-const RAD = "RADIACIÓN · EQUIPA UN RESPIRADOR";
-const SAFE = "FILTRO ACTIVO · PROTEGIDO";
 
 /**
  * The pulsing toxic vignette and the air alert: red and loud in toxic air or
@@ -18,7 +16,7 @@ export class VitalsHud {
   private last = "";
 
   set(h: HealthState) {
-    const key = `${h.hp}|${h.toxic}|${h.radiation}|${h.filtered}`;
+    const key = `${h.hp}|${h.toxic}|${h.radiation}|${h.filtered}|${getLocale()}`;
     if (key === this.last) return;
     this.last = key;
     const k = h.hp / 100;
@@ -27,7 +25,13 @@ export class VitalsHud {
     // The lower the health, the stronger and faster the vignette pulses.
     this.vignette.style.setProperty("--k", (1 - k).toFixed(2));
     this.alert.className = danger ? "danger" : h.filtered ? "safe" : "";
-    this.alert.textContent = danger ? (h.toxic ? WARN : RAD) : h.filtered ? SAFE : "";
+    this.alert.textContent = danger
+      ? h.toxic
+        ? t("hud.warnToxic")
+        : t("hud.warnRadiation")
+      : h.filtered
+        ? t("hud.safeFilter")
+        : "";
   }
 
   /** The player blacked out and woke up at the spawn. */

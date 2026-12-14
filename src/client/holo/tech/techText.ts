@@ -1,5 +1,6 @@
 import { ITEMS } from "../../../shared/data/items";
 import { TECH_BY_ID, TECHS, type TechId, type TechState, techFraction, techNeeds } from "../../../shared/data/tech";
+import { t } from "../../../shared/i18n/t";
 import { campaignNow, readyPhase } from "../../campaign/campaignText";
 import type { ScreenFace } from "../../machines/machineStatus";
 
@@ -26,7 +27,7 @@ export const nexusReady = () => readyPhase(campaignNow.state) > 0;
 
 /** "3 / 6 tecnologías". */
 export const doneLine = (s: TechState) =>
-  `${s.sandbox ? TECHS.length : s.unlocked.length} / ${TECHS.length} tecnologías`;
+  t("holoGuide.tDoneLine", { done: s.sandbox ? TECHS.length : s.unlocked.length, total: TECHS.length });
 
 /**
  * What a research nexus's built-in display shows: FASE X LISTA · LANZAR blinking while a campaign phase waits for its
@@ -41,19 +42,24 @@ export function nexusFace(s: TechState): ScreenFace {
   if (ready) {
     const on = Math.floor(performance.now() / 550) % 2 === 0; // blinks while the phase waits for its launch
     return {
-      ...face(on ? "warn" : "ok", on ? `FASE ${ready} LISTA · LANZAR` : "", "Lanzar a órbita", "Panel E"),
+      ...face(
+        on ? "warn" : "ok",
+        on ? t("holoMap.xReady", { n: ready }) : "",
+        t("holoMap.xLaunch"),
+        t("holoMap.xPanel"),
+      ),
       bar: 1,
     };
   }
-  if (s.sandbox) return face("ok", "MODO LIBRE", "Todo desbloqueado", "Sala sandbox");
+  if (s.sandbox) return face("ok", t("holoMap.xFree"), t("holoMap.xAllOpen"), t("holoMap.xSandbox"));
   if (!s.active)
     return s.unlocked.length >= TECHS.length
-      ? face("ok", "ÁRBOL COMPLETO", "Enlace activo", doneLine(s))
-      : face("warn", "SIN INVESTIGACIÓN", "Elige una · K", doneLine(s));
+      ? face("ok", t("holoMap.xComplete"), t("holoMap.xLinked"), doneLine(s))
+      : face("warn", t("holoMap.xNone"), t("holoMap.xPickK"), doneLine(s));
   const share = techFraction(s, s.active);
   return {
     tone: "ok",
-    status: "INVESTIGANDO",
+    status: t("holoMap.xResearching"),
     big: TECH_BY_ID[s.active].name,
     side: pct(share),
     bar: share,

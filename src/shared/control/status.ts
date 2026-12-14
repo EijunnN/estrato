@@ -1,5 +1,6 @@
 import { ITEMS } from "../data/items";
 import { MACHINES } from "../data/machines";
+import { t } from "../i18n/t";
 import type { MachineState } from "../net/protocol";
 import { fuelsFor, wasteFull } from "../refining/machines";
 import { botsOf } from "../robots/robots";
@@ -8,76 +9,80 @@ import { cycleOf, extraFull, fluidShort, MAKERS, missing, outputFull } from "../
 export const MIN_WATER = 0.05;
 export function shortage(m: MachineState) {
   if (!isGenerator(m) || m.standby || m.working || m.adrift) return;
-  if (wasteFull(m) && m.burn <= 0) return "Residuos llenos";
+  if (wasteFull(m) && m.burn <= 0) return t("status.wasteFull");
   const water = MACHINES[m.type].tank > 0 && m.water < MIN_WATER;
   const fuel = m.burn <= 0 && !fuelsFor(m.type).some((i) => (m.fuel[i] ?? 0) > 0);
-  return water ? (fuel ? "Sin agua ni combustible" : "Sin agua") : fuel ? "Sin combustible" : undefined;
+  return water ? (fuel ? t("status.noWaterFuel") : t("status.noWater")) : fuel ? t("status.noFuel") : undefined;
 }
 export function diagnosis(m: MachineState) {
-  if (m.adrift) return "Sin sustentación · revisa el anclaje";
-  if (m.standby) return "En pausa";
-  if (m.tripped) return "Parada térmica · reinicio a 60 °C";
-  if ((m.temperature ?? 0) >= 85) return "Sobrecalentamiento · revisa la torre";
-  if (m.type === "cooling_tower" && !m.cooling) return "Sin demanda térmica";
+  if (m.adrift) return t("status.adrift");
+  if (m.standby) return t("status.paused");
+  if (m.tripped) return t("status.tripped");
+  if ((m.temperature ?? 0) >= 85) return t("status.overheat");
+  if (m.type === "cooling_tower" && !m.cooling) return t("status.noCooling");
   if (m.working) return;
-  if (isGenerator(m)) return shortage(m) ?? "Sin demanda";
+  if (isGenerator(m)) return shortage(m) ?? t("status.noDemand");
   const def = MACHINES[m.type];
   if (MAKERS.has(m.type)) {
     const c = cycleOf(m);
-    if (!c) return m.type === "smelter" ? "Entrada vacía · añade mineral" : "Sin receta";
-    if (outputFull(m, c)) return "Salida llena";
-    if (extraFull(m, c)) return "Salida secundaria llena";
-    if (fluidShort(m, c)) return c.fluid?.[0] === "gas" ? "Sin gas" : "Sin agua";
+    if (!c) return m.type === "smelter" ? t("status.emptyInput") : t("status.noRecipe");
+    if (outputFull(m, c)) return t("status.outputFull");
+    if (extraFull(m, c)) return t("status.extraFull");
+    if (fluidShort(m, c)) return c.fluid?.[0] === "gas" ? t("status.noGas") : t("status.noWater");
     const need = missing(m, c);
-    if (need) return `Falta ${ITEMS[need].short}`;
+    if (need) return t("status.missing", { item: ITEMS[need].short });
   }
   if (
     (m.type === "extractor" && m.stored >= def.capacity) ||
     (["pump", "gas_collector"].includes(m.type) && m.water >= def.capacity)
   )
-    return "Salida llena";
+    return t("status.outputFull");
   if (m.type === "train_station") {
     switch (m.trainStatus) {
       case "no_power":
-        return "Sin energía";
+        return t("status.noPower");
       case "no_route":
-        return "Sin ruta";
+        return t("status.noRoute");
       case "dest_full":
-        return "Destino lleno";
+        return t("status.destFull");
       case "idle":
-        return "Tren en espera";
+        return t("status.trainIdle");
       case "inbound":
-        return "Tren en camino";
+        return t("status.trainInbound");
       case "departing":
-        return "Tren saliendo";
+        return t("status.trainDeparting");
       case "empty":
-        return "Sin tren";
+        return t("status.noTrain");
     }
   }
   if (m.type === "drone_port") {
     switch (m.droneStatus) {
       case "no_power":
-        return "Sin energía";
+        return t("status.noPower");
       case "no_target":
-        return "Sin destino";
+        return t("status.noTarget");
       case "full":
-        return "Destino lleno";
+        return t("status.destFull");
       case "inbound":
-        return "Dron en camino";
+        return t("status.droneInbound");
       case "away":
-        return "Dron en vuelo";
+        return t("status.droneAway");
       case "charging":
-        return "Recargando";
+        return t("status.charging");
     }
-    if (m.droneMode === "receive") return "Esperando entrega";
-    return m.hasDrone ? "Esperando carga" : "Sin dron";
+    if (m.droneMode === "receive") return t("status.awaitDelivery");
+    return m.hasDrone ? t("status.awaitCargo") : t("status.noDrone");
   }
-  if (m.type === "roboport" && !botsOf(m)) return "Sin mini-drones";
-  if (m.type === "power_switch") return m.open ? "Abierto · sector aislado" : "Cerrado · pasa energía";
+  if (m.type === "roboport" && !botsOf(m)) return t("status.noBots");
+  if (m.type === "power_switch") return m.open ? t("status.switchOpen") : t("status.switchClosed");
   if (m.type === "logic_sensor")
-    return m.reading === undefined ? "Sin nada que leer" : m.signal ? "Señal activa" : "Señal inactiva";
-  if (m.type === "sign_panel") return m.signal ? "Alarma activa" : undefined;
-  if (m.type === "battery") return (m.charge ?? 0) >= def.capacity ? "Batería llena" : "Sin intercambio de energía";
-  if (isConsumer(m) && !m.powered) return "Sin energía";
-  if (m.type === "solar" && !m.flow) return "Sin luz solar";
+    return m.reading === undefined
+      ? t("status.nothingToRead")
+      : m.signal
+        ? t("status.signalOn")
+        : t("status.signalOff");
+  if (m.type === "sign_panel") return m.signal ? t("status.alarm") : undefined;
+  if (m.type === "battery") return (m.charge ?? 0) >= def.capacity ? t("status.batteryFull") : t("status.noExchange");
+  if (isConsumer(m) && !m.powered) return t("status.noPower");
+  if (m.type === "solar" && !m.flow) return t("status.noSun");
 }

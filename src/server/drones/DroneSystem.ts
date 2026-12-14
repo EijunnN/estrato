@@ -1,5 +1,6 @@
 import { MACHINES } from "../../shared/data/machines";
 import { DRONE, type DroneState } from "../../shared/drones/flight";
+import { t } from "../../shared/i18n/t";
 import { type DroneClientMsg, isDroneMode } from "../../shared/net/droneMsgs";
 import type { ClientMsg, MachineState } from "../../shared/net/protocol";
 import type { BuildDeps } from "../machines/BuildSystem";
@@ -61,7 +62,7 @@ export class DroneSystem {
 
   /** Why a port cannot be dismantled now (its drone is in the air), or null. */
   busy(id: number): string | null {
-    return this.sim.flights.has(id) ? "Su dron está en vuelo: espera a que vuelva al puerto" : null;
+    return this.sim.flights.has(id) ? t("plant.droneFlying") : null;
   }
 
   private mode(m: MachineState, mode: unknown): boolean {
@@ -79,8 +80,8 @@ export class DroneSystem {
 
   /** One drone from the player onto the pad; it charges before its first flight. */
   private install(p: ServerPlayer, m: MachineState): boolean {
-    if (m.hasDrone) return this.fail(p, "Este puerto ya tiene su dron");
-    if ((p.inventory.drone ?? 0) < 1) return this.fail(p, "No llevas ningún dron de carga");
+    if (m.hasDrone) return this.fail(p, t("plant.droneHas"));
+    if ((p.inventory.drone ?? 0) < 1) return this.fail(p, t("plant.droneNone"));
     p.inventory.drone = (p.inventory.drone ?? 0) - 1;
     this.d.syncInventory(p);
     m.hasDrone = true;
@@ -93,7 +94,7 @@ export class DroneSystem {
     if (!m.hasDrone) return false;
     const busy = this.busy(m.id);
     if (busy) return this.fail(p, busy);
-    if (!this.d.fits(p, [["drone", 1]])) return this.fail(p, "Inventario lleno: no cabe el dron");
+    if (!this.d.fits(p, [["drone", 1]])) return this.fail(p, t("plant.droneFull"));
     this.d.give(p, "drone", 1);
     m.hasDrone = false;
     m.recharge = 0;

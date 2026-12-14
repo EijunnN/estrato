@@ -1,5 +1,6 @@
 import type { MachineType } from "../data/machines";
 import type { BeltTier } from "../data/ports";
+import { t } from "../i18n/t";
 import type { MachineState } from "../net/protocol";
 import type { RouteStyle } from "../routing/route";
 import type { Heightfield } from "../rules/beltCurve";
@@ -56,11 +57,11 @@ export function carriesAnother(s: Standing, machines: Iterable<Standing>, ground
 /** Why machine `id` cannot be dismantled because a support is stacked on it (null: nothing on it). */
 export function whyCarries(machines: Map<number, Standing>, ground: Heightfield, id: number): string | null {
   const m = machines.get(id);
-  return m && carriesAnother(m, machines.values(), ground) ? CARRIES : null;
+  return m && carriesAnother(m, machines.values(), ground) ? t("rules.removeStackFirst") : null;
 }
 
 /** Why a support with another on it stays where it is. */
-export const CARRIES = "Quita antes el soporte de encima";
+export const CARRIES = () => t("rules.removeStackFirst");
 
 /** Where a new support goes: its spot and turn, its rise over its ground or foundation, and the height to pick that floor at. */
 export interface SupportSpot {
@@ -85,7 +86,7 @@ export function stackSpot(
   const level = machineGroundY(col[0] ?? s, ground) + 0.05;
   const base = floorY(s.x, s.z, level) ?? ground.height(s.x, s.z);
   const rise = machineGroundY(col.at(-1) ?? s, ground) + STACK.STEP - base;
-  if (rise > STACK.MAX_RISE + 0.01) return `Máximo ${STACK.LEVELS} niveles (+${STACK.MAX_RISE} m)`;
+  if (rise > STACK.MAX_RISE + 0.01) return t("rules.maxLevels", { n: STACK.LEVELS, m: STACK.MAX_RISE });
   return { x: s.x, z: s.z, rot: s.rot, rise: snapRise(rise), level };
 }
 
@@ -103,7 +104,7 @@ export function pickSupportSpot(
   floorY: (x: number, z: number, level: number) => number | undefined,
 ): SupportSpot | string {
   if (at.on === undefined) return { ...free, rise: snapRise(at.rise) };
-  if (on?.type !== type) return `Apila sobre un ${type === "support" ? "soporte de cinta" : "soporte de tubería"}`;
+  if (on?.type !== type) return t(type === "support" ? "rules.stackOnBeltSupport" : "rules.stackOnPipeSupport");
   return stackSpot(on, machines, ground, floorY);
 }
 

@@ -1,3 +1,4 @@
+import { t } from "../i18n/t";
 /** Team chat (Enter): the lines on the wire and the rules the server applies to what players type. */
 
 export const CHAT = {
@@ -27,10 +28,17 @@ export interface ChatLine {
 export type ChatClientMsg = { t: "chat"; text: string };
 export type ChatServerMsg = { t: "chat"; line: ChatLine };
 
+/** A command and its description, which reads in the language active when it is read. */
+function command(name: string, key: "status.chatPos" | "status.chatHelp"): [string, string] {
+  const entry: [string, string] = [name, ""];
+  Object.defineProperty(entry, 1, { get: () => t(key), enumerable: true });
+  return entry;
+}
+
 /** The commands players can type (/help lists them, on the client). */
 export const CHAT_COMMANDS: Array<[string, string]> = [
-  ["/pos", "comparte tus coordenadas (X, Z) y el bioma con el equipo"],
-  ["/help", "muestra esta lista"],
+  command("/pos", "status.chatPos"),
+  command("/help", "status.chatHelp"),
 ];
 
 /** Control characters (C0, DEL, C1) and the line and paragraph separators. */

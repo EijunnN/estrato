@@ -1,5 +1,6 @@
 import * as T from "three";
 import { techDone } from "../../shared/data/tech";
+import { t } from "../../shared/i18n/t";
 import { initial, pilot, rocks, type View } from "../../shared/orbit/model";
 import type { Aura } from "../aura/Aura";
 import { lines } from "../aura/lines";
@@ -58,7 +59,7 @@ export class OrbitClient {
     });
     s.net.on("built", (m) => {
       if (!m.ok && this.busy) {
-        this.notice = m.reason?.replaceAll("<", "&lt;") ?? "Revisa el enlace";
+        this.notice = m.reason?.replaceAll("<", "&lt;") ?? t("orbitUi.linkCheck");
         this.until = this.time + 3;
       }
     });
@@ -99,7 +100,7 @@ export class OrbitClient {
       this.previous = a.zone;
     }
     if (can && (i.pressed("orbit") || (away && i.pressed("map")))) {
-      if (!techDone(s.tech, "orbit")) s.toast("Acepta la fase 8 en el Nexo", "#8dfaff");
+      if (!techDone(s.tech, "orbit")) s.toast(t("orbitUi.needPhase8"), "#8dfaff");
       else if (!seat || !state.time) {
         c.menu = !c.menu;
         if (i.pressed("map")) {
@@ -173,16 +174,13 @@ export class OrbitClient {
     if (!i.locked) c.menu = false;
     const header = seat
       ? "ESTRATO　/　AURORA"
-      : (a.zone === "station" ? "ESTACIÓN" : "TRAJE EVA") +
-        "　　O₂ " +
-        Math.ceil(a.oxygen) +
-        "%　⚡ " +
-        Math.ceil(a.energy) +
-        "%　　" +
-        state.kw +
-        " MW libres　 ·　 " +
-        Math.round(state.heat) +
-        " °C";
+      : t("orbitUi.headStatus", {
+          zone: t(a.zone === "station" ? "orbitUi.chartStation" : "orbitUi.headEva"),
+          o2: Math.ceil(a.oxygen),
+          energy: Math.ceil(a.energy),
+          kw: state.kw,
+          heat: Math.round(state.heat),
+        });
     const hud = away && i.locked ? `<header>${header}</header><footer>${text}</footer>` : "";
     const html = panel + hud + (this.time < this.until ? `<aside>${this.notice}</aside>` : "");
     if (html !== this.last) {

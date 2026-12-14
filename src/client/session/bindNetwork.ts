@@ -1,14 +1,12 @@
 import { ITEMS, type ItemId } from "../../shared/data/items";
 import { TECH_BY_ID, type TechId } from "../../shared/data/tech";
+import { t } from "../../shared/i18n/t";
 import type { Audio } from "../audio/Audio";
 import { autoReconnect, REPLACED } from "../net/reconnect";
 import type { RemotePlayers } from "../remote/RemotePlayers";
 import type { HUD } from "../ui/hud/HUD";
 import type { WorldScene } from "../world/WorldScene";
 import type { Session } from "./Session";
-
-/** What each suit slot holds, for "equipado / guardado". */
-const GEAR_NAMES = { face: "Respirador", back: "Jetpack J-4", hands: "Tirolina" } as const;
 
 interface NetDeps {
   session: Session;
@@ -27,11 +25,11 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio, rev
   const net = s.net;
   net.on("join", ({ player }) => {
     remotes.add(player);
-    hud.toast(`${player.name} se unió`, `hsl(${player.hue} 90% 60%)`);
+    hud.toast(t("prompts.joined", { name: player.name }), `hsl(${player.hue} 90% 60%)`);
   });
   net.on("leave", ({ id }) => {
     const r = remotes.get(id);
-    if (r) hud.toast(`${r.info.name} salió`, "#888");
+    if (r) hud.toast(t("prompts.left", { name: r.info.name }), "#888");
     remotes.remove(id);
     s.ghosts.remove(id);
   });
@@ -49,7 +47,7 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio, rev
       hud.toast(`+${gained} ${ITEMS[k].name}`, ITEMS[k].color);
       if (ITEMS[k].kind === "machine") {
         audio.ui("done");
-        s.menu.say(`Fabricado: ${ITEMS[k].name}`);
+        s.menu.say(t("prompts.crafted", { name: ITEMS[k].name }));
       } else audio.pickup();
     }
     s.inventory = inventory;
@@ -62,7 +60,7 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio, rev
     s.zipline.worn = !!gear.hands;
     if (!gear.hands) s.zipline.stop();
     audio.ui(on ? "done" : "close");
-    s.menu.say(`${GEAR_NAMES[slot]} ${on ? "equipad" : "guardad"}${slot === "hands" ? "a" : "o"}`);
+    s.menu.say(t(`prompts.${slot}${on ? "On" : "Off"}`));
   });
   net.on("day", ({ time }) => scene.day.set(time));
   net.on("health", ({ t: _, ...h }) => {
@@ -73,7 +71,7 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio, rev
     s.railway.ride.stop();
     s.player.spawn(x, z, s.player.yaw);
     revived();
-    hud.toast("Perdiste el conocimiento en el gas: has vuelto a la base", "#ff8a50");
+    hud.toast(t("prompts.blackout"), "#ff8a50");
   });
   net.on("tech", ({ tech }) => {
     s.tech = tech;
@@ -81,7 +79,7 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio, rev
   net.on("techUnlocked", ({ tech, by }) => {
     unlocked(tech, by);
     audio.ui("unlock");
-    s.menu.say(`Tecnología desbloqueada: ${TECH_BY_ID[tech].name}`, "#c9a6ff");
+    s.menu.say(t("prompts.techDone", { name: TECH_BY_ID[tech].name }), "#c9a6ff");
   });
   net.on("queue", ({ queue }) => {
     s.queue = queue;
@@ -102,7 +100,7 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio, rev
   net.on("built", ({ ok, reason }) => {
     if (ok) audio.gear("build");
     else audio.ui("error");
-    if (!ok) hud.toast(reason ?? "No se pudo construir", "#ff6a50");
+    if (!ok) hud.toast(reason ?? t("prompts.failBuild"), "#ff6a50");
   });
   net.on("drones", ({ list }) => s.drones.set(list));
   net.on("undrone", ({ ids }) => s.drones.land(ids));
@@ -112,7 +110,7 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio, rev
     if (ok) audio.gear("link");
     else audio.ui("error");
     if (ok) s.wire.connected(end);
-    else hud.toast(reason ?? "No se pudo conectar", "#ff6a50");
+    else hud.toast(reason ?? t("prompts.failWire"), "#ff6a50");
   });
   net.on("belts", ({ list }) => s.belts.set(list));
   net.on("unbelt", ({ ids }) => s.belts.remove(ids));
@@ -120,7 +118,7 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio, rev
     if (ok) audio.gear("link");
     else audio.ui("error");
     if (ok) s.laying.laid(end);
-    else hud.toast(reason ?? "No se pudo tender la cinta", "#ff6a50");
+    else hud.toast(reason ?? t("prompts.failBelt"), "#ff6a50");
   });
   net.on("pipes", ({ list }) => s.pipes.set(list));
   net.on("unpipe", ({ ids }) => s.pipes.remove(ids));
@@ -128,7 +126,7 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio, rev
     if (ok) audio.gear("link");
     else audio.ui("error");
     if (ok) s.piping.piped(end);
-    else hud.toast(reason ?? "No se pudo tender la tubería", "#ff6a50");
+    else hud.toast(reason ?? t("prompts.failPipe"), "#ff6a50");
   });
   s.railway.bind(net, audio, (text, color) => hud.toast(text, color));
   net.on("structures", ({ list }) => {
@@ -142,7 +140,7 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio, rev
   });
   net.on("structured", ({ ok, reason }) => {
     if (!ok) audio.ui("error");
-    if (!ok) hud.toast(reason ?? "No se pudo construir", "#ff6a50");
+    if (!ok) hud.toast(reason ?? t("prompts.failBuild"), "#ff6a50");
   });
   net.on("chopped", ({ tree, player, hits, felled }) => {
     s.mining.treeHits.set(tree, hits);
@@ -158,10 +156,9 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio, rev
   // Dropped without leaving (a restart, a proxy, the network): free the mouse and rejoin once the server answers.
   net.on("disconnected", ({ reason, code }) => {
     document.exitPointerLock?.();
-    if (code === REPLACED)
-      return hud.setStatus("Tu operador entró desde otra pestaña o dispositivo: esta sesión se cerró.");
-    autoReconnect(s.room, `Desconectado: ${reason}`, {
-      show: (text, now) => hud.setStatus(text, { label: "Reconectar", run: now }),
+    if (code === REPLACED) return hud.setStatus(t("prompts.replaced"));
+    autoReconnect(s.room, t("prompts.disconnected", { reason }), {
+      show: (text, now) => hud.setStatus(text, { label: t("prompts.reconnect"), run: now }),
     });
   });
 }

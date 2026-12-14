@@ -1,4 +1,6 @@
 import { GRAVITY_RECIPES } from "../gravity/catalog";
+import { EN_CATEGORIES } from "../i18n/catalog/en/world/recipes/categories";
+import { localize } from "../i18n/localize";
 import { LOGIC_RECIPES } from "../logic/catalog";
 import { MANUFACTURING_RECIPES } from "../manufacturing/catalog";
 import { SCIENCE_RECIPES } from "../physics/catalog";
@@ -31,6 +33,7 @@ export const CATEGORIES: CategoryDef[] = [
   { id: "gear", name: "Equipo" },
   { id: "building", name: "Construcción" },
 ];
+localize("categories", Object.fromEntries(CATEGORIES.map((c) => [c.id, c])), { en: EN_CATEGORIES }, ["name"]);
 
 export type Cost = Partial<Record<ItemId, number>>;
 

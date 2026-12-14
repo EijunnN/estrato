@@ -1,6 +1,7 @@
 import { colors } from "../../../shared/control/pins";
 import { ITEMS } from "../../../shared/data/items";
 import { RESOURCE_NODES } from "../../../shared/data/resources";
+import { t } from "../../../shared/i18n/t";
 import type { Audio } from "../../audio/Audio";
 import { HazardAlarm } from "../../audio/hazardAlarm";
 import { Widgets } from "../../control/Widgets";
@@ -81,18 +82,18 @@ export class HudPresenter {
       s.cores.marks(s.player.pos),
     );
     for (const a of s.frontier.anomalies.marks(s.player.pos))
-      marks.push({ kind: "capsule", tag: "ANOMALÍA", x: a.x, z: a.z, color: "#b39bff" });
+      marks.push({ kind: "capsule", tag: t("hud.tagAnomaly"), x: a.x, z: a.z, color: "#b39bff" });
     for (const r of s.rovers.all.values())
       if (r.driver !== s.self.id)
         marks.push({
           kind: "rover",
-          tag: r.kind ? "HOVER" : "ROVER",
+          tag: r.kind ? t("hud.tagHover") : t("hud.tagRover"),
           x: r.x,
           z: r.z,
           color: r.kind ? "#b39bff" : "#ffc04a",
         });
     for (const c of s.frontier.capsules.marks(s.player.pos))
-      marks.push({ kind: "capsule", tag: "CÁPSULA", x: c.x, z: c.z, color: "#ffb347" });
+      marks.push({ kind: "capsule", tag: t("hud.tagCapsule"), x: c.x, z: c.z, color: "#ffb347" });
     for (const pin of s.map.pins.list)
       marks.push({ kind: "pin", tag: pin.name, color: colors[pin.color]!, x: pin.x, z: pin.z });
     this.compass.update(s.player.pos, s.player.yaw, marks);

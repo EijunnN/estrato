@@ -1,4 +1,5 @@
 import { MACHINES } from "../../shared/data/machines";
+import { t } from "../../shared/i18n/t";
 import type { Inventory, MachineState } from "../../shared/net/protocol";
 import { cost, type Deed, entries, fits, modules, pay, processes } from "../../shared/orbit/catalog";
 import type { rocks } from "../../shared/orbit/model";
@@ -16,17 +17,17 @@ export function build(s: State, p: Pilot, m: Command, free: boolean) {
     Math.hypot(q.x, q.z) > 42 ||
     Math.hypot(q.x - p.x, p.y, q.z - p.z) > 18
   )
-    return "Fuera de la rejilla · alcance 18 m";
+    return t("orbitOps.offGrid");
   const rot = Number.isInteger(m.rot) ? m.rot! & 3 : 0;
   const found = s.pieces.find((b) => !b.remote && b.x === q.x && b.z === q.z);
   if (op === "copy") {
     const plan = s.pieces.filter((b) => !b.remote && Math.abs(b.x - q.x) <= 6 && Math.abs(b.z - q.z) <= 6);
-    if (!plan.length) return "Selección vacía";
+    if (!plan.length) return t("orbitOps.emptySelection");
     s.plan = plan.map((b) => ({ ...b, x: b.x - q.x, z: b.z - q.z, cycle: 0 }));
     return;
   }
   if (op === "remove") {
-    if (!found) return "Sin módulo";
+    if (!found) return t("orbitOps.noModule");
     if (!free) for (const [id, n] of entries(cost(found.kind))) s.stock[id] = (s.stock[id] ?? 0) + n;
     s.pieces.splice(s.pieces.indexOf(found), 1);
     return;
@@ -36,7 +37,7 @@ export function build(s: State, p: Pilot, m: Command, free: boolean) {
     !Object.hasOwn(modules, kind) ||
     (m.index !== undefined && (!Number.isInteger(m.index) || m.index < 0 || m.index >= 15))
   )
-    return "Módulo desconocido";
+    return t("orbitOps.unknownModule");
   const batch: Piece[] =
     op === "paste"
       ? s.plan.map((b) => {
@@ -44,17 +45,17 @@ export function build(s: State, p: Pilot, m: Command, free: boolean) {
           return { ...b, x: q.x + a.x, z: q.z + a.z, rot: (b.rot + rot) % 4 };
         })
       : [{ x: q.x, z: q.z, rot, kind, target: (m.index ?? 0) >>> 0, cycle: 0 }];
-  if (!batch.length || s.pieces.length + batch.length > 128) return "Plano vacío o límite de 128 módulos";
+  if (!batch.length || s.pieces.length + batch.length > 128) return t("orbitOps.emptyPlan");
   const bill: Inventory = {};
   for (const b of batch) {
     if (Math.hypot(b.x, b.z) > 42 || Math.max(Math.abs(b.x), Math.abs(b.z)) <= 12 || b.target >= 15)
-      return "Zona reservada o fuera de alcance";
+      return t("orbitOps.reservedZone");
     const prior = s.pieces.find((a) => a.x === b.x && a.z === b.z);
     if (prior && !(op === "build" && ["glass", "hull"].includes(prior.kind) && ["glass", "hull"].includes(kind)))
-      return "Módulo ocupado";
+      return t("orbitOps.moduleTaken");
     for (const [id, n] of entries(cost(b.kind))) bill[id] = (bill[id] ?? 0) + n;
   }
-  if (!free && !fits(s.stock, bill)) return "Faltan materiales en el almacén orbital";
+  if (!free && !fits(s.stock, bill)) return t("orbitOps.lackStock");
   if (!free) pay(s.stock, bill);
   if (found && op === "build") {
     if (!free) for (const [id, n] of entries(cost(found.kind))) s.stock[id] = (s.stock[id] ?? 0) + n;
@@ -154,7 +155,7 @@ export function supply(s: State, all: Map<number, MachineState>) {
 }
 export function rig(s: State, p: Pilot, belt: ReturnType<typeof rocks>, free: boolean) {
   const r = belt.find((b) => distance(b, p) < b.radius + 5);
-  if (!r) return "Acércate a un asteroide";
+  if (!r) return t("orbitOps.nearAsteroid");
   const prior = s.pieces.find((b) => b.remote && b.target === r.id);
   const bill = cost("extractor");
   if (prior) {
@@ -162,8 +163,7 @@ export function rig(s: State, p: Pilot, belt: ReturnType<typeof rocks>, free: bo
     if (!free) for (const [id, n] of entries(bill)) s.stock[id] = (s.stock[id] ?? 0) + n;
     return;
   }
-  if (s.pieces.length >= 128 || (!free && !fits(s.stock, bill)))
-    return "Requiere 2 bastidores y un dron en la estación o liberar espacio";
+  if (s.pieces.length >= 128 || (!free && !fits(s.stock, bill))) return t("orbitOps.needFrames");
   if (!free) pay(s.stock, bill);
   s.pieces.push({ x: r.x, z: r.z, target: r.id, rot: 0, kind: "extractor", remote: true, cycle: 0 });
 }

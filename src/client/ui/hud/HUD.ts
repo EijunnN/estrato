@@ -1,3 +1,5 @@
+import { getLocale } from "../../../shared/i18n/locale";
+import { t } from "../../../shared/i18n/t";
 import type { PlayerInfo } from "../../../shared/net/protocol";
 import type { InteractPrompt } from "../../systems/Interaction";
 import type { MiningTarget } from "../../systems/MiningSystem";
@@ -86,17 +88,17 @@ export class HUD {
     this.status.append(" ", button);
   }
 
-  setTarget(t: MiningTarget | null) {
-    const key = t?.key ?? "";
+  setTarget(mine: MiningTarget | null) {
+    const key = mine ? `${mine.key}|${getLocale()}` : "";
     if (key === this.lastTargetKey) return;
     this.lastTargetKey = key;
-    this.target.classList.toggle("on", !!t);
-    this.crosshair.classList.toggle("target", !!t);
-    if (!t) return;
-    this.targetName.textContent = t.name;
+    this.target.classList.toggle("on", !!mine);
+    this.crosshair.classList.toggle("target", !!mine);
+    if (!mine) return;
+    this.targetName.textContent = mine.name;
     this.targetAmount.textContent =
-      t.status ?? (t.amount > 0 ? `${t.amount} / ${t.capacity}` : "Agotado — regenerando…");
-    this.targetBar.style.transform = `scaleX(${t.amount / t.capacity})`;
+      mine.status ?? (mine.amount > 0 ? `${mine.amount} / ${mine.capacity}` : t("hud.depleted"));
+    this.targetBar.style.transform = `scaleX(${mine.amount / mine.capacity})`;
   }
 
   toast(text: string, color = "#fff") {
@@ -114,8 +116,8 @@ export class HUD {
     this.playersEl.hidden = !show;
     if (!show) return;
     const row = (p: PlayerInfo, you = false) =>
-      `<li><span class="dot" style="background:hsl(${p.hue} 90% 55%)"></span>${escapeHtml(p.name)}${you ? " <em>(tú)</em>" : ""}</li>`;
-    this.playersEl.innerHTML = `<h3>Sala «${escapeHtml(room)}» · ${others.length + 1} jugador(es)</h3><ul>${row(self, true)}${others.map((o) => row(o)).join("")}</ul><p>Invita con: <code>${escapeHtml(location.origin)}/?room=${encodeURIComponent(room)}</code></p>`;
+      `<li><span class="dot" style="background:hsl(${p.hue} 90% 55%)"></span>${escapeHtml(p.name)}${you ? ` <em>${t("hud.you")}</em>` : ""}</li>`;
+    this.playersEl.innerHTML = `<h3>${t("hud.playersHead", { room: escapeHtml(room), n: others.length + 1 })}</h3><ul>${row(self, true)}${others.map((o) => row(o)).join("")}</ul><p>${t("hud.invite")} <code>${escapeHtml(location.origin)}/?room=${encodeURIComponent(room)}</code></p>`;
   }
 
   setDebug(d: DebugInfo | null) {
@@ -125,8 +127,8 @@ export class HUD {
       `${d.fps.toFixed(0)} fps  ${d.ms.toFixed(1)} ms\n` +
       `draw calls ${d.calls}   tris ${(d.tris / 1000).toFixed(0)}k\n` +
       `res scale ${(d.res * 100).toFixed(0)}%   ping ${d.ping.toFixed(0)} ms\n` +
-      `pos ${d.pos.x.toFixed(1)} ${d.pos.y.toFixed(1)} ${d.pos.z.toFixed(1)}   jugadores ${d.players}\n` +
-      `chunks ${d.chunks}   en cola ${d.pending}`;
+      `pos ${d.pos.x.toFixed(1)} ${d.pos.y.toFixed(1)} ${d.pos.z.toFixed(1)}   ${t("hud.dbgPlayers", { n: d.players })}\n` +
+      `chunks ${d.chunks}   ${t("hud.dbgQueue", { n: d.pending })}`;
   }
 }
 

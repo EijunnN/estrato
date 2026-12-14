@@ -4,6 +4,7 @@ import { RECIPE_BY_ID } from "../../shared/data/recipes";
 import { STRUCTURE_FOR_ITEM } from "../../shared/data/structures";
 import { TECH_BY_ID } from "../../shared/data/tech";
 import { isAnomalyCrystal } from "../../shared/gravity/anomalies";
+import { t } from "../../shared/i18n/t";
 import type { Inventory, PlayerInfo } from "../../shared/net/protocol";
 import type { Audio } from "../audio/Audio";
 import { MachineAudio } from "../audio/MachineAudio";
@@ -112,8 +113,7 @@ export function createTools(d: ToolDeps): Tools {
   const scanner = new Scanner(scene.world, d.player.pos, audio, d.toast);
   const felling = new TreeFelling(scene.vegetation, scene.particles, audio);
   const collected = (mine: boolean, id: number) => {
-    if (mine)
-      d.toast(isAnomalyCrystal(id) ? "Fragmento gravitónico · +3 cristales" : "Núcleo Estrático recogido", "#c99cff");
+    if (mine) d.toast(isAnomalyCrystal(id) ? t("prompts.gravFragment") : t("prompts.coreTaken"), "#c99cff");
   };
   const cores = new CoreCrystals(scene.world, net, scanner, collected, d.welcome?.id ?? -1);
   cores.collect(d.welcome?.cores ?? []);
@@ -164,16 +164,16 @@ export function holoActionHandler(menu: HoloMenu, net: NetClient, tools: Modes &
     }
     if (a.t === "signText") {
       const write = (text?: string) => text !== undefined && net.send({ t: "logic_set", id: a.id, text });
-      return void entry("TEXTO DEL PANEL LED  /  28 CARACTERES", 28, a.text).then(write);
+      return void entry(t("prompts.signEntry"), 28, a.text).then(write);
     }
     net.send(a);
     if (a.t === "rover_pickup") menu.close();
-    if (a.t === "cancel") menu.say("Trabajo cancelado: materiales devueltos", "#ffc04a");
+    if (a.t === "cancel") menu.say(t("prompts.jobCancelled"), "#ffc04a");
     else if (a.t === "machine" && a.op === "dismantle") menu.close();
-    else if (a.t === "research") menu.say(`Investigación activa: ${TECH_BY_ID[a.tech].name}`, "#c9a6ff");
+    else if (a.t === "research") menu.say(t("prompts.researchActive", { name: TECH_BY_ID[a.tech].name }), "#c9a6ff");
     else if (a.t === "craft") {
       const r = RECIPE_BY_ID.get(a.recipe);
-      if (r) menu.say(`En cola: ${ITEMS[r.output].name} ×${a.count}`);
+      if (r) menu.say(t("prompts.queued", { name: ITEMS[r.output].name, n: a.count }));
     }
   };
 }

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { altDef } from "../../shared/capsules/alts";
+import { t } from "../../shared/i18n/t";
 import type { Inventory, MachineState } from "../../shared/net/protocol";
 import { Soundscape } from "../audio/feel/soundscape";
 import { CapsuleViews } from "../capsules/CapsuleViews";
@@ -84,7 +85,10 @@ export class Frontier {
     net.on("alts", ({ list, by, recipe }) => {
       frontier.alts = new Set(list);
       if (recipe)
-        d.toast(`${by ?? "El equipo"} desbloqueó la receta ALT · ${altDef(recipe)?.name ?? recipe}`, "#ffc04a");
+        d.toast(
+          t("plantMore.altUnlocked", { by: by ?? t("plantMore.team"), name: altDef(recipe)?.name ?? recipe }),
+          "#ffc04a",
+        );
       if (recipe) d.audio.ui("unlock");
     });
     net.on("capsule_result", ({ ok, reason }) => {
@@ -107,7 +111,7 @@ export class Frontier {
       const j = frontier.jobs.find((o) => o.id === job);
       frontier.jobs = frontier.jobs.filter((o) => o.id !== job);
       this.ghosts.end(job);
-      if (j) d.toast(reason ?? `Obra terminada · ${j.name}`, reason ? "#ffc04a" : "#6dffb0");
+      if (j) d.toast(reason ?? t("plantMore.jobDone", { name: j.name }), reason ? "#ffc04a" : "#6dffb0");
     });
     net.on("robot_fly", (m) => this.swarm.fly(m));
     net.on("robot_requests", ({ list }) => {
@@ -115,10 +119,7 @@ export class Frontier {
     });
     net.on("robot_result", ({ ok, reason }) => {
       if (!ok) d.audio.ui("error");
-      d.toast(
-        reason ?? (ok ? "Obra encargada a los mini-drones" : "Los mini-drones no pueden"),
-        ok ? "#6dffb0" : "#ff6a50",
-      );
+      d.toast(reason ?? t(ok ? "plantMore.jobQueued" : "plantMore.botsCant"), ok ? "#6dffb0" : "#ff6a50");
     });
   }
 

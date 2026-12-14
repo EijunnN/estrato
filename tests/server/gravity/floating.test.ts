@@ -43,7 +43,7 @@ function site() {
 test("a floating deck needs a powered anchor in reach; alone it floats 12 m up, beside another it keeps its level", () => {
   const { build, p, hold, place, pieces } = site();
   hold.working = false;
-  expect(place("grav_foundation", 6, 6)).toEqual({ t: "structured", ok: false, reason: NO_ANCHOR });
+  expect(place("grav_foundation", 6, 6)).toEqual({ t: "structured", ok: false, reason: NO_ANCHOR() });
   expect([pieces().length, p.inventory.grav_foundation]).toEqual([0, 40]);
   hold.working = true;
   expect(place("grav_foundation", 6, 6).ok).toBeTrue();
@@ -101,7 +101,7 @@ test("without power the platform locks in place: nothing falls, machines on it p
       .map((s) => s.y),
   ).toEqual([y, y, y, y]); // still up there
   expect(maker.input).toEqual({ ferrite_ingot: 20, coal: 10 }); // and nothing was lost
-  expect(place("grav_foundation", 22, 6, y).reason).toBe(NO_ANCHOR); // but it cannot grow
+  expect(place("grav_foundation", 22, 6, y).reason).toBe(NO_ANCHOR()); // but it cannot grow
   expect(levitating({ machines: [...build.machines.all.values()], structures: pieces() })).toBeFalse();
 
   hold.working = true;

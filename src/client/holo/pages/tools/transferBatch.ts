@@ -1,5 +1,6 @@
 import type { ItemId } from "../../../../shared/data/items";
 import { MACHINES, type MachineType } from "../../../../shared/data/machines";
+import { t } from "../../../../shared/i18n/t";
 import type { Inventory, MachineState } from "../../../../shared/net/protocol";
 import { LABS } from "../../../../shared/physics/catalog";
 import { fuelsFor } from "../../../../shared/refining/machines";
@@ -14,7 +15,7 @@ const MODES: Array<[BatchMode, string, number]> = [
   ["10", "×10", 36],
   ["50", "×50", 36],
   ["half", "½", 36],
-  ["all", "TODO", 48],
+  ["all", "", 48],
 ];
 
 /** The lot picked on any machine page; kept while playing (every machine, every time the menu opens). */
@@ -69,7 +70,7 @@ export function batchTag(op: string, m: MachineState, item: ItemId | null, inv: 
 
 /** CARGAR's label on a narrow button, and its text size: "CARGAR (697)", or "CARGAR ×50 (697)" a little smaller. */
 export const loadLabel = (tag: string, have: number): [string, number] =>
-  tag ? [`CARGAR ${tag} (${have})`, 14] : [`CARGAR (${have})`, 20];
+  tag ? [t("holoPagesMore.loadTag", { tag, n: have }), 14] : [t("holoPagesMore.load", { n: have }), 20];
 
 /** How many RECOGER takes with the lot (`made`: all there is). */
 export const batchTake = (made: number) => batchAmount(batch.mode, made) ?? made;
@@ -89,14 +90,19 @@ export function batchCount(
 export function batchBar(c: HoloContext, m?: MachineState) {
   if (m && !BATCH_TYPES.has(m.type)) return;
   const { ui } = c;
-  ui.text("LOTE", 178, 151, { size: 13, bold: true, align: "right", color: C.dim });
+  ui.text(t("holoPagesMore.batch"), 178, 151, { size: 13, bold: true, align: "right", color: C.dim });
   let x = 182;
   for (const [mode, text, w] of MODES) {
     const on = batch.mode === mode;
     const hot = ui.region(`batch:${mode}`, x, 134, w, 24);
     ui.fill(x, 134, w, 24, on ? "rgba(79,224,255,0.3)" : hot ? "rgba(79,224,255,0.14)" : "rgba(79,224,255,0.04)");
     ui.stroke(x, 134, w, 24, on ? C.cyan : C.faint, on ? 2 : 1);
-    ui.text(text, x + w / 2, 151, { size: 13, bold: true, align: "center", color: on ? C.text : C.dim });
+    ui.text(mode === "all" ? t("holoPagesMore.batchAll") : text, x + w / 2, 151, {
+      size: 13,
+      bold: true,
+      align: "center",
+      color: on ? C.text : C.dim,
+    });
     x += w + 3;
   }
 }

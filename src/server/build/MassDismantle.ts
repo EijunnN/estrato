@@ -2,6 +2,7 @@ import { key, kinds, LIMIT, removal, type Site, type Target } from "../../shared
 import type { ItemId } from "../../shared/data/items";
 import { BUILD_REACH } from "../../shared/data/machines";
 import { isRoof } from "../../shared/data/structures";
+import { t } from "../../shared/i18n/t";
 import { machineGroundY } from "../../shared/rules/placement";
 import { machineOnTop, restsOn } from "../../shared/rules/structures";
 import { CARRIES, carriesAnother } from "../../shared/stacking/stacks";
@@ -45,22 +46,22 @@ export const reachable = (b: BuildSystem, d: BuildDeps, p: ServerPlayer, targets
 /** What taking `targets` down removes and gives back, or why they cannot go now. */
 export function planRemoval(b: BuildSystem, d: BuildDeps, targets: Target[]) {
   const s = siteOf(b);
-  if (targets.some((t) => !s[t.kind].has(t.id))) return "Pieza ausente o demasiado lejos";
+  if (targets.some((t) => !s[t.kind].has(t.id))) return t("works.farOrMissing");
   const plan = removal(s, targets, d.world);
   const { ids, structures } = plan;
   const keep = [...s.machine.values()].filter((m) => !ids.machine.has(m.id));
   const left = [...s.structure.values()].filter((v) => !ids.structure.has(v.id));
-  for (const id of ids.rail) if (b.railway.trains.onRail(id)) return "Un tren circula por esa vía";
+  for (const id of ids.rail) if (b.railway.trains.onRail(id)) return t("works.trainOnRail");
   for (const id of ids.machine) {
     const reason = b.drones.busy(id) ?? b.railway.busy(id) ?? d.busy?.(id);
     if (reason) return reason;
-    if (carriesAnother(s.machine.get(id)!, keep, d.world)) return CARRIES;
+    if (carriesAnother(s.machine.get(id)!, keep, d.world)) return CARRIES();
   }
   for (const floor of structures) {
-    if (keep.some((m) => machineOnTop(floor, m))) return "Hay una máquina encima";
+    if (keep.some((m) => machineOnTop(floor, m))) return t("works.machineOnTop");
     for (const o of left)
       if (restsOn(o, floor) && !(isRoof(o.type) && left.some((other) => restsOn(o, other))))
-        return "La pieza sostiene otra fuera de la selección";
+        return t("works.holdsOther");
   }
   return plan;
 }
@@ -84,12 +85,12 @@ export function applyRemoval(b: BuildSystem, d: BuildDeps, { ids, structures }: 
   }
 }
 export function dismantle(b: BuildSystem, d: BuildDeps, p: ServerPlayer, targets: Target[]) {
-  if (badTargets(targets)) return "Selección no válida";
-  if (!reachable(b, d, p, targets)) return "Pieza ausente o demasiado lejos";
+  if (badTargets(targets)) return t("works.badSelection");
+  if (!reachable(b, d, p, targets)) return t("works.farOrMissing");
   const plan = planRemoval(b, d, targets);
   if (typeof plan === "string") return plan;
   const back = Object.entries(plan.refund) as [ItemId, number][];
-  if (!d.fits(p, back)) return "Inventario lleno · no cabe el lote completo";
+  if (!d.fits(p, back)) return t("works.fullBatch");
   // Synchronous commit. All dependency and capacity checks have completed.
   applyRemoval(b, d, plan);
   for (const [i, n] of back) p.inventory[i] = (p.inventory[i] ?? 0) + n;

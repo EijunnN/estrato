@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { onLocale } from "../../shared/i18n/locale";
 import { damp } from "../../shared/util/math";
 import type { Audio } from "../audio/Audio";
 import { highlight } from "../aura/context";
@@ -26,7 +27,6 @@ const PW = 1.08;
 const PH = (PW * H) / W;
 const CENTER = new THREE.Vector3(0.03, 0.07, -0.62);
 const CURSOR_SPEED = 1.5;
-
 export type HoloData = Omit<HoloContext, "ui" | "sel" | "time">;
 
 export class HoloMenu {
@@ -74,6 +74,7 @@ export class HoloMenu {
     this.root.add(this.panel, this.beam.mesh);
     this.root.visible = false;
     input.textSink = (e) => this.onKey(e);
+    onLocale(() => (this.redrawIn = 0)); // a language change repaints the terminal at once
   }
 
   toggle() {

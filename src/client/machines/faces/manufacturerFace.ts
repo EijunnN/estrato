@@ -1,5 +1,6 @@
 import { ITEMS } from "../../../shared/data/items";
 import { MACHINES } from "../../../shared/data/machines";
+import { t } from "../../../shared/i18n/t";
 import type { MachineState } from "../../../shared/net/protocol";
 import { speedMult } from "../../../shared/overclock/overclock";
 import { cycleOf, missing, outputFull } from "../../../shared/rules/production";
@@ -28,16 +29,27 @@ export function manufacturerFace(m: MachineState, power: number): ScreenFace {
   const cap = MACHINES.manufacturer.capacity;
   const c = cycleOf(m);
   if (!c)
-    return { tone: "warn", status: "SIN RECETA", big: "Elige receta", side: "", bar: 0, note: "E · página", rows: [] };
+    return {
+      tone: "warn",
+      status: t("fieldUi.faceNoRecipe"),
+      big: t("fieldUi.facePickRecipe"),
+      side: "",
+      bar: 0,
+      note: t("fieldUi.faceMfrPage"),
+      rows: [],
+    };
   const lack = missing(m, c);
   const low = m.working && power < 0.99;
   const [tone, status]: [Tone, string] = outputFull(m, c)
-    ? ["warn", "LLENO"]
+    ? ["warn", t("fieldUi.faceFull")]
     : !m.powered
-      ? ["off", "SIN RED"]
+      ? ["off", t("fieldUi.faceNoGrid")]
       : m.working
-        ? [low ? "warn" : "ok", low ? `ENERGÍA ${Math.round(power * 100)} %` : "FABRICANDO"]
-        : ["warn", `FALTA ${ITEMS[lack ?? c.uses[0]![0]].short.toUpperCase()}`];
+        ? [
+            low ? "warn" : "ok",
+            low ? t("fieldUi.facePowerPct", { n: Math.round(power * 100) }) : t("fieldUi.faceCrafting"),
+          ]
+        : ["warn", t("fieldUi.faceLacks", { item: ITEMS[lack ?? c.uses[0]![0]].short.toUpperCase() })];
   const rate = m.working ? ((60 / c.seconds) * c.makes[1] * power * speedMult(m)).toFixed(1) : "0";
   const bars: Array<[string, number]> = c.uses.map(([item]) => [ITEMS[item].short, step((m.input[item] ?? 0) / cap)]);
   bars.push([`→ ${units(m.output)}`, step(units(m.output) / cap)]);

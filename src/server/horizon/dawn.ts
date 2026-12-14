@@ -1,17 +1,18 @@
 import { DAWN, ROLES, requirements, type Summary } from "../../shared/horizon/dawn";
 import type { HorizonCommand, HState } from "../../shared/horizon/model";
+import { t } from "../../shared/i18n/t";
 import type { Ctx } from "./Horizon";
 
 /** Turn one of the three keys. Turning one twice, or once the sequence runs, changes nothing. */
 export function arm(c: Ctx, m: HorizonCommand): string | undefined {
   const { h, a } = c;
   const d = h.dawn;
-  if (d.done) return "La Corona de Horizonte ya está en servicio";
+  if (d.done) return t("deepOps.inService");
   if (d.at) return;
   const role = Number.isInteger(m.index) ? ROLES[m.index as number] : undefined;
-  if (!role) return "Estación de mando desconocida";
+  if (!role) return t("deepOps.unknownRole");
   const unmet = requirements(h).filter((q) => !q.ok);
-  if (unmet.length && !c.free) return `Requisitos pendientes: ${unmet.map((q) => q.name).join(", ")}`;
+  if (unmet.length && !c.free) return t("deepOps.unmet", { list: unmet.map((q) => q.name).join(", ") });
   const i = m.index as number;
   if (d.armed[i] && h.clock - d.armed[i]! <= DAWN.ARM_S) return;
   const zone =

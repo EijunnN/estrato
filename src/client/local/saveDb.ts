@@ -1,4 +1,5 @@
 import type { SaveSummary } from "../../server/persist/saveFile";
+import { t } from "../../shared/i18n/t";
 
 /** A local room as kept on this device: its save as JSON text (exactly what the server keeps in SQLite). */
 export interface LocalRow extends SaveSummary {
@@ -35,7 +36,7 @@ export function indexedDb(name = "estrato-local", factory: IDBFactory = indexedD
       const req = factory.open(name, 1);
       req.onupgradeneeded = () => req.result.createObjectStore(STORE, { keyPath: "room" });
       req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error ?? new Error("IndexedDB no disponible"));
+      req.onerror = () => reject(req.error ?? new Error(t("lobbyMore.idbMissing")));
     });
     return opening;
   };
@@ -46,8 +47,7 @@ export function indexedDb(name = "estrato-local", factory: IDBFactory = indexedD
       const tx = db.transaction(STORE, mode);
       const req = make(tx.objectStore(STORE));
       tx.oncomplete = () => resolve(req.result);
-      tx.onerror = tx.onabort = () =>
-        reject(tx.error ?? req.error ?? new Error("No se pudo guardar en este navegador"));
+      tx.onerror = tx.onabort = () => reject(tx.error ?? req.error ?? new Error(t("lobbyMore.saveFailedBrowser")));
     });
   };
   return {

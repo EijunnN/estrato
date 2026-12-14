@@ -1,4 +1,6 @@
+import { ITEMS, type ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
+import { t } from "../../shared/i18n/t";
 import type { MachineState } from "../../shared/net/protocol";
 import type { NetworkStats } from "../../shared/rules/network";
 import { UTILITY } from "../../shared/utility/catalog";
@@ -9,46 +11,46 @@ import type { HoloContext } from "../holo/pages/context";
 import { powerBlock } from "../holo/pages/machine/common";
 import { radarCounts } from "./utilityFaces";
 
-const ORE_NAMES: Record<string, string> = {
-  ferrite: "Ferrita",
-  coal: "Carbón",
-  copper: "Cobre",
-  titanium: "Titanio",
-  uranium: "Uranio",
+/** The item whose short name is a deposit kind's name. */
+const ORE_ITEM: Record<string, ItemId> = {
+  ferrite: "ferrite_ore",
+  coal: "coal",
+  copper: "copper_ore",
+  titanium: "titanium_ore",
+  uranium: "uranium_ore",
 };
-
-const FLOOD =
-  "Barra de focos de luz cálida a 11 m: alumbra el suelo por delante de la torre. Las 5 torres encendidas más cercanas proyectan luz real; todas brillan a lo lejos. PAUSAR la apaga y deja de consumir.";
-const RADAR =
-  "Mientras funciona, el mapa táctico (M) de todo el equipo muestra su alcance, cada yacimiento (titanio y uranio incluidos) y los núcleos estráticos sin recoger a su alrededor.";
 
 /** Floodlight and radar tower, left column: what they do, their draw and (radar) range and finds; then the network. */
 export function utilityPanel(c: HoloContext, m: MachineState, net: NetworkStats) {
   const { ui } = c;
   const kw = MACHINES[m.type].drawKW;
   if (m.type === "floodlight") {
-    label(ui, "ILUMINACIÓN", 36, 240);
-    ui.wrap(FLOOD, 36, 270, 596, 24, { size: 16, color: C.dim });
-    const [text, color] = m.working ? ["ENCENDIDA", C.ok] : m.standby ? ["APAGADA", C.amber] : ["SIN ENERGÍA", C.bad];
+    label(ui, t("fieldUi.ufLighting"), 36, 240);
+    ui.wrap(t("fieldUi.ufFlood"), 36, 270, 596, 24, { size: 16, color: C.dim });
+    const [text, color] = m.working
+      ? [t("fieldUi.ufLit"), C.ok]
+      : m.standby
+        ? [t("fieldUi.ufOff"), C.amber]
+        : [t("fieldUi.dsNoPower"), C.bad];
     ui.text(text, 36, 400, { size: 26, bold: true, color });
-    ui.text(`Consumo ${kw} kW`, 632, 400, { size: 18, align: "right", color: C.dim });
+    ui.text(t("fieldUi.ufDraw", { kw }), 632, 400, { size: 18, align: "right", color: C.dim });
     powerBlock(c, m, net, 552);
     return;
   }
-  label(ui, `RADAR · ALCANCE ${UTILITY.RADAR_RADIUS} m · ${kw} kW`, 36, 240);
-  ui.wrap(RADAR, 36, 270, 596, 24, { size: 16, color: C.dim });
+  label(ui, t("fieldUi.ufRadarHead", { r: UTILITY.RADAR_RADIUS, kw }), 36, 240);
+  ui.wrap(t("fieldUi.ufRadar"), 36, 270, 596, 24, { size: 16, color: C.dim });
   const n = radarCounts(m);
   if (!m.working) {
-    ui.text(m.standby ? "EN PAUSA: el mapa no muestra su alcance" : "Sin energía: no barre", 36, 370, {
+    ui.text(m.standby ? t("fieldUi.ufPaused") : t("fieldUi.ufNoPower"), 36, 370, {
       ...{ size: 18, color: C.amber },
     });
   } else {
-    ui.text(`${n.deposits} yacimientos · ${n.cores} núcleos sin recoger`, 36, 366, { size: 22, bold: true });
+    ui.text(t("fieldUi.ufFound", { d: n.deposits, c: n.cores }), 36, 366, { size: 22, bold: true });
     [...n.byOre].forEach(([ore, count], i) => {
       const x = 36 + (i % 3) * 200;
       const y = 400 + Math.floor(i / 3) * 34;
       ui.fill(x, y - 12, 12, 12, ORE_COLORS[ore as keyof typeof ORE_COLORS] ?? C.dim);
-      ui.text(`${ORE_NAMES[ore] ?? ore} ×${count}`, x + 20, y, { size: 17 });
+      ui.text(`${ORE_ITEM[ore] ? ITEMS[ORE_ITEM[ore]].short : ore} ×${count}`, x + 20, y, { size: 17 });
     });
   }
   powerBlock(c, m, net, 552);

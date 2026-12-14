@@ -1,13 +1,13 @@
 import type * as THREE from "three";
 import { ITEMS, type ItemId } from "../../../shared/data/items";
+import { getLocale } from "../../../shared/i18n/locale";
+import { t } from "../../../shared/i18n/t";
 import type { Inventory } from "../../../shared/net/protocol";
 import { HotbarIcons } from "./HotbarIcons";
 import { HOTBAR_SIZE, placeMode, type Slots } from "./hotbarSlots";
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
-/** The state while a build or laying mode runs, with how to leave it. */
-export const PLACING = "Colocando · Clic der. / Q salir";
 /** Tier marks for items that come in grades (the icons alone already differ). */
 const TIER: Partial<Record<ItemId, string>> = { belt: "MK1", belt2: "MK2", grav_conduit: "G" };
 
@@ -56,7 +56,7 @@ export class Hotbar {
     fav: import("../../control/Favorites").Favorites,
   ) {
     const counts = slots.map((id) => (id ? (inv[id] ?? 0) : 0));
-    const key = `${slots.join()}|${counts.join()}|${active}|${placing}|${fav.page}|${fav.pins.join()}`;
+    const key = `${slots.join()}|${counts.join()}|${active}|${placing}|${fav.page}|${fav.pins.join()}|${getLocale()}`;
     if (key === this.last) return;
     this.root.dataset.bar = `${fav.page + 1}/3`;
     let ready = true;
@@ -87,7 +87,7 @@ export class Hotbar {
     if (!active) return;
     this.labelKey.textContent = slot >= 0 ? String(slot + 1) : "·";
     this.labelName.textContent = ITEMS[active].name;
-    this.labelState.textContent = placing ? PLACING : placeMode(active) ? "Listo" : "En mano";
+    this.labelState.textContent = placing ? t("hud.placing") : placeMode(active) ? t("hud.ready") : t("hud.inHand");
   }
 }
 

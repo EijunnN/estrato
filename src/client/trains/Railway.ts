@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { t } from "../../shared/i18n/t";
 import type { MachineState } from "../../shared/net/protocol";
 import type { RailState } from "../../shared/trains/rails";
 import type { TrainState } from "../../shared/trains/trainState";
@@ -62,7 +63,7 @@ export class Railway {
       if (ok) audio.gear("link");
       else audio.ui("error");
       if (ok) this.mode.laid(end);
-      else toast(reason ?? "No se pudo tender la vía", "#ff6a50");
+      else toast(reason ?? t("fieldUi.trNoLay"), "#ff6a50");
     });
     net.on("trains", ({ list }) => this.trains.set(list));
     net.on("untrain", ({ ids }) => this.trains.remove(ids));

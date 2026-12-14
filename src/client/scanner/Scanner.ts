@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { ITEMS } from "../../shared/data/items";
 import { RESOURCE_NODES, type ResourceNodeType } from "../../shared/data/resources";
+import { t } from "../../shared/i18n/t";
 import type { ResourceNodeSpawn } from "../../shared/world/deposits";
 import type { WorldGen } from "../../shared/world/worldgen";
 import type { Audio } from "../audio/Audio";
@@ -113,7 +114,7 @@ export class Scanner {
 
   private switchType() {
     this.type = TYPES[(TYPES.indexOf(this.type) + 1) % TYPES.length]!;
-    this.say(`Escáner: ${this.name(this.type)}`, COLORS[this.type]);
+    this.say(t("prompts.scanType", { name: this.name(this.type) }), COLORS[this.type]);
     this.audio.ui("click");
   }
 
@@ -136,10 +137,8 @@ export class Scanner {
     this.wave.position.set(x, this.pos.y + 0.2, z);
     this.wave.material.color.set(COLORS[this.type]);
     this.audio.ui("scan");
-    if (!hits.length) {
-      this.say(`Sin ${this.name(this.type).toLowerCase()} a menos de ${RANGE} m`, "#ff6a50");
-      return;
-    }
+    const none = t("prompts.scanNone", { name: this.name(this.type).toLowerCase(), range: RANGE });
+    if (!hits.length) return this.say(none, "#ff6a50");
     for (const { d, dist } of hits) this.found.push(this.marker(d, dist));
     this.onReveal(hits.map((h) => h.d.id));
   }

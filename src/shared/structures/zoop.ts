@@ -10,6 +10,7 @@ import {
   type StructureType,
   toWorld,
 } from "../data/structures";
+import { t } from "../i18n/t";
 import type { Inventory } from "../net/protocol";
 import { type Standing, type StructurePlacement, snapStructure } from "../rules/structures";
 import type { WorldGen } from "../world/worldgen";
@@ -109,7 +110,7 @@ export function planRow(world: WorldGen, q: RowQuery): { pieces: RowPiece[]; ok:
     });
     const loose = at.ok && prev !== null && apart(at, prev);
     const why: string | null =
-      broken ?? (!at.ok ? at.reason : loose ? "Fila no contigua" : ok >= stock ? "Sin material" : null);
+      broken ?? (!at.ok ? at.reason : loose ? t("build.rowNotContiguous") : ok >= stock ? t("build.noMaterial") : null);
     if (why) {
       broken ??= why;
       pieces.push({ aim, at: { ...at, ok: false, reason: why } });

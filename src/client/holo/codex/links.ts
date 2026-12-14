@@ -1,5 +1,6 @@
 import { codexOf } from "../../../shared/codex/itemCodex";
 import type { ItemId } from "../../../shared/data/items";
+import { t } from "../../../shared/i18n/t";
 import { C, type HoloUI } from "../HoloUI";
 import { label } from "../pages/chrome";
 
@@ -11,9 +12,9 @@ export function itemLink(ui: HoloUI, item: ItemId, x: number, y: number, w: numb
 
 export function inventorySummary(ui: HoloUI, item: ItemId) {
   const { chain, uses } = codexOf(item);
-  label(ui, "CÓMO SE OBTIENE", 656, 418);
+  label(ui, t("holo.cxHow"), 656, 418);
   ui.wrap(chain, 656, 446, 584, 22, { size: 17 });
-  label(ui, "SE USA PARA", 656, 498);
+  label(ui, t("holo.cxUsedFor"), 656, 498);
   uses.slice(0, 3).forEach((u, i) => {
     const y = 523 + i * 24;
     ui.text(u.label, 656, y, { size: 16, maxW: 380 });

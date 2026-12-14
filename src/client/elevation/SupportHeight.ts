@@ -1,8 +1,9 @@
+import { t } from "../../shared/i18n/t";
 import { STACK } from "../../shared/stacking/stacks";
 import type { Input } from "../core/Input";
 
 /** How to change it, for the prompts. */
-export const HEIGHT_HINT = "Shift+Rueda / RePág·AvPág: altura";
+export const heightHint = () => t("prompts.heightHint");
 
 /**
  * The height a new belt or pipe support goes up to while laying (stacking/stacks.ts): Shift + wheel or Page Up /
@@ -28,7 +29,7 @@ export class SupportHeight {
 }
 
 /** What a support target says about its height: "Apilar soporte (+2 m)", "Soporte a +4 m" or "Soporte". */
-export function supportWord(t: { rise: number; on?: number }): string {
-  if (t.on !== undefined) return `Apilar soporte +2 m (nivel ${t.rise / 2 + 1}: +${t.rise} m)`;
-  return t.rise > 0 ? `Soporte a +${t.rise} m` : "Soporte";
+export function supportWord(target: { rise: number; on?: number }): string {
+  if (target.on !== undefined) return t("prompts.supportStack", { lvl: target.rise / 2 + 1, rise: target.rise });
+  return target.rise > 0 ? t("prompts.supportAt", { rise: target.rise }) : t("prompts.support");
 }

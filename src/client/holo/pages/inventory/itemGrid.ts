@@ -1,4 +1,5 @@
 import { ITEMS } from "../../../../shared/data/items";
+import { t } from "../../../../shared/i18n/t";
 import { C } from "../../HoloUI";
 import { label } from "../chrome";
 import { type HoloContext, heldItems, kindTag } from "../context";
@@ -15,8 +16,8 @@ const VISIBLE_ROWS = Math.floor((ITEM_GRID.box.h + ROW - SLOT.h) / ROW);
 export function itemGrid({ ui, sel, inventory }: HoloContext) {
   const held = heldItems(inventory);
   const total = held.reduce((n, id) => n + (inventory[id] ?? 0), 0);
-  label(ui, `CARGA · ${total} OBJETOS · ${held.length} TIPOS`, 36, 110);
-  if (held.length === 0) ui.text("Inventario vacío · pica mena o recoge ramas", 40, 170, { size: 20, color: C.dim });
+  label(ui, t("holoPagesMore.gridHead", { n: total, types: held.length }), 36, 110);
+  if (held.length === 0) ui.text(t("holoPagesMore.emptyInv"), 40, 170, { size: 20, color: C.dim });
   const first = ITEM_GRID.fit("held", Math.ceil(held.length / COLS), VISIBLE_ROWS);
   held.slice(first * COLS, (first + VISIBLE_ROWS) * COLS).forEach((id, i) => {
     const x = ITEM_GRID.box.x + (i % COLS) * SLOT.dx;

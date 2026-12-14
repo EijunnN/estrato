@@ -1,4 +1,5 @@
 import type { ItemId } from "../../../../shared/data/items";
+import { t as tr } from "../../../../shared/i18n/t";
 import { belt, COL, cable, clamp01, ease, type IconLookup, label, machine, pipe, pts, sprite } from "./animKit";
 import { water } from "./animProps";
 
@@ -18,10 +19,10 @@ export function orbital(g: G, t: number, w: number, h: number, icons: IconLookup
   pipe(g, pts(155, h - 90, 155, 160), t, COL.water);
   machine(g, 40, h - 100, 70, 60, "", COL.water, t, { item: "pump", icons });
   machine(g, 120, h - 100, 70, 60, "", COL.water, t, { item: "pump", icons });
-  label(g, "2 BOMBAS · REFRIGERACIÓN", 115, h - 112, COL.water, 10);
+  label(g, tr("holoGuide.aCooling"), 115, h - 112, COL.water, 10);
   belt(g, pts(0, 70, 54, 70), t, { items: ["fuel_rod"], icons, speed: 30, gap: 30 });
-  label(g, "BARRAS", 26, 44, "#5cff6a", 10);
-  machine(g, 60, 20, 140, 140, "REACTOR 3 MW", "#5cff6a", t, { item: "reactor", icons, io: "in" });
+  label(g, tr("holoGuide.aRods"), 26, 44, "#5cff6a", 10);
+  machine(g, 60, 20, 140, 140, tr("holoGuide.aReactor"), "#5cff6a", t, { item: "reactor", icons, io: "in" });
   cable(g, [200, 60], [300, 90], t, 20);
   const mx = 300;
   for (const [i, [y, id]] of FEEDS.entries())
@@ -32,11 +33,15 @@ export function orbital(g: G, t: number, w: number, h: number, icons: IconLookup
       gap: 34,
       size: 22,
     });
-  machine(g, mx, 70, 160, 170, "MANUFACTURADOR", COL.violet, t, { item: "manufacturer", icons, io: "both" });
+  machine(g, mx, 70, 160, 170, tr("holoGuide.aManufacturer"), COL.violet, t, {
+    item: "manufacturer",
+    icons,
+    io: "both",
+  });
   const nx = w - 180;
   belt(g, pts(mx + 166, 145, nx - 6, 145), t, { items: ["orbital_module"], icons, speed: 50, gap: 44 });
-  label(g, "MÓDULOS ORBITALES", (mx + 160 + nx) / 2, 118, COL.violet, 11);
-  machine(g, nx, 70, 120, 150, "NEXO", COL.cyan, t, { item: "nexus", icons, io: "in" });
+  label(g, tr("holoGuide.aModules"), (mx + 160 + nx) / 2, 118, COL.violet, 11);
+  machine(g, nx, 70, 120, 150, tr("holoGuide.aNexus"), COL.cyan, t, { item: "nexus", icons, io: "in" });
   const launch = (t * 0.2) % 1;
   const rise = ease(clamp01((launch - 0.3) / 0.7));
   if (launch > 0.15) {
@@ -49,10 +54,10 @@ export function orbital(g: G, t: number, w: number, h: number, icons: IconLookup
     sprite(g, icons, "orbital_module", nx + 60, 56 - rise * 60, 34);
     g.globalAlpha = 1;
   }
-  label(g, "CARGAMENTO FASE 4", 560, h - 68, COL.amber, 11);
+  label(g, tr("holoGuide.aCargo4"), 560, h - 68, COL.amber, 11);
   CARGO.forEach((id, i) => {
     sprite(g, icons, id, 494 + i * 44, h - 36, 40);
   });
-  label(g, "SELLAR Y LANZAR", nx + 60, h - 40, COL.amber, 12);
-  label(g, "A ÓRBITA", nx + 60, h - 22, COL.amber, 12);
+  label(g, tr("holoGuide.aSeal"), nx + 60, h - 40, COL.amber, 12);
+  label(g, tr("holoGuide.aToOrbit"), nx + 60, h - 22, COL.amber, 12);
 }

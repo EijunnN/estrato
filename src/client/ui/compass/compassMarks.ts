@@ -1,4 +1,5 @@
 import { channelColor } from "../../../shared/drones/flight";
+import { t } from "../../../shared/i18n/t";
 import type { MachineState, PlayerInfo } from "../../../shared/net/protocol";
 import { lineColor } from "../../trains/ui/stationFace";
 
@@ -28,7 +29,7 @@ export function compassMarks(
   const out: CompassMark[] = [];
   const ports: CompassMark[] = [];
   for (const m of machines) {
-    if (m.type === "nexus") out.push({ x: m.x, z: m.z, color: "#b48cff", tag: "NEXO", kind: "nexus" });
+    if (m.type === "nexus") out.push({ x: m.x, z: m.z, color: "#b48cff", tag: t("hud.tagNexus"), kind: "nexus" });
     else if (m.type === "drone_port") {
       const ch = m.channel ?? 1;
       const tag = `${m.droneMode === "receive" ? "▼" : "▲"}CH${ch}`;
@@ -43,7 +44,7 @@ export function compassMarks(
   for (const p of pings)
     out.push({ x: p.x, z: p.z, color: `hsl(${p.who.hue} 95% 62%)`, tag: p.who.name.slice(0, 8), kind: "ping" });
   for (const d of deposits) out.push({ x: d.x, z: d.z, color: d.color, tag: d.tag, kind: "deposit" });
-  for (const c of cores) out.push({ x: c.x, z: c.z, color: "#c99cff", tag: "NÚCLEO", kind: "core" });
+  for (const c of cores) out.push({ x: c.x, z: c.z, color: "#c99cff", tag: t("hud.tagCore"), kind: "core" });
   return out;
 }
 

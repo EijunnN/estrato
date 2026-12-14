@@ -1,5 +1,7 @@
 import { GRAVITY_ITEMS } from "../gravity/catalog";
 import { HORIZON_ITEMS } from "../horizon/catalog";
+import { EN_ITEMS } from "../i18n/catalog/en/items";
+import { localize } from "../i18n/localize";
 import { goods } from "../orbit/catalog";
 import { SCIENCE_ITEMS } from "../physics/catalog";
 import { ENERGY_ITEMS } from "../physics/energy";
@@ -171,10 +173,12 @@ export interface ItemDef extends ItemBody {
   id: ItemId;
 }
 
-export const ITEMS = Object.fromEntries(Object.entries(DEFS).map(([id, def]) => [id, { id, ...def }])) as Record<
-  ItemId,
-  ItemDef
->;
+export const ITEMS: Record<ItemId, ItemDef> = localize(
+  "items",
+  Object.fromEntries(Object.entries(DEFS).map(([id, def]) => [id, { id, ...def }])) as Record<ItemId, ItemDef>,
+  { en: EN_ITEMS },
+  ["name", "short", "description"],
+);
 
 /** True for a real item id (never a prototype key like "toString"): use on anything from the network. */
 export const isItemId = (x: unknown): x is ItemId => typeof x === "string" && Object.hasOwn(ITEMS, x);

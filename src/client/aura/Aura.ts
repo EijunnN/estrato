@@ -1,4 +1,5 @@
 import { type Camera, Vector3 } from "three";
+import { t } from "../../shared/i18n/t";
 import type { Settings } from "../app/settings";
 import type { Input } from "../core/Input";
 import type { Session } from "../session/Session";
@@ -51,7 +52,7 @@ export class Aura {
     this.crew = s.machines.placed.size >= 2 || s.campaign.phase > 1;
     this.age = s.scanner.age;
   }
-  announce(line: Line, action = "O · Control orbital") {
+  announce(line: Line, action = t("auraDo.orbital")) {
     if (this.settings.auraMode === "off") return;
     this.voice.volume(this.settings.auraVolume);
     this.display({ line, action }, false);
@@ -145,9 +146,8 @@ export class Aura {
       if (this.boot < 0) this.boot = this.time;
       const age = this.time - this.boot;
       if (age < 3.8 || (this.current?.line === "online" && this.voice.busy))
-        return { line: "online", action: "01 / 03   Traje   ·   02 / 03   Atmósfera   ·   03 / 03   Enlace" };
-      if (age < 11 || this.voice.busy)
-        return { line: this.crew ? "crew" : "intro", action: "W A S D · Camina mientras escuchas" };
+        return { line: "online", action: t("auraDo.boot") };
+      if (age < 11 || this.voice.busy) return { line: this.crew ? "crew" : "intro", action: t("auraDo.walk") };
       this.mark("intro");
     }
     const found = discovery(s, this.scene);

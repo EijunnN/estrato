@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { CampaignState } from "../../shared/campaign/phases";
 import { MACHINES } from "../../shared/data/machines";
+import { t } from "../../shared/i18n/t";
 import type { Audio } from "../audio/Audio";
 import type { Input } from "../core/Input";
 import { transitStage } from "../gravity/transitYard";
@@ -63,7 +64,7 @@ export class CampaignClient {
         const top = new THREE.Vector3(p.state.x, p.view.group.position.y + h, p.state.z);
         this.launch.start(top, h, p.view);
       }
-      const what = `Fase ${phase} lanzada a órbita`;
+      const what = t("hud.phaseLaunched", { n: phase });
       hud.toast(`${what} · ${by}`, "#ffb547");
     });
   }

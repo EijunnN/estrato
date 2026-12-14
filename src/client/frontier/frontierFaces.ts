@@ -1,4 +1,5 @@
 import { MACHINES, type MachineType } from "../../shared/data/machines";
+import { t } from "../../shared/i18n/t";
 import { unitOf } from "../../shared/logic/logic";
 import type { MachineState } from "../../shared/net/protocol";
 import { botsOf, ROBOTS } from "../../shared/robots/robots";
@@ -24,9 +25,9 @@ export function frontierLook(m: MachineState): MachineLook {
 /** The two lines of a LED sign: the team's text, and with `metric` what the machine next to it holds. */
 export function signLines(m: MachineState): [string, string] {
   const text = (m.text ?? "").toUpperCase();
-  if (!m.logic?.metric) return [text || "PANEL LED", ""];
+  if (!m.logic?.metric) return [text || t("plantMore.ledPanel"), ""];
   const target = m.link === undefined ? undefined : frontier.machine(m.link);
-  const title = text || (target ? MACHINES[target.type].name.toUpperCase() : "SIN LECTURA");
+  const title = text || (target ? MACHINES[target.type].name.toUpperCase() : t("plantMore.noReading"));
   return [title, m.reading === undefined ? "- - -" : `${Math.round(m.reading)} ${unitOf(m.logic, target)}`];
 }
 
@@ -50,17 +51,17 @@ export function frontierFace(m: MachineState): ScreenFace | null {
   const { jobs, first, share } = towerJobs(m.id);
   const state: [Tone, string] =
     bots === 0
-      ? ["warn", "SIN DRONES"]
+      ? ["warn", t("plantMore.noBots")]
       : !m.powered
-        ? ["off", "SIN RED"]
+        ? ["off", t("plantMore.noGrid")]
         : !m.working
-          ? ["warn", "EN PAUSA"]
+          ? ["warn", t("plantMore.paused")]
           : jobs.length
-            ? ["ok", first?.mode === "dismantle" ? "DESMONTANDO" : "EN OBRA"]
-            : ["ok", "LISTA"];
+            ? ["ok", first?.mode === "dismantle" ? t("plantMore.dismantling") : t("plantMore.working")]
+            : ["ok", t("plantMore.ready")];
   return {
-    ...{ tone: state[0], status: state[1], big: `${bots}/${MACHINES.roboport.capacity} DRONES` },
+    ...{ tone: state[0], status: state[1], big: t("plantMore.botsBig", { n: bots, cap: MACHINES.roboport.capacity }) },
     ...{ side: jobs.length ? `${Math.round(share * 100)} %` : "", bar: share, rows: [] },
-    note: first ? first.name : `Radio ${ROBOTS.RANGE} m`,
+    note: first ? first.name : t("plantMore.range", { r: ROBOTS.RANGE }),
   };
 }

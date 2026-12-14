@@ -1,37 +1,36 @@
 import { nextTier } from "../../shared/build/families";
 import { MACHINES } from "../../shared/data/machines";
 import { BELT_ITEM, type BeltTier, beltTier, portKindOf } from "../../shared/data/ports";
+import { t } from "../../shared/i18n/t";
 import type { BeltState, Inventory, MachineState } from "../../shared/net/protocol";
 import type { RouteStyle } from "../../shared/routing/route";
-import { HEIGHT_HINT, supportWord } from "../elevation/SupportHeight";
+import { heightHint, supportWord } from "../elevation/SupportHeight";
 import type { InteractPrompt } from "../systems/Interaction";
 import type { BeltTarget, PortRef } from "./beltTargets";
 
 const name = (m: MachineState) => MACHINES[m.type].name;
+const click = () => t("fieldUi.keyClick");
 
 /** The T hint while laying belt or pipe: what T switches to. */
-export const routeHint = (style: RouteStyle) => (style === "straight" ? "T: Curvo" : "T: 90°");
+export const routeHint = (style: RouteStyle) => (style === "straight" ? t("fieldUi.bpCurve") : "T: 90°");
 /** How each tier reads: after a count, as what R switches to, as one stretch, and in the variant hint. */
-const COUNT: Record<BeltTier, string> = { 1: "cintas", 2: "Mk2", 3: "conductos" };
-const SHORT: Record<BeltTier, string> = { 1: "Mk1", 2: "Mk2", 3: "Conducto" };
-const ONE: Record<BeltTier, string> = { 1: "cinta", 2: "cinta Mk2", 3: "conducto" };
-const NAME: Record<BeltTier, string> = { 1: "Cinta", 2: "Mk2", 3: "Conducto" };
+const count = (tier: BeltTier) => (tier === 2 ? "Mk2" : t(tier === 1 ? "fieldUi.btBelts" : "fieldUi.btConduits"));
+const short = (tier: BeltTier) => (tier === 3 ? t("fieldUi.btConduitCap") : `Mk${tier}`);
+const one = (tier: BeltTier) =>
+  t(tier === 1 ? "fieldUi.btBelt" : tier === 2 ? "fieldUi.btMk2Belt" : "fieldUi.btConduit");
+const nameOf = (tier: BeltTier) => (tier === 2 ? "Mk2" : t(tier === 1 ? "fieldUi.btBeltCap" : "fieldUi.btConduitCap"));
 /** "12 cintas", "12 Mk2" or "12 conductos", and the R hint when the player carries another kind. */
 const stock = (inv: Inventory, tier: BeltTier) => {
   const next = nextTier(tier, inv);
-  return `${inv[BELT_ITEM[tier]] ?? 0} ${COUNT[tier]}${next ? ` · R: ${SHORT[next]}` : ""}`;
+  return `${inv[BELT_ITEM[tier]] ?? 0} ${count(tier)}${next ? ` · R: ${short(next)}` : ""}`;
 };
 /** "E variante · Cinta → Mk2" while no start is picked and the player carries another kind. */
 export const variantHint = (tier: BeltTier, inv: Inventory) => {
   const next = nextTier(tier, inv);
-  return next ? `E variante · ${NAME[tier]} → ${NAME[next]}` : undefined;
+  return next ? t("fieldUi.bpVariant", { from: nameOf(tier), to: nameOf(next) }) : undefined;
 };
 /** What the inventory page adds about a tier's item. */
-export const LAY_NOTE: Record<BeltTier, string> = {
-  1: "",
-  2: " Mk2: el doble de rápida; clic en una cinta normal la mejora sin vaciarla.",
-  3: " Conducto: 6 m/s junto a un anclaje gravitacional con energía (sin él, como una cinta normal); clic en una cinta la mejora sin vaciarla.",
-};
+export const layNote = (tier: BeltTier) => (tier === 1 ? "" : t(tier === 2 ? "fieldUi.bpNote2" : "fieldUi.bpNote3"));
 
 /** No start picked yet: what the crosshair is on (a machine and its nearest port, of either kind). */
 export function startPrompt(
@@ -44,13 +43,16 @@ export function startPrompt(
   if (!aimed)
     return {
       key: "⇄",
-      label: `Apunta a una boca: cian salida, ámbar entrada · ${stock(inv, tier)} · Clic der. cancelar`,
+      label: t("fieldUi.bpAimStart", { stock: stock(inv, tier) }),
     };
   const kind = port === null ? null : portKindOf(aimed, port);
-  if (!kind) return { key: "✕", label: `${name(aimed)}: no mueve objetos` };
-  const mouth = kind === "out" ? "salida" : "entrada";
-  if (taken) return { key: "✕", label: `${name(aimed)}: esa ${mouth} ya tiene cinta` };
-  return { key: "CLIC", label: `Empezar en la ${mouth} de ${name(aimed)} · ${stock(inv, tier)}` };
+  if (!kind) return { key: "✕", label: t("fieldUi.bpNoMove", { name: name(aimed) }) };
+  const [nm, st] = [name(aimed), stock(inv, tier)];
+  if (taken) return { key: "✕", label: t(kind === "out" ? "fieldUi.bpTakenOut" : "fieldUi.bpTakenIn", { name: nm }) };
+  return {
+    key: click(),
+    label: t(kind === "out" ? "fieldUi.bpStartOut" : "fieldUi.bpStartIn", { name: nm, stock: st }),
+  };
 }
 
 /** Laying from `source` toward a port of kind `want`: what a click would do, or why it would not. */
@@ -63,39 +65,43 @@ export function layPrompt(
   tier: BeltTier,
   style: RouteStyle = "curve",
 ): InteractPrompt {
-  const t = routeHint(style);
-  const what = tier === 3 ? "Conducto" : "Cinta";
+  const hint = routeHint(style);
+  const what = t(tier === 3 ? "fieldUi.btConduitCap" : "fieldUi.btBeltCap");
   if (!target) {
-    const mouth = want === "in" ? "entrada" : "salida";
-    if (aimed && aimed.id !== source.machine.id) return { key: "✕", label: `${name(aimed)}: no tiene ${mouth}` };
-    if (want === "out")
-      return {
-        key: "⇄",
-        label: `${what} hasta la entrada de ${name(source.machine)} · apunta a una salida (cian) · ${t}`,
-      };
-    const why = (inv.belt ?? 0) > 0 ? "o al suelo para un soporte" : "(sin cintas normales para un soporte)";
-    return { key: "⇄", label: `${what} desde ${name(source.machine)} · apunta a una entrada (ámbar) ${why} · ${t}` };
+    if (aimed && aimed.id !== source.machine.id)
+      return { key: "✕", label: t(want === "in" ? "fieldUi.bpNoIn" : "fieldUi.bpNoOut", { name: name(aimed) }) };
+    const vars = { what, name: name(source.machine), hint };
+    if (want === "out") return { key: "⇄", label: t("fieldUi.bpToIn", vars) };
+    return { key: "⇄", label: t((inv.belt ?? 0) > 0 ? "fieldUi.bpFromGround" : "fieldUi.bpFromNoBelt", vars) };
   }
-  const up = target.kind === "support" ? ` · ${supportWord(target)} · ${HEIGHT_HINT}` : "";
-  if (!target.check.ok) return { key: "✕", label: `${target.check.reason}${up} · ${t}` };
-  const span = `${target.check.path.length.toFixed(1)} m · ${target.check.cost} de ${stock(inv, tier)}`;
+  const up = target.kind === "support" ? ` · ${supportWord(target)} · ${heightHint()}` : "";
+  if (!target.check.ok) return { key: "✕", label: `${target.check.reason}${up} · ${hint}` };
+  const span = t("fieldUi.bpSpan", {
+    len: target.check.path.length.toFixed(1),
+    cost: target.check.cost,
+    stock: stock(inv, tier),
+  });
   if (target.kind === "support")
-    return { key: "CLIC", label: `${supportWord(target)} y seguir · ${span} +1 cinta · ${t} · ${HEIGHT_HINT}` };
+    return {
+      key: click(),
+      label: t("fieldUi.bpSupport", { word: supportWord(target), span, hint, height: heightHint() }),
+    };
   return {
-    key: "CLIC",
-    label: `Conectar con ${name(target.to.machine)} con ${COUNT[tier]} · ${span} · ${t} · Clic der. terminar`,
+    key: click(),
+    label: t("fieldUi.bpConnect", { name: name(target.to.machine), count: count(tier), span, hint }),
   };
 }
 
 /** An aimed belt: E takes it up; laying a better kind (Mk2, conduit), a click upgrades it where it lies. */
 export function takeUpPrompt(b: BeltState, tier: BeltTier, inv: Inventory): InteractPrompt {
   const was = beltTier(b.tier);
-  const back = `devuelve ${b.cost} ${COUNT[was]}${b.items.length > 0 ? ` y ${b.items.length} objetos` : ""}`;
-  if (tier <= was) return { key: "E", label: `Quitar ${ONE[was]} · ${back}` };
-  const [have, to] = [inv[BELT_ITEM[tier]] ?? 0, tier === 3 ? "conducto" : "Mk2"];
+  const vars = { cost: b.cost, count: count(was), n: b.items.length };
+  const back = t(b.items.length > 0 ? "fieldUi.bpBackItems" : "fieldUi.bpBack", vars);
+  if (tier <= was) return { key: "E", label: t("fieldUi.bpTakeUp", { one: one(was), back }) };
+  const [have, to] = [inv[BELT_ITEM[tier]] ?? 0, tier === 3 ? t("fieldUi.btConduit") : "Mk2"];
   const up =
     have >= b.cost
-      ? `mejorar a ${to} (${b.cost} de ${have} ${COUNT[tier]})`
-      : `${SHORT[tier]}: necesitas ${b.cost} (tienes ${have})`;
-  return { key: "CLIC", label: `${up} · E quitar, ${back}` };
+      ? t("fieldUi.bpUpgrade", { to, cost: b.cost, have, count: count(tier) })
+      : t("fieldUi.bpNeed", { short: short(tier), cost: b.cost, have });
+  return { key: click(), label: t("fieldUi.bpUpTake", { up, back }) };
 }

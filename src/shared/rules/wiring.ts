@@ -1,4 +1,5 @@
 import { MACHINES } from "../data/machines";
+import { t } from "../i18n/t";
 import type { CableState, Inventory, MachineState } from "../net/protocol";
 import { isConsumer } from "./network";
 
@@ -38,19 +39,19 @@ export function checkWire(a: End, b: End, cables: Iterable<CableState>, inv: Inv
   const cost = cableCost(meters);
   const fail = (reason: string): WireCheck => ({ ok: false, meters, cost, reason });
   const list = [...cables];
-  if (a.id === b.id) return fail("Elige otra máquina");
+  if (a.id === b.id) return fail(t("rules.pickOtherMachine"));
   const unpowered = [a, b].find((m) => MACHINES[m.type].maxLinks === 0);
-  if (unpowered) return fail(`${MACHINES[unpowered.type].name}: no usa energía`);
-  if (isConsumer(a) && isConsumer(b)) return fail("Une la máquina a un poste o a un generador");
+  if (unpowered) return fail(t("rules.noPower", { name: MACHINES[unpowered.type].name }));
+  if (isConsumer(a) && isConsumer(b)) return fail(t("rules.wireNeedsSource"));
   if (list.some((c) => (c.a === a.id && c.b === b.id) || (c.a === b.id && c.b === a.id)))
-    return fail("Ya están conectados");
+    return fail(t("rules.alreadyLinked"));
   for (const m of [a, b]) {
     const max = MACHINES[m.type].maxLinks;
-    if (linksOf(m.id, list) >= max)
-      return fail(`${MACHINES[m.type].name}: ya tiene ${max} cable${max === 1 ? "" : "s"} (máx.)`);
+    if (linksOf(m.id, list) >= max) return fail(t("rules.maxCables", { name: MACHINES[m.type].name, max }));
   }
   const span = maxSpan(a, b);
-  if (meters > span) return fail(`Demasiado lejos: ${meters.toFixed(0)} m (máx. ${span} m)`);
-  if ((inv.cable ?? 0) < cost) return fail(`Necesitas ${cost} rollos de cable (tienes ${inv.cable ?? 0})`);
+  if (meters > span) return fail(t("rules.tooFarSpan", { m: meters.toFixed(0), max: span }));
+  const have = inv.cable ?? 0;
+  if (have < cost) return fail(t("rules.needCable", { need: cost, have }));
   return { ok: true, meters, cost };
 }

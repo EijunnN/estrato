@@ -1,6 +1,7 @@
 import type { ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
 import { BELT_ITEM, BELT_TIERS, type BeltTier, beltTier, portKindOf } from "../../shared/data/ports";
+import { t } from "../../shared/i18n/t";
 import type { BeltState, MachineState } from "../../shared/net/protocol";
 import { type RouteStyle, supportSpot } from "../../shared/routing/route";
 import { BELT, BELT_WORD, checkBelt, lacks, portEnd } from "../../shared/rules/belts";
@@ -48,8 +49,8 @@ export class BeltSystem {
   belt(p: ServerPlayer, a: number, aPort: number, b: number, bPort: number, tier: BeltTier = 1, style?: RouteStyle) {
     const ma = this.machines.all.get(a);
     const mb = this.machines.all.get(b);
-    if (!ma || !mb) return this.fail(p, "Esa máquina ya no existe");
-    if (!this.near(p, ma) || !this.near(p, mb)) return this.fail(p, "Acércate más a las máquinas");
+    if (!ma || !mb) return this.fail(p, t("works.machineGone"));
+    if (!this.near(p, ma) || !this.near(p, mb)) return this.fail(p, t("works.nearMachines"));
     const c = checkBelt(this.d.world, ma, aPort, mb, bPort, this.sim.all.values(), p.inventory, 0, tier, style);
     if (!c.ok) return this.fail(p, c.reason);
     this.lay(p, c, c.path.length, c.cost, tier, style);
@@ -64,10 +65,10 @@ export class BeltSystem {
   support(p: ServerPlayer, from: number, fromPort: number, aimX: number, aimZ: number, at: SupportAt = {}) {
     const { tier = 1, style } = at;
     const mf = this.machines.all.get(from);
-    if (!mf) return this.fail(p, "Esa máquina ya no existe");
-    if (!this.near(p, mf)) return this.fail(p, "Acércate más a la máquina");
+    if (!mf) return this.fail(p, t("works.machineGone"));
+    if (!this.near(p, mf)) return this.fail(p, t("works.nearMachine"));
     const start = portEnd(mf, fromPort, this.d.world);
-    if (!start || portKindOf(mf, fromPort) !== "out") return this.fail(p, "Empieza en una salida");
+    if (!start || portKindOf(mf, fromPort) !== "out") return this.fail(p, t("works.startAtOutput"));
     const free = supportSpot(start, aimX, aimZ, style); // its input (local -Z) faces back along the span
     const all = this.machines.all;
     const floorY = (x: number, z: number, l: number) => this.d.floorY?.(x, z, l);
@@ -90,7 +91,7 @@ export class BeltSystem {
     const ends = b ? [this.machines.all.get(b.from), this.machines.all.get(b.to)] : [];
     if (!b || !ends.some((m) => m && this.near(p, m))) return;
     const r = this.removal([b]);
-    if (!this.d.fits(p, r.back)) return this.fail(p, "Inventario lleno: no cabe lo que lleva la cinta");
+    if (!this.d.fits(p, r.back)) return this.fail(p, t("works.fullBeltBack"));
     r.apply();
     for (const [item, n] of r.back) this.d.give(p, item, n);
   }
@@ -110,18 +111,15 @@ export class BeltSystem {
     const ends = b ? [this.machines.all.get(b.from), this.machines.all.get(b.to)] : [];
     if (!b || !ends.some((m) => m && this.near(p, m))) return;
     const [from, to] = [beltTier(b.tier), want === undefined ? 2 : beltTier(want)];
-    if (from === 3) return this.fail(p, "Ese tramo ya es un conducto");
-    if (from >= to) return this.fail(p, from === 2 ? "Esa cinta ya es Mk2" : "Elige Mk2 o conducto para mejorarla");
+    if (from === 3) return this.fail(p, t("works.alreadyConduit"));
+    if (from >= to) return this.fail(p, from === 2 ? t("works.alreadyMk2") : t("works.pickMk2"));
     const [pay, old] = [BELT_ITEM[to], BELT_ITEM[from]];
     const have = p.inventory[pay] ?? 0;
     if (have < b.cost) return this.fail(p, lacks(to, b.cost, have));
     p.inventory[pay] = have - b.cost;
     if (!this.d.fits(p, [[old, b.cost]])) {
       p.inventory[pay] = have;
-      return this.fail(
-        p,
-        `Inventario lleno: no caben las ${from === 1 ? "cintas normales" : BELT_WORD[from]} que devuelve`,
-      );
+      return this.fail(p, t("works.fullReturned", { what: from === 1 ? t("works.plainBelts") : BELT_WORD[from] }));
     }
     this.d.give(p, old, b.cost);
     this.d.syncInventory(p);

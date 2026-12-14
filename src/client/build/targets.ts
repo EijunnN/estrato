@@ -3,6 +3,7 @@ import type { Site, Target } from "../../shared/build/dismantle";
 import { rayToCable } from "../../shared/cables/catenary";
 import { MACHINES } from "../../shared/data/machines";
 import { isRoof, isWall, STRUCTURES } from "../../shared/data/structures";
+import { t } from "../../shared/i18n/t";
 import type { Session } from "../session/Session";
 import { structureGeometry } from "../structures/structureLibrary";
 
@@ -18,16 +19,23 @@ export function siteOf(s: Session): Site {
     rail: states(s.railway.track.laid.values()),
   };
 }
-export function category(t: Target, s: Session) {
-  if (t.kind === "machine") {
-    const m = s.machines.placed.get(t.id)?.state;
+export function category(target: Target, s: Session) {
+  if (target.kind === "machine") {
+    const m = s.machines.placed.get(target.id)?.state;
     return m && MACHINES[m.type].name;
   }
-  if (t.kind === "structure") {
-    const p = s.structures.all.get(t.id);
-    return p && (isWall(p.type) ? "Muros" : isRoof(p.type) ? "Techos" : STRUCTURES[p.type].name);
+  if (target.kind === "structure") {
+    const p = s.structures.all.get(target.id);
+    return (
+      p && (isWall(p.type) ? t("prompts.tgtWalls") : isRoof(p.type) ? t("prompts.tgtRoofs") : STRUCTURES[p.type].name)
+    );
   }
-  return { belt: "Cintas", pipe: "Tuberías", rail: "Vías", cable: "Cables" }[t.kind];
+  return {
+    belt: t("prompts.tgtBelts"),
+    pipe: t("prompts.tgtPipes"),
+    rail: t("prompts.tgtRails"),
+    cable: t("prompts.tgtCables"),
+  }[target.kind];
 }
 export function pick(s: Session, o: T.Vector3, d: T.Vector3) {
   const reach = 36,

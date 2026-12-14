@@ -1,6 +1,7 @@
 import { ITEMS } from "../../../shared/data/items";
 import { CATEGORIES, QUEUE_MAX, RECIPE_BY_ID, type RecipeCategory } from "../../../shared/data/recipes";
 import { isTechId } from "../../../shared/data/tech";
+import { t } from "../../../shared/i18n/t";
 import { C } from "../HoloUI";
 import { drawPreviewFrame, glyph, label } from "./chrome";
 import { affordable, craftAction, type HoloContext, type Page, recipeById, visibleRecipes } from "./context";
@@ -48,7 +49,7 @@ export const craftPage: Page = {
 };
 
 function categories({ ui, sel, time }: HoloContext) {
-  label(ui, "CATEGORÍAS", 36, 110);
+  label(ui, t("holoPages.categories"), 36, 110);
   CATEGORIES.forEach((cat, i) => {
     const y = 136 + i * 66;
     const active = !sel.search && sel.category === cat.id;
@@ -58,7 +59,7 @@ function categories({ ui, sel, time }: HoloContext) {
     const n = visibleRecipes({ ...sel, category: cat.id, search: "" }).length;
     glyph(ui, cat.id, 62, y + 28, n ? C.cyan : C.dim);
     ui.text(catName(cat.id), 92, y + 22, { size: 18, bold: true, color: n ? C.text : C.dim });
-    ui.text(n ? `${n} plano${n === 1 ? "" : "s"}` : "PRÓXIMAMENTE", 92, y + 41, {
+    ui.text(n ? t("holoPages.plansCount", { n }) : t("holoPages.soon"), 92, y + 41, {
       size: 13,
       color: n ? C.dim : C.amber,
     });
@@ -67,23 +68,27 @@ function categories({ ui, sel, time }: HoloContext) {
   const hot = ui.region("search", 32, y, 220, 44);
   ui.stroke(32, y, 220, 44, sel.searching ? C.cyan : hot ? C.dim : C.faint, sel.searching ? 2 : 1.5);
   const caret = sel.searching && Math.sin(time * 8) > 0 ? "▌" : "";
-  const text = sel.search || sel.searching ? `${sel.search}${caret}` : "/  BUSCAR PLANO";
+  const text = sel.search || sel.searching ? `${sel.search}${caret}` : t("holoPages.searchBlueprint");
   ui.text(text, 46, y + 23, { size: 17, color: sel.search || sel.searching ? C.text : C.dim });
 }
 
 function detail(c: HoloContext) {
   const { ui, sel } = c;
   const r = recipeById(sel.recipe);
-  drawPreviewFrame(ui, r ? `${r.seconds} s / unidad` : "");
+  drawPreviewFrame(ui, r ? t("holoPages.perUnit", { s: r.seconds }) : "");
   if (!r) return;
   const def = ITEMS[r.output];
   ui.region(`codex:${r.output}`, 652, 104, 250, 280);
   ui.region(`codex:${r.output}`, 922, 104, 322, 42);
   const x = 922;
   ui.text(def.name.toUpperCase(), x, 122, { size: 26, bold: true, maxW: 322 });
-  const kind = { machine: "MÁQUINA", gear: "EQUIPO", structure: "ESTRUCTURA", part: "RECURSO", resource: "RECURSO" }[
-    def.kind
-  ];
+  const kind = {
+    machine: t("holoPages.typeMachine"),
+    gear: t("holo.kindGear"),
+    structure: t("holo.kindStructureLong"),
+    part: t("holoPages.typeResource"),
+    resource: t("holoPages.typeResource"),
+  }[def.kind];
   ui.text(`${kind} · ${catName(r.category)}`, x, 150, { size: 13, bold: true, color: C.cyan });
   let y = ui.wrap(def.description, x, 182, 320, 23, { size: 16, color: C.text });
   for (const [k, v] of stats(r.output)) {
@@ -97,13 +102,13 @@ function detail(c: HoloContext) {
   const tech = lockedBy(r, c);
   if (tech) {
     lockedBox(c, tech.name);
-    ui.button(`tree:${tech.id}`, "VER EN EL ÁRBOL", 1030, 530, 214, 52, true, "#b48cff");
+    ui.button(`tree:${tech.id}`, t("holoPages.viewInTree"), 1030, 530, 214, 52, true, "#b48cff");
     return;
   }
   const n = affordable(r.inputs, c.inventory, c.queue);
-  ui.button("make:1", "FABRICAR ×1", 656, 530, 250, 52, n >= 1);
+  ui.button("make:1", t("holoPages.craftOne"), 656, 530, 250, 52, n >= 1);
   ui.button("make:5", "×5", 918, 530, 100, 52, n >= 5);
-  ui.button("make:max", n > 1 ? `MÁX ×${n}` : "MÁX", 1030, 530, 214, 52, n >= 1);
+  ui.button("make:max", n > 1 ? t("holoPages.maxN", { n }) : t("holoPages.max"), 1030, 530, 214, 52, n >= 1);
 }
 
 /** In place of FABRICAR, a blueprint not researched yet: what it waits for, on two lines inside the box. */
@@ -114,7 +119,7 @@ function lockedBox({ ui }: HoloContext, techName: string) {
   ui.fill(x, y, w, h, "rgba(120,140,150,0.08)");
   ui.stroke(x, y, w, h, "rgba(150,170,180,0.35)");
   const cx = x + w / 2;
-  ui.text("REQUIERE INVESTIGACIÓN", cx, y + 15, {
+  ui.text(t("holoPages.requiresResearch"), cx, y + 15, {
     size: 11,
     bold: true,
     color: C.amber,
@@ -127,7 +132,7 @@ function lockedBox({ ui }: HoloContext, techName: string) {
 function queue(c: HoloContext) {
   const { ui } = c;
   const jobs = c.queue.jobs;
-  label(ui, `COLA DE FABRICACIÓN  ${jobs.length}/${QUEUE_MAX}`, 656, 604);
+  label(ui, t("holoPages.queueLabel", { n: jobs.length, max: QUEUE_MAX }), 656, 604);
   for (let i = 0; i < QUEUE_MAX; i++) {
     const x = 656 + i * 74;
     const id = jobs[i];

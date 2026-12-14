@@ -1,6 +1,7 @@
 import { isItemId } from "../../shared/data/items";
 import { capacity, LANE, units } from "../../shared/horizon/deep";
 import type { HorizonCommand, HState } from "../../shared/horizon/model";
+import { t } from "../../shared/i18n/t";
 import type { State } from "../../shared/orbit/model";
 import type { Ctx } from "./Horizon";
 
@@ -12,16 +13,16 @@ const room = (h: HState, o: State, toBase: boolean, item: keyof State["stock"]) 
 /** A lane on, raised to priority 2, or off: the same order pressed again (as the orbital routes). */
 export function laneCommand(c: Ctx, m: HorizonCommand): string | undefined {
   const { h, a, free } = c;
-  if (a.zone !== "station" && a.zone !== "deep" && !free) return "Las rutas se ordenan desde la estación o la base";
-  if (!isItemId(m.item)) return "Selecciona material";
+  if (a.zone !== "station" && a.zone !== "deep" && !free) return t("deepOps.lanesFrom");
+  if (!isItemId(m.item)) return t("deepOps.pickItem");
   const out = !m.down;
   const i = h.lanes.findIndex((l) => l.item === m.item && l.out === out);
   if (i >= 0) {
     if (h.lanes[i]!.priority >= 2) h.lanes.splice(i, 1);
     else h.lanes[i]!.priority = 2;
   } else {
-    if (!depot(h)) return "La base necesita un depósito";
-    if (h.lanes.length >= LANE.MAX) return `Máximo ${LANE.MAX} rutas`;
+    if (!depot(h)) return t("deepOps.needDepot");
+    if (h.lanes.length >= LANE.MAX) return t("deepOps.maxLanes", { n: LANE.MAX });
     h.lanes.push({ item: m.item, out, priority: 1 });
   }
   h.lanes.sort((x, y) => y.priority - x.priority);

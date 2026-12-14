@@ -1,4 +1,6 @@
 import { NET } from "../../shared/data/constants";
+import { getLocale, onLocale } from "../../shared/i18n/locale";
+import { t } from "../../shared/i18n/t";
 import {
   BinOp,
   CLIENT_STATE_SIZE,
@@ -37,6 +39,7 @@ export class NetClient extends Emitter<NetEvents> {
   private readonly onVisible = () => {
     if (document.visibilityState === "visible") this.ping();
   };
+  private stopLang: () => void = () => {};
   rtt = 0;
   selfId = 0;
 
@@ -69,22 +72,27 @@ export class NetClient extends Emitter<NetEvents> {
         resolve(w);
       });
       this.ws = this.dial(room, sandbox, {
-        open: () => this.send({ t: "hello", name, hue, ...access }),
-        error: () => reject(new Error("No se pudo conectar al servidor.")),
+        open: () => this.send({ t: "hello", name, hue, ...access, lang: getLocale() }),
+        error: () => reject(new Error(t("room.connectFailed"))),
         close: (code, reason) => {
           this.stopPings();
-          reject(new Error(refused ?? (reason || "Conexión cerrada.")));
-          this.emit("disconnected", { reason: reason || "Conexión perdida", code });
+          this.stopLang();
+          reject(new Error(refused ?? (reason || t("room.closed"))));
+          this.emit("disconnected", { reason: reason || t("room.lost"), code });
         },
         message: (data) => this.onMessage(data),
       });
       this.pingTimer = setInterval(() => this.ping(), 2000);
+      this.stopLang();
+      // A change of language reaches the room at once: its next answers and announcements come in it.
+      this.stopLang = onLocale((lang) => this.send({ t: "lang", lang }));
       globalThis.document?.addEventListener("visibilitychange", this.onVisible);
     });
   }
 
   /** Leave the room on purpose: no "connection lost" afterwards. */
   close() {
+    this.stopLang();
     this.stopPings();
     this.ws?.close();
     this.ws = null;

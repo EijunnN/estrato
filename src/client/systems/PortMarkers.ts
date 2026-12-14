@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { type ItemPort, MACHINES, type MachineType } from "../../shared/data/machines";
 import { machinePorts, portName, portSummary } from "../../shared/data/ports";
+import { t } from "../../shared/i18n/t";
 import { disposeSprite, textSprite } from "../render/textSprite";
 
 const LOOK = {
@@ -50,7 +51,8 @@ export class PortMarkers {
       this.add(port, portName(owner, i), LOOK[port.kind].color);
     });
     const pipe = def.pipePort;
-    if (pipe?.yaw !== undefined) this.add({ ...pipe, yaw: pipe.yaw, kind: def.tank > 0 ? "in" : "out" }, "AGUA", WATER);
+    if (pipe?.yaw !== undefined)
+      this.add({ ...pipe, yaw: pipe.yaw, kind: def.tank > 0 ? "in" : "out" }, t("prompts.portWater"), WATER);
     if (def.ports.length > 2) {
       const summary = textSprite(portSummary(owner).toUpperCase(), "#e8f6ff", 0.55);
       summary.position.y = def.height + 1.1;

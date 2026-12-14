@@ -11,6 +11,7 @@ import {
   techAvailable,
   techComplete,
 } from "../../shared/data/tech";
+import { t } from "../../shared/i18n/t";
 import type { ClientMsg, ServerMsg } from "../../shared/net/protocol";
 import type { ServerPlayer } from "../state/players";
 
@@ -59,7 +60,7 @@ export class TechSystem implements ResearchSink {
 
   handle(p: ServerPlayer, msg: TechMsg) {
     if (!isTechId(msg.tech)) return;
-    if (!this.select(msg.tech)) this.d.send(p, { t: "built", ok: false, reason: "Esa tecnología no está disponible" });
+    if (!this.select(msg.tech)) this.d.send(p, { t: "built", ok: false, reason: t("plant.techUnavailable") });
   }
 
   /** Make an available technology the active research (what was delivered to others stays theirs). */
@@ -80,7 +81,7 @@ export class TechSystem implements ResearchSink {
   /** Why a recipe may not be crafted ("" if it may). */
   refusal(recipeId: string): string {
     const tech = RECIPE_BY_ID.get(recipeId)?.tech;
-    return tech && !this.allowed(recipeId) ? `Requiere investigar: ${TECH_BY_ID[tech].name}` : "";
+    return tech && !this.allowed(recipeId) ? t("plant.techRequires", { name: TECH_BY_ID[tech].name }) : "";
   }
 
   needs(item: ItemId): number {
@@ -100,7 +101,7 @@ export class TechSystem implements ResearchSink {
   contribute(p: ServerPlayer, item: ItemId | null): number {
     const active = this.state.active;
     if (!active) {
-      this.d.send(p, { t: "built", ok: false, reason: "Elige antes una investigación en el árbol (K)" });
+      this.d.send(p, { t: "built", ok: false, reason: t("plant.techPickFirst") });
       return 0;
     }
     const items = item ? [item] : (Object.keys(TECH_BY_ID[active].cost) as ItemId[]);
@@ -112,8 +113,8 @@ export class TechSystem implements ResearchSink {
       moved += this.add(it, n, p.info.name);
     }
     if (moved <= 0) {
-      const what = item ? ITEMS[item].name : "ninguno de sus materiales";
-      this.d.send(p, { t: "built", ok: false, reason: `La investigación no necesita ${what} o no llevas` });
+      const what = item ? ITEMS[item].name : t("plant.techNoMaterials");
+      this.d.send(p, { t: "built", ok: false, reason: t("plant.techNeedsNot", { what }) });
       return 0;
     }
     this.d.syncInventory(p);

@@ -1,12 +1,13 @@
 import * as THREE from "three";
 import { ITEMS, type ItemId } from "../../shared/data/items";
+import { getLocale } from "../../shared/i18n/locale";
+import { t } from "../../shared/i18n/t";
 import type { Inventory } from "../../shared/net/protocol";
 import { viewModelMaterial } from "../player/viewmodel/rig/viewModelMaterial";
 
 const W = 256;
 const H = 448;
 const CYAN = "#37d8ff";
-const CARDINALS = ["N", "E", "S", "O"];
 
 export interface WristState {
   x: number;
@@ -98,7 +99,7 @@ export class WristScreen {
       c.fillStyle = def.color;
       c.fillRect(18, y - 9, 18, 18);
       c.fillStyle = "#d8f6ff";
-      c.fillText(def.name.split(" ").pop()?.toUpperCase() ?? id, 46, y);
+      c.fillText((getLocale() === "es" ? def.name.split(" ").pop() : def.short)?.toUpperCase() ?? id, 46, y);
       c.textAlign = "right";
       c.fillText(String(s.inventory[id] ?? 0), W - 18, y);
       c.textAlign = "left";
@@ -111,7 +112,7 @@ export class WristScreen {
     c.fill();
     c.fillStyle = "rgba(160,230,255,0.75)";
     c.font = "14px ui-monospace, Consolas, monospace";
-    c.fillText("SISTEMAS EN LÍNEA", 40, H - 26);
+    c.fillText(t("hudMore.wristOnline"), 40, H - 26);
   }
 
   private compass(s: WristState) {
@@ -135,7 +136,11 @@ export class WristScreen {
       line(c, cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, cx + Math.cos(a) * r, cy + Math.sin(a) * r);
       if (major) {
         c.fillStyle = d === 0 ? "#ff7b5a" : "#bfefff";
-        c.fillText(CARDINALS[d / 90] ?? "", cx + Math.cos(a) * (r - 28), cy + Math.sin(a) * (r - 28));
+        c.fillText(
+          ["N", "E", "S", t("hud.pointW")][d / 90] ?? "",
+          cx + Math.cos(a) * (r - 28),
+          cy + Math.sin(a) * (r - 28),
+        );
       }
     }
     c.fillStyle = CYAN;

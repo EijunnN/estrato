@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { machineRole } from "../../shared/codex/machineRoles";
 import { diagnosis } from "../../shared/control/status";
 import { MACHINES } from "../../shared/data/machines";
+import { t } from "../../shared/i18n/t";
 import { PlayerFlags } from "../../shared/net/protocol";
 import type { Input } from "../core/Input";
 import { updateQuickKeys } from "../quick/eyedropper";
@@ -93,14 +94,14 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
       if (single) s.interaction.prompt = single;
       else if (!busy && !board && !s.salvage.waiting && input.pressed("dismantle")) {
         s.salvage.start();
-        s.interaction.prompt = { key: "X", label: "Desmontaje masivo" };
-      } else if (aboard) s.interaction.prompt = { key: "E", label: "Bajar del tren · ESPACIO" };
+        s.interaction.prompt = { key: "X", label: t("prompts.massDismantle") };
+      } else if (aboard) s.interaction.prompt = { key: "E", label: t("prompts.leaveTrain") };
       else if (board) s.interaction.prompt = board;
       else if (m) {
         s.interaction.prompt = {
           key: "E",
           subtitle: diagnosis(m) ?? machineRole(m.type),
-          label: `Abrir ${MACHINES[m.type].name}`,
+          label: t("prompts.open", { name: MACHINES[m.type].name }),
         };
         if (input.pressed("interact")) menu.openMachine(m.id);
       } else if (zip) s.interaction.prompt = zip;
@@ -166,10 +167,14 @@ function lay(s: Session, mode: LayingMode, input: Input, dt: number) {
   if (!mode.active || mode.midSpan || prompt?.key === "E") return;
   const m = s.machines.aim(_o, _d, USE_REACH + 2);
   if (!m) return;
-  const exit = prompt?.label.includes("Clic der.") ? "" : " · Clic der. salir";
+  const exit = prompt?.label.includes(t("prompts.rClick")) ? "" : t("prompts.exitHint");
   s.interaction.prompt = prompt
-    ? { ...prompt, subtitle: diagnosis(m) ?? machineRole(m.type), label: `${prompt.label} · E abrir${exit}` }
-    : { key: "E", subtitle: diagnosis(m) ?? machineRole(m.type), label: `Abrir ${MACHINES[m.type].name}${exit}` };
+    ? { ...prompt, subtitle: diagnosis(m) ?? machineRole(m.type), label: `${prompt.label}${t("prompts.eOpen")}${exit}` }
+    : {
+        key: "E",
+        subtitle: diagnosis(m) ?? machineRole(m.type),
+        label: `${t("prompts.open", { name: MACHINES[m.type].name })}${exit}`,
+      };
   if (!input.pressed("interact")) return;
   stopModes(s);
   s.menu.openMachine(m.id);

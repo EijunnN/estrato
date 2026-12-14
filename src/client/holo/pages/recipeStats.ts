@@ -3,6 +3,7 @@ import { MACHINE_FOR_ITEM, MACHINES } from "../../../shared/data/machines";
 import { portSummary } from "../../../shared/data/ports";
 import { ASSEMBLING } from "../../../shared/data/production/assembling";
 import { SMELTING } from "../../../shared/data/production/smelting";
+import { t } from "../../../shared/i18n/t";
 import { isPlant } from "../../../shared/physics/energy";
 import { fuelsFor } from "../../../shared/refining/machines";
 
@@ -10,41 +11,49 @@ import { fuelsFor } from "../../../shared/refining/machines";
 export function stats(id: ItemId): Array<[string, string]> {
   const type = MACHINE_FOR_ITEM[id];
   const fuel = ITEMS[id].fuelMJ;
-  if (fuel) return [["Energía al quemar", `${fuel} MJ`]];
+  if (fuel) return [[t("holoPagesMore.statBurn"), `${fuel} MJ`]];
   if (!type) return [];
   const m = MACHINES[type];
   if (m.outputKW > 0)
     return [
-      ["Potencia", m.outputKW >= 10000 ? `${m.outputKW / 1000} MW` : `${m.outputKW} kW`],
-      ["Combustible", isPlant(type) ? ITEMS[fuelsFor(type)[0] ?? id].name : "Ramas, troncos, carbón"],
-      m.tank > 0 ? ["Agua", `${m.rate * 60} L/min a plena carga`] : ["Depósito", `${m.capacity} u.`],
+      [t("holoPagesMore.statPower"), m.outputKW >= 10000 ? `${m.outputKW / 1000} MW` : `${m.outputKW} kW`],
+      [t("holoPagesMore.statFuel"), isPlant(type) ? ITEMS[fuelsFor(type)[0] ?? id].name : t("holoPagesMore.fuelWood")],
+      m.tank > 0
+        ? [t("holoPagesMore.statWater"), t("holoPagesMore.waterRate", { n: m.rate * 60 })]
+        : [t("holoPagesMore.statTank"), `${m.capacity} u.`],
     ];
   if (type === "extractor" || type === "pump") {
     const pump = type === "pump";
     return [
-      ["Consumo", `${m.drawKW} kW`],
-      pump ? ["Bombeo (sobre agua)", `${m.rate * 60} L/min`] : ["Extracción", `${m.rate * 60} u/min`],
-      pump ? ["Depósito", `${m.capacity} L`] : ["Almacén interno", `${m.capacity} u.`],
+      [t("holoPagesMore.statDraw"), `${m.drawKW} kW`],
+      pump
+        ? [t("holoPagesMore.statPump"), `${m.rate * 60} L/min`]
+        : [t("holoPagesMore.statExtract"), `${m.rate * 60} u/min`],
+      pump ? [t("holoPagesMore.statTank"), `${m.capacity} L`] : [t("holoPagesMore.statInternal"), `${m.capacity} u.`],
     ];
   }
   if (type === "smelter" || type === "assembler") {
     const r = SMELTING[0];
-    const smelts = r ? `${Math.round((60 / r.seconds) * r.outCount)} lingotes/min` : "—";
+    const smelts = r ? t("holoPagesMore.ingotsMin", { n: Math.round((60 / r.seconds) * r.outCount) }) : "—";
     return [
-      ["Consumo", `${m.drawKW} kW`],
-      type === "smelter" ? ["Fundición", smelts] : ["Recetas", ASSEMBLING.map((a) => ITEMS[a.output].short).join(", ")],
+      [t("holoPagesMore.statDraw"), `${m.drawKW} kW`],
       type === "smelter"
-        ? ["Entrada / salida", `${m.capacity} + ${m.capacity} u.`]
-        : ["Por ingrediente", `${m.capacity} u.`],
+        ? [t("holoPagesMore.statSmelt"), smelts]
+        : [t("holoPagesMore.statRecipes"), ASSEMBLING.map((a) => ITEMS[a.output].short).join(", ")],
+      type === "smelter"
+        ? [t("holoPagesMore.statInOut"), `${m.capacity} + ${m.capacity} u.`]
+        : [t("holoPagesMore.statPerIngr"), `${m.capacity} u.`],
     ];
   }
   if (m.maxLinks === 0)
     return [
-      type === "storage" ? ["Capacidad", `${m.capacity} u. en total`] : ["Bocas", portSummary(type)],
-      ["Energía", "No necesita"],
+      type === "storage"
+        ? [t("holoPagesMore.statCapacity"), t("holoPagesMore.capTotal", { n: m.capacity })]
+        : [t("holoPagesMore.statPorts"), portSummary(type)],
+      [t("holoPagesMore.statEnergy"), t("holoPagesMore.noneNeeded")],
     ];
   return [
-    ["Cables", `hasta ${m.maxLinks}`],
-    ["Altura", `${m.height} m`],
+    [t("holoPagesMore.statCables"), t("holoPagesMore.upTo", { n: m.maxLinks })],
+    [t("holoPagesMore.statHeight"), `${m.height} m`],
   ];
 }

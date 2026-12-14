@@ -2,6 +2,7 @@ import * as T from "three";
 import { RING } from "../../shared/horizon/corona";
 import { BEATS, beatAt, DAWN, ROLES, requirements } from "../../shared/horizon/dawn";
 import type { HState } from "../../shared/horizon/model";
+import { t as tr } from "../../shared/i18n/t";
 import type { Member } from "../../shared/orbit/model";
 import type { Aura } from "../aura/Aura";
 import type { Input } from "../core/Input";
@@ -47,7 +48,7 @@ export class DawnShow {
     document.body.append(this.el);
   }
   private say(line: Parameters<Aura["announce"]>[0]) {
-    this.aura.announce(line, "J · Proyecto Horizonte");
+    this.aura.announce(line, tr("deepUi.source"));
   }
   /** The server's state changed: keys turned, the crown ready, the first deliveries. */
   heard(was: HState, now: HState) {
@@ -57,8 +58,8 @@ export class DawnShow {
     const ready = !now.dawn.done && requirements(now).every((q) => q.ok);
     if (!now.dawn.at && was.dawn.armed.some(Boolean) && !now.dawn.armed.some(Boolean)) {
       const missing = requirements(now).find((q) => !q.ok);
-      const reason = missing ? missing.name : "Tiempo agotado";
-      this.s.toast(`Secuencia cancelada · ${reason} · J para revisar las llaves`, "#ffb05a");
+      const reason = missing ? missing.name : tr("deepUi.dawnTimeout");
+      this.s.toast(tr("deepUi.dawnCancel", { reason }), "#ffb05a");
     }
     if (ready && !this.ready) this.say("dawn_ready");
     this.ready = ready;
@@ -123,11 +124,25 @@ export class DawnShow {
     const glow = flash * (this.calm ? 0.05 : 0.3);
     let html = "";
     if (t >= 0)
-      html = `${this.cinema ? "<u></u><u></u>" : ""}<p><b>PRIMER AMANECER</b>${BEATS[Math.max(0, this.beat)]!.name}<i style="width:${((t / DAWN.S) * 100).toFixed(1)}%"></i><small>F　Vista ${this.cinema ? "libre" : "cinematográfica"}　　T　Destellos ${this.calm ? "normales" : "reducidos"}${live < 0 ? "　　REPETICIÓN LOCAL" : ""}</small></p>`;
+      html = `${this.cinema ? "<u></u><u></u>" : ""}<p><b>${tr("deepUi.dawnFirst")}</b>${BEATS[Math.max(0, this.beat)]!.name}<i style="width:${((t / DAWN.S) * 100).toFixed(1)}%"></i><small>${tr("deepUi.dawnKeys", { view: tr(this.cinema ? "deepUi.viewFree" : "deepUi.viewCinema"), flash: tr(this.calm ? "deepUi.flashNormal" : "deepUi.flashReduced") })}${live < 0 ? `　　${tr("deepUi.dawnLocal")}` : ""}</small></p>`;
     else if (this.summary && h.dawn.summary) {
       const m = h.dawn.summary;
       const hours = `${Math.floor(m.clock / 3600)} h ${Math.floor((m.clock % 3600) / 60)} min`;
-      html = `<section><small>PROYECTO HORIZONTE DE SUCESOS</small><h2>Primer amanecer</h2><div class="rows">${row("Duración del proyecto", hours)}${row("Energía entregada antes del encendido", `${(m.deliveredMJ / 1000).toFixed(1)} GJ`)}${row("Pico de entrega", `${(m.peakKW / 1000).toFixed(1)} MW`)}${row("Arcos colectores", String(m.arcs))}${row("Receptores en servicio", String(m.receivers))}${row("Módulos de la base profunda", String(m.blocks))}${row("Viajes de Umbra", String(m.trips))}${row("Carga en rutas automáticas", `${m.freight} uds`)}${row("Datos de campo", String(m.data))}${row("Sondas perdidas", String(m.probesLost))}${row("Rescates y regresos asistidos", String(m.rescues))}</div><p>En la sala al encenderse: <b>${m.crew.join(", ") || "nadie conectado"}</b></p><p class="dim">Cifras reales de esta sala, contadas desde que empezó la fase 9. Lo anterior no quedó registrado en las partidas guardadas, así que no se muestra.</p><footer>E　Seguir jugando　　J　Consola · Amanecer　Repetir la secuencia</footer></section>`;
+      const rows = [
+        row(tr("deepUi.sumDuration"), hours),
+        row(tr("deepUi.sumEnergy"), `${(m.deliveredMJ / 1000).toFixed(1)} GJ`),
+        row(tr("deepUi.sumPeak"), `${(m.peakKW / 1000).toFixed(1)} MW`),
+        row(tr("deepUi.sumArcs"), String(m.arcs)),
+        row(tr("deepUi.sumRx"), String(m.receivers)),
+        row(tr("deepUi.sumBlocks"), String(m.blocks)),
+        row(tr("deepUi.sumTrips"), String(m.trips)),
+        row(tr("deepUi.sumFreight"), tr("deepUi.sumUnits", { n: m.freight })),
+        row(tr("deepUi.sumData"), String(m.data)),
+        row(tr("deepUi.sumLost"), String(m.probesLost)),
+        row(tr("deepUi.sumRescues"), String(m.rescues)),
+      ].join("");
+      const who = m.crew.join(", ") || tr("deepUi.sumNobody");
+      html = `<section><small>${tr("deepUi.sumTitle")}</small><h2>${tr("deepUi.sumHead")}</h2><div class="rows">${rows}</div><p>${tr("deepUi.sumCrew", { who })}</p><p class="dim">${tr("deepUi.sumNote")}</p><footer>${tr("deepUi.sumFoot")}</footer></section>`;
     }
     if (html !== this.shown) this.el.innerHTML = this.shown = html;
     this.el.style.background = glow > 0.004 ? `rgba(255,205,150,${glow.toFixed(3)})` : "";

@@ -1,5 +1,6 @@
 import * as T from "three";
 import { MACHINES } from "../../../shared/data/machines";
+import { t } from "../../../shared/i18n/t";
 import type { Audio } from "../../audio/Audio";
 import type { MachineView } from "../../machines/MachineView";
 import type { Session } from "../../session/Session";
@@ -10,18 +11,18 @@ import { disposeTree } from "./model";
 import type { OrbitalStation } from "./OrbitalStation";
 import { Ark } from "./rocketMesh";
 
-export function finaleFrame(t: number) {
+export function finaleFrame(time: number) {
   const cue =
-    t < 6
-      ? `T-0${Math.min(5, 6 - Math.floor(t))}`
-      : t < 7.6
-        ? "DESPEGUE"
-        : t >= 14 && t < 15.8
-          ? "SEPARACIÓN"
-          : t >= 21 && t < 22
-            ? "EN ÓRBITA"
+    time < 6
+      ? `T-0${Math.min(5, 6 - Math.floor(time))}`
+      : time < 7.6
+        ? t("hud.cueLift")
+        : time >= 14 && time < 15.8
+          ? t("hud.cueSeparation")
+          : time >= 21 && time < 22
+            ? t("hud.cueOrbit")
             : "";
-  return { cue, lift: t >= 6, separated: t >= 14, docked: t >= 21, summary: t >= 22, done: t >= 26 };
+  return { cue, lift: time >= 6, separated: time >= 14, docked: time >= 21, summary: time >= 22, done: time >= 26 };
 }
 
 interface Run {

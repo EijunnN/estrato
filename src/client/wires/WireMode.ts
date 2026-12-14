@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { MACHINES } from "../../shared/data/machines";
+import { t } from "../../shared/i18n/t";
 import type { Inventory, MachineState } from "../../shared/net/protocol";
 import { checkPlacement } from "../../shared/rules/placement";
 import { CABLE, checkWire, maxSpan } from "../../shared/rules/wiring";
@@ -100,10 +101,13 @@ export class WireMode {
       this.showGhost(null);
       const wireable = aimed && MACHINES[aimed.type].maxLinks > 0;
       this.prompt = !aimed
-        ? { key: "⚡", label: "Apunta a un generador, poste o máquina · Clic der. cancelar" }
+        ? { key: "⚡", label: t("fieldMore.wmAim") }
         : wireable
-          ? { key: "CLIC", label: `Empezar en ${MACHINES[aimed.type].name} · ${inv.cable ?? 0} rollos de cable` }
-          : { key: "✕", label: `${MACHINES[aimed.type].name}: no usa energía` };
+          ? {
+              key: t("fieldUi.keyClick"),
+              label: t("fieldMore.wmStart", { name: MACHINES[aimed.type].name, n: inv.cable ?? 0 }),
+            }
+          : { key: "✕", label: t("fieldMore.wmNoPower", { name: MACHINES[aimed.type].name }) };
       if (aimed && wireable && input.pressed("primary")) {
         this.from = aimed.id;
         this.audio.ui("click");
@@ -166,7 +170,7 @@ export class WireMode {
       this.preview.geometry = hangCable(this.a, this.b, 0.045);
     }
     // Already wired: the real cable is there, no need for a red copy over it.
-    this.preview.visible = !(target && !target.check.ok && target.check.reason === "Ya están conectados");
+    this.preview.visible = !(target && !target.check.ok && target.check.reason === t("rules.alreadyLinked"));
     this.showGhost(target?.kind === "pole" ? target.pole : null);
     if (this.ghost && target?.kind === "pole") {
       this.ghost.group.position.set(target.x, this.ground.height(target.x, target.z) + 0.02, target.z);

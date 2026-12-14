@@ -1,3 +1,6 @@
+import { getLocale, onLocale } from "../../../shared/i18n/locale";
+import { t } from "../../../shared/i18n/t";
+import { translateDom } from "../../i18n/dom";
 import type { LocalWorlds } from "../../local/LocalWorlds";
 import { byId } from "../dom";
 import type { PlayPanel } from "./playPanel";
@@ -13,11 +16,11 @@ export function startMode(params: URLSearchParams): PlayMode {
   return localStorage.getItem(MODE_KEY) === "local" ? "local" : "net";
 }
 
-const MARKUP = `<span class="label">Salas locales</span>
+const MARKUP = `<span class="label" data-t="lobbyMore.localRooms"></span>
 <ul class="saved-rooms local-rooms" id="l-saved"></ul>
 <p class="hint" id="l-hint"></p>
 <div class="actions">
-  <button type="button" class="ghost" id="l-import">Importar partida</button>
+  <button type="button" class="ghost" id="l-import" data-t="lobbyMore.importSave"></button>
   <input type="file" id="l-file" accept=".json,application/json" hidden />
 </div>`;
 
@@ -36,7 +39,7 @@ export class LocalPanel {
   private readonly hint: HTMLElement;
   private rooms: Awaited<ReturnType<LocalWorlds["list"]>> = [];
   /** What the last action said (kept until the next one), instead of the usual hint. */
-  private note: { text: string; bad: boolean } | null = null;
+  private note: { text: () => string; bad: boolean } | null = null;
   /** The room whose "Eliminar" was clicked once: the next click deletes it. */
   private doomed: string | null = null;
 
@@ -49,10 +52,12 @@ export class LocalPanel {
     this.mode = start;
     this.tabs.className = "segmented mode-tabs";
     this.tabs.innerHTML =
-      '<button type="button" data-mode="net">Multijugador</button><button type="button" data-mode="local">Local</button>';
+      '<button type="button" data-mode="net" data-t="lobbyMore.tabNet"></button><button type="button" data-mode="local" data-t="lobbyMore.tabLocal"></button>';
     this.panel.querySelector("header")?.append(this.tabs);
     this.field.className = "field local-only";
     this.field.innerHTML = MARKUP;
+    translateDom(this.tabs);
+    translateDom(this.field);
     byId("m-saved-field").after(this.field);
     this.list = byId("l-saved");
     this.hint = byId("l-hint");
@@ -65,6 +70,7 @@ export class LocalPanel {
     byId("l-import").addEventListener("click", () => file.click());
     file.addEventListener("change", () => void this.importFile(file));
     this.play.room.addEventListener("input", () => this.say(null));
+    onLocale(() => this.render());
     this.setMode(start);
   }
 
@@ -85,11 +91,12 @@ export class LocalPanel {
       this.rooms = await this.worlds.list();
       this.render();
     } catch (e) {
-      this.say(`Este navegador no deja guardar salas locales (${e instanceof Error ? e.message : e}).`, true);
+      const reason = e instanceof Error ? e.message : String(e);
+      this.say(() => t("lobbyMore.noStore", { reason }), true);
     }
   }
 
-  private say(text: string | null, bad = false) {
+  private say(text: (() => string) | null, bad = false) {
     this.note = text === null ? null : { text, bad };
     this.render();
   }
@@ -99,20 +106,26 @@ export class LocalPanel {
     const known = this.rooms.some((r) => r.room === here);
     this.hint.classList.toggle("bad", this.note?.bad === true);
     this.hint.textContent =
-      this.note?.text ??
-      (known
-        ? `Continuarás «${here}» donde la dejaste. Se guarda sola en este dispositivo.`
-        : `Se creará «${here}» en este dispositivo.`);
+      this.note?.text() ??
+      (known ? t("lobbyMore.hintContinue", { room: here }) : t("lobbyMore.hintCreate", { room: here }));
     this.list.innerHTML = this.rooms
       .map((r) => {
-        const what = r.sandbox ? "Modo libre" : r.completed ? "Campaña completada" : `Fase ${r.phase ?? 1}`;
-        const machines = `${r.machines} máquina${r.machines === 1 ? "" : "s"}`;
-        const when = new Date(r.savedAt).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" });
+        const what = r.sandbox
+          ? t("lobby.sandbox")
+          : r.completed
+            ? t("lobbyMore.completed")
+            : t("lobbyMore.phaseN", { n: r.phase ?? 1 });
+        const machines = t("lobbyMore.machines", { n: r.machines });
+        const when = new Date(r.savedAt).toLocaleDateString(getLocale(), {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        });
         const sure = this.doomed === r.room;
         return `<li data-room="${esc(r.room)}"${r.room === here ? ' class="on"' : ""}><b>#${esc(r.room)}</b>
 <span>${what} · ${machines} · ${when} (${ago(r.savedAt)})</span>
-<em><button type="button" class="ghost" data-act="export" title="Exportar partida (.json)">Exportar</button>
-<button type="button" class="ghost${sure ? " danger" : ""}" data-act="remove">${sure ? "¿Eliminar del todo?" : "Eliminar"}</button></em></li>`;
+<em><button type="button" class="ghost" data-act="export" title="${t("lobbyMore.exportTitle")}">${t("lobbyMore.exportSave")}</button>
+<button type="button" class="ghost${sure ? " danger" : ""}" data-act="remove">${sure ? t("lobbyMore.removeSure") : t("lobbyMore.remove")}</button></em></li>`;
       })
       .join("");
     this.list.hidden = !this.rooms.length;
@@ -131,7 +144,7 @@ export class LocalPanel {
       await this.worlds.remove(row.room);
       this.doomed = null;
       this.rooms = await this.worlds.list();
-      return this.say(`Sala local «${row.room}» eliminada.`);
+      return this.say(() => t("lobbyMore.localRemoved", { room: row.room }));
     } else {
       this.doomed = null;
       this.play.pick(row.room, row.sandbox);
@@ -151,13 +164,14 @@ export class LocalPanel {
     input.value = "";
     if (!file) return;
     try {
-      const ask = (room: string) => confirm(`Ya hay una sala local «${room}». ¿Sustituirla por la del archivo?`);
+      const ask = (room: string) => confirm(t("lobbyMore.localReplace", { room }));
       const room = await this.worlds.importJson(await file.text(), file.name.replace(/^estrato-/, ""), ask);
       this.rooms = await this.worlds.list();
       this.play.pick(room, this.rooms.find((r) => r.room === room)?.sandbox === true);
-      this.say(`Partida importada en «${room}».`);
+      this.say(() => t("lobbyMore.localImported", { room }));
     } catch (e) {
-      this.say(e instanceof Error ? e.message : String(e), true);
+      const message = e instanceof Error ? e.message : String(e);
+      this.say(() => message, true);
     }
   }
 }

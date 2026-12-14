@@ -3,6 +3,7 @@ import { MACHINES } from "../../../shared/data/machines";
 import type { Gravity } from "../../../shared/gravity/catalog";
 import { FORGING, forgeRecipe, SYNTHESIS } from "../../../shared/gravity/forge";
 import { ANCHOR, holdings } from "../../../shared/gravity/levitation";
+import { t } from "../../../shared/i18n/t";
 import type { MachineState } from "../../../shared/net/protocol";
 import type { NetworkStats } from "../../../shared/rules/network";
 import type { Cycle } from "../../../shared/rules/production";
@@ -23,45 +24,47 @@ export function gravityPanel(c: HoloContext, m: MachineState, net: NetworkStats)
   if (type === "grav_anchor") {
     const pieces = [...(c.map.feeds.structures?.() ?? [])];
     const held = holdings(pieces, c.machines()).by.get(m.id) ?? 0;
-    label(ui, "SUSTENTACIÓN", 36, 250);
-    ui.text(`${held} / ${ANCHOR.PIECES} cimientos`, 36, 284, {
+    label(ui, t("gravUi.modeLift"), 36, 250);
+    ui.text(t("gravUi.foundations", { held, max: ANCHOR.PIECES }), 36, 284, {
       size: 26,
       bold: true,
       color: m.working ? C.text : C.bad,
     });
-    ui.text(m.working ? "SOSTENIENDO" : "BLOQUEO DE EMERGENCIA", 632, 284, {
+    ui.text(m.working ? t("gravUi.holding") : t("gravUi.adrift"), 632, 284, {
       size: 17,
       align: "right",
       color: m.working ? C.ok : C.bad,
     });
     ui.bar(36, 296, 596, 10, m.span ?? 0, VIOLET);
-    const note = m.working
-      ? "Sostiene los cimientos antigravitacionales y acelera los conductos en 48 m."
-      : "Sin energía nada cae: los cimientos quedan bloqueados, sus máquinas en pausa y los conductos a velocidad de cinta.";
+    const note = m.working ? t("gravUi.anchorOn") : t("gravUi.anchorOff");
     ui.wrap(note, 36, 330, 596, 22, { size: 16, color: m.working ? C.dim : C.amber });
     return rows(
       c,
       [
-        ["Carga", `${Math.round((m.span ?? 0) * 100)} %`],
-        ["Consumo", power(m)],
-        ["Red", netLine(net)],
+        [t("gravUi.anchorLoad"), `${Math.round((m.span ?? 0) * 100)} %`],
+        [t("gravUi.draw"), power(m)],
+        [t("gravUi.grid"), netLine(net)],
       ],
       410,
     );
   }
   const lift = type === "grav_lift";
-  label(ui, lift ? "COLUMNA GRAVITACIONAL" : "ESTACIÓN DE RECARGA", 36, 250);
-  const state = lift ? (m.working ? "COLUMNA ACTIVA · 48 m" : "SIN ENERGÍA") : m.working ? "CARGANDO HOVER" : "LIBRE";
+  label(ui, lift ? t("gravUi.column") : t("gravUi.pad"), 36, 250);
+  const state = lift
+    ? m.working
+      ? t("gravUi.columnState")
+      : t("gravUi.noPowerCaps")
+    : m.working
+      ? t("gravUi.hoverCharging")
+      : t("gravUi.free");
   ui.text(state, 36, 284, { size: 26, bold: true, color: m.working ? C.ok : lift ? C.bad : C.dim });
-  const how = lift
-    ? "Entra en la plataforma y salta: ESPACIO sube, C baja, y al soltar te sostiene a esa altura. Sal de la columna para pisar una losa flotante."
-    : "Aparca un Hover Explorer encima, parado: carga 4 MJ por segundo a plena potencia (unos 100 s de vacío a lleno).";
+  const how = lift ? t("gravUi.liftHow") : t("gravUi.padHow");
   ui.wrap(how, 36, 318, 596, 22, { size: 16, color: C.dim });
   rows(
     c,
     [
-      ["Consumo", power(m)],
-      ["Red", netLine(net)],
+      [t("gravUi.draw"), power(m)],
+      [t("gravUi.grid"), netLine(net)],
     ],
     420,
   );
@@ -78,7 +81,7 @@ function maker(c: HoloContext, m: MachineState, r: Cycle, y0: number, net: Netwo
     ui.region(`codex:${id}`, 36, y - 14, 280, 32);
     ui.text(`${count} × ${ITEMS[id].short}  ?`, 36, y, { size: 17, color: held >= count ? C.ok : C.amber });
     ui.text(`${held} / ${cap}`, 338, y, { size: 16 });
-    ui.button(`op:load:${id}`, `CARGAR · ${have}`, 452, y - 16, 180, 33, have > 0 && held < cap, C.cyan);
+    ui.button(`op:load:${id}`, t("gravUi.load", { have }), 452, y - 16, 180, 33, have > 0 && held < cap, C.cyan);
   });
   const y = y0 + 30 + r.uses.length * 40;
   const [out, n] = r.makes;
@@ -87,16 +90,20 @@ function maker(c: HoloContext, m: MachineState, r: Cycle, y0: number, net: Netwo
     bold: true,
     color: ITEMS[out].color,
   });
-  ui.button("op:take", "RECOGER", 474, y - 18, 158, 36, (m.output[out] ?? 0) > 0, C.ok);
+  ui.button("op:take", t("gravUi.take"), 474, y - 18, 158, 36, (m.output[out] ?? 0) > 0, C.ok);
   ui.bar(36, y + 26, 596, 7, m.progress, m.working ? VIOLET : C.dim);
-  ui.text(`${r.seconds} s / ciclo · ${power(m)}`, 632, y + 50, { size: 14, align: "right", color: C.dim });
+  ui.text(`${t("gravUi.cycle", { s: r.seconds })} · ${power(m)}`, 632, y + 50, {
+    size: 14,
+    align: "right",
+    color: C.dim,
+  });
   ui.text(netLine(net), 36, y + 50, { size: 14, color: C.dim });
 }
 
 function forge(c: HoloContext, m: MachineState, net: NetworkStats) {
   const { ui } = c;
   const r = m.recipe ? forgeRecipe(m.recipe) : undefined;
-  label(ui, "PIEZA A FORJAR", 36, 240);
+  label(ui, t("gravUi.forgePick"), 36, 240);
   FORGING.forEach((o, i) => {
     const x = 36 + i * 150;
     const item = ITEMS[o.id as ItemId];
@@ -114,7 +121,7 @@ function forge(c: HoloContext, m: MachineState, net: NetworkStats) {
       color: C.dim,
     });
   });
-  ui.wrap("Elige qué forjar: los brazos ensamblan la pieza en suspensión, un pulso por ciclo.", 36, 424, 596, 24, {
+  ui.wrap(t("gravUi.forgeHint"), 36, 424, 596, 24, {
     size: 17,
     color: C.amber,
   });

@@ -1,3 +1,4 @@
+import { t } from "../../shared/i18n/t";
 import { sanitizeRoom } from "../../shared/util/math";
 import { LOCAL_KEY } from "../access/roomAccess";
 import { LOADABLE_VERSIONS, type RoomSave } from "./roomSave";
@@ -67,18 +68,20 @@ const RECORDS = ["gear", "tech", "campaign", "spawns", "access", "operators"];
 
 /** Why `raw` is not a room save this game can load (null: it is one). */
 export function saveProblem(raw: unknown): string | null {
-  if (!isObject(raw)) return "no contiene una partida";
+  if (!isObject(raw)) return t("files.notASave");
   if (!Number.isInteger(raw.v) || !LOADABLE_VERSIONS.includes(raw.v as number))
-    return `versión de guardado no compatible (${String(raw.v)})`;
+    return t("files.badVersion", { version: String(raw.v) });
   for (const [key, required, entry] of LISTS) {
     const list = raw[key];
     if (list === undefined && !required) continue;
-    if (!Array.isArray(list) || !list.every(entry)) return `datos dañados en «${key}»`;
+    if (!Array.isArray(list) || !list.every(entry)) return t("files.damaged", { key });
   }
-  if (!isObject(raw.next) || !isNum(raw.next.machine) || !isNum(raw.next.cable)) return "datos dañados en «next»";
-  if (!isObject(raw.players) || !Object.values(raw.players).every(isCounts)) return "datos dañados en «players»";
-  for (const key of RECORDS) if (raw[key] !== undefined && !isObject(raw[key])) return `datos dañados en «${key}»`;
-  if (raw.day !== undefined && !isNum(raw.day)) return "datos dañados en «day»";
+  if (!isObject(raw.next) || !isNum(raw.next.machine) || !isNum(raw.next.cable))
+    return t("files.damaged", { key: "next" });
+  if (!isObject(raw.players) || !Object.values(raw.players).every(isCounts))
+    return t("files.damaged", { key: "players" });
+  for (const key of RECORDS) if (raw[key] !== undefined && !isObject(raw[key])) return t("files.damaged", { key });
+  if (raw.day !== undefined && !isNum(raw.day)) return t("files.damaged", { key: "day" });
   return null;
 }
 
@@ -87,19 +90,19 @@ export function saveProblem(raw: unknown): string | null {
  * is refused with the reason instead of loading half a world. Throws an Error with a message for the player.
  */
 export function readSaveFile(text: string, fallbackName = ""): { room: string; save: RoomSave } {
-  if (text.length > MAX_SAVE_BYTES) throw new Error("El archivo es demasiado grande para ser una partida.");
+  if (text.length > MAX_SAVE_BYTES) throw new Error(t("files.tooBig"));
   let raw: unknown;
   try {
     raw = JSON.parse(text);
   } catch {
-    throw new Error("El archivo no es un JSON válido.");
+    throw new Error(t("files.badJson"));
   }
   const wrapped = isObject(raw) && raw.format === SAVE_FILE;
   const save = wrapped ? (raw as Json).save : raw;
   const name = wrapped ? (raw as Json).room : fallbackName;
   const problem = saveProblem(save);
-  if (problem) throw new Error(`No es una partida de Estrato válida: ${problem}.`);
-  if (typeof name !== "string" || !name.trim()) throw new Error("La partida no indica a qué sala pertenece.");
+  if (problem) throw new Error(t("files.invalidSave", { problem }));
+  if (typeof name !== "string" || !name.trim()) throw new Error(t("files.noRoom"));
   return { room: sanitizeRoom(name), save: save as RoomSave };
 }
 

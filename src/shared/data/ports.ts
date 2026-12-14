@@ -1,3 +1,4 @@
+import { t } from "../i18n/t";
 import { type ItemId, isItemId } from "./items";
 import { type ItemPort, MACHINES, type MachineType } from "./machines";
 
@@ -61,8 +62,10 @@ export function portName(m: PortOwner | MachineType, index: number): string {
   const ports = machinePorts(m);
   const kind = ports[index]?.kind ?? "in";
   const same = ports.filter((p) => p.kind === kind);
-  const name = kind === "in" ? "ENTRADA" : "SALIDA";
-  return same.length > 1 ? `${name} ${ports.slice(0, index).filter((p) => p.kind === kind).length + 1}` : name;
+  if (kind === "in") return t("status.portIn");
+  return same.length > 1
+    ? t("status.portOutN", { n: ports.slice(0, index).filter((p) => p.kind === kind).length + 1 })
+    : t("status.portOut");
 }
 
 /**
@@ -73,11 +76,13 @@ export function portSide(m: PortOwner | MachineType, index: number): string {
   const ports = machinePorts(m);
   const port = ports[index];
   if (!port) return "";
-  if (owner(m).type === "lift") return port.y > 2 ? "arriba" : "abajo";
+  if (owner(m).type === "lift") return port.y > 2 ? t("status.sideUp") : t("status.sideDown");
   const k = Math.round(port.yaw / (Math.PI / 2));
-  const side = k === 0 ? "frente" : k === 1 ? "izquierda" : k === -1 ? "derecha" : "atrás";
+  const side = t(
+    k === 0 ? "status.sideFront" : k === 1 ? "status.sideLeft" : k === -1 ? "status.sideRight" : "status.sideBack",
+  );
   if (ports.filter((p) => p.yaw === port.yaw).length < 2) return side;
-  return Math.abs(k) === 1 ? `${side}, ${port.z > 0 ? "delante" : "detrás"}` : side;
+  return Math.abs(k) === 1 ? t(port.z > 0 ? "status.sideAhead" : "status.sideBehind", { side }) : side;
 }
 
 /** "1 entrada · 3 salidas". */

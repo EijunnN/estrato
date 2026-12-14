@@ -1,17 +1,18 @@
 import { ITEMS, type ItemId } from "../../../shared/data/items";
 import { MACHINES } from "../../../shared/data/machines";
+import { t } from "../../../shared/i18n/t";
 import type { MachineState } from "../../../shared/net/protocol";
 import type { TrainClientMsg } from "../../../shared/net/trainMsgs";
 import { TRAIN } from "../../../shared/trains/motion";
 import { C } from "../../holo/HoloUI";
 import { label } from "../../holo/pages/chrome";
 import type { HoloContext } from "../../holo/pages/context";
-import { LINE_COLORS, lineColor, STATION_STATUS, stationStatus } from "./stationFace";
+import { LINE_COLORS, lineColor, stationStatus, stationStatusText } from "./stationFace";
 
 const TONE = { ok: C.ok, warn: C.amber, off: C.bad } as const;
 const MODES = [
-  ["load", "CARGA"],
-  ["unload", "DESCARGA"],
+  ["load", "fieldUi.spLoad"],
+  ["unload", "fieldUi.spUnload"],
 ] as const;
 /** The train stands here (it can be taken back). */
 const STOPPED = new Set(["loading", "unloading", "departing", "idle", "no_power", "dest_full", "no_route"]);
@@ -22,14 +23,14 @@ const STOPPED = new Set(["loading", "unloading", "departing", "idle", "no_power"
  */
 export function stationPanel(c: HoloContext, m: MachineState) {
   const { ui } = c;
-  label(ui, "MODO", 36, 250);
+  label(ui, t("fieldUi.dpMode"), 36, 250);
   for (const [k, [mode, text]] of MODES.entries()) {
     const on = (m.trainMode ?? "load") === mode;
-    ui.button(`train:mode:${mode}`, text, 36 + k * 304, 266, 292, 44, true, on ? C.ok : C.cyan);
+    ui.button(`train:mode:${mode}`, t(text), 36 + k * 304, 266, 292, 44, true, on ? C.ok : C.cyan);
     if (on) ui.fill(36 + k * 304, 266, 292, 44, "rgba(109,255,176,0.25)");
   }
   const line = m.trainLine ?? 1;
-  label(ui, "LÍNEA", 36, 336);
+  label(ui, t("fieldUi.spLine"), 36, 336);
   LINE_COLORS.forEach((col, i) => {
     const on = line === i + 1;
     ui.button(`train:line:${i + 1}`, `L${i + 1}`, 36 + i * 76, 352, 66, 44, true, col);
@@ -37,34 +38,35 @@ export function stationPanel(c: HoloContext, m: MachineState) {
   });
   const same = [...c.machines()].filter((o) => o.type === "train_station" && o.id !== m.id && o.trainLine === line);
   const rx = same.filter((o) => o.trainMode === "unload").length;
-  ui.text(`Otras en L${line}: ${rx} de descarga · ${same.length - rx} de carga`, 352, 381, {
+  ui.text(t("fieldUi.spOthers", { line, rx, tx: same.length - rx }), 352, 381, {
     size: 14,
     color: lineColor(line),
   });
 
   const status = stationStatus(m);
-  const [tone, text] = STATION_STATUS[status];
-  label(ui, "TREN ELÉCTRICO", 36, 422);
+  const [tone, text] = stationStatusText(status);
+  label(ui, t("fieldUi.spElectric"), 36, 422);
   ui.text(text, 36, 462, { size: 22, bold: true, color: TONE[tone] });
   const have = c.inventory.train ?? 0;
-  if (STOPPED.has(status)) ui.button("train:retire", "RETIRAR TREN", 400, 436, 232, 44, true, C.amber);
-  else ui.button("train:deploy", `DESPLEGAR TREN · ${have}`, 400, 436, 232, 44, have > 0 && status === "empty", C.ok);
+  if (STOPPED.has(status)) ui.button("train:retire", t("fieldUi.spRetire"), 400, 436, 232, 44, true, C.amber);
+  else
+    ui.button("train:deploy", t("fieldUi.spDeploy", { have }), 400, 436, 232, 44, have > 0 && status === "empty", C.ok);
   const hint =
     status === "empty"
       ? have > 0
-        ? "Despliega un tren: trabajará la línea de esta estación"
-        : "Fabrica un tren en Logística y pulsa DESPLEGAR"
+        ? t("fieldUi.spHintDeploy")
+        : t("fieldUi.spHintMake")
       : status === "moving" || status === "inbound"
-        ? "Se puede retirar cuando esté parado aquí"
-        : `Lleva ${TRAIN.CAPACITY} como máximo · E sobre la locomotora: subir`;
+        ? t("fieldUi.spHintRetire")
+        : t("fieldUi.spHintCap", { n: TRAIN.CAPACITY });
   ui.text(hint, 36, 490, { size: 14, color: C.dim });
 
   const cap = MACHINES.train_station.capacity;
   const items = (Object.entries(m.items) as Array<[ItemId, number]>).filter(([, n]) => n > 0);
   const used = items.reduce((s, [, n]) => s + n, 0);
-  label(ui, `ALMACÉN · ${used} / ${cap}`, 36, 522);
+  label(ui, t("fieldUi.spStore", { used, cap }), 36, 522);
   ui.bar(36, 536, 596, 14, used / cap, used >= cap ? C.amber : lineColor(line));
-  if (items.length === 0) ui.text("Vacío", 36, 580, { size: 15, color: C.dim });
+  if (items.length === 0) ui.text(t("fieldUi.spEmpty"), 36, 580, { size: 15, color: C.dim });
   items.slice(0, 3).forEach(([id, n], i) => {
     const x = 36 + i * 200;
     ui.itemIcon(id, x, 562, 26);
@@ -74,10 +76,8 @@ export function stationPanel(c: HoloContext, m: MachineState) {
 
 /** A rail pillar (E): what it is for. */
 export function pillarPanel(c: HoloContext) {
-  label(c.ui, "PILAR DE VÍA", 36, 250);
-  const text =
-    "Apoya la vía entre dos tramos (sobre el agua, a 2,5 m del mar con su columna hasta el fondo). Con dos vías en un mismo lado hace de desvío: los trenes eligen el camino más corto a su destino.";
-  c.ui.wrap(text, 36, 290, 596, 24, { size: 17 });
+  label(c.ui, t("fieldUi.spPillar"), 36, 250);
+  c.ui.wrap(t("fieldUi.spPillarText"), 36, 290, 596, 24, { size: 17 });
 }
 
 /** A click on the panel as the message for the server, or null. */
@@ -91,6 +91,7 @@ export function stationClick(id: string, station: number): Extract<TrainClientMs
 
 /** The station's line in the header: mode, line and what its train is doing, in its tone. */
 export function stationHeader(m: MachineState): [string, string] {
-  const [tone, text] = STATION_STATUS[stationStatus(m)];
-  return [`${m.trainMode === "unload" ? "DESCARGA" : "CARGA"} · L${m.trainLine ?? 1} · ${text}`, TONE[tone]];
+  const [tone, text] = stationStatusText(stationStatus(m));
+  const mode = t(m.trainMode === "unload" ? "fieldUi.spUnload" : "fieldUi.spLoad");
+  return [`${mode} · L${m.trainLine ?? 1} · ${text}`, TONE[tone]];
 }

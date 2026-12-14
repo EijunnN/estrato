@@ -1,6 +1,7 @@
 import { ITEMS, type ItemId, isItemId } from "../../shared/data/items";
 import { MACHINES, STANDBY_TYPES } from "../../shared/data/machines";
 import { smeltingFor } from "../../shared/data/production/smelting";
+import { t } from "../../shared/i18n/t";
 import type { Inventory, MachineState } from "../../shared/net/protocol";
 import { fluidAround } from "../../shared/refining/fluidNet";
 import { fuelsFor } from "../../shared/refining/machines";
@@ -21,7 +22,6 @@ import type { WireSystem } from "./WireSystem";
 
 /** Players use machines from this far beyond the footprint. */
 const USE_REACH = 4.5;
-
 /** `count` from the network: a positive whole number, else "all of it"; never more than `max`. */
 const amount = (count: unknown, max: number) =>
   typeof count === "number" && Number.isInteger(count) && count > 0 ? Math.min(count, max) : max;
@@ -57,7 +57,7 @@ export class MachineUse {
     if ((op === "same" || op === "collect") && m.type === "storage") {
       changed = bulk(p.inventory, m.items, MACHINES.storage.capacity, op);
       if (changed) this.d.syncInventory(p);
-      else this.fail(p, "Sin espacio o materiales para transferir");
+      else this.fail(p, t("works.transferFailed"));
     } else if (op === "take") changed = this.take(p, m, count);
     else if (op === "fuel" && it) changed = this.fuel(p, m, it, count);
     else if (op === "load" && it)
@@ -96,7 +96,7 @@ export class MachineUse {
   private load(p: ServerPlayer, m: MachineState, item: ItemId, count: unknown): boolean {
     const r = smeltingFor(item);
     if (m.type !== "smelter" || !r) return false;
-    if (m.recipe !== r.id && total(m.input) > 0) return this.fail(p, "La fundidora aún tiene otro mineral dentro");
+    if (m.recipe !== r.id && total(m.input) > 0) return this.fail(p, t("works.furnaceHasOre"));
     const n = this.move(p, m.input, item, amount(count, MACHINES.smelter.capacity - total(m.input)));
     if (n > 0) m.recipe = r.id;
     return n > 0;
@@ -105,8 +105,8 @@ export class MachineUse {
   /** An ingredient of its recipe into an assembler or a refinery, up to its capacity of that ingredient. */
   private ingredient(p: ServerPlayer, m: MachineState, item: ItemId, count: unknown): boolean {
     const uses = recipeInputs(m);
-    if (!uses) return this.fail(p, "Elige antes una receta");
-    if (!uses.includes(item)) return this.fail(p, `${ITEMS[item].name} no entra en esta receta`);
+    if (!uses) return this.fail(p, t("works.pickRecipe"));
+    if (!uses.includes(item)) return this.fail(p, t("works.notInRecipe", { name: ITEMS[item].name }));
     return this.move(p, m.input, item, amount(count, MACHINES[m.type].capacity - (m.input[item] ?? 0))) > 0;
   }
 
@@ -131,14 +131,14 @@ export class MachineUse {
   private store(p: ServerPlayer, m: MachineState, item: ItemId, count: unknown): boolean {
     if (m.type !== "storage") return false;
     const free = MACHINES.storage.capacity - total(m.items);
-    if (free <= 0) return this.fail(p, `Almacén lleno (${MACHINES.storage.capacity})`);
+    if (free <= 0) return this.fail(p, t("works.storeFull", { n: MACHINES.storage.capacity }));
     return this.move(p, m.items, item, amount(count, free)) > 0;
   }
 
   private withdraw(p: ServerPlayer, m: MachineState, item: ItemId, count: unknown): boolean {
     if (m.type !== "storage") return false;
     const n = this.d.give(p, item, amount(count, m.items[item] ?? 0));
-    if (n <= 0) return (m.items[item] ?? 0) > 0 && this.fail(p, "Inventario lleno");
+    if (n <= 0) return (m.items[item] ?? 0) > 0 && this.fail(p, t("works.inventoryFull"));
     m.items[item] = (m.items[item] ?? 0) - n;
     if (!m.items[item]) delete m.items[item];
     return true;
@@ -182,7 +182,7 @@ export class MachineUse {
     back.push(...rails.back);
     const cable = this.machines.cablesOf(m.id).reduce((n, c) => n + c.cost, 0);
     if (cable > 0) back.push(["cable", cable]);
-    if (!this.d.fits(p, back)) return this.fail(p, "Inventario lleno: no cabe lo que devuelve");
+    if (!this.d.fits(p, back)) return this.fail(p, t("works.fullGiveBack"));
     this.wires.cutAll(m.id);
     belts.apply();
     pipes.apply();

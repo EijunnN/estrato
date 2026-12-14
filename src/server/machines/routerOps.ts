@@ -1,4 +1,5 @@
 import { DEFAULT_FILTERS, type Filters, isFilterRule } from "../../shared/data/ports";
+import { t } from "../../shared/i18n/t";
 import type { MachineState } from "../../shared/net/protocol";
 
 /**
@@ -18,7 +19,7 @@ export function routerOp(m: MachineState, op: string, port: unknown, rule: unkno
     return true;
   }
   if (op !== "reverse" || m.type !== "lift") return false;
-  if (belts > 0) return "Quita antes sus cintas: se tendieron para el otro sentido";
+  if (belts > 0) return t("works.removeBelts");
   m.reversed = !m.reversed;
   return true;
 }

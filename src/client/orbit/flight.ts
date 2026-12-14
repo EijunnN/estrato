@@ -1,4 +1,5 @@
 import * as T from "three";
+import { t as say } from "../../shared/i18n/t";
 import { FLIGHT, flightPosition, type Pilot, type State } from "../../shared/orbit/model";
 import type { Audio } from "../audio/Audio";
 import { flare, gold } from "../campaign/finale/model";
@@ -65,7 +66,7 @@ export class Flight {
     const ship = surface ? this.dock : space.shuttle;
 
     space.sky.material.uniforms.alt!.value = Math.min(1, 0.16 + (t - 11) / 6);
-    ship.screens[0]!.paint("AURORA  /  01", s.up ? "ESTRATO" : "ESTACIÓN", 1 - s.time / FLIGHT);
+    ship.screens[0]!.paint("AURORA  /  01", s.up ? "ESTRATO" : say("orbitUi.chartStation"), 1 - s.time / FLIGHT);
     ship.screens[1]!.paint("VECTOR  /  AUTO", `${Math.ceil(s.time)} s`, s.time / FLIGHT);
     cam.position.copy(ship.root.position);
     if (this.exterior) {
@@ -80,7 +81,7 @@ export class Flight {
       );
       cam.rotation.set(surface ? -0.17 + 0.39 * T.MathUtils.smoothstep(t, 5, 9) : -0.09, 0, 0);
     }
-    if (!s.time) return { surface, text: "AURORA　 /　 O · Vuelo　 C · Cámara", flash: 0 };
+    if (!s.time) return { surface, text: say("orbitUi.flightIdle"), flash: 0 };
     const age = FLIGHT - s.time;
     const sec = Math.floor(age);
     if (this.prev !== sec) {
@@ -104,12 +105,13 @@ export class Flight {
     cam.position.y += Math.sin(age * 80) * Math.exp(-Math.abs(t - 6) * 0.47) * 0.12;
     return {
       surface,
-      text:
-        "AURORA　 /　 " +
-        (age < 5 ? `T−0${Math.ceil(5 - age)}` : s.time < 4 ? "ACOPLAMIENTO" : s.up ? "REENTRADA" : "ASCENSO ORBITAL") +
-        "　 ·　 C cámara　" +
-        Math.ceil(s.time) +
-        " s",
+      text: say("orbitUi.flightLine", {
+        phase:
+          age < 5
+            ? `T−0${Math.ceil(5 - age)}`
+            : say(s.time < 4 ? "orbitUi.flightDock" : s.up ? "orbitUi.flightReentry" : "orbitUi.flightAscent"),
+        s: Math.ceil(s.time),
+      }),
       flash: Math.max(0, 1 - Math.abs(t - 11) / 1.35),
     };
   }

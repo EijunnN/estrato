@@ -1,5 +1,6 @@
 import { ITEMS, type ItemId } from "../../shared/data/items";
 import { RECIPES } from "../../shared/data/recipes";
+import { t } from "../../shared/i18n/t";
 import type { Input } from "../core/Input";
 import { craftAction, inventoryItem, visibleRecipes } from "../holo/pages/context";
 import { BLUEPRINTS } from "../holo/pages/craft/blueprints";
@@ -33,24 +34,28 @@ export function controls(s: Session, input: Input, w: Welcome) {
   };
   function draw() {
     panel.replaceChildren();
-    row("N   /   BUSCAR + CALCULAR", "TAB  CERRAR");
+    row(t("hudMore.finderHead"), t("hudMore.finderClose"));
     row(`${query}▏`, "↑ ↓");
     const value = calculate(query);
     results = value === null ? search(query) : [];
     if (value !== null) row(`= ${value}`, "/ MIN", true);
-    else if (!results.length) row("Sin resultados", "Ítems · tecnologías · operaciones");
+    else if (!results.length) row(t("hudMore.finderNone"), t("hudMore.finderScope"));
     const start = Math.max(0, index - 4);
     results.slice(start, start + 5).forEach((r, i) => {
-      row(r.name, "tech" in r ? "TECH" : `${s.inventory[r.item] ?? 0} UDS`, start + i === index);
+      row(
+        r.name,
+        "tech" in r ? "TECH" : t("hudMore.finderUnits", { n: s.inventory[r.item] ?? 0 }),
+        start + i === index,
+      );
     });
     const r = results[index];
     if (!r) return;
     const item = "item" in r ? r.item : null;
     row(
-      item ? "↵ Ficha" : "↵ Tecnología",
+      item ? t("hudMore.finderCard") : t("hudMore.finderTech"),
       [
-        item && RECIPES.some((a) => a.output === item) ? "Mayús ↵ Receta · Alt ↵ ×1" : "",
-        item && placeMode(item) && s.inventory[item] && !s.rovers.driving ? "Ctrl ↵ Construir" : "",
+        item && RECIPES.some((a) => a.output === item) ? t("hudMore.finderRecipe") : "",
+        item && placeMode(item) && s.inventory[item] && !s.rovers.driving ? t("hudMore.finderBuild") : "",
       ]
         .filter(Boolean)
         .join("   ·   "),
@@ -104,7 +109,8 @@ export function controls(s: Session, input: Input, w: Welcome) {
     if (!item) return;
     hotbar.favorites.toggle(i, item);
     hotbar.slots = hotbar.favorites.assign(hotbar.slots, s.inventory);
-    s.toast(`${ITEMS[item].short} · ${hotbar.favorites.pins[i] ? "Fijado" : "Liberado"} · ${i + 1}`, "#59faff");
+    const state = t(hotbar.favorites.pins[i] ? "hudMore.pinned" : "hudMore.unpinned");
+    s.toast(t("hudMore.pinToast", { item: ITEMS[item].short, state, n: i + 1 }), "#59faff");
   }
   const previous = input.textSink;
   input.textSink = (e) => {
@@ -156,7 +162,7 @@ export function controls(s: Session, input: Input, w: Welcome) {
   input.barWheel = (dir) => {
     hotbar.favorites.cycle(dir);
     hotbar.slots = hotbar.favorites.assign([], s.inventory);
-    s.toast(`Barra rápida ${hotbar.favorites.page + 1}/3`, "#59faff");
+    s.toast(t("hudMore.barToast", { n: hotbar.favorites.page + 1 }), "#59faff");
   };
   document.addEventListener("pointerlockchange", () => {
     if (!input.locked) {

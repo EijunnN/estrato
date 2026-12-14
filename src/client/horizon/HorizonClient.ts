@@ -2,6 +2,7 @@ import * as T from "three";
 import { techDone } from "../../shared/data/tech";
 import { type HState, initial } from "../../shared/horizon/model";
 import { stormAt } from "../../shared/horizon/sim";
+import { t as tr } from "../../shared/i18n/t";
 import type { Member } from "../../shared/orbit/model";
 import type { Aura } from "../aura/Aura";
 import type { Input } from "../core/Input";
@@ -57,7 +58,7 @@ export class HorizonClient extends OrbitClient {
     this.dawn = new DawnShow(s, aura, () => (this.deep.scene ??= new DeepScene(low)));
     s.net.on("singularity", (m) => {
       const [was, now] = [this.h, m.state];
-      const say = (line: Parameters<Aura["announce"]>[0]) => aura.announce(line, "J · Proyecto Horizonte");
+      const say = (line: Parameters<Aura["announce"]>[0]) => aura.announce(line, tr("deepUi.source"));
       if (now.route && !was.route) {
         say("echo");
         for (const [j, hz] of [220, 277, 330, 440, 554].entries())
@@ -72,12 +73,12 @@ export class HorizonClient extends OrbitClient {
     });
     s.net.on("voyagers", (m) => {
       const me = (list: Member[]) => list.find((p) => p.id === s.self.id)?.zone;
-      if (me(m.crew) === "deep" && me(this.far) === "umbra") aura.announce("deep", "J · Proyecto Horizonte");
+      if (me(m.crew) === "deep" && me(this.far) === "umbra") aura.announce("deep", tr("deepUi.source"));
       this.far = m.crew;
     });
     s.net.on("built", (m) => {
       if (m.ok || !this.far.some((p) => p.id === s.self.id)) return;
-      this.note = m.reason?.replaceAll("<", "&lt;") ?? "Revisa el enlace";
+      this.note = m.reason?.replaceAll("<", "&lt;") ?? tr("orbitUi.linkCheck");
       this.noteUntil = this.time + 3.5;
     });
   }
@@ -96,7 +97,7 @@ export class HorizonClient extends OrbitClient {
     const mine = this.mine;
     const can = i.locked && !s.menu.isOpen && !s.rovers.driving && !i.modal?.();
     if (can && i.pressed("horizon")) {
-      if (!techDone(s.tech, "horizon")) s.toast("Sella la fase 8 e inicia la fase 9 en el Nexo", "#ffb05a");
+      if (!techDone(s.tech, "horizon")) s.toast(tr("deepUi.needPhase9"), "#ffb05a");
       else {
         panel.open = !panel.open;
         this.controls.menu = false;
@@ -131,7 +132,7 @@ export class HorizonClient extends OrbitClient {
       const second = Math.floor(this.clock);
       if (mine.zone === "deep" && second !== this.storm) {
         this.storm = second; // once a second: a perturbation half a minute away gets one warning
-        if (stormAt(this.seed, second).wait === 30) this.aura.announce("storm", "J · Proyecto Horizonte");
+        if (stormAt(this.seed, second).wait === 30) this.aura.announce("storm", tr("deepUi.source"));
       }
       const f = { h, seed: this.seed, t: this.clock, since, me: mine, crew: this.far };
       const hud = this.deep.frame(f, dt, gl, show, s.tech.sandbox);

@@ -2,6 +2,7 @@ import { ITEMS, type ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
 import { MANUFACTURING, manufactureRecipe } from "../../shared/data/production/manufacturing";
 import { TECH_BY_ID, techDone } from "../../shared/data/tech";
+import { t } from "../../shared/i18n/t";
 import type { MachineState } from "../../shared/net/protocol";
 import type { NetworkStats } from "../../shared/rules/network";
 import { altBadge, altOpen } from "../frontier/frontierState";
@@ -12,8 +13,6 @@ import { powerBlock, units } from "../holo/pages/machine/common";
 import { rateLine } from "../holo/pages/tools/machineControls";
 import { batchTag, batchTake, loadLabel } from "../holo/pages/tools/transferBatch";
 
-const PICK_FIRST =
-  "Elige qué fabrica: luego llévale sus tres ingredientes por las bocas A, B y C (a mano o con cintas). Estas piezas solo las monta una máquina.";
 const MOUTHS = ["A", "B", "C"];
 
 /**
@@ -25,7 +24,7 @@ export function manufacturerPanel(c: HoloContext, m: MachineState, net: NetworkS
   const { ui } = c;
   const cap = MACHINES.manufacturer.capacity;
   const r = manufactureRecipe(m.recipe);
-  label(ui, "RECETA", 36, 240);
+  label(ui, t("plantUi.recipe"), 36, 240);
   MANUFACTURING.forEach((option, i) => {
     const x = 36 + (i % 2) * 306;
     const y = 252 + Math.floor(i / 2) * 40;
@@ -54,7 +53,7 @@ export function manufacturerPanel(c: HoloContext, m: MachineState, net: NetworkS
     );
   });
   if (!r) {
-    ui.wrap(PICK_FIRST, 36, 398, 596, 24, { size: 17, color: C.amber });
+    ui.wrap(t("plantUi.pickMake"), 36, 398, 596, 24, { size: 17, color: C.amber });
     powerBlock(c, m, net, 552);
     return;
   }
@@ -66,10 +65,24 @@ export function manufacturerPanel(c: HoloContext, m: MachineState, net: NetworkS
   ui.text(rateLine(m, net) ?? "", 36, 528, { size: 14, color: C.dim });
   ui.bar(36, 536, 596, 6, m.progress, m.working ? C.ok : C.dim);
   const made = units(m.output);
-  label(ui, `SALIDA · ${ITEMS[r.output].name.toUpperCase()} · ${perMin(r.seconds, r.outCount)}/min`, 36, 560);
+  label(
+    ui,
+    t("plantUi.outputRate", { name: ITEMS[r.output].name.toUpperCase(), rate: perMin(r.seconds, r.outCount) }),
+    36,
+    560,
+  );
   ui.text(`${made} / ${cap}`, 476, 560, { size: 16, bold: true, align: "right" });
   ui.bar(36, 570, 440, 14, made / cap, made >= cap ? C.amber : ITEMS[r.output].color);
-  ui.button("op:take", made > 0 ? `RECOGER ×${batchTake(made)}` : "VACÍA", 492, 552, 140, 36, made > 0, C.ok);
+  ui.button(
+    "op:take",
+    made > 0 ? t("plantUi.take", { n: batchTake(made) }) : t("plantUi.empty"),
+    492,
+    552,
+    140,
+    36,
+    made > 0,
+    C.ok,
+  );
   powerBlock(c, m, net, 604);
 }
 

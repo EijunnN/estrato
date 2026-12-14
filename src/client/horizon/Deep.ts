@@ -15,8 +15,10 @@ import {
 } from "../../shared/horizon/deep";
 import type { HorizonCommand, HState } from "../../shared/horizon/model";
 import { reading, STORM, stormAt } from "../../shared/horizon/sim";
+import { t as tr } from "../../shared/i18n/t";
 import type { Member } from "../../shared/orbit/model";
 import type { Input } from "../core/Input";
+import { blockHint, dockedHeader, key, legHeader, partHint, stormNote, suitHint } from "./hints";
 import { ghostPart, nextSpots, spot } from "./scene/crown";
 import { DeepScene, shipAt } from "./scene/DeepScene";
 import { additive, part } from "./scene/models";
@@ -32,7 +34,6 @@ export interface Far {
   crew: Member[];
 }
 const KINDS = Object.keys(BLOCKS) as BlockKind[];
-const key = (k: string, text: string) => `<b>${k}</b> ${text}`;
 
 /** Riding Umbra and working in the deep region: the cameras, the suit's controls, what is being built, the HUD. */
 export class Deep {
@@ -86,19 +87,19 @@ export class Deep {
         cam.position.copy(ship).add(new T.Vector3(me.seat ? 0.85 : -0.85, 2.85, -13.1).applyAxisAngle(cam.up, head));
         cam.rotation.set(T.MathUtils.clamp(this.pitch, -1, 1), head + T.MathUtils.clamp(this.yaw, -1.9, 1.9), 0, "YXZ");
       }
-      const view = key("C", this.exterior ? "Cabina" : "Vista exterior");
+      const view = key("C", tr(this.exterior ? "deepUi.camCabin" : "deepUi.camOutside"));
       if (u?.left) {
         const done = 1 - Math.max(0, u.left - f.since) / (u.total || 1);
         const shake = this.exterior ? 0 : 0.012 * (legStage(done) % 2);
         cam.position.x += (Math.random() - 0.5) * shake;
         cam.position.y += (Math.random() - 0.5) * shake;
-        header = `ESTRATO UMBRA　/　${u.tow ? "REMOLQUE ASISTIDO" : LEG[legStage(done)]!.toUpperCase()}　　LLEGADA ${Math.ceil(Math.max(0, u.left - f.since))} s　　${u.at === "yard" ? "RUMBO A LA BASE PROFUNDA" : "RUMBO A LA ESTACIÓN"}`;
+        header = legHeader(!!u.tow, LEG[legStage(done)]!, Math.ceil(Math.max(0, u.left - f.since)), u.at === "yard");
         footer = view;
       } else {
         if (i.pressed("interact")) this.send({ op: "depart" });
         if (i.pressed("dismantle")) this.send({ op: "leave" });
-        header = `ESTRATO UMBRA　/　ATRACADA EN ${u?.at === "deep" ? "LA BASE PROFUNDA" : "EL ASTILLERO"}　　⛽ ${u?.fuel ?? 0}　❄ ${u?.coolant ?? 0}`;
-        footer = `${key("E", "Zarpar")}　${key("X", "Desembarcar")}　${view}　${key("J", "Preparar expedición")}`;
+        header = dockedHeader(u?.at === "deep", u?.fuel ?? 0, u?.coolant ?? 0);
+        footer = `${key("E", tr("deepUi.kDepart"))}　${key("X", tr("orbitUi.shipLeave"))}　${view}　${key("J", tr("deepUi.kPlan"))}`;
       }
     } else {
       const to = new T.Vector3(me.x, me.y, me.z);
@@ -131,7 +132,7 @@ export class Deep {
       if (i.pressed("interact") && (site >= 0 || here)) this.send({ op: site >= 0 ? "scan" : "board" });
       const weak = f.crew.find((q) => q.id !== me.id && q.zone === "deep" && Math.min(q.oxygen, q.energy) < 40);
       if (weak && i.pressed("mark")) this.send({ op: "rescue", index: weak.id });
-      let build = `${key("Q", "Construir")}`;
+      let build = key("Q", tr("deepUi.kBuild"));
       if (chosen && near >= 0) {
         const p = chosen as Part;
         const s = h.grid.sectors[near]!;
@@ -152,7 +153,7 @@ export class Deep {
         });
         if (i.pressed("primary")) this.send({ op: "part", index: near, kind: p, y: this.turn });
         if (i.pressed("secondary")) this.send({ op: "strip", index: near, kind: p });
-        build = `<b>${PARTS[p].name}</b> ${s[p]}/${PARTS[p].max}　${why ?? (steps ? "Gira con R hasta alinear" : "Alineada")}　${key("Clic", "Montar")}　${key("Clic der.", "Desmontar")}　${key("R", "Girar")}　${key("Q", "Siguiente")}`;
+        build = partHint(PARTS[p].name, s[p], PARTS[p].max, why, steps);
       } else if (chosen) {
         const kind = chosen as BlockKind;
         const flat = new T.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
@@ -163,30 +164,28 @@ export class Deep {
         if (i.pressed("primary")) this.send({ op: "block", kind, x, y: z });
         if (i.pressed("secondary")) this.send({ op: "unblock", x, y: z });
         const bill = Object.entries(BLOCKS[kind].cost).map(([id, n]) => `${n} ${ITEMS[id as ItemId].short}`);
-        build = `<b>${BLOCKS[kind].name}</b>　${free ? "" : bill.join(" · ")}　${key("Clic", "Colocar")}　${key("Clic der.", "Retirar")}　${key("Q", "Siguiente")}`;
+        build = blockHint(BLOCKS[kind].name, free ? "" : bill.join(" · "));
       }
       const r = reading(f.seed, f.t);
       const storm = stormAt(f.seed, f.t);
       const safe = floor || held(me.x, me.y, me.z, h.base) || near >= 0;
       const pull = safe
-        ? "ZONA ANCLADA"
-        : `<i>DERIVA ${((1 + 3 * r.distortion) * (r.activity > STORM ? 2 : 1)).toFixed(1)} m/s</i>`;
-      const alert = storm.on
-        ? `<i>PERTURBACIÓN · ${storm.left} s</i>`
-        : storm.wait < 60
-          ? `Perturbación en ${storm.wait} s`
-          : "";
+        ? tr("deepUi.hudAnchored")
+        : `<i>${tr("deepUi.hudDrift", { v: ((1 + 3 * r.distortion) * (r.activity > STORM ? 2 : 1)).toFixed(1) })}</i>`;
+      const alert = stormNote(storm.on, storm.left, storm.wait);
       const far = Math.hypot(me.x, me.y, me.z);
-      header = `${near >= 0 ? `CORONA · SECTOR ${near + 1}` : "BASE PROFUNDA"}　　O₂ ${Math.ceil(me.oxygen)}%　⚡ ${Math.ceil(me.energy)}%　　${floor ? (me.boots ? "BOTAS" : "CUBIERTA") : "VUELO"}　·　${pull}${far > 60 ? `　·　BASE A ${Math.round(far)} m` : ""}${alert ? `　·　${alert}` : ""}`;
+      const where = near >= 0 ? tr("deepUi.hdrCrown", { n: near + 1 }) : tr("deepUi.hdrBase");
+      const mode = floor ? tr(me.boots ? "deepUi.modeBoots" : "deepUi.modeDeck") : tr("deepUi.modeFly");
+      header = `${where}　　O₂ ${Math.ceil(me.oxygen)}%　⚡ ${Math.ceil(me.energy)}%　　${mode}　·　${pull}${far > 60 ? `　·　${tr("deepUi.farBase", { n: Math.round(far) })}` : ""}${alert ? `　·　${alert}` : ""}`;
       footer = [
         site >= 0
-          ? key("E", h.clock >= (h.sites[site] ?? 0) ? "Medir el punto de investigación" : "Punto en reposo")
+          ? key("E", tr(h.clock >= (h.sites[site] ?? 0) ? "deepUi.kMeasure" : "deepUi.kRest"))
           : here
-            ? key("E", "Embarcar en Umbra")
+            ? key("E", tr("deepUi.kBoard"))
             : "",
-        weak ? key("T", `Rescatar a ${weak.name}`) : "",
+        weak ? key("T", tr("deepUi.kRescue", { name: weak.name })) : "",
         build,
-        `${key("B", me.boots ? "Soltar botas" : "Botas")}　${key("Espacio / C", "Subir / bajar")}　${key("J", "Consola")}`,
+        suitHint(me.boots),
       ]
         .filter(Boolean)
         .join("　　");

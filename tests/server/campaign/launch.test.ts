@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { COLONY_BADGE, LAST_PHASE, PHASES } from "../../../src/shared/campaign/phases";
+import { colonyBadge, LAST_PHASE, PHASES } from "../../../src/shared/campaign/phases";
 import type { Inventory } from "../../../src/shared/net/protocol";
 import { campaignRig } from "../../support/campaignRig";
 
@@ -46,7 +46,7 @@ test("four phases launched in turn complete the campaign; play goes on and nothi
     expect(heard).toContainEqual({ t: "phaseLaunched", phase, nexusId: nexus.id, by: "P1" });
   }
   expect(campaign.state).toMatchObject({ phase: LAST_PHASE, completed: true });
-  expect(COLONY_BADGE).toBe("COLONIA ESTRATO OPERATIVA");
+  expect(colonyBadge()).toBe("COLONIA ESTRATO OPERATIVA");
   campaign.handle(p, { t: "phase_launch", nexusId: nexus.id });
   expect(heard.at(-1)).toEqual({ t: "built", ok: false, reason: "La campaña ya está completada" });
   expect(campaign.needs("heavy_frame")).toBe(0);

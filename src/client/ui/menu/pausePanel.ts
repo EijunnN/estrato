@@ -1,4 +1,5 @@
 import type { Settings } from "../../app/settings";
+import { mark } from "../../i18n/dom";
 import { byId } from "../dom";
 import { bindRange, extraLevels, FORMAT } from "./settingsPanel";
 
@@ -45,7 +46,7 @@ export function bindPausePanel(settings: Settings, apply: (s: Settings) => void,
   const leave = byId("p-leave", HTMLButtonElement);
   leave.addEventListener("click", () => {
     leave.disabled = true;
-    leave.textContent = "Guardando y saliendo…";
+    mark(leave, "pause.leaving");
     act.leave();
   });
   const save = act.save;
@@ -55,16 +56,18 @@ export function bindPausePanel(settings: Settings, apply: (s: Settings) => void,
       className: "ghost",
       id: "p-save",
     });
-    const idle = "Guardar partida";
-    button.textContent = idle;
+    mark(button, "pause.save");
     byId("p-actions").prepend(button);
     button.addEventListener("click", async () => {
-      button.textContent = "Guardando…";
-      button.textContent = await save().then(
-        () => "Guardado en este dispositivo ✓",
-        () => "No se pudo guardar",
+      mark(button, "pause.saving");
+      mark(
+        button,
+        await save().then(
+          () => "pause.saved" as const,
+          () => "pause.saveFail" as const,
+        ),
       );
-      setTimeout(() => (button.textContent = idle), 1800);
+      setTimeout(() => mark(button, "pause.save"), 1800);
     });
   }
   return () => {

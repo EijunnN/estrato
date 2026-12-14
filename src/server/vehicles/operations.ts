@@ -1,4 +1,5 @@
 import { type ItemId, isItemId } from "../../shared/data/items";
+import { t } from "../../shared/i18n/t";
 import { HOVER } from "../../shared/vehicles/hover";
 import type { Drive, RoverClientMsg } from "../../shared/vehicles/msgs";
 import { burn, energy, entries, fuelValue, type RoverState, TANK, TRUNK, units } from "../../shared/vehicles/rover";
@@ -9,15 +10,14 @@ import type { ServerPlayer } from "../state/players";
 
 export function unload(d: BuildDeps, p: ServerPlayer, r: RoverState) {
   const items: [ItemId, number][] = [[r.kind ?? "rover", 1], ...entries(r.trunk), ...entries(r.fuel)];
-  if (!d.fits(p, items)) return "No cabe el vehículo con su carga";
+  if (!d.fits(p, items)) return t("fleet.noRoomVehicle");
   for (const [i, n] of items) p.inventory[i] = (p.inventory[i] ?? 0) + n;
   d.syncInventory(p);
 }
 export function transfer(d: BuildDeps, p: ServerPlayer, r: RoverState, m: Extract<RoverClientMsg, { t: "rover_op" }>) {
   const { item: i, count = 1, op } = m;
   if (op === "same" || op === "collect") {
-    if (!bulk(p.inventory, r.trunk, r.kind ? HOVER.TRUNK : TRUNK, op))
-      return "Sin espacio o materiales para transferir";
+    if (!bulk(p.inventory, r.trunk, r.kind ? HOVER.TRUNK : TRUNK, op)) return t("fleet.noRoomTransfer");
     d.syncInventory(p);
     return;
   }
@@ -28,21 +28,20 @@ export function transfer(d: BuildDeps, p: ServerPlayer, r: RoverState, m: Extrac
     !["fuel", "store", "withdraw"].includes(op) ||
     typeof op !== "string"
   )
-    return "Lote no válido";
-  if (op === "fuel" && (r.kind || !fuelValue(i)))
-    return r.kind ? "Se recarga sobre una estación" : "Combustible no válido";
+    return t("fleet.badBatch");
+  if (op === "fuel" && (r.kind || !fuelValue(i))) return r.kind ? t("fleet.rechargeAtStation") : t("fleet.badFuel");
   const hold = r.kind ? HOVER.TRUNK : TRUNK;
   const out = op === "withdraw";
   const from = out ? r.trunk : p.inventory,
     to = out ? p.inventory : op === "fuel" ? r.fuel : r.trunk;
   const n = Math.min(count, from[i] ?? 0, out ? count : (op === "fuel" ? TANK : hold) - units(to));
-  if (n <= 0 || (out && !d.fits(p, [[i, n]]))) return "Falta espacio o material";
+  if (n <= 0 || (out && !d.fits(p, [[i, n]]))) return t("fleet.noSpaceOrMaterial");
   from[i] = (from[i] ?? 0) - n;
   to[i] = (to[i] ?? 0) + n;
   d.syncInventory(p);
 }
 
-export const NO_FUEL = "Sin combustible · F para repostar";
+export const NO_FUEL = () => t("fleet.noFuel");
 export function drive(r: RoverState, m: Drive, d: Road, dt: number) {
   const { x, y, z, yaw, pitch, roll, speed, steer, braking } = m;
   const dx = x - r.x,
@@ -59,10 +58,10 @@ export function drive(r: RoverState, m: Drive, d: Road, dt: number) {
     Math.abs(yaw - r.yaw) > len * 0.25 ||
     Math.abs(dx * Math.cos(yaw) - dz * Math.sin(yaw)) > len * (0.32 + Math.abs(yaw - r.yaw))
   )
-    return "Movimiento inválido";
-  if ((len || speed) && !energy(r)) return NO_FUEL;
+    return t("fleet.badMove");
+  if ((len || speed) && !energy(r)) return NO_FUEL();
   const along = -(dx * Math.sin(yaw) + dz * Math.cos(yaw));
-  if (along < -8.01 * dt || (speed * along < 0 && Math.abs(speed) > 11 * dt)) return "Sentido inválido";
+  if (along < -8.01 * dt || (speed * along < 0 && Math.abs(speed) > 11 * dt)) return t("fleet.badDirection");
   const steps = Math.max(1, Math.ceil(len / 0.35));
   const at = { ...r };
   for (let i = 1; i <= steps; i++) {
@@ -76,9 +75,9 @@ export function drive(r: RoverState, m: Drive, d: Road, dt: number) {
     at.pitch = ground.pitch;
     at.roll = ground.roll;
   }
-  if (Math.abs(at.y - y) > 1.5) return "Altura inválida";
+  if (Math.abs(at.y - y) > 1.5) return t("fleet.badHeight");
   if (!burn(r, len)) {
-    return NO_FUEL;
+    return NO_FUEL();
   }
   Object.assign(r, { x, z, yaw, speed, steer, braking, y: at.y, pitch: at.pitch, roll: at.roll });
 }

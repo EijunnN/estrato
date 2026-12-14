@@ -2,6 +2,7 @@ import { isRouter, redistribute, splitPlan } from "../../shared/build/inlineSpli
 import type { PrecisionMsg } from "../../shared/build/msgs";
 import { BELT_ITEM, beltTier } from "../../shared/data/ports";
 import { techDone } from "../../shared/data/tech";
+import { t } from "../../shared/i18n/t";
 import type { BuildDeps, BuildSystem } from "../machines/BuildSystem";
 import type { ServerPlayer } from "../state/players";
 export function insertRouter(
@@ -12,11 +13,11 @@ export function insertRouter(
 ) {
   const { machines, belts, trees, structures } = build;
   const b = belts.all.get(beltId);
-  if (!b || !isRouter(type)) return "Cinta o distribuidor no válido";
-  if (!p.inventory[type]) return "Falta el kit";
+  if (!b || !isRouter(type)) return t("works.badRouter");
+  if (!p.inventory[type]) return t("works.needKit");
   const tech = d.research?.state;
   if (tech && !techDone(tech, type === "smart_splitter" ? "advanced_logistics" : "distribution"))
-    return "Falta investigar la tecnología";
+    return t("works.researchTech");
   const plan = splitPlan(
     {
       world: d.world,
@@ -32,8 +33,8 @@ export function insertRouter(
   if (typeof plan === "string") return plan;
   const { mid, first, last, delta } = plan;
   const item = BELT_ITEM[beltTier(b.tier)];
-  if ((p.inventory[item] ?? 0) < delta) return "Faltan tramos de cinta";
-  if (delta < 0 && !d.fits(p, [[item, -delta]])) return "No cabe la cinta sobrante";
+  if ((p.inventory[item] ?? 0) < delta) return t("works.needBeltPieces");
+  if (delta < 0 && !d.fits(p, [[item, -delta]])) return t("works.surplusBelt");
   const m = machines.add(type, mid.x, mid.z, mid.rot, p.info.hue, null);
   if (mid.y !== undefined) m.y = mid.y;
   p.inventory[type]!--;

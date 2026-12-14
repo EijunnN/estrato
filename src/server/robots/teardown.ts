@@ -1,10 +1,15 @@
 import { key, type Target } from "../../shared/build/dismantle";
+import { t } from "../../shared/i18n/t";
 import type { Inventory } from "../../shared/net/protocol";
 import type { JobPiece, RobotJob } from "../../shared/robots/robots";
 import { machineGroundY } from "../../shared/rules/placement";
 import { applyRemoval, planRemoval, siteOf } from "../build/MassDismantle";
 import type { BuildDeps, BuildSystem } from "../machines/BuildSystem";
 import type { ServerJob, Spec } from "./jobs";
+
+/** A job as it is sent: a takedown has no blueprint to be named after, so it is named in the reader's language. */
+export const shown = (view: RobotJob): RobotJob =>
+  view.mode === "dismantle" ? { ...view, name: t("plant.robotTeardown") } : view;
 
 /** Links go first, then machines, then building pieces from the top down. */
 const RANK = { cable: 0, belt: 0, pipe: 0, rail: 0, machine: 1, structure: 2 } as const;
@@ -50,7 +55,7 @@ export function teardownJob(
     id,
     tower,
     by,
-    name: "Desmontaje",
+    name: "",
     mode: "dismantle",
     done: [],
     failed: [],

@@ -2,6 +2,7 @@ import { ITEMS, type ItemId } from "../data/items";
 import { BUILD_REACH } from "../data/machines";
 import { floorTop, isDeck, isUpright, isWall, STRUCTURE, type StructureState } from "../data/structures";
 import { TECH_BY_ID, type TechState, techDone } from "../data/tech";
+import { t } from "../i18n/t";
 import type { Inventory } from "../net/protocol";
 import type { Vec3 } from "../rules/beltCurve";
 import { checkPlacement, type Footprint } from "../rules/placement";
@@ -28,20 +29,20 @@ export function missing(cost: Inventory, inv: Inventory) {
     const n = cost[id]! - (inv[id] ?? 0);
     if (n > 0) items.push(`${n} × ${ITEMS[id].name}`);
   }
-  if (items.length) return `Faltan ${items.slice(0, 3).join(", ")}`;
+  if (items.length) return t("build.missingItems", { list: items.slice(0, 3).join(", ") });
 }
 function fit(site: Site, layout: Layout, structures: StructureState[], machines: Footprint[], fixedLevel = false) {
   const { world, felled, from } = site;
   const all = [...layout.structures, ...layout.machines];
   if (![layout, ...all].some((p) => Math.hypot(from.x - p.x, from.z - p.z, from.y - p.y) <= BUILD_REACH + 16))
-    return "Demasiado lejos";
+    return t("rules.tooFar");
   // Resolve supports first, regardless of capture or import order. Never let snapping shift a single piece.
   const pending = layout.structures
     .slice()
     .sort((a, b) => a.y - b.y || Number(isUpright(a.type)) - Number(isUpright(b.type)));
   let grounded = false;
   while (pending.length) {
-    let error = "Sin apoyo en ese piso";
+    let error = t("build.noFloorSupport");
     let progressed = false;
     for (const [i, p] of pending.entries()) {
       const at = snapStructure(world, { ...p, from: p, structures, machines, felled, exact: true });
@@ -81,7 +82,7 @@ function fit(site: Site, layout: Layout, structures: StructureState[], machines:
     if (!at.ok) return at.reason;
     const y = at.y ?? world.height(m.x, m.z);
     if ((floor !== undefined && Math.abs(y - m.y) > 0.05) || Math.abs(y - m.y) >= STRUCTURE.FLOOR - 0.01)
-      return "Sin apoyo en ese piso";
+      return t("build.noFloorSupport");
     m.y = y;
     machines.push({ ...m, node: null });
   }
@@ -121,9 +122,9 @@ export function planStamp(bp: Blueprint, a: Anchor, site: Site, floors = 0) {
   const tech = blueprintTechs(bp, links.cost).find((t) => !techDone(site.tech, t));
   const locked = bp.machines.find((m) => m.recipe && site.alts && !site.alts(m.recipe));
   const reason = tech
-    ? `Investiga ${TECH_BY_ID[tech].name}`
+    ? t("build.researchFirst", { name: TECH_BY_ID[tech].name })
     : locked
-      ? "El plano usa una receta alternativa (ALT) que la colonia aún no tiene"
+      ? t("build.needAlt")
       : (collision ?? links.reason ?? missing(links.cost, site.inventory));
   return { ...layout, ...links, reason, request };
 }

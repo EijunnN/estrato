@@ -5,6 +5,7 @@ import { beltTier, liftFloors } from "../../shared/data/ports";
 import { RECIPE_BY_ID } from "../../shared/data/recipes";
 import { floorTop } from "../../shared/data/structures";
 import { techDone } from "../../shared/data/tech";
+import { t } from "../../shared/i18n/t";
 import type { ClientMsg } from "../../shared/net/protocol";
 import type { TrainClientMsg } from "../../shared/net/trainMsgs";
 import { checkPlacement } from "../../shared/rules/placement";
@@ -148,7 +149,7 @@ export class BuildSystem {
   /** Place a machine kit (validated like the client's ghost); returns it, or why not. */
   private place(p: ServerPlayer, item: ItemId, x: number, z: number, rot: number, o: PlaceOpts = {}) {
     const type = machineFor(item);
-    return type ? this.placeType(p, type, x, z, rot, o) : "Eso no se puede construir";
+    return type ? this.placeType(p, type, x, z, rot, o) : t("works.cantBuild");
   }
 
   /** Place a machine, paying the item it is built from (a kit; a belt for a support). */
@@ -156,7 +157,7 @@ export class BuildSystem {
     const item = MACHINES[type].item;
     const tech = RECIPE_BY_ID.get(type)?.tech;
     if (this.d.research && contractPhase(tech) && !techDone(this.d.research.state, tech!)) return contractHint(tech);
-    if ((p.inventory[item] ?? 0) < 1) return `No tienes ${ITEMS[item].name}`;
+    if ((p.inventory[item] ?? 0) < 1) return t("works.youLack", { name: ITEMS[item].name });
     const { aimY, rise, level } = o;
     const at = checkPlacement(this.d.world, {
       ...{ type, x, z },

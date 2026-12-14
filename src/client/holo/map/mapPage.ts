@@ -1,3 +1,4 @@
+import { t } from "../../../shared/i18n/t";
 import type { MachineState } from "../../../shared/net/protocol";
 import { drawFrontier } from "../../frontier/frontierMap";
 import { drawTrains } from "../../trains/ui/mapTrains";
@@ -17,7 +18,9 @@ const BARS = [10, 20, 25, 50, 100, 200, 250, 500, 1000];
 
 /** Mapa (M): the world around the player as a terrain map with live factories, deposits, players and pings. */
 export const mapPage: Page = {
-  hint: "ARRASTRA mover · RUEDA zoom · CLIC ping · P crear o borrar pin · C centrar · M cerrar",
+  get hint() {
+    return t("holoMap.hint");
+  },
   draw(c) {
     const { ui, map } = c;
     const g = ui.ctx;
@@ -51,7 +54,11 @@ export const mapPage: Page = {
       const tone = rover.kind ? "#b39bff" : C.amber;
       ui.stroke(pt.x - 8, pt.y - 8, 16, 16, tone, 2);
       ui.fill(pt.x + 10, pt.y + 10, 70, 23, "#082331");
-      ui.text(rover.kind ? "HOVER" : "ROVER", pt.x + 14, pt.y + 22, { color: tone, size: 15, bold: true });
+      ui.text(t(rover.kind ? "holoMap.hover" : "holoMap.rover"), pt.x + 14, pt.y + 22, {
+        color: tone,
+        size: 15,
+        bold: true,
+      });
     }
     map.pins.draw(c);
     g.restore();

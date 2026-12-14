@@ -9,13 +9,15 @@ import {
   toWorld,
   worldHalf,
 } from "../data/structures";
+import { t } from "../i18n/t";
 
 const { GRID, FLOOR } = STRUCTURE;
 const HALF = GRID / 2;
 
 type Spot = { x: number; y: number; z: number; rot: number };
 
-export const WALKWAY_ALONE = "Las pasarelas van junto a un cimiento, una rampa, un muro u otra pasarela";
+/** Why a walkway can't stand on its own. */
+export const WALKWAY_ALONE = () => t("rules.walkwayAlone");
 
 /**
  * Where a walkway (8 m along its local Z) may go: straight out from a foundation's edge, on past either end of a ramp

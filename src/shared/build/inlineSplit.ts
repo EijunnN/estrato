@@ -1,5 +1,6 @@
 import { beltTier } from "../data/ports";
 import type { StructureState } from "../data/structures";
+import { t } from "../i18n/t";
 import type { BeltState, MachineState } from "../net/protocol";
 import { routePath } from "../routing/route";
 import { type BeltPath, beltPath, pointAt } from "../rules/beltCurve";
@@ -25,12 +26,12 @@ export function splitPlan(site: Site, b: BeltState, type: Router, at: number) {
   const { world, machines } = site;
   const a = machines.get(b.from),
     z = machines.get(b.to);
-  if (!a || !z || !Number.isFinite(at)) return "Cinta no válida";
+  if (!a || !z || !Number.isFinite(at)) return t("build.invalidBelt");
   const start = portEnd(a, b.fromPort, world),
     end = portEnd(z, b.toPort, world);
-  if (!start || !end) return "Boca no válida";
+  if (!start || !end) return t("build.invalidPort");
   const path = routePath(start, end, world, b.style) ?? beltPath(start, end, world);
-  if (Math.min(at, 1 - at) * path.length < 2) return "Deja 2 m hasta cada extremo";
+  if (Math.min(at, 1 - at) * path.length < 2) return t("build.leaveTwoMeters");
   const { x, y, z: pz, rot } = onPath(path, at);
   const spot = checkPlacement(world, { ...site, type, x, z: pz, aimY: y - 0.9, machines: machines.values() });
   if (!spot.ok) return spot.reason;

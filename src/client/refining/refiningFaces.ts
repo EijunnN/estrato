@@ -1,5 +1,6 @@
 import { ITEMS } from "../../shared/data/items";
 import { MACHINES, type MachineType } from "../../shared/data/machines";
+import { t } from "../../shared/i18n/t";
 import type { MachineState } from "../../shared/net/protocol";
 import { speedMult } from "../../shared/overclock/overclock";
 import { FLUIDS } from "../../shared/refining/fluids";
@@ -36,8 +37,9 @@ export function refiningFace(m: MachineState, power: number): ScreenFace {
   if (m.type === "fluid_tank") {
     const kind = m.fluid ?? null;
     const flow = m.flow ?? 0;
-    const note = flow > 0.01 ? "Llenándose" : flow < -0.01 ? "Repartiendo" : "En reposo";
-    return face(kind && m.water > 0.05 ? ["ok", FLUIDS[kind].upper] : ["warn", "VACÍO"], {
+    const note =
+      flow > 0.01 ? t("plantUi.faceFilling") : flow < -0.01 ? t("plantUi.faceSharing") : t("plantUi.faceIdle");
+    return face(kind && m.water > 0.05 ? ["ok", FLUIDS[kind].upper] : ["warn", t("plantUi.faceEmpty")], {
       big: `${Math.floor(m.water)} / ${def.tank} L`,
       side: rate(flow),
       bar: m.water / def.tank,
@@ -46,9 +48,15 @@ export function refiningFace(m: MachineState, power: number): ScreenFace {
     });
   }
   if (m.type === "gas_collector") {
-    const state: [Tone, string] = !m.powered ? ["off", "SIN RED"] : m.working ? run("CAPTANDO") : ["warn", "LLENO"];
+    const state: [Tone, string] = !m.powered
+      ? ["off", t("plantUi.faceNoGrid")]
+      : m.working
+        ? run(t("plantUi.faceCapturing"))
+        : ["warn", t("plantUi.faceFull")];
     const lpm = m.working ? Math.round(def.rate * 60 * power * speedMult(m)) : 0;
-    const note = low ? `Energía al ${pct(power)}` : `Gas ${Math.floor(m.water)} / ${def.capacity} L`;
+    const note = low
+      ? t("plantUi.facePowerAt", { pct: pct(power) })
+      : t("plantUi.faceGasNote", { n: Math.floor(m.water), cap: def.capacity });
     return face(state, {
       big: `${lpm} L/min`,
       side: pct(m.water / def.capacity),
@@ -64,40 +72,46 @@ export function refiningFace(m: MachineState, power: number): ScreenFace {
     const waste = m.output[WASTE.ITEM] ?? 0;
     const state: [Tone, string] =
       wasteFull(m) && !m.working
-        ? ["warn", "RESIDUOS LLENOS"]
+        ? ["warn", t("plantUi.faceWasteFull")]
         : !m.powered
-          ? ["off", dry ? "SIN REFRIG." : "SIN BARRAS"]
+          ? ["off", t(dry ? "plantUi.faceNoCoolant" : "plantUi.faceNoRods")]
           : m.working
-            ? ["ok", "FISIÓN"]
-            : ["warn", "ESPERA"];
+            ? ["ok", t("plantUi.faceFission")]
+            : ["warn", t("plantUi.faceStandby")];
     const mj = m.burn + rods * (ITEMS.fuel_rod.fuelMJ ?? 0);
-    const note = `Barras ${rods} · ${kw > 0 ? duration((mj * 1000) / kw) : `${Math.round(mj)} MJ`}`;
+    const note = t("plantUi.faceRodsNote", {
+      n: rods,
+      left: kw > 0 ? duration((mj * 1000) / kw) : `${Math.round(mj)} MJ`,
+    });
     const rows: ScreenFace["rows"] = [
-      ["Agua", `${Math.floor(m.water)}/${def.tank} L`],
-      ["Barras", String(rods)],
-      ["Residuos", `${waste}/${WASTE.CAP}`],
+      [t("plantUi.faceWater"), `${Math.floor(m.water)}/${def.tank} L`],
+      [t("plantUi.faceRods"), String(rods)],
+      [t("plantUi.faceWaste"), `${waste}/${WASTE.CAP}`],
     ];
     return face(state, { big: `${(kw / 1000).toFixed(2)} MW`, side: "", bar: m.load, note, rows });
   }
   const c = cycleOf(m);
-  if (!c) return face(["warn", "SIN RECETA"], { big: "Elige receta", side: "", bar: 0, note: "E · página", rows: [] });
+  if (!c)
+    return face(["warn", t("plantUi.faceNoRecipe")], {
+      ...{ big: t("plantUi.facePickRecipe"), side: "", bar: 0, note: t("plantUi.facePageHint"), rows: [] },
+    });
   const lack = missing(m, c);
   const dry = fluidShort(m, c) && c.fluid ? FLUIDS[c.fluid[0]].upper : null;
   const state: [Tone, string] = outputFull(m, c)
-    ? ["warn", "LLENA"]
+    ? ["warn", t("plantUi.faceOutFull")]
     : extraFull(m, c)
-      ? ["warn", "SUBPROD. LLENO"]
+      ? ["warn", t("plantUi.faceExtraFull")]
       : !m.powered
-        ? ["off", "SIN RED"]
+        ? ["off", t("plantUi.faceNoGrid")]
         : m.working
-          ? run("REFINANDO")
-          : ["warn", dry ? `FALTA ${dry}` : `FALTA ${ITEMS[lack ?? c.uses[0]![0]].short.toUpperCase()}`];
+          ? run(t("plantUi.faceRefining"))
+          : ["warn", t("plantUi.faceNeeds", { what: dry ?? ITEMS[lack ?? c.uses[0]![0]].short.toUpperCase() })];
   const lpm = m.working ? Math.round((60 / c.seconds) * c.makes[1] * power * speedMult(m)) : 0;
   const input = c.uses[0]?.[0];
   const rows: ScreenFace["rows"] = [
     [input ? ITEMS[input].short : "—", String(input ? (m.input[input] ?? 0) : 0)],
-    [c.fluid ? FLUIDS[c.fluid[0]].name.split(" ")[0]! : "Fluido", `${Math.floor(m.water)} L`],
-    ["Salida", String(units(m.output))],
+    [c.fluid ? FLUIDS[c.fluid[0]].name.split(" ")[0]! : t("plantUi.faceFluid"), `${Math.floor(m.water)} L`],
+    [t("plantUi.faceOutput"), String(units(m.output))],
   ];
   return face(state, {
     big: ITEMS[c.makes[0]].short,

@@ -14,7 +14,17 @@ export interface AltDef {
 }
 
 const of = (machine: Producer, list: readonly { id: string; name?: string; output: ItemId; alt?: boolean }[]) =>
-  list.filter((r) => r.alt).map((r): AltDef => ({ id: r.id, machine, name: r.name ?? r.id, output: r.output }));
+  list
+    .filter((r) => r.alt)
+    .map(
+      (r): AltDef => ({
+        ...{ id: r.id, machine, output: r.output },
+        // Read through the recipe so the name follows the language.
+        get name() {
+          return r.name ?? r.id;
+        },
+      }),
+    );
 
 export const ALTS: AltDef[] = [
   ...of("assembler", ASSEMBLING),

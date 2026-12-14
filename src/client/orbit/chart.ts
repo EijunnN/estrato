@@ -1,4 +1,5 @@
 import { ITEMS } from "../../shared/data/items";
+import { t } from "../../shared/i18n/t";
 import { distance, FLIGHT, flightPosition, type Pilot, type rocks, type View } from "../../shared/orbit/model";
 export function chart(v: View, p: Pilot, belt: ReturnType<typeof rocks>, i: number) {
   const r = belt[i]!;
@@ -19,15 +20,16 @@ export function chart(v: View, p: Pilot, belt: ReturnType<typeof rocks>, i: numb
       "</text></g>";
   }
   for (const a of belt) dot(a.x, a.z, a.id === i ? "#ffd267" : "#7493ba", `A${a.id + 1}`);
-  for (const b of v.state.pieces) if (b.kind === "extractor") dot(b.x, b.z, "#ffc659", `DRON → A${b.target + 1}`);
+  for (const b of v.state.pieces)
+    if (b.kind === "extractor") dot(b.x, b.z, "#ffc659", t("orbitUi.chartDrone", { n: b.target + 1 }));
   const f = v.state.freight;
   if (f) {
-    const t = f.down ? 1 - f.left / 24 : f.left / 24;
-    dot(-190 * t, 102 * t, "#ff9955", "CARGUERO");
+    const k = f.down ? 1 - f.left / 24 : f.left / 24;
+    dot(-190 * k, 102 * k, "#ff9955", t("orbitUi.chartFreight"));
   }
   const pin = v.state.pin;
-  if (pin) dot(pin.x, pin.z, "#ff6075", "BALIZA");
-  dot(0, -12, "white", "ESTACIÓN");
+  if (pin) dot(pin.x, pin.z, "#ff6075", t("orbitUi.chartBeacon"));
+  dot(0, -12, "white", t("orbitUi.chartStation"));
   if (v.state.ship) {
     const u = 1 - flightPosition(v.state) / FLIGHT;
     dot(-190 * u, 102 * u + 12, "#ffc659", "AURORA");

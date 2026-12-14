@@ -9,6 +9,7 @@ import {
   toLocal,
   toWorld,
 } from "../data/structures";
+import { t } from "../i18n/t";
 import { type Footprint, machineGroundY } from "../rules/placement";
 import { treeInTheWay } from "../world/vegetation";
 import type { WorldGen } from "../world/worldgen";
@@ -32,26 +33,26 @@ export function height(d: Road, x: number, z: number, y: number) {
 }
 export function blocked(d: Road, p: Pose, r: number) {
   const { x, y, z } = p;
-  if (y < WORLD.SEA_LEVEL - 0.35) return "Agua profunda";
+  if (y < WORLD.SEA_LEVEL - 0.35) return t("build.deepWater");
   for (const m of d.machines)
     if (Math.hypot(x - m.x, z - m.z) < r + MACHINES[m.type].radius && Math.abs(machineGroundY(m, d.world) - y) < 2.5)
-      return "Máquina en medio";
+      return t("build.machineInWay");
   for (const s of d.structures) {
     if (!circleOverPiece(s, x, z, r)) continue;
     if (isUpright(s.type)) {
       if (y >= s.y + 4 || y + 2.3 <= s.y) continue;
       if (s.type === "door_wall" && Math.abs(toLocal(s, x, z)[0]) + r <= 1.4 && y + 2.3 < s.y + 3) continue;
-      return "Muro o columna";
+      return t("build.wallOrPillar");
     }
     const top = pieceTop(s, x, z, r);
-    if (top !== null && top > y + 1.1 && top < y + 3.2) return "Sin gálibo";
+    if (top !== null && top > y + 1.1 && top < y + 3.2) return t("build.noClearance");
   }
   for (const other of d.rovers) {
     if (other.id === p.id || Math.abs(other.y - y) > 2.4) continue;
     const [a, b] = toLocal({ ...other, rot: other.yaw }, x, z);
-    if (Math.hypot(a, Math.max(0, Math.abs(b) - 1)) < r + 1.2) return "Otro Rover";
+    if (Math.hypot(a, Math.max(0, Math.abs(b) - 1)) < r + 1.2) return t("build.otherRover");
   }
-  if (treeInTheWay(d.world, x, z, r, d.felled)) return "Árbol en medio";
+  if (treeInTheWay(d.world, x, z, r, d.felled)) return t("build.treeInWay");
 }
 export function surface(d: Road, p: Pose) {
   const pose = { ...p, rot: p.yaw };
@@ -64,13 +65,13 @@ export function surface(d: Road, p: Pose) {
   const pitch = Math.atan2(l + r - a - b, 5.56),
     roll = Math.atan2(r + b - l - a, 4);
   let reason: string | undefined;
-  if (Math.min(...h, height(d, p.x, p.z, p.y)) < WORLD.SEA_LEVEL - 0.35) reason = "Agua profunda";
+  if (Math.min(...h, height(d, p.x, p.z, p.y)) < WORLD.SEA_LEVEL - 0.35) reason = t("build.deepWater");
   else if (
     Math.abs(y - p.y) > 1.5 ||
     Math.max(Math.abs(pitch), Math.abs(roll)) > 0.73 ||
     Math.abs(l + b - r - a) > 1.45
   )
-    reason = "Desnivel excesivo";
+    reason = t("build.roughGround");
   for (const offset of [-1, 0, 1]) {
     const [x, z] = toWorld(pose, 0, offset);
     reason ??= blocked(d, { ...p, x, z, y: y - offset * Math.sin(pitch) }, 1.2);

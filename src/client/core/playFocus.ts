@@ -1,3 +1,4 @@
+import { mark } from "../i18n/dom";
 import type { Input } from "./Input";
 
 /** Browsers can release pointer lock before reporting a focus change. */
@@ -8,7 +9,7 @@ export function pauseState(open: boolean, event: "capture" | "release" | "escape
 export function bindPlayFocus(input: Input, blocked: () => boolean, pause: (open: boolean) => void) {
   const hint = document.createElement("div");
   hint.id = "capture-hint";
-  hint.textContent = "Clic para jugar  ·  Esc para opciones";
+  mark(hint, "hudMore.captureHint");
   document.body.append(hint);
 
   let open = false;

@@ -1,3 +1,4 @@
+import { t } from "../../../shared/i18n/t";
 import { BIOME_NAMES, TOXIC } from "../../../shared/world/worldgen";
 import { C, type HoloUI } from "../HoloUI";
 import { label } from "../pages/chrome";
@@ -19,27 +20,37 @@ const BIOME_COLORS = { meadow: "#2e5a50", arid: "#9c7440", tundra: "#9eb0be", to
 export function drawMapPanel(c: HoloContext) {
   const { ui, map } = c;
   for (const [i, id, name] of [
-    [0, "layers", "CAPAS"],
-    [1, "colony", "COLONIA"],
+    [0, "layers", "holoMap.tabLayers"],
+    [1, "colony", "holoMap.tabColony"],
   ] as const) {
     const x = X + i * 150;
     const on = map.panel === id;
     const hot = ui.region(`map:panel:${id}`, x, 96, 146, 34);
     ui.fill(x, 96, 146, 34, on ? "rgba(79,224,255,0.22)" : hot ? "rgba(79,224,255,0.1)" : "rgba(79,224,255,0.03)");
     ui.stroke(x, 96, 146, 34, on ? C.cyan : C.faint, on ? 2 : 1);
-    ui.text(name, x + 73, 114, { size: 15, bold: true, align: "center", color: on ? C.text : C.dim });
+    ui.text(t(name), x + 73, 114, { size: 15, bold: true, align: "center", color: on ? C.text : C.dim });
   }
   if (map.panel === "colony") drawColonyPanel(c, X, RIGHT, 152);
   else layers(c);
   const half = (RIGHT - X - 8) / 2;
-  ui.button("map:center", map.follow ? "CENTRADO" : "CENTRAR", X, 616, half, 44, !map.follow, C.cyan, 17);
-  ui.button("map:colony", "VER COLONIA", X + half + 8, 616, half, 44, map.hasColony(), C.ok, 17);
+  ui.button(
+    "map:center",
+    t(map.follow ? "holoMap.centered" : "holoMap.center"),
+    X,
+    616,
+    half,
+    44,
+    !map.follow,
+    C.cyan,
+    17,
+  );
+  ui.button("map:colony", t("holoMap.viewColony"), X + half + 8, 616, half, 44, map.hasColony(), C.ok, 17);
 }
 
 function layers(c: HoloContext) {
   const { ui, map } = c;
   legend(ui);
-  label(ui, "CAPAS", X, 376);
+  label(ui, t("holoMap.tabLayers"), X, 376);
   LAYERS.forEach(([id, name], i) => {
     const x = X + (i % 2) * 150;
     const y = 398 + Math.floor(i / 2) * 40;
@@ -47,57 +58,70 @@ function layers(c: HoloContext) {
     const hot = ui.region(`map:layer:${id}`, x, y, 142, 34);
     ui.fill(x, y, 142, 34, on ? "rgba(79,224,255,0.2)" : hot ? "rgba(79,224,255,0.1)" : "rgba(79,224,255,0.03)");
     ui.stroke(x, y, 142, 34, on ? C.cyan : C.faint, 1);
-    ui.text(`${on ? "■" : "□"} ${name}`, x + 10, y + 18, { size: 13, bold: true, color: on ? C.text : C.dim });
+    ui.text(`${on ? "■" : "□"} ${t(name as never)}`, x + 10, y + 18, {
+      size: 13,
+      bold: true,
+      color: on ? C.text : C.dim,
+    });
   });
-  label(ui, "CURSOR", X, 494);
+  label(ui, t("holoMap.cursor"), X, 494);
   if (map.cursor) {
     const w = map.view.toWorld(map.cursor.x, map.cursor.y);
     const dist = Math.hypot(w.x - c.player.x, w.y - c.player.z);
     const toxic = map.world.toxicity(w.x, w.y) > TOXIC.THRESHOLD;
     const biome = map.world.biome.at(w.x, w.y);
     ui.text(`X ${w.x.toFixed(0)}   Z ${w.y.toFixed(0)}`, X, 520, { size: 18, bold: true });
-    ui.text(`a ${dist < 1000 ? `${dist.toFixed(0)} m` : `${(dist / 1000).toFixed(2)} km`} de ti`, RIGHT, 520, {
+    ui.text(
+      t("holoMap.fromYou", { dist: dist < 1000 ? `${dist.toFixed(0)} m` : `${(dist / 1000).toFixed(2)} km` }),
+      RIGHT,
+      520,
+      {
+        size: 15,
+        align: "right",
+        color: C.dim,
+      },
+    );
+    ui.text(t(toxic ? "holoMap.toxicZone" : "holoMap.cleanAir"), X, 546, {
       size: 15,
-      align: "right",
-      color: C.dim,
+      bold: true,
+      color: toxic ? C.bad : C.ok,
     });
-    ui.text(toxic ? "⚠ ZONA TÓXICA" : "AIRE LIMPIO", X, 546, { size: 15, bold: true, color: toxic ? C.bad : C.ok });
     ui.swatch(RIGHT - 12, 540, 12, BIOME_COLORS[biome]);
     ui.text(BIOME_NAMES[biome].toUpperCase(), RIGHT - 22, 546, { size: 15, bold: true, align: "right" });
-  } else ui.text("Pasa el cursor por el mapa", X, 530, { size: 15, color: C.dim });
-  ui.text(`Ancho ${map.view.width.toFixed(0)} m · ${map.discovery.size} yacimientos conocidos`, X, 588, {
+  } else ui.text(t("holoMap.hoverMap"), X, 530, { size: 15, color: C.dim });
+  ui.text(t("holoMap.width", { w: map.view.width.toFixed(0), n: map.discovery.size }), X, 588, {
     size: 13,
     color: C.dim,
   });
 }
 
 function legend(ui: HoloUI) {
-  label(ui, "LEYENDA", X, 146);
+  label(ui, t("holoMap.legend"), X, 146);
   const rows: Array<[string, string, "line" | "dash" | "ore" | "dot" | "gas" | "land"]> = [
     ...(
       [
-        ["Pradera", BIOME_COLORS.meadow],
-        ["Desierto árido", BIOME_COLORS.arid],
-        ["Tundra", BIOME_COLORS.tundra],
-        ["Páramo tóxico", BIOME_COLORS.toxic],
+        [BIOME_NAMES.meadow, BIOME_COLORS.meadow],
+        [BIOME_NAMES.arid, BIOME_COLORS.arid],
+        [BIOME_NAMES.tundra, BIOME_COLORS.tundra],
+        [BIOME_NAMES.toxic, BIOME_COLORS.toxic],
       ] as const
     ).map(([n, col]) => [n, col, "land"] as [string, string, "land"]),
-    ["Cable", NET_COLORS.cable, "dash"],
-    ["Cinta", NET_COLORS.belt, "line"],
-    ["Tubería · agua", NET_COLORS.water, "line"],
-    ["Tubería · gas", NET_COLORS.gas, "line"],
-    ["Vía férrea", "#d8c28e", "line"],
-    ["Gas tóxico", "#a0ff2e", "gas"],
-    ["Ferrita", ORE_COLORS.ferrite, "ore"],
-    ["Carbón", ORE_COLORS.coal, "ore"],
-    ["Cobre", ORE_COLORS.copper, "ore"],
-    ["Titanio", ORE_COLORS.titanium, "ore"],
-    ["Uranio", ORE_COLORS.uranium, "ore"],
-    ["Trabajando", TONES.ok, "dot"],
-    ["En espera", TONES.idle, "dot"],
-    ["Sin energía", TONES.bad, "dot"],
-    ["Pasiva", TONES.passive, "dot"],
-    ["Nexo", TONES.research, "dot"],
+    [t("holoMap.lCable"), NET_COLORS.cable, "dash"],
+    [t("holoMap.lBelt"), NET_COLORS.belt, "line"],
+    [t("holoMap.lWater"), NET_COLORS.water, "line"],
+    [t("holoMap.lGas"), NET_COLORS.gas, "line"],
+    [t("holoMap.lRail"), "#d8c28e", "line"],
+    [t("holoMap.lToxicGas"), "#a0ff2e", "gas"],
+    [t("holoMap.lFerrite"), ORE_COLORS.ferrite, "ore"],
+    [t("holoMap.lCoal"), ORE_COLORS.coal, "ore"],
+    [t("holoMap.lCopper"), ORE_COLORS.copper, "ore"],
+    [t("holoMap.lTitanium"), ORE_COLORS.titanium, "ore"],
+    [t("holoMap.lUranium"), ORE_COLORS.uranium, "ore"],
+    [t("holoMap.lWorking"), TONES.ok, "dot"],
+    [t("holoMap.lIdle"), TONES.idle, "dot"],
+    [t("holoMap.lNoPower"), TONES.bad, "dot"],
+    [t("holoMap.lPassive"), TONES.passive, "dot"],
+    [t("holoMap.lNexus"), TONES.research, "dot"],
   ];
   const g = ui.ctx;
   rows.forEach(([name, color, kind], i) => {

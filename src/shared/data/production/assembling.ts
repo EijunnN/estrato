@@ -1,3 +1,5 @@
+import { EN_ASSEMBLING } from "../../i18n/catalog/en/world/recipes/assembling";
+import { localize } from "../../i18n/localize";
 import type { ItemId } from "../items";
 
 /** What an assembler can make: two ingredients into one part. The player picks the recipe. Pure data. */
@@ -104,6 +106,8 @@ export const ASSEMBLING: AssembleRecipe[] = [
     seconds: 5,
   },
 ];
+
+localize("recipes.assembling", Object.fromEntries(ASSEMBLING.map((r) => [r.id, r])), { en: EN_ASSEMBLING }, ["name"]);
 
 /** Recipe by id (safe for untrusted strings and saved data). */
 export const assembleRecipe = (id: unknown): AssembleRecipe | undefined =>

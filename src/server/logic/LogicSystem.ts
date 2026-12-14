@@ -1,4 +1,5 @@
 import { MACHINES } from "../../shared/data/machines";
+import { t } from "../../shared/i18n/t";
 import {
   type GridCharge,
   holds,
@@ -46,7 +47,7 @@ export class LogicSystem {
     if (msg.t === "logic_toggle") {
       if (m.type !== "power_switch") return;
       if (m.logic?.ch)
-        return this.d.send(p, { t: "built", ok: false, reason: `Lo gobierna el canal ${m.logic.ch}: ponlo en MANUAL` });
+        return this.d.send(p, { t: "built", ok: false, reason: t("plant.logicChannel", { ch: m.logic.ch }) });
       this.setOpen(m, !m.open);
     } else {
       const cfg = msg.cfg && typeof msg.cfg === "object" ? msg.cfg : {};

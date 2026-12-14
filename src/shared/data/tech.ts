@@ -1,4 +1,6 @@
 import { contractPhase } from "../campaign/expansions";
+import { EN_TECHS } from "../i18n/catalog/en/world/techs";
+import { localize } from "../i18n/localize";
 import { TECHS } from "./catalog/techs";
 import type { ItemId } from "./items";
 import { type Cost, RECIPES, type Recipe } from "./recipes";
@@ -49,7 +51,12 @@ export interface TechDef {
 
 export { TECHS };
 
-export const TECH_BY_ID = Object.fromEntries(TECHS.map((t) => [t.id, t])) as Record<TechId, TechDef>;
+export const TECH_BY_ID = localize(
+  "techs",
+  Object.fromEntries(TECHS.map((t) => [t.id, t])) as Record<TechId, TechDef>,
+  { en: EN_TECHS },
+  ["name", "description", "milestone"],
+);
 
 /** Safe for untrusted strings and saved data. */
 export const isTechId = (v: unknown): v is TechId => typeof v === "string" && Object.hasOwn(TECH_BY_ID, v);

@@ -1,4 +1,5 @@
 import * as T from "three";
+import { t } from "../../../shared/i18n/t";
 import type { State } from "../../../shared/orbit/model";
 import { black, gold, Hull, ice, ochre, steel, white } from "../../campaign/finale/model";
 export class Screen {
@@ -36,11 +37,11 @@ export class Screen {
   }
 }
 export function telemetry(s: State, panels: Screen[]) {
-  panels[0]!.paint("RED  /  PUERTO", s.power ? "600 kW  ONLINE" : "SIN ENLACE", s.fuel / 100);
+  panels[0]!.paint(t("orbitUi.scrNet"), s.power ? "600 kW  ONLINE" : t("orbitUi.scrNoLink"), s.fuel / 100);
   const n = Object.values(s.stock).reduce((a, b) => a + b, 0);
-  panels[1]!.paint("CARGA  /  ENLACE", `${n} UDS`, Math.min(1, n / 300));
-  panels[2]!.paint(`TÉRMICA  /  ${s.kw} MW`, `${Math.round(s.heat)} °C`, s.heat / 100);
-  panels[3]!.paint("PRESIÓN   /   NOMINAL", "O₂   100%", 1);
+  panels[1]!.paint(t("orbitUi.scrCargo"), t("orbitUi.scrUnits", { n }), Math.min(1, n / 300));
+  panels[2]!.paint(t("orbitUi.scrThermal", { kw: s.kw }), `${Math.round(s.heat)} °C`, s.heat / 100);
+  panels[3]!.paint(t("orbitUi.scrPressure"), "O₂   100%", 1);
 }
 export function miningDrone() {
   const h = new Hull();

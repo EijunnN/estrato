@@ -1,5 +1,6 @@
 import type { ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
+import { t } from "../../shared/i18n/t";
 import type { ClientMsg, MachineState } from "../../shared/net/protocol";
 import type { TrainClientMsg } from "../../shared/net/trainMsgs";
 import { TRAIN } from "../../shared/trains/motion";
@@ -62,9 +63,9 @@ export class Railway {
 
   /** Why a station or pillar cannot be dismantled now, or null. */
   busy(id: number): string | null {
-    if (this.trains.standing(id)) return "Hay un tren en la estación: retíralo antes";
-    if ([...this.trains.all.values()].some((t) => t.home === id)) return "Tiene un tren asignado: retíralo antes";
-    if (this.rails.of(id).some((r) => this.trains.onRail(r.id))) return "Un tren circula por sus vías";
+    if (this.trains.standing(id)) return t("fleet.trainAtStation");
+    if ([...this.trains.all.values()].some((tr) => tr.home === id)) return t("fleet.trainAssigned");
+    if (this.rails.of(id).some((r) => this.trains.onRail(r.id))) return t("fleet.trainOnRails");
     return null;
   }
 
@@ -109,8 +110,8 @@ export class Railway {
 
   /** A train from the player onto a free station (none stopped there or on its way). */
   private deploy(p: ServerPlayer, m: MachineState): boolean {
-    if (this.trains.taken(m.id)) return this.fail(p, "La estación ya tiene un tren o uno está llegando");
-    if ((p.inventory.train ?? 0) < 1) return this.fail(p, "No llevas ningún tren eléctrico");
+    if (this.trains.taken(m.id)) return this.fail(p, t("fleet.stationTaken"));
+    if ((p.inventory.train ?? 0) < 1) return this.fail(p, t("fleet.noTrain"));
     p.inventory.train = (p.inventory.train ?? 0) - 1;
     this.d.syncInventory(p);
     this.trains.deploy(m);
@@ -119,13 +120,13 @@ export class Railway {
 
   /** The train stopped here back to the player with all its cargo: only if everything fits. */
   private retire(p: ServerPlayer, m: MachineState): boolean {
-    const t = this.trains.standing(m.id);
-    if (!t) return this.fail(p, "No hay ningún tren parado en esta estación");
-    const back = [["train", 1], ...Object.entries(t.cargo)] as Array<[ItemId, number]>;
-    if (!this.d.fits(p, back)) return this.fail(p, "Inventario lleno: no cabe el tren con su carga");
+    const train = this.trains.standing(m.id);
+    if (!train) return this.fail(p, t("fleet.noTrainHere"));
+    const back = [["train", 1], ...Object.entries(train.cargo)] as Array<[ItemId, number]>;
+    if (!this.d.fits(p, back)) return this.fail(p, t("fleet.invFullTrain"));
     for (const [item, n] of back) this.d.give(p, item, n);
-    this.trains.remove(t.id);
-    this.d.broadcast({ t: "untrain", ids: [t.id] });
+    this.trains.remove(train.id);
+    this.d.broadcast({ t: "untrain", ids: [train.id] });
     return true;
   }
 

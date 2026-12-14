@@ -1,22 +1,32 @@
 import * as T from "three";
+import { onLocale } from "../../../shared/i18n/locale";
+import { type MsgKey, t } from "../../../shared/i18n/t";
 import type { Piece } from "../../../shared/orbit/model";
 import { black, gold, Hull, ice, ochre, steel, white } from "../../campaign/finale/model";
 import { bulkhead, habitat } from "../detail/habitat";
 import { yard } from "../detail/yard";
 import { alloy, deck } from "./finish";
 import { doorTrim, Screen } from "./instruments";
-export function sign(title: string) {
+/** A wall sign: painted from a dictionary key and repainted when the language changes. */
+export function sign(title: MsgKey) {
   const canvas = document.createElement("canvas");
   canvas.width = 1024;
   canvas.height = 128;
   const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#081726";
-  ctx.fillRect(0, 0, 1024, 128);
-  ctx.font = "600 64px sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#96faff";
-  ctx.fillText(title, 512, 86, 966);
+  const paint = () => {
+    ctx.fillStyle = "#081726";
+    ctx.fillRect(0, 0, 1024, 128);
+    ctx.font = "600 64px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#96faff";
+    ctx.fillText(t(title as never), 512, 86, 966);
+  };
+  paint();
   const map = new T.CanvasTexture(canvas);
+  onLocale(() => {
+    paint();
+    map.needsUpdate = true;
+  });
   map.colorSpace = T.SRGBColorSpace;
   return new T.Mesh(new T.PlaneGeometry(5, 0.625), new T.MeshBasicMaterial({ map }));
 }
@@ -46,7 +56,7 @@ export function station() {
       doors.push({ door, s, i });
     }
     bulkhead(b);
-    const title = sign(["01   /   OBSERVATORIO", "02   /   LABORATORIO", "03   /   HANGAR", "04   /   ENERGÍA"][i]!);
+    const title = sign(["orbitUi.signObs", "orbitUi.signLab", "orbitUi.signHangar", "orbitUi.signPower"][i]! as MsgKey);
     title.position.set(0, 4.1, 1.05);
     side.add(alloy(b), title);
     side.rotation.y = (i * Math.PI) / 2;
@@ -58,11 +68,11 @@ export function station() {
       const label = sign(
         x > 0
           ? z > 0
-            ? "SOPORTE VITAL   /   O₂"
-            : "LAB   /   MICROGRAVEDAD"
+            ? "orbitUi.cornerLife"
+            : "orbitUi.cornerLab"
           : z > 0
-            ? "ALMACÉN   /   O"
-            : "MANDO   /   RED",
+            ? "orbitUi.cornerStore"
+            : "orbitUi.cornerCmd",
       );
       label.position.set(x, 2.61, z);
       const screen = new Screen();

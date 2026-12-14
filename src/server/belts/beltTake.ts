@@ -1,4 +1,5 @@
 import { ITEMS } from "../../shared/data/items";
+import { t } from "../../shared/i18n/t";
 import type { BeltItem, BeltState } from "../../shared/net/protocol";
 import { routePath } from "../../shared/routing/route";
 import { pointAt, type Vec3 } from "../../shared/rules/beltCurve";
@@ -42,17 +43,17 @@ export function takeFromBelt(
   itemId?: number,
 ) {
   const b = sim.all.get(id);
-  if (!b) return "Esa cinta ya no existe";
+  if (!b) return t("works.beltGone");
   const spots = itemSpots(b, machines, d);
-  if (!spots || !b.items.length) return "La cinta está vacía";
+  if (!spots || !b.items.length) return t("works.beltEmpty");
   const far = (it: BeltItem) => {
     const s = spots.get(it);
     return s ? Math.hypot(s.x - p.state.x, s.z - p.state.z) : Number.POSITIVE_INFINITY;
   };
   const asked = itemId === undefined ? undefined : b.items.find((it) => it.id === itemId);
   const it = asked ?? b.items.reduce((best, x) => (far(x) < far(best) ? x : best));
-  if (far(it) > TAKE_REACH) return "Acércate más a la cinta";
-  if (!d.fits(p, [[it.item, 1]])) return `Inventario lleno: no cabe ${ITEMS[it.item].name}`;
+  if (far(it) > TAKE_REACH) return t("works.nearBelt");
+  if (!d.fits(p, [[it.item, 1]])) return t("works.fullItem", { name: ITEMS[it.item].name });
   b.items.splice(b.items.indexOf(it), 1);
   d.give(p, it.item, 1);
   d.broadcast({ t: "belts", list: [view(b)] });

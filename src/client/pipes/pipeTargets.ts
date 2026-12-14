@@ -1,5 +1,6 @@
 import { MACHINES, type MachineType } from "../../shared/data/machines";
 import { floorTop } from "../../shared/data/structures";
+import { t } from "../../shared/i18n/t";
 import type { Inventory, MachineState, PipeState } from "../../shared/net/protocol";
 import type { RouteStyle } from "../../shared/routing/route";
 import { checkPipe, type PipeCheck, pipeLinksOf, pipeSupportSpot } from "../../shared/rules/pipes";
@@ -7,7 +8,7 @@ import { checkPlacement } from "../../shared/rules/placement";
 import { pickSupportSpot, supportY } from "../../shared/stacking/stacks";
 import type { WorldGen } from "../../shared/world/worldgen";
 import { routeHint } from "../belts/beltPrompts";
-import { HEIGHT_HINT, supportWord } from "../elevation/SupportHeight";
+import { heightHint, supportWord } from "../elevation/SupportHeight";
 import type { InteractPrompt } from "../systems/Interaction";
 
 /** What the crosshair would join: a machine, or a new pipe support (raised `rise`, or stacked on `on`'s column). */
@@ -76,14 +77,14 @@ export function startPipePrompt(aimed: MachineState | null, have: number): { pro
   if (!aimed)
     return {
       ok,
-      prompt: { key: "💧", label: "Apunta a una bomba, turbina o soporte · E sobre una tubería: quitarla" },
+      prompt: { key: "💧", label: t("fieldMore.ppAim") },
     };
   const name = MACHINES[aimed.type].name;
   return {
     ok,
     prompt: ok
-      ? { key: "CLIC", label: `Empezar en ${name} · ${have} tuberías` }
-      : { key: "✕", label: `${name}: no lleva tubería` },
+      ? { key: t("fieldUi.keyClick"), label: t("fieldMore.ppStart", { name, n: have }) }
+      : { key: "✕", label: t("fieldMore.ppNone", { name }) },
   };
 }
 
@@ -94,13 +95,16 @@ export function pipePrompt(
   have: number,
   style: RouteStyle,
 ): InteractPrompt {
-  const t = routeHint(style);
-  if (!target)
-    return { key: "💧", label: `Tubería desde ${MACHINES[fromType].name} · apunta a otra máquina o al suelo · ${t}` };
-  const up = target.kind === "support" ? ` · ${supportWord(target)} · ${HEIGHT_HINT}` : "";
-  if (!target.check.ok) return { key: "✕", label: `${target.check.reason}${up} · ${t}` };
-  const span = `${target.check.path.length.toFixed(0)} m · ${target.check.cost} de ${have} tuberías`;
+  const hint = routeHint(style);
+  if (!target) return { key: "💧", label: t("fieldMore.ppFrom", { name: MACHINES[fromType].name, hint }) };
+  const up = target.kind === "support" ? ` · ${supportWord(target)} · ${heightHint()}` : "";
+  if (!target.check.ok) return { key: "✕", label: `${target.check.reason}${up} · ${hint}` };
+  const span = t("fieldMore.ppSpan", { len: target.check.path.length.toFixed(0), cost: target.check.cost, have });
+  const click = t("fieldUi.keyClick");
   if (target.kind === "support")
-    return { key: "CLIC", label: `${supportWord(target)} y tubería · ${span} (+1 soporte) · ${t} · ${HEIGHT_HINT}` };
-  return { key: "CLIC", label: `Conectar · ${span} · ${t} · Clic der. terminar` };
+    return {
+      key: click,
+      label: t("fieldMore.ppSupport", { word: supportWord(target), span, hint, height: heightHint() }),
+    };
+  return { key: click, label: t("fieldMore.ppConnect", { span, hint }) };
 }

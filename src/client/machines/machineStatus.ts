@@ -2,14 +2,15 @@ import { ITEMS, type ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
 import { SMELTING, smeltRecipe } from "../../shared/data/production/smelting";
 import type { TechState } from "../../shared/data/tech";
+import { t } from "../../shared/i18n/t";
 import type { CableState, Inventory, MachineState } from "../../shared/net/protocol";
 import { speedMult } from "../../shared/overclock/overclock";
 import { isLab } from "../../shared/physics/catalog";
-import { powerText } from "../../shared/physics/energy";
 import { coverage, isGenerator, liveCables, networkStats, networks } from "../../shared/rules/network";
 import { cycleOf, missing, outputFull } from "../../shared/rules/production";
 import { nexusFace, nexusReady } from "../holo/tech/techText";
 import { labFace } from "../physics/labFace";
+import { generatorFace } from "./faces/powerFaces";
 import { specialFace, specialLook } from "./faces/specialFaces";
 import type { MachineLook } from "./MachineView";
 
@@ -91,14 +92,16 @@ export function screenFace(m: MachineState, power: number, research?: TechState)
     const stored = Math.floor(m.stored); // the hopper fills continuously: show whole units
     const state: [Tone, string] =
       stored >= def.capacity
-        ? ["warn", "LLENO"]
+        ? ["warn", t("fieldUi.faceFull")]
         : !m.powered
-          ? ["off", "SIN RED"]
+          ? ["off", t("fieldUi.faceNoGrid")]
           : m.working
-            ? running("ACTIVO")
-            : ["warn", "ESPERA"];
+            ? running(t("fieldUi.faceActive"))
+            : ["warn", t("fieldUi.faceWait")];
     const rate = m.working ? Math.round(def.rate * 60 * power * speedMult(m)) : 0;
-    const note = low ? `Energía al ${pct(power)}` : `${ITEMS[m.ore ?? "ferrite_ore"].short} en la tolva`;
+    const note = low
+      ? t("fieldUi.facePowerAt", { pct: pct(power) })
+      : t("fieldUi.faceInHopper", { ore: ITEMS[m.ore ?? "ferrite_ore"].short });
     return face(state, {
       big: `${stored} / ${def.capacity}`,
       side: `${rate}/min`,
@@ -112,37 +115,37 @@ export function screenFace(m: MachineState, power: number, research?: TechState)
     const made = units(m.output);
     const state: [Tone, string] =
       made >= def.capacity
-        ? ["warn", "LLENA"]
+        ? ["warn", t("fieldUi.faceFullF")]
         : !m.powered
-          ? ["off", "SIN RED"]
+          ? ["off", t("fieldUi.faceNoGrid")]
           : m.working
-            ? running("FUNDIENDO")
-            : ["warn", "SIN MENA"];
+            ? running(t("fieldUi.faceSmelting"))
+            : ["warn", t("fieldUi.faceNoOre")];
     const rate = m.working && r ? Math.round((60 / r.seconds) * r.outCount * power * speedMult(m)) : 0;
-    const note = low ? `Energía al ${pct(power)} · ${rate} lingotes/min` : `${rate} lingotes/min`;
+    const note = low ? t("fieldUi.faceIngotsLow", { pct: pct(power), rate }) : t("fieldUi.faceIngots", { rate });
     return face(state, { big: `IN ${ore} → OUT ${made}`, side: "", bar: m.working ? m.progress : 0, note });
   }
   if (m.type === "assembler") {
     // Recipe and rate up top; under the bar, ingredient A, ingredient B and what it made.
     const c = cycleOf(m);
     if (!c)
-      return face(["warn", "SIN RECETA"], {
-        big: "Elige receta",
+      return face(["warn", t("fieldUi.faceNoRecipe")], {
+        big: t("fieldUi.facePickRecipe"),
         side: "",
         bar: 0,
-        note: "E · página del ensamblador",
+        note: t("fieldUi.faceAsmPage"),
       });
     const lack = missing(m, c);
     const state: [Tone, string] = outputFull(m, c)
-      ? ["warn", "LLENO"]
+      ? ["warn", t("fieldUi.faceFull")]
       : !m.powered
-        ? ["off", "SIN RED"]
+        ? ["off", t("fieldUi.faceNoGrid")]
         : m.working
-          ? running("ENSAMBLANDO")
-          : ["warn", `FALTA ${ITEMS[lack ?? c.uses[0]![0]].short.toUpperCase()}`];
+          ? running(t("fieldUi.faceAssembling"))
+          : ["warn", t("fieldUi.faceLacks", { item: ITEMS[lack ?? c.uses[0]![0]].short.toUpperCase() })];
     const rate = m.working ? Math.round((60 / c.seconds) * c.makes[1] * power * speedMult(m)) : 0;
     const rows = c.uses.map(([item]): [string, string] => [ITEMS[item].short, String(m.input[item] ?? 0)]);
-    rows.push(["Salida", String(units(m.output))]);
+    rows.push([t("fieldUi.faceOutput"), String(units(m.output))]);
     return face(
       state,
       { big: ITEMS[c.makes[0]].short, side: `${rate}/min`, bar: m.working ? m.progress : 0, note: "" },
@@ -151,35 +154,17 @@ export function screenFace(m: MachineState, power: number, research?: TechState)
   }
   if (m.type === "pump") {
     const state: [Tone, string] = !m.powered
-      ? ["off", "SIN RED"]
+      ? ["off", t("fieldUi.faceNoGrid")]
       : m.working
-        ? running("BOMBEANDO")
-        : ["warn", "LLENO"];
+        ? running(t("fieldUi.facePumping"))
+        : ["warn", t("fieldUi.faceFull")];
     const rate = m.working ? Math.round(def.rate * 60 * power * speedMult(m)) : 0;
-    const note = low ? `Energía al ${pct(power)}` : `Depósito ${Math.floor(m.water)} / ${def.capacity} L`;
+    const note = low
+      ? t("fieldUi.facePowerAt", { pct: pct(power) })
+      : t("fieldUi.faceTank", { n: Math.floor(m.water), cap: def.capacity });
     return face(state, { big: `${rate} L/min`, side: pct(m.water / def.capacity), bar: m.water / def.capacity, note });
   }
-  if (isGenerator(m)) {
-    const kw = Math.round(m.load * def.outputKW);
-    const left = units(m.fuel);
-    const mj =
-      m.burn + (Object.keys(m.fuel) as ItemId[]).reduce((n, id) => n + (m.fuel[id] ?? 0) * (ITEMS[id].fuelMJ ?? 0), 0);
-    const dry = def.tank > 0 && m.water < 0.05;
-    const state: [Tone, string] = !m.powered
-      ? ["off", dry ? "SIN AGUA" : "SIN COMB."]
-      : m.working
-        ? ["ok", "GENERANDO"]
-        : ["warn", "ESPERA"];
-    const note = `Comb. ${left} u · ${kw > 0 ? duration((mj * 1000 * def.fuelEfficiency) / kw) : `${Math.round(mj)} MJ`}`;
-    const rows: ScreenFace["rows"] =
-      def.tank > 0
-        ? [
-            ["Agua", `${Math.floor(m.water)}/${def.tank} L`],
-            ["Comb.", `${left} u`],
-          ]
-        : [];
-    return face(state, { big: powerText(kw, def.outputKW), side: "", bar: m.load, note }, rows);
-  }
+  if (isGenerator(m)) return generatorFace(m);
   if (m.type === "storage") {
     const n = units(m.items);
     const top = (Object.keys(m.items) as ItemId[])
@@ -187,7 +172,10 @@ export function screenFace(m: MachineState, power: number, research?: TechState)
       .sort((a, b) => (m.items[b] ?? 0) - (m.items[a] ?? 0))
       .slice(0, 3)
       .map((id): [string, string] => [ITEMS[id].short, String(m.items[id] ?? 0)]);
-    const state: [Tone, string] = n >= def.capacity ? ["warn", "LLENO"] : ["ok", n > 0 ? "ALMACÉN" : "VACÍO"];
+    const state: [Tone, string] =
+      n >= def.capacity
+        ? ["warn", t("fieldUi.faceFull")]
+        : ["ok", n > 0 ? t("fieldUi.faceStorage") : t("fieldUi.faceEmpty")];
     return face(
       state,
       { big: `${n} / ${def.capacity}`, side: pct(n / def.capacity), bar: n / def.capacity, note: "" },

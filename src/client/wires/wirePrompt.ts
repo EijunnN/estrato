@@ -1,4 +1,5 @@
 import { MACHINES, type MachineType } from "../../shared/data/machines";
+import { t } from "../../shared/i18n/t";
 import type { Inventory, MachineState } from "../../shared/net/protocol";
 import { maxSpan, type WireCheck } from "../../shared/rules/wiring";
 import type { InteractPrompt } from "../systems/Interaction";
@@ -21,15 +22,15 @@ export function poleKind(from: Pick<MachineState, "type">, inv: Inventory): Pole
 export function describeWire(fromType: MachineType, target: Target | null, inv: Inventory): InteractPrompt {
   const have = inv.cable ?? 0;
   if (!target) {
-    const why = poleKind({ type: fromType }, inv) ? "" : " (sin postes para colocar)";
-    return { key: "⚡", label: `Cable desde ${MACHINES[fromType].name} · apunta a otra máquina${why}` };
+    const key = poleKind({ type: fromType }, inv) ? "fieldMore.wpFrom" : "fieldMore.wpFromNoPole";
+    return { key: "⚡", label: t(key, { name: MACHINES[fromType].name }) };
   }
   if (!target.check.ok) return { key: "✕", label: target.check.reason };
   const max = maxSpan({ type: fromType }, { type: target.kind === "pole" ? target.pole : target.type });
-  const span = `${target.check.meters.toFixed(0)} / ${max} m · ${target.check.cost} de ${have} rollos`;
+  const span = t("fieldMore.wpSpan", { m: target.check.meters.toFixed(0), max, cost: target.check.cost, have });
   if (target.kind === "pole") {
-    const what = target.pole === "pole" ? "poste" : "torre";
-    return { key: "CLIC", label: `Colocar ${what} y conectar · ${span} · Clic der. terminar` };
+    const key = target.pole === "pole" ? "fieldMore.wpPlacePole" : "fieldMore.wpPlaceTower";
+    return { key: t("fieldUi.keyClick"), label: t(key, { span }) };
   }
-  return { key: "CLIC", label: `Conectar · ${span} · Clic der. terminar` };
+  return { key: t("fieldUi.keyClick"), label: t("fieldMore.wpConnect", { span }) };
 }

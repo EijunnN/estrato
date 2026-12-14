@@ -1,6 +1,7 @@
 import { type Blueprint, countPieces } from "../../../shared/blueprints/blueprint";
 import { blueprintCost } from "../../../shared/blueprints/transform";
 import { ITEMS, type ItemId } from "../../../shared/data/items";
+import { t } from "../../../shared/i18n/t";
 import { itemLink } from "../codex/links";
 import { C } from "../HoloUI";
 import { label } from "../pages/chrome";
@@ -13,24 +14,20 @@ function rows(bp: Blueprint) {
 }
 const clamp = (n: number, max: number) => Math.max(0, Math.min(n, max));
 export const blueprintPage: Page = {
-  hint: "RUEDA desplazar · B cerrar · Los planos se comparten con la sala",
+  get hint() {
+    return t("holo.bpHint");
+  },
   draw({ ui, blueprints: b, inventory, map }) {
     const bp = b.current;
-    label(ui, `PLANOS DE SALA    /    ${b.list.length} DE 24`, 42, 118);
-    ui.button("capture", "+ CAPTURAR BLOQUE", 42, 149, 264, 49);
-    ui.button("import", "IMPORTAR CÓDIGO", 318, 149, 238, 49, true, C.cyan, 17);
+    label(ui, t("holo.bpHead", { n: b.list.length }), 42, 118);
+    ui.button("capture", t("holo.bpCapture"), 42, 149, 264, 49);
+    ui.button("import", t("holo.bpImport"), 318, 149, 238, 49, true, C.cyan, 17);
     ui.fill(580, 110, 1, 535, C.faint);
     if (!bp) {
-      ui.text("Sin planos guardados", 44, 256, { size: 23 });
-      label(ui, "CÓMO CAPTURAR", 615, 162);
-      [
-        "Marca dos esquinas en el suelo o en un cimiento.",
-        "Incluye las máquinas y sus conexiones internas.",
-        "Ponle un nombre y compártelo con la sala.",
-        "",
-        "24 × 24 m  /  4 pisos  /  80 piezas por plano",
-      ].forEach((v, i) => {
-        ui.text(v, 615, 215 + i * 37, { color: i === 4 ? C.cyan : C.text });
+      ui.text(t("holo.bpNone"), 44, 256, { size: 23 });
+      label(ui, t("holo.bpHow"), 615, 162);
+      (["holo.bpHow1", "holo.bpHow2", "holo.bpHow3", "", "holo.bpLimits"] as const).forEach((v, i) => {
+        ui.text(v && t(v), 615, 215 + i * 37, { color: i === 4 ? C.cyan : C.text });
       });
       return;
     }
@@ -42,7 +39,7 @@ export const blueprintPage: Page = {
       if (p === bp) ui.fill(42, y, 4, 64, C.cyan);
       ui.text(p.name, 60, y + 19, { size: 20, bold: true, color: p === bp ? C.cyan : C.text, maxW: 460 });
       const total = rows(p).reduce((sum, [, n]) => sum + n, 0);
-      ui.text(`${countPieces(p)} piezas   ·   ${p.machines.length} máquinas   ·   Coste ${total} uds.`, 60, y + 45, {
+      ui.text(t("holo.bpRow", { pieces: countPieces(p), machines: p.machines.length, total }), 60, y + 45, {
         size: 16,
       });
     });
@@ -50,16 +47,24 @@ export const blueprintPage: Page = {
     ui.text(bp.name, 612, 134, { size: 30, bold: true, maxW: 430 });
     map.tasks.buttons(ui, `b:${bp.id}`, 1074, 119);
     ui.text(
-      `Por ${bp.author}   /   ${bp.structures.length} estructuras · ${bp.belts.length} cintas · ${bp.pipes.length} tubos · ${bp.cables.length} cables`,
+      t("holo.bpBy", {
+        author: bp.author,
+        s: bp.structures.length,
+        b: bp.belts.length,
+        p: bp.pipes.length,
+        c: bp.cables.length,
+      }),
       613,
       173,
       { size: 16, maxW: 610 },
     );
     const cost = rows(bp);
     b.costScroll = clamp(b.costScroll, cost.length - 10);
-    label(ui, "MATERIALES    /    INVENTARIO Y COSTE", 613, 218);
+    label(ui, t("holo.bpMaterials"), 613, 218);
     ui.text(
-      cost.length > 10 ? `${b.costScroll + 1}–${b.costScroll + 10} de ${cost.length}  ↓` : "DISP.   /   REQ.",
+      cost.length > 10
+        ? t("holo.bpRange", { a: b.costScroll + 1, b: b.costScroll + 10, n: cost.length })
+        : t("holo.bpHaveReq"),
       1224,
       218,
       { size: 14, align: "right", color: C.dim },
@@ -71,10 +76,20 @@ export const blueprintPage: Page = {
       ui.text(ITEMS[item].name, 614, y, { size: 18 });
       ui.text(`${have}   /   ${n}`, 1224, y, { size: 18, bold: true, color: have >= n ? C.ok : C.bad, align: "right" });
     });
-    ui.text("R girar · Rueda cambiar piso · Coste final según terreno", 614, 559, { size: 16, color: C.dim });
-    ui.button("stamp", "ESTAMPAR", 613, 589, 196, 54, true, C.ok);
-    ui.button("copy", "COPIAR CÓDIGO", 822, 589, 215, 54, true, C.cyan, 17);
-    ui.button("delete", b.confirm === bp.id ? "¿CONFIRMAR?" : "ELIMINAR", 1050, 589, 179, 54, true, C.bad, 17);
+    ui.text(t("holo.bpNote"), 614, 559, { size: 16, color: C.dim });
+    ui.button("stamp", t("holo.bpStamp"), 613, 589, 196, 54, true, C.ok);
+    ui.button("copy", t("holo.bpCopy"), 822, 589, 215, 54, true, C.cyan, 17);
+    ui.button(
+      "delete",
+      b.confirm === bp.id ? t("holo.bpConfirm") : t("holo.bpDelete"),
+      1050,
+      589,
+      179,
+      54,
+      true,
+      C.bad,
+      17,
+    );
   },
   pointer({ blueprints: b }, p) {
     if (!p.wheel) return {};

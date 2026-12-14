@@ -1,6 +1,8 @@
+import { ITEMS } from "../../../shared/data/items";
 import { ECHO, SLOTS, slotName } from "../../../shared/horizon/catalog";
 import type { HorizonCommand } from "../../../shared/horizon/model";
 import { DELAYS, EPOCH, lensTarget, reading, reference, trace } from "../../../shared/horizon/sim";
+import { t as tr } from "../../../shared/i18n/t";
 import type { Ctx, Page } from "./Console";
 import { clock, line, meter, pct } from "./svg";
 
@@ -26,22 +28,29 @@ export function lensPage(c: Ctx): Page {
 <path class="hz-cross" d="M${x} ${y}m-14 0h9m10 0h9m-14 -14v9m0 10v9"/>
 ${on ? "" : `<path class="hz-hint" transform="translate(${x} ${y}) rotate(${a.toFixed(0)})" d="M22 -5l9 5l-9 5"/>`}</svg>`;
   const side =
-    meter("SEÑAL", seen, on ? "EN IMAGEN" : err < ECHO.NEAR ? "CERCA" : "DÉBIL", on ? "mint" : "cyan") +
-    meter("ALINEACIÓN", h.lens, h.lens >= 1 ? "COMPLETA" : pct(h.lens), "amber") +
-    `<p>Azimut ${(h.az * 100).toFixed(1)}　Elevación ${(h.el * 100).toFixed(1)}</p>` +
-    `<p>La imagen deriva con el disco. Mantén la retícula sobre ella ${ECHO.LENS_S} s: el anillo se cierra al acercarte y la flecha indica hacia dónde corregir.</p>` +
-    `<p class="${h.auto ? "ok" : ""}">${h.auto ? "Servo activo · la lente sigue la imagen sola" : h.servo ? "Servo instalado · en manual" : h.lens >= 1 ? "Ya puedes instalar el servo de seguimiento" : "El servo se desbloquea al completar la alineación"}</p>`;
+    meter(
+      tr("deepUi.ecSignal"),
+      seen,
+      tr(on ? "deepUi.ecInView" : err < ECHO.NEAR ? "deepUi.ecClose" : "deepUi.ecWeak"),
+      on ? "mint" : "cyan",
+    ) +
+    meter(tr("deepUi.ecAlign"), h.lens, h.lens >= 1 ? tr("deepUi.complete") : pct(h.lens), "amber") +
+    `<p>${tr("deepUi.ecAz", { az: (h.az * 100).toFixed(1), alt: (h.el * 100).toFixed(1) })}</p>` +
+    `<p>${tr("deepUi.ecHold", { s: ECHO.LENS_S })}</p>` +
+    `<p class="${h.auto ? "ok" : ""}">${tr(h.auto ? "deepUi.ecServoOn" : h.servo ? "deepUi.ecServoManual" : h.lens >= 1 ? "deepUi.ecServoReady" : "deepUi.ecServoLocked")}</p>`;
   const actions: [string, Order][] = [];
   if (h.lens >= 1)
     actions.push([
-      h.servo ? (h.auto ? "Pasar a manual" : "Activar servo") : "Instalar servo · 1 Sensor de singularidad",
+      h.servo
+        ? tr(h.auto ? "deepUi.ecToManual" : "deepUi.ecServoEnable")
+        : tr("deepUi.ecServoInstall", { item: ITEMS.singular_sensor.name }),
       { op: "auto" },
     ]);
   return {
-    title: "Lente",
+    title: tr("deepUi.ecLens"),
     body: `<div class="hz-cols"><div>${svg}</div><div class="hz-side">${side}</div></div>`,
     actions,
-    tip: "W A S D · mover la lente",
+    tip: tr("deepUi.ecLensTip"),
   };
 }
 
@@ -53,7 +62,11 @@ export function probePage(c: Ctx, slot: number): Page {
   for (let i = 0; i < SLOTS; i++) {
     const p = h.probes.find((q) => q.slot === i);
     const far = i & 1;
-    const state = !p ? "LIBRE" : p.health <= 0 ? "PERDIDA" : `${Math.round(60 / ECHO.DATA_S[far]!)} datos/min`;
+    const state = !p
+      ? tr("deepUi.ecFree")
+      : p.health <= 0
+        ? tr("deepUi.ecLost")
+        : tr("deepUi.ecRate", { n: Math.round(60 / ECHO.DATA_S[far]!) });
     rows += `<div class="hz-row${i === slot ? " sel" : ""}${p && p.health <= 0 ? " bad" : ""}"><b>S${i + 1}</b><span>${slotName(i)}</span><span>${state}</span>${p ? meter("", p.health, pct(p.health), p.health < 0.3 ? "red" : "mint") : "<i></i>"}</div>`;
   }
   const here = h.probes.find((q) => q.slot === slot);
@@ -61,24 +74,24 @@ export function probePage(c: Ctx, slot: number): Page {
     here
       ? [
           here.health > 0
-            ? `Recuperar S${slot + 1} · vuelve al almacén`
-            : `Recuperar restos de S${slot + 1} · 1 Aleación orbital`,
+            ? tr("deepUi.ecRecover", { n: slot + 1 })
+            : tr("deepUi.ecWreck", { n: slot + 1, item: ITEMS.orbital_alloy.name }),
           { op: "recover", index: slot },
         ]
-      : [`Desplegar sonda en ${slotName(slot)}`, { op: "probe", index: slot }],
+      : [tr("deepUi.ecDeploy", { slot: slotName(slot) }), { op: "probe", index: slot }],
   ];
   const wear = Math.round(ECHO.INNER_LIFE / (0.4 + 1.2 * r.distortion) / 60);
   const side =
-    meter("COBERTURA", h.net, h.net >= 1 ? "COMPLETA" : pct(h.net), "cyan") +
-    `<p>Sondas en almacén <b>${c.stock.deep_probe ?? 0}</b>　Datos de campo <b>${c.stock.field_data ?? 0}</b></p>` +
-    "<p>La red necesita una sonda viva en cada rumbo: ALFA, BETA y GAMMA.</p>" +
-    `<p>Órbita interior: rápida, pero la distorsión la desgasta (ahora ~${wear} min de vida). Órbita exterior: lenta y segura; solo sufre durante una perturbación.</p>` +
-    "<p>Ensamblador orbital → Sonda de campo: 1 Sensor de singularidad, 2 Aleación orbital, 2 Procesadores cuánticos.</p>";
+    meter(tr("deepUi.ecCover"), h.net, h.net >= 1 ? tr("deepUi.complete") : pct(h.net), "cyan") +
+    `<p>${tr("deepUi.ecStock", { n: c.stock.deep_probe ?? 0, m: c.stock.field_data ?? 0 })}</p>` +
+    `<p>${tr("deepUi.ecNeed")}</p>` +
+    `<p>${tr("deepUi.ecOrbits", { wear })}</p>` +
+    `<p>${tr("deepUi.ecRecipe")}</p>`;
   return {
-    title: "Sondas",
+    title: tr("deepUi.ecProbes"),
     body: `<div class="hz-cols"><div class="hz-list">${rows}</div><div class="hz-side">${side}</div></div>`,
     actions,
-    tip: "W S · elegir órbita",
+    tip: tr("deepUi.ecProbesTip"),
   };
 }
 
@@ -89,25 +102,28 @@ export function corrPage(c: Ctx): Page {
   let svg = `<svg class="hz-corr" viewBox="0 0 520 300">`;
   for (let k = 0; k < DELAYS; k++) {
     const y = 8 + k * 73;
-    svg += `<rect x="0" y="${y}" width="520" height="64" rx="4"/><text x="10" y="${y + 18}">${k + 1} · RETARDO τ${k + 1}</text>
+    svg += `<rect x="0" y="${y}" width="520" height="64" rx="4"/><text x="10" y="${y + 18}">${tr("deepUi.ecDelay", { n: k + 1 })}</text>
 <path class="ref" d="${line((u) => 0.5 + reference(c.seed, epoch, u * 6) * 0.55, 90, 0, y + 4, 520, 56)}"/>
 <path class="net" d="${line((u) => 0.5 + trace(c.seed, epoch, k, u * 6) * 0.55, 90, 0, y + 4, 520, 56)}"/>`;
   }
   svg += "</svg>";
   const ready = h.lens >= 1 && h.net >= 1;
   const side =
-    meter("CORRELACIÓN", h.corr / ECHO.PICKS, `${Math.min(h.corr, ECHO.PICKS)} / ${ECHO.PICKS}`, "amber") +
-    `<p><span class="hz-key ref"></span>Lente　<span class="hz-key net"></span>Red de sondas</p>` +
-    `<p>Elige el retardo en el que las dos trazas se superponen. Acierto: ${ECHO.PICK_DATA} datos de campo. Fallo: ${ECHO.MISS_DATA} y unos segundos de recálculo.</p>` +
-    `<p>Datos de campo <b>${c.stock.field_data ?? 0}</b>　Nuevas trazas en ${clock(EPOCH - (h.clock % EPOCH))}</p>` +
-    `<p class="${h.route ? "ok" : ready ? "" : "bad"}">${h.route ? "Órbita de trabajo fijada. La ruta de aproximación queda en el navegador." : ready ? "Lente y red listas: correlaciona." : "Antes hay que alinear la lente y completar la red de sondas."}</p>`;
+    meter(tr("deepUi.ecCorrMeter"), h.corr / ECHO.PICKS, `${Math.min(h.corr, ECHO.PICKS)} / ${ECHO.PICKS}`, "amber") +
+    `<p><span class="hz-key ref"></span>${tr("deepUi.ecLens")}　<span class="hz-key net"></span>${tr("deepUi.ecNet")}</p>` +
+    `<p>${tr("deepUi.ecPick", { hit: ECHO.PICK_DATA, miss: ECHO.MISS_DATA })}</p>` +
+    `<p>${tr("deepUi.ecData", { n: c.stock.field_data ?? 0, t: clock(EPOCH - (h.clock % EPOCH)) })}</p>` +
+    `<p class="${h.route ? "ok" : ready ? "" : "bad"}">${tr(h.route ? "deepUi.ecRoute" : ready ? "deepUi.ecReady" : "deepUi.ecNotReady")}</p>`;
   const actions: [string, Order][] = h.route
     ? []
-    : Array.from({ length: DELAYS }, (_, k) => [`Retardo τ${k + 1}`, { op: "correlate", index: k }] as [string, Order]);
+    : Array.from(
+        { length: DELAYS },
+        (_, k) => [tr("deepUi.ecDelayAct", { n: k + 1 }), { op: "correlate", index: k }] as [string, Order],
+      );
   return {
-    title: "Correlación",
+    title: tr("deepUi.ecCorrTitle"),
     body: `<div class="hz-cols"><div>${svg}</div><div class="hz-side">${side}</div></div>`,
     actions,
-    tip: "Compara cada traza cian con la ámbar",
+    tip: tr("deepUi.ecCorrTip"),
   };
 }

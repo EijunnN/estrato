@@ -16,6 +16,7 @@
 @import "./aura/style.css";
 @import "./ui/menu/design/play.css";
 @import "./ui/menu/design/pause.css";
+@import "./i18n/language.css";
 @import "./ui/hud/vitals.css";
 @import "./ui/hud/suit.css";
 @import "./ui/hud/tech.css";

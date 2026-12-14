@@ -1,6 +1,7 @@
 import { ITEMS, type ItemId } from "../../../../shared/data/items";
 import { MACHINES, STANDBY_TYPES } from "../../../../shared/data/machines";
 import { SMELTING, smeltRecipe } from "../../../../shared/data/production/smelting";
+import { t } from "../../../../shared/i18n/t";
 import type { MachineState } from "../../../../shared/net/protocol";
 import { speedMult } from "../../../../shared/overclock/overclock";
 import { coverage, type NetworkStats } from "../../../../shared/rules/network";
@@ -31,13 +32,13 @@ function small(ui: HoloUI, id: string, text: string, x: number, y: number, w: nu
 export function machineControls(c: HoloContext, m: MachineState) {
   const { ui } = c;
   if (STANDBY_TYPES.has(m.type)) {
-    const label = m.standby ? "REANUDAR" : "PAUSAR";
+    const label = m.standby ? t("holoPagesMore.resume") : t("holoPagesMore.pause");
     ui.button("op:toggle_standby", label, 486, 174, 140, 40, true, m.standby ? C.ok : C.amber);
   }
   if (!CONFIGURABLE.has(m.type)) return;
   const held = configClipboard.value;
-  small(ui, "cfg:copy", "COPIAR CONFIG", 392, 134, 118, true);
-  small(ui, "cfg:paste", "PEGAR CONFIG", 514, 134, 118, held?.type === m.type, C.ok);
+  small(ui, "cfg:copy", t("holoPagesMore.copyCfg"), 392, 134, 118, true);
+  small(ui, "cfg:paste", t("holoPagesMore.pasteCfg"), 514, 134, 118, held?.type === m.type, C.ok);
 }
 
 /** A click on one of the quick controls, as a wrist-menu action (undefined: not one of them). */
@@ -74,8 +75,13 @@ export function rateLine(m: MachineState, net: NetworkStats): string | null {
       };
   }
   if (!rows) return null;
-  const nominal = `${rows.ins.length ? `ENTRA ${list(rows.ins)}/min → ` : ""}SALE ${list([rows.out])}/min`;
-  if (m.standby) return `${nominal} · EN PAUSA`;
+  const out = list([rows.out]);
+  const nominal = rows.ins.length
+    ? t("holoPagesMore.rateInOut", { ins: list(rows.ins), out })
+    : t("holoPagesMore.rateOut", { out });
+  if (m.standby) return t("holoPagesMore.rateStandby", { rate: nominal });
   const share = coverage(net);
-  return m.working && share < 1 ? `${nominal} · red al ${Math.round(share * 100)} %` : nominal;
+  return m.working && share < 1
+    ? t("holoPagesMore.rateGrid", { rate: nominal, pct: Math.round(share * 100) })
+    : nominal;
 }

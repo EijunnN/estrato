@@ -1,4 +1,5 @@
 import * as T from "three";
+import { t as say } from "../../shared/i18n/t";
 import { hoverSurface, isHover } from "../../shared/vehicles/hover";
 import { type RoverState, SEAT } from "../../shared/vehicles/rover";
 import { height, type Road, surface } from "../../shared/vehicles/roverPhysics";
@@ -12,6 +13,12 @@ import { Drive } from "./drive";
 import { HoverView, type VehicleView, vehicleView } from "./HoverView";
 import { RoverFx } from "./RoverFx";
 import { Headlights, RoverView } from "./RoverView";
+
+// The prompt's subtitle: its trunk and what powers it, and (when free) that X dismantles it.
+const TRUNK = [
+  ["fieldUi.rvTrunkFuel", "fieldUi.rvTrunkFuelX"],
+  ["fieldUi.rvTrunkCharge", "fieldUi.rvTrunkChargeX"],
+] as const;
 
 export class Rovers {
   readonly all = new Map<number, RoverState>();
@@ -122,7 +129,7 @@ export class Rovers {
       net.send({ t: "rover_place", x, z, yaw, ...(hover ? { kind: "hover" as const } : {}) });
       this.stop();
     }
-    return { key: "R", label: g.reason ?? `Girar · Clic desplegar ${hover ? "Hover" : "Rover"} · Clic der. salir` };
+    return { key: "R", label: g.reason ?? say("fieldUi.rvPlace", { name: hover ? "Hover" : "Rover" }) };
   }
   offer(o: T.Vector3, d: T.Vector3, input: Input, menu: HoloMenu) {
     const ray = new T.Raycaster(o, d, 0, 6);
@@ -145,13 +152,9 @@ export class Rovers {
     return {
       key: free ? "E" : "F",
       label: free
-        ? isHover(hit)
-          ? "Pilotar Hover Explorer"
-          : "Conducir Rover 4×4"
-        : `Piloto · ${this.d.who(driver)?.name}`,
-      subtitle: hit.speed
-        ? "En marcha"
-        : `F maletero y ${isHover(hit) ? "carga" : "combustible"}${free ? " · X desmontar" : ""}`,
+        ? say(isHover(hit) ? "fieldUi.rvDriveHover" : "fieldUi.rvDriveRover")
+        : say("fieldUi.rvPilot", { name: this.d.who(driver)?.name ?? "" }),
+      subtitle: hit.speed ? say("fieldUi.rvMoving") : say(TRUNK[isHover(hit) ? 1 : 0][free ? 1 : 0]),
     };
   }
   update(input: Input, dt: number, menu: HoloMenu) {

@@ -2,11 +2,12 @@ import { LAST_EXPANSION } from "../../shared/campaign/expansions";
 import { cargoFraction, cargoNeeds, phaseDef, phaseReady } from "../../shared/campaign/phases";
 import { ITEMS, type ItemId, isItemId } from "../../shared/data/items";
 import { producerName } from "../../shared/data/production/itemSource";
+import { t } from "../../shared/i18n/t";
 import { itemLink } from "../holo/codex/links";
 import { C } from "../holo/HoloUI";
 import { label } from "../holo/pages/chrome";
 import type { HoloAction, HoloContext } from "../holo/pages/context";
-import { COMPLETE_LINE, cargoPct, objectiveCount } from "./campaignText";
+import { cargoPct, completeLine, objectiveCount } from "./campaignText";
 
 /**
  * One material of a delivery in a compact chip (half the panel wide): icon, name, what the player carries, delivered
@@ -22,7 +23,7 @@ export function chip(c: HoloContext, item: ItemId, need: number, got: number, x:
   ui.text(ITEMS[item].short, x + 36, y + 11, { size: 13, bold: true });
   // Carrying none of a missing material: say which machine makes it instead ("en Refinería").
   const where = have === 0 && got < need ? producerName(item) : null;
-  ui.text(where ? `en ${where}` : `llevas ${have}`, x + 36, y + 26, {
+  ui.text(where ? t("hud.chipIn", { where }) : t("hud.chipCarry", { n: have }), x + 36, y + 26, {
     size: 11,
     color: where ? C.amber : have > 0 ? C.dim : C.bad,
     maxW: 80,
@@ -44,18 +45,18 @@ export function chip(c: HoloContext, item: ItemId, need: number, got: number, x:
 export function cargoPanel(c: HoloContext, top: number) {
   const { ui, campaign: s } = c;
   if (s.completed) {
-    label(ui, "PROYECTO ESTRATO · CAMPAÑA COMPLETADA", 36, top);
-    ui.text(`★ ${COMPLETE_LINE}`, 36, top + 46, { size: 24, bold: true, color: C.ok });
+    label(ui, t("hud.cargoTitleDone"), 36, top);
+    ui.text(`★ ${completeLine()}`, 36, top + 46, { size: 24, bold: true, color: C.ok });
     ui.wrap(
       s.phase === 4
-        ? "El umbral cuántico · Investiga la singularidad desde la estación orbital."
+        ? t("hud.doneQuantum")
         : s.phase === 5
-          ? "Núcleos recibidos · Inicia la revolución energética."
+          ? t("hud.doneCores")
           : s.phase === 6
-            ? "Reservas orbitales recibidas · Investigación gravitatoria autorizada."
+            ? t("hud.doneReserves")
             : s.phase === 7
-              ? "Motores recibidos · Inicia la fase 8 y pulsa O junto a un poste."
-              : "AURA · Proyecto Horizonte de Sucesos autorizado.",
+              ? t("hud.doneEngines")
+              : t("hud.doneHorizon"),
       36,
       top + 84,
       596,
@@ -66,10 +67,10 @@ export function cargoPanel(c: HoloContext, top: number) {
       },
     );
     if (s.phase < LAST_EXPANSION)
-      ui.button("phase:begin", `INICIAR FASE ${s.phase + 1}`, 36, top + 140, 254, 52, true, C.ok);
+      ui.button("phase:begin", t("hud.beginPhase", { n: s.phase + 1 }), 36, top + 140, 254, 52, true, C.ok);
     ui.button(
       "phase:replay",
-      "VER LANZAMIENTO ORBITAL",
+      t("hud.watchLaunch"),
       s.phase < LAST_EXPANSION ? 300 : 36,
       top + 140,
       s.phase < LAST_EXPANSION ? 332 : 596,
@@ -79,9 +80,13 @@ export function cargoPanel(c: HoloContext, top: number) {
     );
     return;
   }
-  label(ui, `CARGAMENTO DE FASE ${s.phase} · ${phaseDef(s).name.toUpperCase()}`, 36, top);
+  label(ui, t("hud.cargoTitle", { n: s.phase, name: phaseDef(s).name.toUpperCase() }), 36, top);
   const met = phaseDef(s).objectives.every((o) => s.done.includes(o.id));
-  ui.text(`Objetivos ${objectiveCount(s)}`, 36, top + 30, { size: 15, bold: true, color: met ? C.ok : C.amber });
+  ui.text(t("hud.cargoObjectives", { count: objectiveCount(s) }), 36, top + 30, {
+    size: 15,
+    bold: true,
+    color: met ? C.ok : C.amber,
+  });
   ui.text(cargoPct(s), 632, top + 30, { size: 17, bold: true, align: "right", color: C.ok });
   ui.bar(220, top + 26, 340, 8, cargoFraction(s), C.amber);
   let any = false;
@@ -95,23 +100,16 @@ export function cargoPanel(c: HoloContext, top: number) {
   if (phaseReady(s)) {
     const pulse = 0.55 + 0.45 * Math.sin(c.time * 5);
     ui.fill(30, y - 6, 608, 76, `rgba(255,192,74,${0.12 * pulse})`);
-    ui.button("phase:launch", `SELLAR Y LANZAR FASE ${s.phase} A ÓRBITA`, 36, y, 596, 64, true, C.amber);
+    ui.button("phase:launch", t("hud.sealLaunch", { n: s.phase }), 36, y, 596, 64, true, C.amber);
     return;
   }
-  ui.button("phase:deliver", "ENTREGAR FASE", 36, y, 280, 40, any, C.ok);
-  const why = met ? "Completa el cargamento para lanzar" : "Faltan objetivos operativos (tarjeta del HUD)";
+  ui.button("phase:deliver", t("hud.deliverPhase"), 36, y, 280, 40, any, C.ok);
+  const why = met ? t("hud.fillCargo") : t("hud.needObjectives");
   ui.wrap(why, 332, y + 12, 300, 18, { size: 13, color: met ? C.amber : C.dim });
-  ui.wrap(
-    "También por cinta: sus dos bocas toman lo que falte de la investigación y del cargamento.",
-    36,
-    y + 58,
-    596,
-    18,
-    {
-      size: 13,
-      color: C.dim,
-    },
-  );
+  ui.wrap(t("hud.alsoByBelt"), 36, y + 58, 596, 18, {
+    size: 13,
+    color: C.dim,
+  });
 }
 
 /** A click on the cargo block of nexus `id`. */

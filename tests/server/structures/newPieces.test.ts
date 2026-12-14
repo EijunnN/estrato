@@ -53,7 +53,7 @@ test("walkways run out from a foundation's edge, past a ramp's ends, along wall 
   const ramp: StructureState = { id: 90, type: "ramp", x: 40, y: H, z: 0, rot: 0 };
   expect(snap("walkway", [ramp], 40, H + 2, 8.5)).toMatchObject({ ok: true, x: 40, y: H + 2, z: 8 });
   expect(snap("walkway", [ramp], 40.4, H, -8.6)).toMatchObject({ ok: true, x: 40, y: H, z: -8 });
-  expect(snap("walkway", [], 60, H, 60)).toMatchObject({ ok: false, reason: WALKWAY_ALONE });
+  expect(snap("walkway", [], 60, H, 60)).toMatchObject({ ok: false, reason: WALKWAY_ALONE() });
 });
 
 test("two walkways on the walls of one corner meet without clashing, but never lie across each other", () => {

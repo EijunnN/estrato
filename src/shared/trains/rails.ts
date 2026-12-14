@@ -1,5 +1,6 @@
 import { WORLD } from "../data/constants";
 import { MACHINES } from "../data/machines";
+import { t } from "../i18n/t";
 import type { Inventory, MachineState } from "../net/protocol";
 import type { Heightfield, PortEnd } from "../rules/beltCurve";
 import { PILLAR_DECK } from "../rules/placement";
@@ -76,9 +77,9 @@ export function checkRail(
   let path: RailPath | null = null;
   let cost = 0;
   const fail = (reason: string): RailCheck => ({ ok: false, reason, path, cost });
-  if (a.id === b.id) return fail("Elige otro pilar o estación");
+  if (a.id === b.id) return fail(t("rules.pickOtherNode"));
   const off = [a, b].find((m) => !isRailNode(m.type));
-  if (off) return fail(`${MACHINES[off.type].name}: no lleva vía`);
+  if (off) return fail(t("rules.noRail", { name: MACHINES[off.type].name }));
   const aPort = facingPort(a, b.x, b.z, world);
   const bPort = facingPort(b, a.x, a.z, world);
   const A = railEnd(a, aPort, world);
@@ -90,23 +91,24 @@ export function checkRail(
   }
   const list = [...rails];
   if (list.some((r) => (r.a === a.id && r.b === b.id) || (r.a === b.id && r.b === a.id)))
-    return fail("Ya están unidos");
+    return fail(t("rules.alreadyJoined"));
   for (const [m, p] of [
     [a, aPort],
     [b, bPort],
   ] as const) {
     const max = isRailNode(m.type) ? RAILS_PER_PORT[m.type] : 0;
-    if (railsAt(m.id, p, list) >= max) return fail(`${MACHINES[m.type].name}: esa boca de vía ya está ocupada`);
+    if (railsAt(m.id, p, list) >= max) return fail(t("rules.railPortTaken", { name: MACHINES[m.type].name }));
   }
   const length = path?.length ?? span;
-  if (length < RAIL.MIN_SPAN) return fail(`Demasiado corta: ${length.toFixed(0)} m (mín. ${RAIL.MIN_SPAN} m)`);
-  if (!path || length > RAIL.MAX_SPAN) return fail(`Demasiado larga: ${length.toFixed(0)} m (máx. ${RAIL.MAX_SPAN} m)`);
+  if (length < RAIL.MIN_SPAN) return fail(t("rules.railTooShort", { m: length.toFixed(0), min: RAIL.MIN_SPAN }));
+  if (!path || length > RAIL.MAX_SPAN)
+    return fail(t("rules.railTooLong", { m: length.toFixed(0), max: RAIL.MAX_SPAN }));
   const ux = (B.x - A.x) / span;
   const uz = (B.z - A.z) / span;
-  if (A.dx * ux + A.dz * uz < 0.5 || -(B.dx * ux + B.dz * uz) < 0.5) return fail("La vía giraría demasiado: alinéala");
-  if (path.radius < RAIL.MIN_RADIUS) return fail("Curva demasiado cerrada");
-  if (path.slope > RAIL.MAX_SLOPE) return fail(`Demasiado empinada (máx. ${RAIL.MAX_SLOPE * 100} %)`);
+  if (A.dx * ux + A.dz * uz < 0.5 || -(B.dx * ux + B.dz * uz) < 0.5) return fail(t("rules.railTurnsTooMuch"));
+  if (path.radius < RAIL.MIN_RADIUS) return fail(t("rules.curveTooTight"));
+  if (path.slope > RAIL.MAX_SLOPE) return fail(t("rules.railTooSteep", { max: RAIL.MAX_SLOPE * 100 }));
   const have = inv.rail ?? 0;
-  if (have < cost + extra) return fail(`Necesitas ${cost + extra} vías (tienes ${have})`);
+  if (have < cost + extra) return fail(t("rules.needRails", { need: cost + extra, have }));
   return { ok: true, path, cost, aPort, bPort };
 }

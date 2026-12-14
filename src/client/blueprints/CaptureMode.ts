@@ -3,6 +3,7 @@ import { type Blueprint, countPieces, excluded, LIMIT } from "../../shared/bluep
 import { isBlueprint } from "../../shared/blueprints/codec";
 import { beltTier } from "../../shared/data/ports";
 import { isDeck } from "../../shared/data/structures";
+import { t } from "../../shared/i18n/t";
 import type { Vec3 } from "../../shared/rules/beltCurve";
 import { machineGroundY } from "../../shared/rules/placement";
 import type { WorldGen } from "../../shared/world/worldgen";
@@ -38,7 +39,7 @@ export function capture(s: Session, world: WorldGen, a: Vec3, b: Vec3): Blueprin
   const ids = new Map(machines.map((m, i) => [m.id, i]));
   const bp: Blueprint = {
     id: "draft",
-    name: "Módulo",
+    name: t("fieldMore.cmModule"),
     author: s.self.name,
     structures: pieces.map((p) => ({ type: p.type, ...offset(p, p.y) })),
     machines: machines.map((m) => {
@@ -124,7 +125,7 @@ export class CaptureMode {
       this.group.position.set(v.x, v.y + 0.1, v.z);
       this.group.scale.set(0.45, 0.2, 0.45);
       if (click) this.start = v;
-      return "Esquina A · Apunta al suelo o al cimiento · Clic der. cancelar";
+      return t("fieldMore.cmCornerA");
     }
     const a = this.start;
     this.grid.visible = true;
@@ -144,10 +145,12 @@ export class CaptureMode {
     return this.summary;
   }
   private describe(bp: Blueprint, count: number, dx: number, dz: number) {
-    if (count > LIMIT.entities) return `${count} piezas · Máximo 80`;
-    if (count && !isBlueprint(bp)) return "Ajusta el área · Máximo 3 × 3 cimientos completos y 4 pisos";
-
-    return `B · ${Math.abs(dx)} × ${Math.abs(dz)} m · ${bp.structures.length} estructuras · ${bp.machines.length} máquinas · ${bp.belts.length} cintas · ${bp.pipes.length} tubos · ${bp.cables.length} cables`;
+    if (count > LIMIT.entities) return t("fieldMore.cmMax", { n: count });
+    if (count && !isBlueprint(bp)) return t("fieldMore.cmAdjust");
+    return t("fieldMore.cmSummary", {
+      ...{ w: Math.abs(dx), d: Math.abs(dz), s: bp.structures.length, m: bp.machines.length },
+      ...{ b: bp.belts.length, p: bp.pipes.length, c: bp.cables.length },
+    });
   }
   dispose() {
     this.grid.dispose();

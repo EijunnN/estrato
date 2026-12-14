@@ -1,5 +1,6 @@
 import { ITEMS, type ItemId } from "../../../../shared/data/items";
 import type { Recipe } from "../../../../shared/data/recipes";
+import { t } from "../../../../shared/i18n/t";
 import { itemLink } from "../../codex/links";
 import { C } from "../../HoloUI";
 import { label } from "../chrome";
@@ -28,7 +29,7 @@ export function requirementCells(n: number): { x: number; y: number; w: number; 
 /** REQUISITOS: each ingredient with what you carry against what it takes (green when enough). */
 export function requirements(c: HoloContext, r: Recipe) {
   const { ui } = c;
-  label(ui, "REQUISITOS", REQ.X, 404);
+  label(ui, t("holoPages.requirements"), REQ.X, 404);
   const inputs = Object.entries(r.inputs) as [ItemId, number][];
   const cells = requirementCells(inputs.length);
   const grid = inputs.length > 3;

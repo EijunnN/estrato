@@ -2,6 +2,7 @@ import { ITEMS, type ItemId, isItemId } from "../../../shared/data/items";
 import { MACHINES, type MachineType } from "../../../shared/data/machines";
 import { isFilterRule } from "../../../shared/data/ports";
 import { isGravity } from "../../../shared/gravity/catalog";
+import { t } from "../../../shared/i18n/t";
 import { LOGIC_TYPES } from "../../../shared/logic/logic";
 import { OVERCLOCKABLE } from "../../../shared/overclock/overclock";
 import { isLab } from "../../../shared/physics/catalog";
@@ -28,7 +29,7 @@ import { nexusPanel } from "../tech/nexusPanel";
 import { drawPreviewFrame } from "./chrome";
 import type { HoloContext, Page } from "./context";
 import { assemblerPanel } from "./machine/assembler";
-import { beltPorts, portRows, supportPanel } from "./machine/belts";
+import { beltPorts, portRows, returnNote, supportPanel } from "./machine/belts";
 import { cables, header } from "./machine/common";
 import { batteryPanel, extractorPanel, generatorPanel, polePanel, solarPanel } from "./machine/power";
 import { liftPanel, routerPanel, smartPanel } from "./machine/routers";
@@ -64,7 +65,7 @@ export const machinePage: Page = {
     if ((c.sel.machine ?? 0) < 0) return roverPanel(c);
     const m = c.sel.machine === null ? undefined : c.machineById(c.sel.machine);
     if (!m) {
-      c.ui.text("La máquina ya no existe.", 40, 160, { size: 22, color: C.amber });
+      c.ui.text(t("holoMachine.gone"), 40, 160, { size: 22, color: C.amber });
       return;
     }
     const net = c.networkOf(m.id).stats;
@@ -104,18 +105,8 @@ export const machinePage: Page = {
     drawPreviewFrame(c.ui, `#${m.id}`);
     if (OVERCLOCKABLE.has(m.type)) overclockPanel(c, m, net);
     else c.ui.wrap(ITEMS[MACHINES[m.type].item].description, 922, 130, 320, 24, { size: 16 });
-    c.ui.button("op:dismantle", "DESMONTAR", 922, 330, 322, 46, true, C.bad);
-    const drone = m.hasDrone ? ", su dron" : "";
-    const back = MACHINES[m.type].maxLinks > 0 ? `lo que tenga dentro${drone} y sus cables` : "y todo lo que guarde";
-    const belts =
-      c.beltsOf(m.id).length > 0 ? ", con sus cintas" : c.pipesOf(m.id).length > 0 ? ", con sus tuberías" : "";
-    const ONE: Partial<Record<string, string>> = {
-      support: "1 cinta",
-      pipe_support: "1 tubería",
-      rail_pillar: "1 vía",
-    };
-    const one = ONE[m.type] ?? null;
-    const note = one ? `Devuelve ${one}${belts}.` : `Devuelve el kit, ${back}${belts}.`;
+    c.ui.button("op:dismantle", t("holoMachine.dismantle"), 922, 330, 322, 46, true, C.bad);
+    const note = returnNote(c, m);
     c.ui.wrap(note, 922, 392, 322, 17, { size: 13, color: C.dim });
     cables(c, m);
     // Three or more mouths in compact rows: under the preview if the right column holds cables, else there.

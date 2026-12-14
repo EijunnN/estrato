@@ -1,6 +1,8 @@
 import { contractPhase } from "../../../shared/campaign/expansions";
 import { ITEMS } from "../../../shared/data/items";
 import { TECH_BY_ID, type TechId, type TechState, techFraction, techNeeds } from "../../../shared/data/tech";
+import { getLocale } from "../../../shared/i18n/locale";
+import { t } from "../../../shared/i18n/t";
 import { escapeHtml } from "./HUD";
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
@@ -28,7 +30,7 @@ export class TechHud {
 
   set(s: TechState) {
     const id = s.sandbox ? null : s.active;
-    const key = id ? `${id}|${JSON.stringify(s.progress[id] ?? {})}` : "";
+    const key = id ? `${id}|${getLocale()}|${JSON.stringify(s.progress[id] ?? {})}` : "";
     if (key === this.last) return;
     this.last = key;
     this.card.hidden = !id;
@@ -48,12 +50,12 @@ export class TechHud {
   unlocked(tech: TechId, by: string | null) {
     const def = TECH_BY_ID[tech];
     const who = contractPhase(tech)
-      ? "Contrato orbital del Nexo"
+      ? t("hud.contractOrbital")
       : by
-        ? `Último envío: ${escapeHtml(by)}`
-        : "Completada por las cintas";
-    const opens = def.milestone ?? "Nuevos planos en FABRICAR";
-    this.banner.innerHTML = `<small>TECNOLOGÍA DESBLOQUEADA</small><b>${escapeHtml(def.name)}</b><span>${escapeHtml(opens)} · ${who}</span>`;
+        ? t("hud.lastShipment", { by: escapeHtml(by) })
+        : t("hud.doneByBelts");
+    const opens = def.milestone ?? t("hud.newBlueprints");
+    this.banner.innerHTML = `<small>${t("hud.techUnlocked")}</small><b>${escapeHtml(def.name)}</b><span>${escapeHtml(opens)} · ${who}</span>`;
     this.banner.classList.remove("on");
     void this.banner.offsetWidth; // restart the animation
     this.banner.classList.add("on");

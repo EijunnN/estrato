@@ -62,7 +62,7 @@ export function bindModel(pool: InstancePool, name: string, onReady?: (geo: THRE
       pool.mesh.visible = true;
       onReady?.(geo);
     },
-    (e) => console.error(`No se pudo cargar el modelo ${name}:`, e),
+    (e) => console.error(`Could not load model ${name}:`, e),
   );
 }
 

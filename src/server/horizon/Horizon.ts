@@ -3,6 +3,7 @@ import type { HorizonDeed } from "../../shared/horizon/catalog";
 import { stability } from "../../shared/horizon/deep";
 import { type HorizonCommand, type HState, initial, sanitize } from "../../shared/horizon/model";
 import { reading } from "../../shared/horizon/sim";
+import { t } from "../../shared/i18n/t";
 import { processes } from "../../shared/orbit/catalog";
 import { type Member, type Pilot, type Point, pilot, type State } from "../../shared/orbit/model";
 import type { BuildDeps } from "../machines/BuildSystem";
@@ -89,7 +90,7 @@ export class Horizon {
   }
   handle(p: ServerPlayer, m: HorizonCommand) {
     const refuse = (reason: string) => this.deps.send(p, { t: "built", ok: false, reason });
-    if (!this.open) return refuse("Inicia la fase 9 en el Nexo");
+    if (!this.open) return refuse(t("deepOps.phase9"));
     const crew = this.orbit.crew;
     const a = crew.get(p.ownerKey) ?? pilot();
     if (m.op === "move") {
@@ -106,7 +107,7 @@ export class Horizon {
     const c: Ctx = { ...base, a, find, name: p.info.name };
     const error = ECHO.has(m.op)
       ? a.zone !== "station" && !this.free
-        ? "Las consolas científicas están en la estación"
+        ? t("deepOps.consoles")
         : echoCommand(c.h, c.o, this.seed, m, this.free)
       : SHIP.has(m.op)
         ? voyage(c, m)

@@ -1,4 +1,5 @@
 import { pieceTop, type StructureState } from "../data/structures";
+import { t } from "../i18n/t";
 import type { MachineState } from "../net/protocol";
 
 /**
@@ -6,7 +7,8 @@ import type { MachineState } from "../net/protocol";
  * on its own floats, and the metres of conduit that load it fully.
  */
 export const ANCHOR = { RANGE: 48, PIECES: 24, ALTITUDE: 12, CONDUIT_M: 400 } as const;
-export const NO_ANCHOR = "Necesita un anclaje gravitacional con energía y capacidad libre a 48 m";
+/** Why a floating deck needs an anchor. */
+export const NO_ANCHOR = () => t("build.noAnchor");
 
 type Anchor = Pick<MachineState, "id" | "type" | "x" | "z"> & { working?: boolean };
 type Piece = Pick<StructureState, "id" | "type" | "x" | "z">;

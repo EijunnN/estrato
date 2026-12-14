@@ -66,7 +66,10 @@ export type ClientMsg =
   | import("../orbit/model").Command
   | import("../horizon/model").HorizonCommand
   /** `token`: the operator's secret (never shown to others); `pass`/`private`: a new room's access (or its password). */
-  | { t: "hello"; name: string; hue: number; token?: string; pass?: string; private?: boolean }
+  /** `lang`: the language the player reads in (none: Spanish, as clients before the game spoke two). */
+  | { t: "hello"; name: string; hue: number; token?: string; pass?: string; private?: boolean; lang?: string }
+  /** The player changed language while playing. */
+  | { t: "lang"; lang: string }
   | { t: "mine"; node: number }
   | { t: "pickup"; id: number }
   | { t: "craft"; recipe: string; count: number }

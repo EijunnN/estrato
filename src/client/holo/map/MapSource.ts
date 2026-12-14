@@ -1,4 +1,5 @@
 import type { StructureState } from "../../../shared/data/structures";
+import type { MsgKey } from "../../../shared/i18n/t";
 import type { BeltState, CableState, MachineState, PipeState, PlayerInfo } from "../../../shared/net/protocol";
 import type { WorldGen } from "../../../shared/world/worldgen";
 import { MapPins } from "../../control/MapPins";
@@ -14,11 +15,12 @@ import { MapView, type Point } from "./mapView";
 export const MAP_RECT = { x: 30, y: 96, w: 900, h: 568 };
 
 export type MapLayer = "nets" | "machines" | "deposits" | "players";
-export const LAYERS: Array<[MapLayer, string]> = [
-  ["nets", "REDES"],
-  ["machines", "MÁQUINAS"],
-  ["deposits", "YACIMIENTOS"],
-  ["players", "JUGADORES"],
+/** Layer switches with the key of the name each shows (written with t() when drawn). */
+export const LAYERS: Array<[MapLayer, MsgKey]> = [
+  ["nets", "holoMap.layNets"],
+  ["machines", "holoMap.layMachines"],
+  ["deposits", "holoMap.layDeposits"],
+  ["players", "holoMap.layPlayers"],
 ];
 
 /** Someone on the map (another player, as last interpolated). */

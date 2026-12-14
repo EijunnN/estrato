@@ -4,6 +4,7 @@ import { MACHINES } from "../../../shared/data/machines";
 import { productsOf } from "../../../shared/data/production/itemSource";
 import { type Cost, QUEUE_MAX, RECIPES, type Recipe, type RecipeCategory } from "../../../shared/data/recipes";
 import { recipeUnlocked, TECH_BY_ID, type TechId, type TechState, techUnlocks } from "../../../shared/data/tech";
+import { t } from "../../../shared/i18n/t";
 import type {
   BeltState,
   CableState,
@@ -70,11 +71,11 @@ export interface HoloContext {
 /** Short tag of an item's kind (grid corners) and its long name (cards). */
 export const kindTag = (d: ItemDef, long = false): string =>
   ({
-    machine: long ? "KIT DE MÁQUINA" : "KIT",
-    part: "PIEZA",
-    gear: "EQUIPO",
-    structure: long ? "ESTRUCTURA" : "OBRA",
-    resource: long ? "MATERIAL" : "MAT",
+    machine: long ? t("holo.kindMachineLong") : t("holo.kindMachine"),
+    part: t("holo.kindPart"),
+    gear: t("holo.kindGear"),
+    structure: long ? t("holo.kindStructureLong") : t("holo.kindStructure"),
+    resource: long ? t("holo.kindResourceLong") : t("holo.kindResource"),
   })[d.kind];
 
 /** Items the player carries (count > 0), in registry order. */
@@ -160,8 +161,8 @@ export function craftAction(
 export function craftRefusal(c: HoloContext): string {
   const tech = recipeById(c.sel.recipe)?.tech;
   return tech && !recipeUnlocked({ tech }, c.tech)
-    ? `Requiere investigar: ${TECH_BY_ID[tech].name}`
-    : "Materiales insuficientes o cola llena";
+    ? t("plant.techRequires", { name: TECH_BY_ID[tech].name })
+    : t("holo.refuseMaterials");
 }
 
 /** Search typing in the wrist menu: "/" starts it, Enter/Escape ends it. Returns true if the key was used. */

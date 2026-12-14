@@ -8,8 +8,11 @@ import {
   type PortOwner,
   portKindOf,
 } from "../data/ports";
+import { EN_BELT_WORD } from "../i18n/catalog/en/beltWord";
+import { localizeText } from "../i18n/localize";
+import { t } from "../i18n/t";
 import type { BeltState, Inventory, MachineState } from "../net/protocol";
-import { NO_SQUARE_ROUTE, type RouteStyle, routePath } from "../routing/route";
+import { type RouteStyle, routePath } from "../routing/route";
 import { type BeltPath, beltPath, type Heightfield, type PortEnd, portWorld } from "./beltCurve";
 import { machineGroundY } from "./placement";
 
@@ -37,9 +40,13 @@ export const flowSpeed = (b: Pick<BeltState, "tier" | "slow">) =>
   b.tier === 3 && b.slow ? BELT.SPEED : beltSpeed(beltTier(b.tier));
 
 /** How each tier reads after a count ("12 cintas Mk2"), and the refusal when `have` of them is not enough. */
-export const BELT_WORD: Record<BeltTier, string> = { 1: "cintas", 2: "cintas Mk2", 3: "conductos" };
+export const BELT_WORD: Record<BeltTier, string> = localizeText(
+  "beltWord",
+  { 1: "cintas", 2: "cintas Mk2", 3: "conductos" },
+  { en: EN_BELT_WORD },
+);
 export const lacks = (tier: BeltTier, need: number, have: number) =>
-  `Necesitas ${need} ${BELT_WORD[tier]} (tienes ${have})`;
+  t(tier === 1 ? "rules.lacksBelts" : tier === 2 ? "rules.lacksBelts2" : "rules.lacksConduits", { need, have });
 /** Belt items of every tier in `inv`. */
 export const beltStock = (inv: Inventory) => BELT_TIERS.reduce((n, t) => n + (inv[BELT_ITEM[t]] ?? 0), 0);
 
@@ -88,10 +95,10 @@ export function checkBelt(
   const fail = (reason: string): BeltCheck => ({ ok: false, reason, path, cost });
   const pa = machinePorts(a)[aPort];
   const pb = machinePorts(b)[bPort];
-  if (!pa || !pb) return fail("Esa máquina no tiene esa boca");
-  if (a.id === b.id) return fail("Elige otra máquina");
+  if (!pa || !pb) return fail(t("rules.noSuchPort"));
+  if (a.id === b.id) return fail(t("rules.pickOtherMachine"));
   const [ka, kb] = [portKindOf(a, aPort), portKindOf(b, bPort)];
-  if (ka === kb) return fail(ka === "out" ? "Une una salida con una entrada" : "Une una entrada con una salida");
+  if (ka === kb) return fail(t(ka === "out" ? "rules.joinOutToIn" : "rules.joinInToOut"));
   const [src, sp, dst, dp] = ka === "out" ? [a, aPort, b, bPort] : [b, bPort, a, aPort];
   const list = [...belts];
   const A = portEnd(src, sp, world) as PortEnd;
@@ -102,22 +109,20 @@ export function checkBelt(
     path = square ?? beltPath(A, B, world);
     cost = beltCost(path.length);
   }
-  if (portTaken(list, src.id, sp)) return fail(`La salida de ${MACHINES[src.type].name} ya tiene cinta`);
-  if (portTaken(list, dst.id, dp)) return fail(`La entrada de ${MACHINES[dst.type].name} ya tiene cinta`);
-  if (span < BELT.MIN_SPAN) return fail("Demasiado cerca");
-  if (span > BELT.MAX_SPAN) return fail(`Demasiado lejos: ${span.toFixed(0)} m (máx. ${BELT.MAX_SPAN} m)`);
+  if (portTaken(list, src.id, sp)) return fail(t("rules.outputTaken", { name: MACHINES[src.type].name }));
+  if (portTaken(list, dst.id, dp)) return fail(t("rules.inputTaken", { name: MACHINES[dst.type].name }));
+  if (span < BELT.MIN_SPAN) return fail(t("rules.tooClose"));
+  if (span > BELT.MAX_SPAN) return fail(t("rules.tooFarSpan", { m: span.toFixed(0), max: BELT.MAX_SPAN }));
   const ux = (B.x - A.x) / span;
   const uz = (B.z - A.z) / span;
   if (style === "straight") {
-    if (!square) return fail(NO_SQUARE_ROUTE);
-  } else if (A.dx * ux + A.dz * uz < -0.1) return fail(`La salida de ${MACHINES[src.type].name} mira hacia otro lado`);
-  else if (-(B.dx * ux + B.dz * uz) < -0.1)
-    return fail(`La entrada de ${MACHINES[dst.type].name} mira hacia otro lado`);
-  if (!path || path.slope > BELT.MAX_SLOPE) return fail("Demasiado empinada: busca un terreno más llano");
+    if (!square) return fail(t("rules.noSquareRoute"));
+  } else if (A.dx * ux + A.dz * uz < -0.1) return fail(t("rules.outputFacesAway", { name: MACHINES[src.type].name }));
+  else if (-(B.dx * ux + B.dz * uz) < -0.1) return fail(t("rules.inputFacesAway", { name: MACHINES[dst.type].name }));
+  if (!path || path.slope > BELT.MAX_SLOPE) return fail(t("rules.beltTooSteep"));
   const have = inv[BELT_ITEM[tier]] ?? 0;
   const plain = tier === 1 ? cost + extra : extra;
   if (tier !== 1 && have < cost) return fail(lacks(tier, cost, have));
-  if ((inv.belt ?? 0) < plain)
-    return fail(tier === 1 ? lacks(1, plain, have) : "Necesitas 1 cinta normal para el soporte");
+  if ((inv.belt ?? 0) < plain) return fail(tier === 1 ? lacks(1, plain, have) : t("rules.needPlainBelt"));
   return { ok: true, from: src.id, fromPort: sp, to: dst.id, toPort: dp, path, cost };
 }

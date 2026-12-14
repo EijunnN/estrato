@@ -1,5 +1,6 @@
 import { ITEMS, type ItemId, isItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
+import { t } from "../../shared/i18n/t";
 import type { MachineState } from "../../shared/net/protocol";
 import { botsOf, type Requests, ROBOTS, storagesOf, towerCluster } from "../../shared/robots/robots";
 import { C } from "../holo/HoloUI";
@@ -32,33 +33,44 @@ export function roboportPanel(c: HoloContext, m: MachineState) {
   const cap = MACHINES.roboport.capacity;
   const bots = botsOf(m);
   const have = c.inventory.constructor_bot ?? 0;
-  label(ui, `MINI-DRONES · ${bots} / ${cap}`, 36, 240);
+  label(ui, t("plantMore.botsLabel", { n: bots, cap }), 36, 240);
   ui.bar(36, 254, 296, 14, bots / cap, bots ? C.cyan : C.amber);
-  ui.button("rb:add", `CARGAR · ${have}`, 346, 240, 140, 34, have > 0 && bots < cap, ITEMS.constructor_bot.color, 16);
-  ui.button("rb:remove", "SACAR", 492, 240, 140, 34, bots > 0, C.amber, 16);
+  ui.button(
+    "rb:add",
+    t("plantMore.load", { n: have }),
+    346,
+    240,
+    140,
+    34,
+    have > 0 && bots < cap,
+    ITEMS.constructor_bot.color,
+    16,
+  );
+  ui.button("rb:remove", t("plantMore.unload"), 492, 240, 140, 34, bots > 0, C.amber, 16);
   const zone = zoneStock(c, m);
-  const linked = zone.towers > 1 ? ` · ${zone.towers} torres enlazadas` : "";
-  const text = `Zona ${ROBOTS.RANGE} m · ${zone.storages} almacenes${linked} · ${MACHINES.roboport.drawKW} kW`;
+  const zoneVars = { r: ROBOTS.RANGE, n: zone.storages, towers: zone.towers, kw: MACHINES.roboport.drawKW };
+  const text = t(zone.towers > 1 ? "plantMore.zoneLinked" : "plantMore.zone", zoneVars);
   ui.text(text, 36, 296, { size: 15, color: zone.storages ? C.dim : C.amber });
   const buffer = units(m.items);
-  if (buffer > 0) ui.button("rb:collect", `RECOGER BÚFER ×${buffer}`, 432, 282, 200, 28, true, C.ok, 14);
+  if (buffer > 0)
+    ui.button("rb:collect", t("plantMore.collectBuffer", { n: buffer }), 432, 282, 200, 28, true, C.ok, 14);
   const jobs = frontier.jobs;
-  label(ui, `OBRAS DE LA COLONIA · ${jobs.length} / ${ROBOTS.JOB_MAX}`, 36, 330);
+  label(ui, t("plantMore.jobsLabel", { n: jobs.length, max: ROBOTS.JOB_MAX }), 36, 330);
   if (!jobs.length)
-    ui.text("Sin obras: estampa un plano con B (los drones lo montan) o desmonta un lote con X.", 36, 360, {
+    ui.text(t("plantMore.noJobs"), 36, 360, {
       ...{ size: 15, color: C.dim, maxW: 596 },
     });
   jobs.slice(0, 3).forEach((j, i) => {
     const y = 344 + i * 36;
     const done = j.done.length + j.failed.length;
-    const mode = j.mode === "dismantle" ? "DESMONTA" : "MONTA";
+    const mode = t(j.mode === "dismantle" ? "plantMore.modeDismantle" : "plantMore.modeBuild");
     ui.text(`${mode} · ${j.name} · ${j.by}`, 36, y + 12, { size: 15, bold: true, maxW: 330 });
     ui.bar(36, y + 22, 330, 6, done / Math.max(1, j.pieces.length), j.failed.length ? C.amber : C.ok);
     ui.text(`${done} / ${j.pieces.length}`, 440, y + 16, { size: 16, bold: true, align: "right" });
-    ui.button(`rb:cancel:${j.id}`, "CANCELAR", 452, y, 180, 30, true, C.bad, 14);
+    ui.button(`rb:cancel:${j.id}`, t("plantMore.cancel"), 452, y, 180, 30, true, C.bad, 14);
   });
   const asks = frontier.requests;
-  label(ui, `LOGÍSTICA PERSONAL · ${asks.length} / ${ROBOTS.REQUEST_MAX} · mantener en tu inventario`, 36, 470);
+  label(ui, t("plantMore.logistics", { n: asks.length, max: ROBOTS.REQUEST_MAX }), 36, 470);
   asks.forEach(([item, n], i) => {
     const x = 36 + (i % 2) * 303;
     const y = 484 + Math.floor(i / 2) * 34;
@@ -68,9 +80,8 @@ export function roboportPanel(c: HoloContext, m: MachineState) {
     ui.button(`rq:inc:${item}`, "+", x + 210, y, 34, 28, n < ROBOTS.REQUEST_CAP, C.cyan, 16);
     ui.button(`rq:del:${item}`, "✕", x + 252, y, 34, 28, true, C.bad, 14);
   });
-  if (!asks.length)
-    ui.text("Sin peticiones: elige abajo qué quieres llevar siempre encima.", 36, 502, { size: 15, color: C.dim });
-  label(ui, "PEDIR DE LOS ALMACENES DE LA ZONA", 36, 600);
+  if (!asks.length) ui.text(t("plantMore.noRequests"), 36, 502, { size: 15, color: C.dim });
+  label(ui, t("plantMore.askZone"), 36, 600);
   const free = asks.length < ROBOTS.REQUEST_MAX;
   const offer = zone.stock.filter(([item]) => !asks.some(([k]) => k === item)).slice(0, 12);
   offer.forEach(([item, n], i) => {
@@ -80,7 +91,7 @@ export function roboportPanel(c: HoloContext, m: MachineState) {
     ui.itemIcon(item, x + 6, 614, 32, !free);
     ui.text(n > 999 ? `${Math.floor(n / 1000)}k` : String(n), x + 42, 650, { size: 11, bold: true, align: "right" });
   });
-  if (!offer.length) ui.text("Nada en los almacenes de la zona todavía.", 36, 634, { size: 15, color: C.amber });
+  if (!offer.length) ui.text(t("plantMore.zoneEmpty"), 36, 634, { size: 15, color: C.amber });
 }
 
 /** A click on the roboport's page (undefined: not one of its controls). */

@@ -1,5 +1,7 @@
+import type { MsgKey } from "../../../shared/i18n/t";
 import { getOperatorToken, setOperatorToken } from "../../app/identity";
 import { type Settings, saveSettings } from "../../app/settings";
+import { mark, translateDom } from "../../i18n/dom";
 import type { QualityLevel } from "../../render/Quality";
 import { byId } from "../dom";
 
@@ -48,32 +50,33 @@ export function bindRange(
 export function bindSettingsPanel(settings: Settings, activeLevel: QualityLevel, apply: (s: Settings) => void) {
   const seg = byId("s-quality");
   const hint = byId("s-quality-hint");
-  const mark = (v: QualityLevel) => {
+  const light = (v: QualityLevel) => {
     for (const b of seg.querySelectorAll<HTMLButtonElement>("button")) b.classList.toggle("on", b.dataset.v === v);
   };
-  mark(activeLevel);
+  light(activeLevel);
   seg.addEventListener("click", (e) => {
     const v = e.target instanceof HTMLElement ? e.target.dataset.v : undefined;
     if (!isLevel(v)) return;
     settings.quality = v;
     saveSettings(settings);
-    mark(v);
-    hint.textContent = v === activeLevel ? "Se aplica al volver a cargar." : "Recarga la página para aplicarla.";
+    light(v);
+    mark(hint, v === activeLevel ? "lobby.qualityHint" : "lobbyMore.qualityReload");
   });
 
   const ao = document.createElement("div");
   ao.className = "field";
   ao.innerHTML =
-    '<span class="label">Oclusión ambiental (SSAO)</span><div class="segmented" role="group" aria-label="Oclusión ambiental"></div>';
+    '<span class="label" data-t="lobbyMore.ssao"></span><div class="segmented" role="group" data-t-aria-label="lobbyMore.ssaoLabel"></div>';
+  translateDom(ao);
   hint.parentElement?.after(ao);
   for (const [label, value] of [
-    ["Auto", null],
-    ["Sí", true],
-    ["No", false],
+    ["lobbyMore.ssaoAuto", null],
+    ["lobbyMore.ssaoYes", true],
+    ["lobbyMore.ssaoNo", false],
   ] as const) {
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = label;
+    mark(button, label);
     button.classList.toggle("on", settings.ao === value);
     button.setAttribute("aria-pressed", String(settings.ao === value));
     button.onclick = () => {
@@ -107,9 +110,6 @@ export function bindSettingsPanel(settings: Settings, activeLevel: QualityLevel,
   });
 }
 
-const OPERATOR_HINT =
-  "Es tu identidad en todas las salas: no la compartas. Pégala en otro navegador o PC para seguir siendo tú.";
-
 /**
  * "Clave de operador" (added at the end of Ajustes): the token that is this player's identity, hidden like a password,
  * to copy it out and to paste one in (taken from another browser or PC: no accounts, no e-mail).
@@ -117,30 +117,30 @@ const OPERATOR_HINT =
 function bindOperatorKey(panel: HTMLElement) {
   const field = document.createElement("div");
   field.className = "field operator-key";
-  field.innerHTML = `<label for="s-op">Clave de operador</label>
+  field.innerHTML = `<label for="s-op" data-t="lobbyMore.opKey"></label>
     <div class="input-row"><input id="s-op" type="password" autocomplete="off" spellcheck="false" />
-    <button type="button" class="ghost" id="s-op-copy">Copiar</button>
-    <button type="button" class="ghost" id="s-op-apply">Pegar/Aplicar</button></div>
-    <p class="hint" id="s-op-hint"></p>`;
+    <button type="button" class="ghost" id="s-op-copy" data-t="lobbyMore.opCopy"></button>
+    <button type="button" class="ghost" id="s-op-apply" data-t="lobbyMore.opApply"></button></div>
+    <p class="hint" id="s-op-hint" data-t="lobbyMore.opHint"></p>`;
+  translateDom(field);
   panel.append(field);
   const input = byId("s-op", HTMLInputElement);
   const hint = byId("s-op-hint");
   input.value = getOperatorToken();
-  hint.textContent = OPERATOR_HINT;
   byId("s-op-copy").addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(getOperatorToken());
-      hint.textContent = "Copiada. Quien la tenga entra como tú: guárdala en un lugar seguro.";
+      mark(hint, "lobbyMore.opCopied");
     } catch {
-      hint.textContent = "No se pudo copiar: el navegador no deja usar el portapapeles.";
+      mark(hint, "lobbyMore.opCopyFail");
     }
   });
   byId("s-op-apply").addEventListener("click", async () => {
     let raw = input.value;
     if (raw === getOperatorToken()) raw = (await navigator.clipboard?.readText().catch(() => raw)) ?? raw; // nothing typed: paste
-    if (raw.trim() === getOperatorToken()) hint.textContent = "Esa ya es tu clave actual.";
-    else if (!setOperatorToken(raw)) hint.textContent = "Clave no válida: mínimo 16 caracteres, sin espacios.";
-    else hint.textContent = "Clave aplicada: a partir de ahora entras como ese operador.";
+    if (raw.trim() === getOperatorToken()) mark(hint, "lobbyMore.opSame");
+    else if (!setOperatorToken(raw)) mark(hint, "lobbyMore.opBad");
+    else mark(hint, "lobbyMore.opApplied");
     input.value = getOperatorToken();
   });
 }
@@ -149,13 +149,14 @@ export function extraLevels(prefix: string) {
   const el = byId(`${prefix}-music`);
   if (document.getElementById(`${prefix}-effects`)) return;
   for (const [key, name] of [
-    ["aura", "Voz de AURA"],
-    ["ambient", "Ambiente"],
-    ["effects", "Efectos"],
-  ]) {
+    ["aura", "pause.voiceAura"],
+    ["ambient", "pause.ambient"],
+    ["effects", "pause.effects"],
+  ] as const satisfies ReadonlyArray<readonly [string, MsgKey]>) {
     const id = `${prefix}-${key}`;
-    const pair = `<label for="${id}">${name} <output id="${id}-v"></output></label><input type="range" id="${id}" min="0" max="1" step=".01">`;
+    const pair = `<label for="${id}"><bdi data-t="${name}"></bdi> <output id="${id}-v"></output></label><input type="range" id="${id}" min="0" max="1" step=".01">`;
     if (prefix === "s") el.parentElement!.insertAdjacentHTML("afterend", `<div class="field">${pair}</div>`);
     else el.insertAdjacentHTML("afterend", pair);
   }
+  translateDom(document); // the new rows sit beside the music one, not inside it
 }

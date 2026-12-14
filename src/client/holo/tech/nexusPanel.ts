@@ -1,4 +1,5 @@
 import { TECH_BY_ID, type TechState, techFraction, techNeeds } from "../../../shared/data/tech";
+import { t } from "../../../shared/i18n/t";
 import { cargoPanel, chip } from "../../campaign/cargoPanel";
 import { C } from "../HoloUI";
 import { label } from "../pages/chrome";
@@ -7,9 +8,9 @@ import { doneLine, pct } from "./techText";
 
 /** The headline of a nexus page: what the room researches. */
 export function nexusStatus(s: TechState): [string, string] {
-  if (s.sandbox) return ["MODO LIBRE · TODO DESBLOQUEADO", C.ok];
-  if (!s.active) return ["SIN INVESTIGACIÓN · ELIGE UNA (K)", C.amber];
-  return [`INVESTIGANDO · ${pct(techFraction(s, s.active))}`, C.ok];
+  if (s.sandbox) return [t("holoGuide.tFree"), C.ok];
+  if (!s.active) return [t("holoMap.xNoneHead"), C.amber];
+  return [t("holoMap.xResearchingPct", { pct: pct(techFraction(s, s.active)) }), C.ok];
 }
 
 /**
@@ -18,13 +19,11 @@ export function nexusStatus(s: TechState): [string, string] {
  */
 export function nexusPanel(c: HoloContext) {
   const { ui, tech } = c;
-  label(ui, `INVESTIGACIÓN DE LA SALA · ${doneLine(tech).toUpperCase()}`, 36, 250);
+  label(ui, t("holoMap.xRoom", { done: doneLine(tech).toUpperCase() }), 36, 250);
   if (tech.sandbox || !tech.active) {
-    const text = tech.sandbox
-      ? "Sala en modo libre: todas las recetas están desbloqueadas."
-      : "Ninguna investigación en marcha: elige una en el árbol y entrega aquí sus materiales.";
+    const text = tech.sandbox ? t("holoMap.xFreeText") : t("holoMap.xNoneText");
     ui.wrap(text, 36, 284, 380, 20, { size: 15, color: tech.sandbox ? C.ok : C.amber });
-    ui.button("tree", "ÁRBOL · K", 436, 270, 196, 40, true, C.cyan);
+    ui.button("tree", t("holoMap.xTree"), 436, 270, 196, 40, true, C.cyan);
     return cargoPanel(c, 350);
   }
   const share = techFraction(tech, tech.active);
@@ -36,7 +35,7 @@ export function nexusPanel(c: HoloContext) {
     any ||= got < need && (c.inventory[item] ?? 0) > 0;
     chip(c, item, need, got, 36 + (i % 2) * 306, 306 + Math.floor(i / 2) * 38, `op:contribute:${item}`);
   });
-  ui.button("op:contribute", "ENTREGAR TODO", 36, 386, 380, 36, any, C.ok);
-  ui.button("tree", "ÁRBOL · K", 432, 386, 200, 36, true, C.cyan);
+  ui.button("op:contribute", t("holoMap.xDeliverAll"), 36, 386, 380, 36, any, C.ok);
+  ui.button("tree", t("holoMap.xTree"), 432, 386, 200, 36, true, C.cyan);
   cargoPanel(c, 446);
 }

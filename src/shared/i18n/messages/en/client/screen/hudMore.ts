@@ -1,0 +1,33 @@
+import type { Messages } from "../../../../t";
+import type { hudMore as es } from "../../../es/client/screen/hudMore";
+
+export const hudMore: Messages<typeof es> = {
+  chatTeam: "TEAM",
+  chatPlaceholder: "Message to the team · /help",
+  chatEnter: "opens the chat · Esc cancels",
+  finderHead: "N   /   SEARCH + CALCULATE",
+  finderClose: "TAB  CLOSE",
+  finderNone: "No results",
+  finderScope: "Items · techs · operations",
+  finderUnits: "{n} QTY",
+  finderCard: "↵ Entry",
+  finderTech: "↵ Tech",
+  finderRecipe: "Shift ↵ Recipe · Alt ↵ ×1",
+  finderBuild: "Ctrl ↵ Build",
+  pinned: "Pinned",
+  unpinned: "Unpinned",
+  pinToast: "{item} · {state} · {n}",
+  barToast: "Quick bar {n}/3",
+  pinName: "Marker name",
+  pinHintDel: "DELETE removes for all    ·    TAB cancel",
+  pinLimit: "Marker limit reached · TAB exit",
+  pinHint: "← → color    ·    ENTER share    ·    TAB cancel",
+  overload: "Overload",
+  capacity: "CAPACITY",
+  demand: "DEMAND",
+  taskAdd: "＋ TASK",
+  taskAddN: "＋ TASK ×{n}",
+  tasksTitle: "TASKS  {page}     ALT+J · CLEAR",
+  wristOnline: "SYSTEMS ONLINE",
+  captureHint: "Click to play  ·  Esc for options",
+};

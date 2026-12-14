@@ -1,5 +1,8 @@
 import type { MachineType } from "../data/machines";
 import { refineRecipe } from "../data/production/refining";
+import { EN_FLUIDS } from "../i18n/catalog/en/fluids";
+import { localize } from "../i18n/localize";
+import { t } from "../i18n/t";
 import { isLab } from "../physics/catalog";
 
 /**
@@ -9,15 +12,20 @@ import { isLab } from "../physics/catalog";
  */
 export type FluidKind = "water" | "gas";
 
-export const FLUIDS: Record<FluidKind, { name: string; upper: string; color: string }> = {
-  water: { name: "Agua", upper: "AGUA", color: "#38c8ff" },
-  gas: { name: "Gas estrático", upper: "GAS", color: "#a0ff2e" },
-};
+export const FLUIDS: Record<FluidKind, { name: string; upper: string; color: string }> = localize(
+  "fluids",
+  {
+    water: { name: "Agua", upper: "AGUA", color: "#38c8ff" },
+    gas: { name: "Gas estrático", upper: "GAS", color: "#a0ff2e" },
+  },
+  { en: EN_FLUIDS },
+  ["name", "upper"],
+);
 
 export const isFluid = (v: unknown): v is FluidKind => v === "water" || v === "gas";
 
 /** Why a pipe may not join two networks of different fluids. */
-export const MIX_REASON = "No se puede mezclar Agua y Gas en la misma tubería";
+export const MIX_REASON = () => t("build.fluidMix");
 
 /** What a machine does with its pipe's fluid: gives it out, takes it in, holds it either way, or only carries it. */
 export type FluidRole = "source" | "sink" | "buffer" | "none";

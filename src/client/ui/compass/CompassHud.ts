@@ -1,3 +1,5 @@
+import { getLocale } from "../../../shared/i18n/locale";
+import { t } from "../../../shared/i18n/t";
 import { bearing, type CompassMark, distanceLabel, heading } from "./compassMarks";
 
 const H = 64;
@@ -5,7 +7,8 @@ const H = 64;
 const ROWS = [47, 58];
 /** Degrees from the center to either end of the bar. */
 const HALF_FOV = 95;
-const POINTS = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
+/** Cardinal points, clockwise from north (only SW, W and NW are written differently per language). */
+const points = () => ["N", "NE", "E", "SE", "S", t("hud.pointSW"), t("hud.pointW"), t("hud.pointNW")];
 
 /**
  * The holographic compass across the top of the screen: the cardinal points aligned with the tactical map's north
@@ -37,7 +40,7 @@ export class CompassHud {
     const shown = marks
       .map((m) => ({ m, rel: wrap(bearing(at, m.x, m.z) - head), d: Math.hypot(m.x - at.x, m.z - at.z) }))
       .filter((s) => Math.abs(s.rel) <= HALF_FOV && s.d > 2);
-    const key = `${head.toFixed(1)}|${shown.map((s) => `${s.m.tag}${s.rel.toFixed(1)}${distanceLabel(s.d)}`).join()}`;
+    const key = `${getLocale()}|${head.toFixed(1)}|${shown.map((s) => `${s.m.tag}${s.rel.toFixed(1)}${distanceLabel(s.d)}`).join()}`;
     if (key === this.last || !this.g) return;
     this.last = key;
     this.draw(this.g, head, shown);
@@ -59,7 +62,7 @@ export class CompassHud {
       g.fillRect(x(rel) - 0.5, major ? 14 : 18, 1, major ? 10 : 5);
       if (!major) continue;
       g.font = `${a % 90 === 0 ? 700 : 600} ${a % 90 === 0 ? 14 : 11}px ui-monospace, monospace`;
-      g.fillText(POINTS[a / 45] ?? "", x(rel), 34);
+      g.fillText(points()[a / 45] ?? "", x(rel), 34);
     }
     g.globalAlpha = 1;
     for (const { m, rel } of [...shown].sort((p, q) => q.d - p.d)) this.pip(g, m, x(rel));

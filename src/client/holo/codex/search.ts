@@ -2,17 +2,20 @@ import { ALL_PHASES } from "../../../shared/campaign/phases";
 import { codexOf } from "../../../shared/codex/itemCodex";
 import { ITEMS, type ItemId } from "../../../shared/data/items";
 import { MACHINES, machineFor } from "../../../shared/data/machines";
+import { onLocale } from "../../../shared/i18n/locale";
+import { t } from "../../../shared/i18n/t";
 import { C } from "../HoloUI";
 import { fold, type HoloContext } from "../pages/context";
 import type { ScrollList } from "../pages/scroll/scrollList";
 
 let index: ReturnType<typeof buildIndex> | undefined;
+onLocale(() => (index = undefined)); // names and texts are indexed in the language they are read in
 function buildIndex() {
   return (Object.keys(ITEMS) as ItemId[]).map((item) => {
     const d = ITEMS[item],
       m = machineFor(item),
       entry = codexOf(item);
-    const energy = d.fuelMJ || (m && MACHINES[m].outputKW) ? "energía electricidad" : "";
+    const energy = d.fuelMJ || (m && MACHINES[m].outputKW) ? t("holo.cxEnergyWords") : "";
     const products = entry.uses.filter((u) => u.kind === "product").map((u) => u.label);
     return {
       item,
@@ -32,8 +35,8 @@ export function matches(raw: string) {
 export function searchView({ ui, time }: HoloContext, list: ScrollList, query: string, typing: boolean) {
   const results = matches(query);
   const cursor = typing && time % 1 < 0.5 ? "▏" : "";
-  ui.button("lookup", (query || "Escribe un nombre, producto o función") + cursor, 220, 108, 810, 50, true, C.cyan, 21);
-  ui.text(`${results.length} RESULTADOS`, 1244, 133, { size: 17, color: C.dim, align: "right" });
+  ui.button("lookup", (query || t("holo.cxSearchHint")) + cursor, 220, 108, 810, 50, true, C.cyan, 21);
+  ui.text(t("holo.cxResults", { n: results.length }), 1244, 133, { size: 17, color: C.dim, align: "right" });
   const start = list.fit(query, results.length, 8);
   results.slice(start, start + 8).forEach((item, i) => {
     const y = 183 + i * 59;
@@ -45,12 +48,12 @@ export function searchView({ ui, time }: HoloContext, list: ScrollList, query: s
     ui.text("›", 1180, y + 28, { size: 25, color: C.cyan });
   });
   list.draw(ui);
-  if (!results.length) ui.text("Sin coincidencias · prueba gas, energía o polímero", 220, 244, { size: 22 });
+  if (!results.length) ui.text(t("holo.cxNoMatch"), 220, 244, { size: 22 });
 }
 export function cargoView({ ui, campaign }: HoloContext, n: number) {
   const phase = ALL_PHASES[n - 1]!;
-  ui.text(`CARGAMENTO DE FASE ${n}  /  ${phase.name}`, 220, 133, { size: 26, bold: true });
-  ui.text("Entrega los materiales en un Nexo (E o cinta) y completa los objetivos para lanzar la fase.", 36, 213, {
+  ui.text(t("holo.cxCargo", { n, name: phase.name }), 220, 133, { size: 26, bold: true });
+  ui.text(t("holo.cxDeliver"), 36, 213, {
     size: 20,
   });
   for (const [i, [id, count]] of Object.entries(phase.cargo).entries()) {

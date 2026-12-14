@@ -1,3 +1,5 @@
+import { t } from "../../shared/i18n/t";
+
 /** Keyboard-only entry keeps pointer lock and prevents gameplay shortcuts while typing. */
 export function entry(title: string, max: number, value = "", readOnly = false) {
   return new Promise<string | undefined>((resolve) => {
@@ -12,7 +14,7 @@ export function entry(title: string, max: number, value = "", readOnly = false) 
     field.readOnly = readOnly;
     field.setAttribute("aria-label", title);
     const hint = document.createElement("small");
-    hint.textContent = readOnly ? "Ctrl+C copiar · Enter cerrar" : "Enter guardar · Esc cancelar";
+    hint.textContent = t(readOnly ? "fieldMore.beCopy" : "fieldMore.beSave");
     panel.append(title, field, hint);
     document.body.append(panel);
     field.focus();

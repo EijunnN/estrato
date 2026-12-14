@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { t } from "../../shared/i18n/t";
 import type { Inventory, MachineState, PipeState } from "../../shared/net/protocol";
 import { fluidLookup } from "../../shared/refining/fluidNet";
 import type { RouteStyle } from "../../shared/routing/route";
@@ -161,7 +162,7 @@ export class PipeMode {
   private takeUp(input: Input): boolean {
     const p = this.pipes.aim(this.o, this.d, 8);
     if (!p) return false;
-    this.prompt = { key: "E", label: `Quitar tubería · devuelve ${p.cost} tuberías` };
+    this.prompt = { key: "E", label: t("fieldMore.ppRemove", { n: p.cost }) };
     if (input.pressed("interact")) this.net.send({ t: "unpipe", pipe: p.id });
     return true;
   }
@@ -170,7 +171,7 @@ export class PipeMode {
     this.material.uniforms.uColor!.value.copy(!target || target.check.ok ? OK : BAD);
     this.material.uniforms.uTime!.value = this.time;
     // Already joined: the real pipe is there, no need for a red copy over it.
-    this.preview.visible = !!path && !(target && !target.check.ok && target.check.reason === "Ya están conectados");
+    this.preview.visible = !!path && !(target && !target.check.ok && target.check.reason === t("rules.alreadyLinked"));
     this.rebuildIn -= 1 / 60;
     if (path && this.rebuildIn <= 0) {
       this.rebuildIn = 1 / 30;

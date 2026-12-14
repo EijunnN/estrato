@@ -1,6 +1,9 @@
 import type { ItemId } from "../data/items";
 import type { Cost } from "../data/recipes";
+import { EN_PHASES } from "../i18n/catalog/en/campaign/phases";
+import { t } from "../i18n/t";
 import { EXPANSION_PHASES, EXPANSIONS } from "./expansions";
+import { localizePhase } from "./phaseText";
 
 /**
  * The co-op campaign "Control Orbital · Proyecto Estrato": four phases the whole room plays through together. Each
@@ -97,6 +100,8 @@ export const PHASES: readonly PhaseDef[] = [
   },
 ];
 
+for (const [i, p] of PHASES.entries()) localizePhase(p, EN_PHASES[i]!);
+
 export const LAST_PHASE = PHASES.length;
 export const ALL_PHASES = [...PHASES, ...EXPANSION_PHASES];
 export { ENERGY_PHASE, QUANTUM_PHASE } from "./expansions";
@@ -181,4 +186,4 @@ export const selfSealing = (s: CampaignState) =>
 export const isObjectiveId = (v: unknown): v is ObjectiveId => typeof v === "string" && OBJECTIVE_IDS.has(v);
 
 /** The badge the final launch awards. */
-export const COLONY_BADGE = "COLONIA ESTRATO OPERATIVA";
+export const colonyBadge = () => t("campaign.colonyBadge");

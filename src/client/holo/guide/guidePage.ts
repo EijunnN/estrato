@@ -1,4 +1,5 @@
 import type { TechState } from "../../../shared/data/tech";
+import { type MsgKey, t } from "../../../shared/i18n/t";
 import { C } from "../HoloUI";
 import type { HoloContext, Page } from "../pages/context";
 import { ANIM, drawGuideAnim } from "./guideAnim";
@@ -43,10 +44,10 @@ function card({ ui }: HoloContext, x: number, y: number, w: number, h: number) {
   ui.fill(x, y, w, h, CARD);
   ui.stroke(x, y, w, h, "rgba(79,224,255,0.22)", 1);
 }
-const POINTS: Array<[keyof Pick<Guide, "what" | "how" | "why">, string, string]> = [
-  ["what", "FUNCIÓN", C.cyan],
-  ["how", "CÓMO MONTARLO", C.amber],
-  ["why", "POR QUÉ IMPORTA", C.ok],
+const POINTS: Array<[keyof Pick<Guide, "what" | "how" | "why">, MsgKey, string]> = [
+  ["what", "holoGuide.gWhat", C.cyan],
+  ["how", "holoGuide.gHow", C.amber],
+  ["why", "holoGuide.gWhy", C.ok],
 ];
 
 /**
@@ -54,15 +55,17 @@ const POINTS: Array<[keyof Pick<Guide, "what" | "how" | "why">, string, string]>
  * technology is researched); on the right an animated schematic redrawn every frame and three short points.
  */
 export const guidePage: Page = {
-  hint: "CLIC elegir guía · RUEDA cambiar · G cerrar",
+  get hint() {
+    return t("holoGuide.gHint");
+  },
   draw(c) {
     const { ui, sel, tech } = c;
     sel.guide = Math.min(Math.max(0, sel.guide), GUIDES.length - 1);
     // Solid cards behind the list and the three points: the text stays readable whatever the world shows behind.
-    ui.button("lookup", "BUSCAR ÍTEM / MÁQUINA (CÓDICE)", 24, 614, 384, 42, true, C.cyan, 16);
+    ui.button("lookup", t("holoGuide.gLookup"), 24, 614, 384, 42, true, C.cyan, 16);
     card(c, 22, 90, 386, 122 + GUIDES.length * ROW - 90 + 4);
     card(c, ANIM.x - 12, ANIM.y + ANIM.h + 8, ANIM.w + 24, 3 * 56 + 6);
-    ui.text("GUÍAS TÁCTICAS · R·I·G", 36, 108, { size: 13, bold: true, color: C.dim });
+    ui.text(t("holoGuide.gList"), 36, 108, { size: 13, bold: true, color: C.dim });
     GUIDES.forEach((g, i) => {
       const y = 122 + i * ROW;
       const active = i === sel.guide;
@@ -80,7 +83,7 @@ export const guidePage: Page = {
       ui.text(g.tag, 80, y + 30, { size: 11, color: C.dim });
       if (!isNew(i, g, tech)) return;
       ui.fill(334, y + 12, 58, 20, C.amber);
-      ui.text("NUEVA", 363, y + 23, { size: 11, bold: true, align: "center", color: "#1b0d03" });
+      ui.text(t("holoGuide.gNew"), 363, y + 23, { size: 11, bold: true, align: "center", color: "#1b0d03" });
     });
     const g = GUIDES[sel.guide]!;
     markSeen(sel.guide);
@@ -90,7 +93,7 @@ export const guidePage: Page = {
     ui.brackets(ANIM.x, ANIM.y, ANIM.w, ANIM.h, C.cyan, 18, 2);
     POINTS.forEach(([field, name, color], i) => {
       const y = ANIM.y + ANIM.h + 22 + i * 56;
-      ui.text(name, ANIM.x, y + 8, { size: 12, bold: true, color });
+      ui.text(t(name as never), ANIM.x, y + 8, { size: 12, bold: true, color });
       ui.wrap(g[field], ANIM.x + 150, y + 8, ANIM.w - 150, 20, { size: 15 });
     });
   },

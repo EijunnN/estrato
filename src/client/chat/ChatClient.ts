@@ -1,4 +1,5 @@
 import { CHAT_COMMANDS, type ChatLine } from "../../shared/chat/chat";
+import { t } from "../../shared/i18n/t";
 import type { NetClient } from "../net/NetClient";
 import { ChatView } from "./chatView";
 
@@ -76,7 +77,7 @@ export class ChatClient {
 
   private say(text: string) {
     if (text.toLowerCase() !== "/help") return this.net.send({ t: "chat", text });
-    for (const [cmd, what] of [["Enter", "abre el chat · Esc cancela"], ...CHAT_COMMANDS])
+    for (const [cmd, what] of [["Enter", t("hudMore.chatEnter")], ...CHAT_COMMANDS])
       this.add({ id: this.local--, kind: "system", tone: "note", text: `${cmd}: ${what}` });
   }
 

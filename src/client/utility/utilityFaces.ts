@@ -1,4 +1,5 @@
 import { MACHINES } from "../../shared/data/machines";
+import { t } from "../../shared/i18n/t";
 import type { MachineState } from "../../shared/net/protocol";
 import { UTILITY } from "../../shared/utility/catalog";
 import type { MachineLook } from "../machines/MachineView";
@@ -24,28 +25,28 @@ export function utilityFace(m: MachineState, power: number): ScreenFace {
   const low = m.working && power < 0.99;
   const tone = !m.powered ? "off" : low ? "warn" : "ok";
   const status = !m.powered
-    ? "SIN RED"
+    ? t("fieldUi.faceNoGrid")
     : low
-      ? `ENERGÍA ${Math.round(power * 100)} %`
+      ? t("fieldUi.facePowerPct", { n: Math.round(power * 100) })
       : m.type === "floodlight"
-        ? "ENCENDIDA"
-        : "BARRIENDO";
+        ? t("fieldUi.ufLit")
+        : t("fieldUi.ufSweeping");
   if (m.type === "floodlight")
     return {
       tone,
       status,
-      big: m.working ? "LUZ" : "—",
+      big: m.working ? t("fieldUi.ufLight") : "—",
       side: `${kw} kW`,
       bar: m.working ? power : 0,
-      note: "E · apagar",
+      note: t("fieldUi.ufTurnOff"),
       rows: [],
     };
   const n = radarCounts(m);
   return {
     ...{ tone, status, big: `${UTILITY.RADAR_RADIUS} m`, side: `${kw} kW`, bar: m.working ? power : 0, note: "" },
     rows: [
-      ["Yacim.", String(n.deposits)],
-      ["Núcleos", String(n.cores)],
+      [t("fieldUi.ufDeposits"), String(n.deposits)],
+      [t("fieldUi.ufCores"), String(n.cores)],
     ],
   };
 }

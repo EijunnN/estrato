@@ -1,4 +1,4 @@
-import { LAUNCHED, OBJECTIVE_DONE, OBJECTIVES_MET, PHASE_BRIEF, READY_TO_LAUNCH } from "../../shared/campaign/comms";
+import { COMMS, LAUNCHED, OBJECTIVE_DONE, PHASE_BRIEF } from "../../shared/campaign/comms";
 import { type ContractTech, EXPANSION_PHASES, EXPANSIONS } from "../../shared/campaign/expansions";
 import {
   type CampaignState,
@@ -13,14 +13,17 @@ import {
 } from "../../shared/campaign/phases";
 import { ITEMS, type ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
+import { t } from "../../shared/i18n/t";
 import { CAMPAIGN_KINDS, type CampaignClientMsg } from "../../shared/net/campaignMsgs";
 import type { ClientMsg, MachineState, ServerMsg } from "../../shared/net/protocol";
+import { announce } from "../presence/Outbox";
 import type { ServerPlayer } from "../state/players";
 import { type CampaignWorld, deedsSeen, objectiveMet } from "./detect";
 
 export interface CampaignDeps {
   send(p: ServerPlayer, msg: ServerMsg): void;
   broadcast(msg: ServerMsg): void;
+  announce?(write: () => ServerMsg): void;
   grantExpansion?(id: ContractTech): void;
   syncInventory(p: ServerPlayer): void;
   machine(id: number): MachineState | undefined;
@@ -53,23 +56,19 @@ export class CampaignSystem {
     if (nexus && msg.t === "phase_begin" && this.state.completed && EXPANSIONS[phase]) {
       this.state = { ...freshCampaign(), phase, flags: this.state.flags };
       this.d.grantExpansion?.(EXPANSIONS[phase].tech);
-      this.say(PHASE_BRIEF[phase]!);
+      this.say(() => PHASE_BRIEF[phase]!);
       return this.publish();
     }
-    const why = !nexus
-      ? "Acércate a un Nexo de investigación"
-      : msg.t === "phase_launch"
-        ? this.launch(p, nexus)
-        : null;
+    const why = !nexus ? t("room.nearNexus") : msg.t === "phase_launch" ? this.launch(p, nexus) : null;
     if (nexus && msg.t === "phase_deliver")
       this.contribute(p, typeof msg.item === "string" && msg.item in ITEMS ? msg.item : null);
     if (why) this.d.send(p, { t: "built", ok: false, reason: why });
   }
 
-  /** A player joined: the briefing of the phase in play (or the final word). */
+  /** A player joined: the briefing of the phase in play (or the final word), in their language (a hello). */
   greet(p: ServerPlayer) {
-    const text = this.state.completed ? LAUNCHED[this.state.phase]! : PHASE_BRIEF[this.state.phase]!;
-    this.d.send(p, { t: "comms", text });
+    const { completed, phase } = this.state;
+    this.d.send(p, { t: "comms", text: (completed ? LAUNCHED : PHASE_BRIEF)[phase]! });
   }
 
   needs(item: ItemId): number {
@@ -95,8 +94,8 @@ export class CampaignSystem {
       moved += this.add(it, n);
     }
     if (moved <= 0) {
-      const what = item ? ITEMS[item].name : "ningún material";
-      this.d.send(p, { t: "built", ok: false, reason: `El cargamento no necesita ${what} o no llevas` });
+      const reason = item ? t("room.cargoNoItem", { item: ITEMS[item].name }) : t("room.cargoNoAny");
+      this.d.send(p, { t: "built", ok: false, reason });
       return 0;
     }
     this.d.syncInventory(p);
@@ -108,15 +107,15 @@ export class CampaignSystem {
   launch(p: ServerPlayer, nexus: MachineState): string | null {
     this.check();
     const s = this.state;
-    if (s.completed) return "La campaña ya está completada";
-    if (!objectivesMet(s)) return "Faltan objetivos operativos de la fase";
-    if (!phaseReady(s)) return "El cargamento de fase no está completo";
+    if (s.completed) return t("room.campaignDone");
+    if (!objectivesMet(s)) return t("room.objectivesMissing");
+    if (!phaseReady(s)) return t("room.cargoIncomplete");
     const phase = s.phase;
     if (phase >= LAST_PHASE) s.completed = true;
     else this.state = { ...freshCampaign(), phase: phase + 1, flags: s.flags };
     this.d.broadcast({ t: "phaseLaunched", phase, nexusId: nexus.id, by: p.info.name });
-    this.say(LAUNCHED[phase]!);
-    if (!this.state.completed) this.say(PHASE_BRIEF[this.state.phase]!);
+    this.say(() => LAUNCHED[phase]!);
+    if (!this.state.completed) this.say(() => PHASE_BRIEF[this.state.phase]!);
     this.checkIn = 0;
     this.publish();
     return null;
@@ -140,11 +139,11 @@ export class CampaignSystem {
     for (const o of phaseDef(s).objectives) {
       if (s.done.includes(o.id) || !objectiveMet(o.id, w)) continue;
       s.done.push(o.id);
-      this.say(OBJECTIVE_DONE[o.id]);
-      if (objectivesMet(s)) this.say(phaseReady(s) ? READY_TO_LAUNCH : OBJECTIVES_MET);
+      this.say(() => OBJECTIVE_DONE[o.id]);
+      if (objectivesMet(s)) this.say(() => (phaseReady(s) ? COMMS.ready : COMMS.objectivesMet));
       changed = true;
     }
-    if (selfSealing(s)) this.say(LAUNCHED[s.phase]!);
+    if (selfSealing(s)) this.say(() => LAUNCHED[s.phase]!);
     s.completed ||= selfSealing(s);
     if (changed) this.publish();
   }
@@ -177,7 +176,7 @@ export class CampaignSystem {
     if (take <= 0) return 0;
     const before = phaseReady(this.state);
     this.state.cargo[item] = (this.state.cargo[item] ?? 0) + take;
-    if (!before && phaseReady(this.state)) this.say(READY_TO_LAUNCH);
+    if (!before && phaseReady(this.state)) this.say(() => COMMS.ready);
     return take;
   }
 
@@ -187,8 +186,9 @@ export class CampaignSystem {
     return Math.hypot(p.state.x - m.x, p.state.z - m.z) <= MACHINES.nexus.radius + USE_REACH ? m : null;
   }
 
-  private say(text: string) {
-    this.d.broadcast({ t: "comms", text });
+  /** A transmission from Orbital Control, read by each player in their language. */
+  private say(text: () => string) {
+    announce(this.d, () => ({ t: "comms", text: text() }));
   }
 
   private publish() {

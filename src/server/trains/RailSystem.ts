@@ -1,5 +1,6 @@
 import type { ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
+import { t } from "../../shared/i18n/t";
 import type { MachineState } from "../../shared/net/protocol";
 import { RAIL } from "../../shared/trains/railCurve";
 import { checkRail, pillarProbe, type RailState } from "../../shared/trains/rails";
@@ -37,8 +38,8 @@ export class RailSystem {
   rail(p: ServerPlayer, a: number, b: number) {
     const ma = this.machines.all.get(a);
     const mb = this.machines.all.get(b);
-    if (!ma || !mb) return this.fail(p, "Eso ya no existe");
-    if (!this.near(p, ma) || !this.near(p, mb)) return this.fail(p, "Acércate más");
+    if (!ma || !mb) return this.fail(p, t("fleet.gone"));
+    if (!this.near(p, ma) || !this.near(p, mb)) return this.fail(p, t("fleet.getCloser"));
     const c = checkRail(this.d.world, ma, mb, this.net.all.values(), p.inventory);
     if (!c.ok) return this.fail(p, c.reason);
     this.lay(p, ma.id, c.aPort, mb.id, c.bPort, c.path.length, c.cost);
@@ -48,8 +49,8 @@ export class RailSystem {
   /** Place a pillar at (x, z) and lay a rail to it from `from`: both or neither. */
   pillar(p: ServerPlayer, from: number, x: number, z: number) {
     const mf = this.machines.all.get(from);
-    if (!mf) return this.fail(p, "Eso ya no existe");
-    if (!this.near(p, mf)) return this.fail(p, "Acércate más");
+    if (!mf) return this.fail(p, t("fleet.gone"));
+    if (!this.near(p, mf)) return this.fail(p, t("fleet.getCloser"));
     const probe = pillarProbe(this.d.world, mf, x, z, this.d.floorY?.(x, z, p.state.y));
     const c = checkRail(this.d.world, mf, probe, this.net.all.values(), p.inventory, 1);
     if (!c.ok) return this.fail(p, c.reason);
@@ -65,8 +66,8 @@ export class RailSystem {
     const ends = rail ? [this.machines.all.get(rail.a), this.machines.all.get(rail.b)] : [];
     if (!rail || !ends.some((m) => m && this.near(p, m))) return;
     const r = this.removal([rail]);
-    if (!r) return this.fail(p, "Un tren circula por esta vía");
-    if (!this.d.fits(p, r.back)) return this.fail(p, "Inventario lleno: no caben las vías");
+    if (!r) return this.fail(p, t("fleet.trainOnTrack"));
+    if (!this.d.fits(p, r.back)) return this.fail(p, t("fleet.invFullRails"));
     r.apply();
     for (const [item, n] of r.back) this.d.give(p, item, n);
   }

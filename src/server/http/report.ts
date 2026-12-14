@@ -1,5 +1,8 @@
+import { type Locale, withLocale } from "../../shared/i18n/locale";
+import { t } from "../../shared/i18n/t";
 import { sanitizeRoom } from "../../shared/util/math";
 import type { ReportInput, ReportStore } from "../persist/ReportStore";
+import { requestLang } from "./lang";
 
 /** Limits of POST /api/report. */
 export const REPORT = {
@@ -19,13 +22,13 @@ const CONTEXT_KEYS = ["x", "y", "z", "day", "quality", "screen", "ua", "lang", "
 
 /** A report from the request body, or why it is refused (shown to the player as it is). */
 export function parseReport(raw: unknown): ReportInput | string {
-  if (!raw || typeof raw !== "object") return "Reporte inválido.";
+  if (!raw || typeof raw !== "object") return t("files.badReport");
   const r = raw as Record<string, unknown>;
   const kind = typeof r.kind === "string" && KINDS.has(r.kind) ? (r.kind as ReportInput["kind"]) : null;
-  if (!kind) return "Elige un tipo de reporte.";
+  if (!kind) return t("files.pickKind");
   const message = typeof r.message === "string" ? r.message.trim() : "";
-  if (message.length < REPORT.MIN) return `Escribe al menos ${REPORT.MIN} caracteres.`;
-  if (message.length > REPORT.MAX) return `Máximo ${REPORT.MAX} caracteres.`;
+  if (message.length < REPORT.MIN) return t("files.tooShort", { min: REPORT.MIN });
+  if (message.length > REPORT.MAX) return t("files.tooLong", { max: REPORT.MAX });
   const player = (typeof r.player === "string" ? r.player.trim().slice(0, 20) : "") || "Anónimo";
   const room = sanitizeRoom(typeof r.room === "string" ? r.room : null);
   const context: Record<string, string | number> = {};
@@ -62,7 +65,9 @@ export class RateLimiter {
   }
 }
 
-const fail = (status: number, error: string) => Response.json({ error }, { status });
+/** An error body written in the language of the request (`?lang=`). */
+const fail = (lang: Locale, status: number, error: () => string) =>
+  Response.json({ error: withLocale(lang, error) }, { status });
 
 /**
  * POST /api/report: the Reportar button. `ip` is who sent it (the proxy's X-Forwarded-For when TRUST_PROXY=1,
@@ -70,21 +75,22 @@ const fail = (status: number, error: string) => Response.json({ error }, { statu
  */
 export function reportHandler(store: ReportStore | null, limiter = new RateLimiter(REPORT.PER_IP, REPORT.WINDOW_MS)) {
   return async (req: Request, ip: string): Promise<Response> => {
-    if (!store) return fail(503, "Los reportes no están disponibles ahora.");
+    const lang = requestLang(req);
+    if (!store) return fail(lang, 503, () => t("files.reportsDown"));
     if (Number(req.headers.get("content-length") ?? 0) > REPORT.BODY)
-      return fail(413, "El reporte es demasiado largo.");
+      return fail(lang, 413, () => t("files.reportBig"));
     const text = await req.text();
-    if (text.length > REPORT.BODY) return fail(413, "El reporte es demasiado largo.");
+    if (text.length > REPORT.BODY) return fail(lang, 413, () => t("files.reportBig"));
     let body: unknown;
     try {
       body = JSON.parse(text);
     } catch {
-      return fail(400, "Reporte inválido.");
+      return fail(lang, 400, () => t("files.badReport"));
     }
-    const report = parseReport(body);
-    if (typeof report === "string") return fail(400, report);
+    const report = withLocale(lang, () => parseReport(body));
+    if (typeof report === "string") return fail(lang, 400, () => report);
     if (store.countSince(Date.now() - 3_600_000) >= REPORT.PER_HOUR || !limiter.take(ip))
-      return fail(429, "Has enviado muchos reportes seguidos; inténtalo en unos minutos.");
+      return fail(lang, 429, () => t("files.tooMany"));
     return Response.json({ id: store.add(report) }, { status: 201 });
   };
 }

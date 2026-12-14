@@ -1,6 +1,7 @@
 import { MACHINES, STANDBY_TYPES } from "../data/machines";
 import { beltTier, isFilterRule, portKindOf } from "../data/ports";
 import { isDeck, isStructureType, isUpright, riseOf, STRUCTURE } from "../data/structures";
+import { t } from "../i18n/t";
 import type { LogicCfg } from "../logic/fields";
 import { LOGIC_TYPES, sanitizeLogic, sanitizeText } from "../logic/logic";
 import { isDroneMode } from "../net/droneMsgs";
@@ -131,7 +132,7 @@ export function encodeBlueprint(bp: Blueprint) {
   );
 }
 export function decodeBlueprint(raw: string): { ok: true; bp: Blueprint } | { ok: false; reason: string } {
-  const fail = { ok: false, reason: "Código inválido o fuera de los límites del plano" } as const;
+  const fail = { ok: false, reason: t("build.badCode") } as const;
   if (typeof raw !== "string" || raw.length > MAX_CODE_LENGTH || !raw.startsWith(PREFIX)) return fail;
   const code = raw.slice(PREFIX.length);
   if (!/^[\w-]+$/.test(code)) return fail;

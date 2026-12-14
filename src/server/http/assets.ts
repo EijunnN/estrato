@@ -36,7 +36,7 @@ function load(path: string, root: string): Cached | null {
  */
 export function serveAsset(req: Request, root = "."): Response | null {
   const path = new URL(req.url).pathname;
-  if (!ASSET.test(path) && !/^\/assets\/aura\/[a-z0-9_]+\.mp3$/.test(path)) return null;
+  if (!ASSET.test(path) && !/^\/assets\/aura\/(en\/)?[a-z0-9_]+\.mp3$/.test(path)) return null;
   const a = load(path, root);
   if (!a) return new Response("Not found", { status: 404 });
   const headers: Record<string, string> = {

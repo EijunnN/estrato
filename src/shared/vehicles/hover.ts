@@ -1,6 +1,7 @@
 import { WORLD } from "../data/constants";
 import { MACHINES } from "../data/machines";
 import { toWorld } from "../data/structures";
+import { t } from "../i18n/t";
 import { machineGroundY } from "../rules/placement";
 import type { RoverState } from "./rover";
 import { blocked, height, type Road } from "./roverPhysics";
@@ -16,7 +17,8 @@ export const HOVER = {
   ...{ TANK: 400, COST: 0.1, BOOST_COST: 2.5, TRUNK: 400, PAD_REACH: 2.6 },
 } as const;
 export const isHover = (r: Pick<RoverState, "kind">) => r.kind === "hover";
-export const NO_CHARGE = "Sin carga · apárcalo sobre una estación de recarga";
+/** Why a hover with no charge stays put. */
+export const NO_CHARGE = () => t("build.noCharge");
 /** The four thruster pods in the hull's frame (nose -Z, like the Rover): front left, front right, rear left, rear right. */
 export const PODS = [
   [-1.55, -1.75],
@@ -40,12 +42,12 @@ export function hoverSurface(d: Road, p: Pose) {
   const pitch = Math.atan2(fl + fr - bl - br, 7) * 0.5;
   const roll = Math.atan2(fr + br - fl - bl, 6.2) * 0.5;
   let reason: string | undefined;
-  if (y - p.y > HOVER.STEP) reason = "Pared demasiado alta";
+  if (y - p.y > HOVER.STEP) reason = t("build.wallTooHigh");
   for (const m of d.machines) {
     if (reason || m.type === "hover_pad") continue; // it parks over its station
     const base = machineGroundY(m, d.world);
     if (Math.hypot(p.x - m.x, p.z - m.z) < 1.7 + MACHINES[m.type].radius && y - 0.4 < base + MACHINES[m.type].height)
-      if (y + 1.6 > base) reason = "Máquina en medio";
+      if (y + 1.6 > base) reason = t("build.machineInWay");
   }
   const clear = { ...d, machines: [] };
   for (const offset of [-1.4, 0, 1.4]) {

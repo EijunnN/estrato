@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { MACHINES } from "../../../shared/data/machines";
+import { t } from "../../../shared/i18n/t";
 import type { Inventory, MachineState } from "../../../shared/net/protocol";
 import { checkPlacement } from "../../../shared/rules/placement";
 import { RAIL, type RailPath, railEnd } from "../../../shared/trains/railCurve";
@@ -23,7 +24,6 @@ const OK = new THREE.Color("#5dc8ff");
 const BAD = new THREE.Color("#ff5040");
 const PICK_REACH = RAIL.MAX_SPAN + 8; // stations and pillars can be picked from this far
 const HOLD = 0.45; // X must be held this long to take a rail up
-
 /**
  * Laying railway track by hand: click a station or pillar to start, then a hologram track follows to the station or
  * pillar under the crosshair, or to a hologram pillar on the ground or the water (click places it and goes on from
@@ -100,12 +100,13 @@ export class RailMode {
     if (!from) {
       this.from = null;
       this.draw(null, null);
+      const nm = aimed ? MACHINES[aimed.type].name : "";
       const ok = aimed && (aimed.type === "train_station" || aimed.type === "rail_pillar");
       this.prompt = !aimed
-        ? { key: "🛤", label: "Apunta a una estación o un pilar · Mantén X sobre una vía: quitarla" }
+        ? { key: "🛤", label: t("fieldUi.trAim") }
         : ok
-          ? { key: "CLIC", label: `Empezar en ${MACHINES[aimed.type].name} · ${inv.rail ?? 0} vías` }
-          : { key: "✕", label: `${MACHINES[aimed.type].name}: no lleva vía` };
+          ? { key: t("fieldUi.keyClick"), label: t("fieldUi.trStart", { name: nm, n: inv.rail ?? 0 }) }
+          : { key: "✕", label: t("fieldUi.trNoTrack", { name: nm }) };
       if (aimed && ok && input.pressed("primary")) {
         this.from = aimed.id;
         this.audio.ui("click");
@@ -155,7 +156,7 @@ export class RailMode {
     }
     this.preview.visible = false;
     this.showGhost(false);
-    this.prompt = { key: "X", label: `Quitar vía · devuelve ${r.cost} vías` };
+    this.prompt = { key: "X", label: t("fieldUi.trRemove", { n: r.cost }) };
     this.held += dt;
     if (this.held >= HOLD) {
       this.held = Number.NEGATIVE_INFINITY; // once per hold
@@ -168,7 +169,7 @@ export class RailMode {
     const ok = !target || target.check.ok;
     this.material.uniforms.uColor!.value.copy(ok ? OK : BAD);
     this.material.uniforms.uTime!.value = this.time;
-    this.preview.visible = !!path && !(target && !target.check.ok && target.check.reason === "Ya están unidos");
+    this.preview.visible = !!path && !(target && !target.check.ok && target.check.reason === t("rules.alreadyJoined"));
     this.rebuildIn -= 1 / 60;
     if (path && this.rebuildIn <= 0) {
       this.rebuildIn = 1 / 30;

@@ -1,3 +1,4 @@
+import { t } from "../../shared/i18n/t";
 import type { MachineState } from "../../shared/net/protocol";
 import { UTILITY } from "../../shared/utility/catalog";
 import { workingRadars } from "../../shared/utility/radar";
@@ -74,7 +75,7 @@ export function drawRadar(g: G, v: MapView, map: MapSource, byId: Map<number, Ma
     g.stroke();
     g.setLineDash([]);
     g.fillStyle = "#d9ccff";
-    g.fillText("ANOMALÍA", p.x, p.y - Math.max(5, a.radius * v.scale) - 5);
+    g.fillText(t("hud.tagAnomaly"), p.x, p.y - Math.max(5, a.radius * v.scale) - 5);
   }
   for (const c of seen.cores) {
     const p = v.toScreen(c.x, c.z, _a);

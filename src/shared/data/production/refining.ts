@@ -1,3 +1,5 @@
+import { EN_REFINING } from "../../i18n/catalog/en/world/recipes/refining";
+import { localize } from "../../i18n/localize";
 import type { FluidKind } from "../../refining/fluids";
 import type { ItemId } from "../items";
 import type { TechId } from "../tech";
@@ -64,6 +66,8 @@ export const REFINING: RefineRecipe[] = [
     ...{ alt: true, tech: "nuclear", extra: ["slag", 1] },
   }),
 ];
+
+localize("recipes.refining", Object.fromEntries(REFINING.map((r) => [r.id, r])), { en: EN_REFINING }, ["name"]);
 
 /** Recipe by id (safe for untrusted strings and saved data). */
 export const refineRecipe = (id: unknown): RefineRecipe | undefined =>

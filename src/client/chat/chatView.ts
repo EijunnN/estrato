@@ -1,4 +1,5 @@
 import type { ChatLine } from "../../shared/chat/chat";
+import { mark } from "../i18n/dom";
 
 /** Lines on screen (the history keeps 40; older ones scroll away). */
 const SHOWN = 40;
@@ -37,11 +38,11 @@ export class ChatView {
     this.entry.hidden = true;
     const tag = document.createElement("span");
     tag.className = "rig-tag";
-    tag.textContent = "EQUIPO";
+    mark(tag, "hudMore.chatTeam");
     this.input.maxLength = 200;
     this.input.autocomplete = "off";
     this.input.spellcheck = false;
-    this.input.placeholder = "Mensaje al equipo · /help";
+    mark(this.input, "hudMore.chatPlaceholder", "placeholder");
     this.entry.append(tag, this.input);
     this.root.append(this.log, this.entry);
     parent.append(this.root);

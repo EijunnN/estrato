@@ -10,6 +10,7 @@ import { RESOURCE_NODES } from "../data/resources";
 import type { TechId } from "../data/tech";
 import { FORGING, SYNTHESIS } from "../gravity/forge";
 import { HORIZON_ITEMS } from "../horizon/catalog";
+import { t } from "../i18n/t";
 import { goods, minerals } from "../orbit/catalog";
 import type { Science } from "../physics/catalog";
 import { cycles } from "../physics/cycles";
@@ -29,6 +30,27 @@ export interface Source {
   byproduct?: boolean;
   fluid?: { name: string; litres: number; origin: string; machineItem: "pump" | "gas_collector" };
 }
+type Fluid = NonNullable<Source["fluid"]>;
+const water = (litres: number): Fluid => ({
+  get name() {
+    return t("codex.fluidWater");
+  },
+  litres,
+  get origin() {
+    return t("codex.originLake");
+  },
+  machineItem: "pump",
+});
+const gas = (litres: number): Fluid => ({
+  get name() {
+    return t("codex.fluidGas");
+  },
+  litres,
+  get origin() {
+    return t("codex.originToxic");
+  },
+  machineItem: "gas_collector",
+});
 const kitTech = (id: ItemId) => RECIPES.find((r) => r.output === id)?.tech;
 const industrial: { output: ItemId; source: Source }[] = [];
 function add(
@@ -42,7 +64,9 @@ function add(
     output: r.output,
     source: {
       kind: "machine",
-      title: MACHINES[machineItem].name,
+      get title() {
+        return MACHINES[machineItem].name;
+      },
       machineItem,
       ingredients,
       fluid,
@@ -58,10 +82,7 @@ for (const r of SMELTING) add("smelter", r, [{ item: r.input, count: r.inCount }
 for (const r of ASSEMBLING) add("assembler", r, r.inputs);
 for (const r of REFINING) {
   const solids = refineInputs(r).map(([item, count]) => ({ item, count }));
-  const fluid: Source["fluid"] =
-    r.fluid === "water"
-      ? { name: "Agua", litres: r.litres, origin: "Lago", machineItem: "pump" }
-      : { name: "Gas", litres: r.litres, origin: "Zona tóxica", machineItem: "gas_collector" };
+  const fluid = r.fluid === "water" ? water(r.litres) : gas(r.litres);
   add("refinery", r, solids, fluid);
   if (r.extra) add("refinery", { ...r, output: r.extra[0], outCount: r.extra[1] }, solids, fluid, true);
 }
@@ -76,37 +97,42 @@ for (const [id, c] of [...labs, ["graviton_synth", SYNTHESIS] as const, ...forge
     id,
     { output: c.makes[0], outCount: c.makes[1], seconds: c.seconds },
     inputs,
-    c.fluid ? { name: "Gas", litres: c.fluid[1], origin: "Zona tóxica", machineItem: "gas_collector" } : undefined,
+    c.fluid ? gas(c.fluid[1]) : undefined,
   );
   if (c.extra) add(id, { output: c.extra[0], outCount: c.extra[1], seconds: c.seconds }, [], undefined, true);
 }
 export const production = industrial;
 
-const gather: Partial<Record<ItemId, string[]>> = {
-  branches: ["Recoge ramas del suelo con E", "Tala árboles con el pico para obtener ramas y troncos"],
-  logs: ["Tala árboles con el pico manteniendo el clic izquierdo"],
-  overclock_core: ["Pulsa V y sigue la columna violeta. Recoge el núcleo con E"],
-  nuclear_waste: ["Sale del reactor nuclear: 1 por cada barra quemada (boca de residuos, o recógelo con E)"],
+type GatherKey =
+  | "codex.gatherBranches"
+  | "codex.gatherTrees"
+  | "codex.gatherLogs"
+  | "codex.gatherCore"
+  | "codex.gatherWaste";
+const gather: Partial<Record<ItemId, readonly GatherKey[]>> = {
+  branches: ["codex.gatherBranches", "codex.gatherTrees"],
+  logs: ["codex.gatherLogs"],
+  overclock_core: ["codex.gatherCore"],
+  nuclear_waste: ["codex.gatherWaste"],
 };
 export function sourcesOf(id: ItemId) {
   const list: Source[] = [];
   const world = (title: string) => list.push({ kind: "world", title, count: 1, ingredients: [] });
   if (Object.hasOwn(goods, id) || Object.hasOwn(HORIZON_ITEMS, id))
-    world(
-      Object.hasOwn(minerals, id) ? "Órbita · V escanear, E extraer o instala un extractor" : ITEMS[id].description,
-    );
-  for (const text of gather[id] ?? []) world(text);
+    world(Object.hasOwn(minerals, id) ? t("codex.orbitScan") : ITEMS[id].description);
+  for (const key of gather[id] ?? []) world(t(key));
   if (Object.values(RESOURCE_NODES).some((node) => node.item === id)) {
-    const place =
+    const item = ITEMS[id].short;
+    world(
       id === "uranium_ore"
-        ? "Zona radiactiva · usa respirador"
+        ? t("codex.findRadioactive", { item })
         : id === "titanium_ore"
-          ? "Zona tóxica · usa respirador"
-          : "Yacimiento";
-    world(`${place} · Busca ${ITEMS[id].short} con V y extrae con el pico`);
+          ? t("codex.findToxic", { item })
+          : t("codex.findDeposit", { item }),
+    );
     list.push({
       kind: "machine",
-      title: "Extractor eléctrico sobre el yacimiento",
+      title: t("codex.extractorTitle"),
       machineItem: "extractor",
       count: 1,
       ingredients: [],
@@ -118,7 +144,7 @@ export function sourcesOf(id: ItemId) {
     if (r.output === id)
       list.push({
         kind: "craft",
-        title: "Q → FABRICAR",
+        title: t("codex.craftTitle"),
         recipe: r.id,
         techId: r.tech,
         count: r.count,

@@ -15,6 +15,7 @@ import {
 } from "../../shared/horizon/deep";
 import type { HorizonCommand, HState } from "../../shared/horizon/model";
 import { type Reading, STORM } from "../../shared/horizon/sim";
+import { t } from "../../shared/i18n/t";
 import { entries, fits, pay } from "../../shared/orbit/catalog";
 import type { Pilot, Point } from "../../shared/orbit/model";
 import type { Ctx } from "./Horizon";
@@ -50,7 +51,7 @@ export const back = (p: Pilot) => Object.assign(p, { x: 0, y: 0, z: 0, oxygen: 1
 /** Work done on foot or in the suit at the deep base. Returns why an order was refused. */
 export function deepCommand(c: Ctx, m: HorizonCommand): string | undefined {
   const { h, a, free } = c;
-  if (a.zone !== "deep") return "Solo en la base profunda";
+  if (a.zone !== "deep") return t("deepOps.onlyDeep");
   if (m.op === "boots") {
     a.boots = !a.boots;
     return;
@@ -65,34 +66,34 @@ export function deepCommand(c: Ctx, m: HorizonCommand): string | undefined {
   }
   if (m.op === "scan") {
     const i = sites(c.seed).findIndex((s) => Math.hypot(s.x - a.x, s.y - a.y, s.z - a.z) < SITE.R);
-    if (i < 0) return "Acércate a un punto de investigación";
-    if (h.clock < h.sites[i]!) return `Punto en reposo: ${Math.ceil(h.sites[i]! - h.clock)} s`;
+    if (i < 0) return t("deepOps.nearSite");
+    if (h.clock < h.sites[i]!) return t("deepOps.siteRest", { s: Math.ceil(h.sites[i]! - h.clock) });
     const n = Math.min(SITE.DATA, capacity(h.base) - units(h.store));
-    if (n <= 0) return "La base no tiene espacio";
+    if (n <= 0) return t("deepOps.baseFull");
     h.store.field_data = (h.store.field_data ?? 0) + n;
     h.sites[i] = h.clock + SITE.REST;
     h.ledger.data += n;
     return;
   }
   const [x, z] = [cell(m.x), cell(m.y)];
-  if (x === null || z === null || inCore(x, z)) return "Elige una casilla libre de la rejilla";
-  if (Math.hypot(x - a.x, z - a.z) > 24) return "Acércate a menos de 24 m";
+  if (x === null || z === null || inCore(x, z)) return t("deepOps.pickCell");
+  if (Math.hypot(x - a.x, z - a.z) > 24) return t("deepOps.within24");
   const old = at(h.base, x, z);
   if (m.op === "unblock") {
-    if (!old) return "Ahí no hay nada que desmontar";
+    if (!old) return t("deepOps.nothingThere");
     const rest = h.base.filter((b) => b !== old);
-    if (!joined(rest)) return "Otros módulos se apoyan en este";
-    if (old.kind === "depot" && units(h.store) > capacity(rest)) return "Vacía antes el depósito";
+    if (!joined(rest)) return t("deepOps.leansOn");
+    if (old.kind === "depot" && units(h.store) > capacity(rest)) return t("deepOps.emptyDepot");
     h.base = rest;
     if (!free) for (const [id, n] of entries(BLOCKS[old.kind].cost)) h.store[id] = (h.store[id] ?? 0) + n;
     return;
   }
-  if (m.op !== "block" || !isBlockKind(m.kind)) return "Orden desconocida";
-  if (old) return "Casilla ocupada";
-  if (h.base.length >= 120) return "La base no admite más módulos";
-  if (!joined([...h.base, { kind: m.kind, x, z }])) return "Debe tocar la plataforma";
+  if (m.op !== "block" || !isBlockKind(m.kind)) return t("deepOps.unknownOp");
+  if (old) return t("deepOps.cellTaken");
+  if (h.base.length >= 120) return t("deepOps.baseLimit");
+  if (!joined([...h.base, { kind: m.kind, x, z }])) return t("deepOps.touchCore");
   const bill = BLOCKS[m.kind].cost;
-  if (!free && !fits(h.store, bill)) return "Faltan materiales en la base";
+  if (!free && !fits(h.store, bill)) return t("deepOps.noStockBase");
   if (!free) pay(h.store, bill);
   h.base.push({ kind: m.kind, x, z });
 }

@@ -1,4 +1,5 @@
 import type { HorizonCommand, HState } from "../../../shared/horizon/model";
+import { t as tr } from "../../../shared/i18n/t";
 import type { Inventory } from "../../../shared/net/protocol";
 import type { Input } from "../../core/Input";
 import { SLOTS as KEYS } from "../../core/keymap";
@@ -44,10 +45,10 @@ export class Console {
 
   private pages(c: Ctx): Page[] {
     const first: Page = {
-      title: "Singularidad",
+      title: tr("deepUi.conTitle"),
       body: readingPage(c.h, c.seed, c.t),
       actions: [],
-      tip: "Lectura en directo de la simulación",
+      tip: tr("deepUi.conTip"),
     };
     const s = this.slot;
     return [first, lensPage(c), probePage(c, s), corrPage(c), tripPage(c, s), crownPage(c, s % 6), dawnPage(c)];
@@ -85,10 +86,7 @@ export class Console {
     i.consumeLook();
     const tabs = all.map((p, k) => (k === this.page ? `<b>${p.title}</b>` : `<span>${p.title}</span>`)).join("");
     const acts = page.actions.map(([name], k) => `<div class="hz-act"><kbd>${k + 1}</kbd>${name}</div>`).join("");
-    const where =
-      c.can || this.page > 3
-        ? ""
-        : '<p class="bad">Solo lectura: las consolas científicas se operan desde la estación.</p>';
-    return `<section><small>ESTRATO　/　PROYECTO HORIZONTE DE SUCESOS　　CONSOLA</small><nav>${tabs}</nav>${page.body}${where}<div class="hz-acts">${acts}</div><footer>← →　Pestaña　　${page.tip}　　J　Cerrar</footer></section>`;
+    const where = c.can || this.page > 3 ? "" : `<p class="bad">${tr("deepUi.conRead")}</p>`;
+    return `<section><small>${tr("deepUi.conHead")}</small><nav>${tabs}</nav>${page.body}${where}<div class="hz-acts">${acts}</div><footer>${tr("deepUi.conFoot", { tip: page.tip })}</footer></section>`;
   }
 }

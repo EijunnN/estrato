@@ -1,5 +1,6 @@
 import * as T from "three";
 import { key, LIMIT, type Target } from "../../shared/build/dismantle";
+import { t } from "../../shared/i18n/t";
 import { cue } from "../audio/feel/cues";
 import type { Input } from "../core/Input";
 import type { Session } from "../session/Session";
@@ -31,9 +32,9 @@ export class DismantleMode {
       d.toast(
         reason ??
           {
-            mass_dismantle: single ? "Pieza recuperada" : "Lote recuperado",
-            structure_swap: "Pieza reemplazada",
-            build_inline: "Distribuidor conectado",
+            mass_dismantle: single ? t("prompts.dismSingle") : t("prompts.dismBatch"),
+            structure_swap: t("prompts.dismSwap"),
+            build_inline: t("prompts.dismInline"),
           }[action],
         ok ? "#66efc1" : "#ff8256",
       );
@@ -63,7 +64,7 @@ export class DismantleMode {
       this.stop();
       return null;
     }
-    if (this.pending) return { key: "X", label: "Recuperando lote…" };
+    if (this.pending) return { key: "X", label: t("prompts.dismPending") };
     if (input.pressed("rotate") && this.selected.size) {
       // R: the mini-drones take the lot down into the storages of their zone (the server checks a tower covers it).
       this.d.net.send({ t: "robot_dismantle", targets: [...this.selected.values()] });
@@ -109,11 +110,11 @@ export class DismantleMode {
       for (const [id, t] of this.selected) if (!site[t.kind].has(t.id)) this.selected.delete(id);
       this.summary = preview(s, [...this.selected.values()], this.group, this.d, site);
     }
-    const filter = this.filter ? `Solo ${this.filter}` : (label ?? "Todos");
+    const filter = this.filter ? t("prompts.dismOnly", { name: this.filter }) : (label ?? t("prompts.dismAll"));
     return {
       key: "X",
-      label: `DESMONTAJE · ${this.selected.size}/40 · ${filter} · ${this.summary}`,
-      subtitle: "Clic marcar · Ctrl barrer · F filtro · E / X confirmar · R con robots · Clic der. salir",
+      label: t("prompts.dismLabel", { n: this.selected.size, filter, summary: this.summary }),
+      subtitle: t("prompts.dismKeys"),
     };
   }
 }

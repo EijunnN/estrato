@@ -1,5 +1,6 @@
 import * as T from "three";
 import { ITEMS } from "../../shared/data/items";
+import { t as say } from "../../shared/i18n/t";
 import { modules } from "../../shared/orbit/catalog";
 import type { Pilot, Point, View } from "../../shared/orbit/model";
 import { distance } from "../../shared/orbit/model";
@@ -111,21 +112,17 @@ export class Controls {
             : null;
       if (op) this.send({ op, point: q, kind: t.kind, index: t.target, rot: this.rot });
       if (i.pressed("secondary")) this.build = 0;
-      return (
-        (this.build === 2 ? "PLANO" : modules[t.kind]) +
-        " · " +
-        this.rot * 90 +
-        "°　 H " +
-        (this.locked ? "soltar" : "bloquear") +
-        " · Flechas · R girar · B copiar 3×3 · X quitar · Clic colocar"
-      );
+      return say(this.locked ? "orbitUi.hintBuildLock" : "orbitUi.hintBuildFree", {
+        what: this.build === 2 ? say("orbitUi.blueprint") : modules[t.kind],
+        deg: this.rot * 90,
+      });
     }
     if (p.zone === "station" && Math.abs(Math.abs(p.x) - 10) < 3 && Math.abs(Math.abs(p.z) - 10) < 3) {
       if (i.pressed("interact")) {
         t.page = p.x < 0 ? (p.z < 0 ? 2 : 1) : p.z < 0 ? 3 : 4;
         this.menu = true;
       }
-      return "E · Acceder a consola　 O · Control orbital";
+      return say("orbitUi.hintConsole");
     }
     if (i.pressed("holster")) this.send({ op: "rescue" });
     const nearby = space.belt.find((r) => distance(p, r) < r.radius + 5);
@@ -134,7 +131,10 @@ export class Controls {
     if (i.pressed("inspect")) this.send({ op: "boots" });
     if (i.pressed("scan")) this.scan = !this.scan;
     if (nearby)
-      return `${ITEMS[nearby.ore].name} · E extraer · R ${v.state.pieces.some((b) => b.remote && b.target === nearby.id) ? "retirar" : "instalar"} plataforma minera · H rescate`;
+      return say(
+        v.state.pieces.some((b) => b.remote && b.target === nearby.id) ? "orbitUi.hintRockOff" : "orbitUi.hintRockOn",
+        { ore: ITEMS[nearby.ore].name },
+      );
     const r = space.belt[t.target]!,
       d = distance(r, p);
     const target = this.scan ? r : { x: 0, y: 0, z: 0 };
@@ -142,12 +142,14 @@ export class Controls {
       .normalize()
       .applyQuaternion(cam.quaternion.clone().invert());
     const guide =
-      (this.scan ? `${ITEMS[r.ore].short} ${Math.round(d - r.radius)}` : `Base ${Math.round(distance(p, target))}`) +
+      (this.scan
+        ? `${ITEMS[r.ore].short} ${Math.round(d - r.radius)}`
+        : say("orbitUi.chartBase", { n: Math.round(distance(p, target)) })) +
       " m " +
       (aim.z > 0 ? "↶" : Math.abs(aim.x) > 0.12 ? (aim.x > 0 ? "→" : "←") : "◆") +
       (Math.abs(aim.y) > 0.12 ? (aim.y > 0 ? " ↑" : " ↓") : "");
     return p.zone === "eva" || this.scan
-      ? `${guide}　 E extraer · F botas ${p.boots ? "ON" : "OFF"} · Shift frenar · H rescate`
-      : "O terminal · M mapa · V escáner · Sal por una esclusa para iniciar EVA";
+      ? say("orbitUi.hintEva", { guide, boots: p.boots ? "ON" : "OFF" })
+      : say("orbitUi.hintStation");
   }
 }

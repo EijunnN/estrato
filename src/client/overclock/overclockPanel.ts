@@ -1,3 +1,4 @@
+import { t } from "../../shared/i18n/t";
 import type { MachineState } from "../../shared/net/protocol";
 import { drawOf, levelOf, OVERCLOCK, overclockTag } from "../../shared/overclock/overclock";
 import { ratePerMin, rateText } from "../../shared/overclock/rates";
@@ -19,8 +20,8 @@ export function overclockPanel(c: HoloContext, m: MachineState, net: NetworkStat
   const { ui } = c;
   const level = levelOf(m);
   const have = c.inventory.overclock_core ?? 0;
-  label(ui, "OVERCLOCK · NÚCLEOS ESTRÁTICOS", X, 124);
-  ui.text(`llevas ${have}`, R, 124, { size: 13, color: have ? VIOLET : C.dim, align: "right" });
+  label(ui, t("plantMore.ocTitle"), X, 124);
+  ui.text(t("plantMore.ocCarry", { n: have }), R, 124, { size: 13, color: have ? VIOLET : C.dim, align: "right" });
   for (let i = 0; i < OVERCLOCK.SLOTS; i++) {
     const x = X + i * 74;
     if (i < level) {
@@ -29,31 +30,34 @@ export function overclockPanel(c: HoloContext, m: MachineState, net: NetworkStat
       ui.itemIcon("overclock_core", x + 13, 159, 40);
     } else {
       ui.stroke(x, 146, 66, 66, "rgba(183,124,255,0.35)", 1);
-      ui.text("VACÍO", x + 33, 180, { size: 11, bold: true, color: C.dim, align: "center" });
+      ui.text(t("plantMore.ocEmpty"), x + 33, 180, { size: 11, bold: true, color: C.dim, align: "center" });
     }
   }
   const tag = overclockTag(m) ?? "100 %";
   ui.fill(X + 152, 146, R - X - 152, 66, level ? "rgba(183,124,255,0.18)" : "rgba(79,224,255,0.05)");
   ui.stroke(X + 152, 146, R - X - 152, 66, level ? GOLD : C.faint, level ? 2 : 1);
   ui.text(tag, (X + 152 + R) / 2, 172, { size: 30, bold: true, align: "center", color: level ? GOLD : C.text });
-  ui.text(`velocidad · ×${OVERCLOCK.POWER[level]} energía`, (X + 152 + R) / 2, 198, {
+  ui.text(t("plantMore.ocSpeed", { p: OVERCLOCK.POWER[level] }), (X + 152 + R) / 2, 198, {
     ...{ size: 12, align: "center" as const },
     color: level ? VIOLET : C.dim,
   });
   const rate = ratePerMin(m);
   const share = m.working ? coverage(net) : 0;
-  const now = rate ? `${rateText(rate.amount * share)} ${rate.unit}` : "sin producción";
-  ui.text(`AHORA ${now}`, X, 236, { size: 17, bold: true });
+  const now = rate ? `${rateText(rate.amount * share)} ${rate.unit}` : t("plantMore.ocNoOutput");
+  ui.text(t("plantMore.nowReading", { now }), X, 236, { size: 17, bold: true });
   ui.text(`${Math.round(m.working ? drawOf(m) : 0)} kW`, R, 236, {
     size: 17,
     bold: true,
     align: "right",
     color: level ? GOLD : C.text,
   });
-  const top = rate ? `máx. ${rateText(rate.amount)} ${rate.unit} · ` : "";
-  ui.text(`${top}consume ${Math.round(drawOf(m))} kW trabajando`, X, 258, { size: 13, color: C.dim });
-  button(ui, "oc:insert", "INSERTAR NÚCLEO", X, 274, have > 0 && level < OVERCLOCK.SLOTS);
-  button(ui, "oc:remove", "RETIRAR NÚCLEO", X + 164, 274, level > 0);
+  const kw = Math.round(drawOf(m));
+  const draw = rate
+    ? t("plantMore.ocMax", { rate: rateText(rate.amount), unit: rate.unit, kw })
+    : t("plantMore.ocDraw", { kw });
+  ui.text(draw, X, 258, { size: 13, color: C.dim });
+  button(ui, "oc:insert", t("plantMore.ocInsert"), X, 274, have > 0 && level < OVERCLOCK.SLOTS);
+  button(ui, "oc:remove", t("plantMore.ocRemove"), X + 164, 274, level > 0);
 }
 
 function button(ui: HoloUI, id: string, text: string, x: number, y: number, enabled: boolean) {

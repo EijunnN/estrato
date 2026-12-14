@@ -1,3 +1,5 @@
+import { onLocale } from "../../../shared/i18n/locale";
+import { t } from "../../../shared/i18n/t";
 import { roomKeys } from "../../app/roomKeys";
 import { byId } from "../dom";
 
@@ -11,21 +13,21 @@ export interface RoomRow {
   private?: { sandbox: boolean; at: number };
 }
 
-export const ago = (t: number) => {
-  const min = Math.max(0, Math.round((Date.now() - t) / 60000));
-  if (min < 1) return "ahora";
-  if (min < 60) return `hace ${min} min`;
+export const ago = (at: number) => {
+  const min = Math.max(0, Math.round((Date.now() - at) / 60000));
+  if (min < 1) return t("lobbyMore.agoNow");
+  if (min < 60) return t("lobbyMore.agoMin", { n: min });
   const h = Math.round(min / 60);
-  return h < 48 ? `hace ${h} h` : `hace ${Math.round(h / 24)} d`;
+  return h < 48 ? t("lobbyMore.agoHour", { n: h }) : t("lobbyMore.agoDay", { n: Math.round(h / 24) });
 };
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function mode(r: RoomRow) {
-  if (r.private) return `🔒 Privada${r.private.sandbox ? " · Modo libre" : ""}`;
+  if (r.private) return `🔒 ${t("lobbyMore.private")}${r.private.sandbox ? ` · ${t("lobby.sandbox")}` : ""}`;
   const s = r.saved;
-  if (!s) return "Sin guardar";
-  if (s.sandbox) return "Modo libre";
-  return s.completed ? "Campaña completada" : `Fase ${s.phase ?? 1}`;
+  if (!s) return t("lobbyMore.unsaved");
+  if (s.sandbox) return t("lobby.sandbox");
+  return s.completed ? t("lobbyMore.completed") : t("lobbyMore.phaseN", { n: s.phase ?? 1 });
 }
 
 /**
@@ -48,6 +50,7 @@ export class SavedRooms {
       if (row) this.pick(row.room, (row.saved?.sandbox ?? row.private?.sandbox) === true);
       this.render();
     });
+    onLocale(() => this.render());
   }
 
   show(rows: RoomRow[]) {
@@ -73,11 +76,11 @@ export class SavedRooms {
         const s = r.saved;
         const live =
           r.players > 0
-            ? `<em class="live">● ${r.players} en línea</em>`
+            ? `<em class="live">● ${t("lobbyMore.online", { n: r.players })}</em>`
             : s || r.private
               ? `<em>${ago(s?.savedAt ?? r.private?.at ?? 0)}</em>`
               : "";
-        const machines = s ? ` · ${s.machines} máquina${s.machines === 1 ? "" : "s"}` : "";
+        const machines = s ? ` · ${t("lobbyMore.machines", { n: s.machines })}` : "";
         const on = r.room === here ? ' class="on"' : "";
         return `<li data-room="${esc(r.room)}"${on}><b>#${esc(r.room)}</b><span>${mode(r)}${machines}</span>${live}</li>`;
       })

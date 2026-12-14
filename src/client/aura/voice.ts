@@ -1,8 +1,14 @@
+import { getLocale, type Locale } from "../../shared/i18n/locale";
 import type { Audio } from "../audio/Audio";
 import { release } from "../audio/feel/mix";
 import type { Line } from "./lines";
 
+/** Where a line's clip lives: the Spanish ones at the root (as before the game spoke English), each other language in its folder. */
+export const clipUrl = (id: Line, locale: Locale) =>
+  locale === "es" ? `/assets/aura/${id}.mp3?v=3` : `/assets/aura/${locale}/${id}.mp3?v=1`;
+
 export class Voice {
+  private lang = getLocale();
   private pending?: AbortController;
   private current?: AudioBufferSourceNode;
   private fade?: GainNode;
@@ -12,7 +18,12 @@ export class Voice {
     return !!this.pending || !!this.current;
   }
   constructor(private audio: Audio) {}
+  /** Called every frame: keeps the level, and falls silent if the language changed mid-sentence (never one language heard under the other's subtitle). */
   volume(level: number) {
+    if (this.lang !== getLocale()) {
+      this.lang = getLocale();
+      this.stop();
+    }
     const bus = this.audio.bus();
     if (!bus || this.gain === level) return;
     this.gain = level;
@@ -44,7 +55,7 @@ export class Voice {
     const cancel = () => abort.abort();
     b.cleanup.add(cancel);
     try {
-      const res = await fetch(`/assets/aura/${id}.mp3?v=3`, { signal: abort.signal, cache: "force-cache" });
+      const res = await fetch(clipUrl(id, this.lang), { signal: abort.signal, cache: "force-cache" });
       if (!res.ok) return;
       const data = await ctx.decodeAudioData(await res.arrayBuffer());
       if (token !== this.request || ctx.state !== "running" || abort.signal.aborted) return;

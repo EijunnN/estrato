@@ -13,6 +13,8 @@ export interface BuildDeps {
   now(): number;
   send(p: ServerPlayer, msg: ServerMsg): void;
   broadcast(msg: ServerMsg): void;
+  /** A message with text for everyone, each in their language (see presence/Outbox.ts; none: a test rig). */
+  announce?(write: () => ServerMsg): void;
   /** Add items (clamped to the cap); returns how many fit. */
   give(p: ServerPlayer, item: ItemId, count: number): number;
   /** True if all these items would fit in the player's inventory. */
@@ -37,7 +39,14 @@ export interface BuildDeps {
 
 export function roomBuildDeps(
   inventories: Inventories,
-  { world, send, broadcast, now, sun }: Pick<BuildDeps, "world" | "send" | "broadcast" | "now" | "sun">,
+  {
+    world,
+    send,
+    broadcast,
+    now,
+    sun,
+    announce,
+  }: Pick<BuildDeps, "world" | "send" | "broadcast" | "now" | "sun" | "announce">,
 ): BuildDeps {
   const syncInventory = (p: ServerPlayer) => send(p, { t: "inv", inventory: p.inventory });
   return {
@@ -46,6 +55,7 @@ export function roomBuildDeps(
     broadcast,
     now,
     sun,
+    announce,
     syncInventory,
     give: (p, item, n) => {
       const count = inventories.give(p, item, n);

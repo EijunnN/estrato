@@ -1,12 +1,16 @@
 import type { GearSlot, ItemId } from "../../shared/data/items";
 import type { BeltTier, FilterRule } from "../../shared/data/ports";
 import type { TechId } from "../../shared/data/tech";
+import type { MsgArgs, MsgKey } from "../../shared/i18n/t";
 import type { CampaignClientMsg } from "../../shared/net/campaignMsgs";
 import type { DroneClientMsg } from "../../shared/net/droneMsgs";
 import type { MachineOp } from "../../shared/net/protocol";
 import type { TrainClientMsg } from "../../shared/net/trainMsgs";
 import type { Action } from "../core/Input";
 import type { HoloContext } from "./pages/context";
+
+/** A dictionary key whose text takes no values: what a table of labels can hold and `t()` resolve at draw time. */
+export type PlainKey = { [K in MsgKey]: [] extends MsgArgs<K> ? K : never }[MsgKey];
 
 /** How wrist-menu pages talk to the menu: what they draw from, the pointer they read and the actions clicks ask for. */
 

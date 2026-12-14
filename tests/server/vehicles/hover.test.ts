@@ -86,7 +86,7 @@ test("the server takes an honest move, spends charge by distance (more when boos
   expect(steer(r, move({ z: r.z - 4, speed: 47 }), d, 0.1)).toBeUndefined();
   expect(before - r.fuelMJ).toBeCloseTo(4 * HOVER.COST * HOVER.BOOST_COST, 6);
   r.fuelMJ = 0.01;
-  expect(steer(r, move({ z: r.z - 3 }), d, 0.1)).toBe(NO_CHARGE);
+  expect(steer(r, move({ z: r.z - 3 }), d, 0.1)).toBe(NO_CHARGE());
   // A machine in the way stops it; its own station does not.
   const wall = blankMachine({ type: "storage", id: 9, x: r.x, z: r.z - 4, rot: 0, hue: 0, node: null });
   wall.y = WORLD.SEA_LEVEL; // standing on a deck at the water line
@@ -155,7 +155,7 @@ test("co-op and SQLite: deploy from the kit, one pilot, shared trunk, no fuel, p
   room.send(b, { t: "rover_board", id: 1 });
   expect([b.last("rover_result")?.ok, state().driver]).toEqual([false, a.last("welcome")!.id]);
   room.send(a, { ...state(), t: "rover_drive", alt: HOVER.MIN_ALT, speed: 0.4, z: -0.02 });
-  expect(a.last("rover_result")).toMatchObject({ ok: false, reason: NO_CHARGE }); // it leaves the factory empty
+  expect(a.last("rover_result")).toMatchObject({ ok: false, reason: NO_CHARGE() }); // it leaves the factory empty
   room.send(a, { t: "rover_exit" });
   expect(a.last("rover_result")?.exit).toBeDefined();
   room.send(a, { t: "rover_op", id: 1, op: "fuel", item: "coal", count: 5 });

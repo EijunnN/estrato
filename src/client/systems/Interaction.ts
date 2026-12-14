@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { PICKUP } from "../../shared/data/constants";
 import { ITEMS } from "../../shared/data/items";
+import { t } from "../../shared/i18n/t";
 import type { BranchSpawn } from "../../shared/world/vegetation";
 import type { Audio } from "../audio/Audio";
 import { cue } from "../audio/feel/cues";
@@ -67,7 +68,7 @@ export class Interaction {
       this.target = null;
       this.prompt = {
         key: "E",
-        label: core ? `Recoger ${ITEMS.overclock_core.name}` : "Recoger fragmento gravitónico",
+        label: core ? t("prompts.pick", { name: ITEMS.overclock_core.name }) : t("prompts.pickShard"),
       };
       if (!input.pressed("interact")) return;
       this.cores?.pick(core?.id ?? shard ?? 0);
@@ -90,7 +91,7 @@ export class Interaction {
       this.target = best;
       this.vegetation.setHighlight(best);
     }
-    this.prompt = best ? { key: "E", label: `Recoger ${ITEMS.branches.name}` } : null;
+    this.prompt = best ? { key: "E", label: t("prompts.pick", { name: ITEMS.branches.name }) } : null;
 
     if (best && input.pressed("interact")) {
       this.net.send({ t: "pickup", id: best.id });

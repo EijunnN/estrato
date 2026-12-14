@@ -1,3 +1,6 @@
+import { EN_FAULTS, EN_PARTS } from "../i18n/catalog/en/campaign/horizon/corona";
+import { localize, localizeText } from "../i18n/localize";
+import { t } from "../i18n/t";
 import type { Inventory } from "../net/protocol";
 
 /** Corona de Horizonte: six 60° sectors of a ring that faces the singularity. Each is built part by part. */
@@ -14,15 +17,21 @@ export const PARTS = {
   converter: { name: "Convertidor", max: 1, cost: { quantum_core: 4, superconductor: 12, dark_core: 2 } },
   transmitter: { name: "Transmisor", max: 2, cost: { singular_sensor: 2, quantum_cpu: 8, orbital_alloy: 8 } },
 } satisfies Record<string, { name: string; max: number; cost: Inventory }>;
+localize("parts", PARTS, { en: EN_PARTS }, ["name"]);
 export type Part = keyof typeof PARTS;
 export const PART_IDS = Object.keys(PARTS) as Part[];
 export const isPart = (k: unknown): k is Part => typeof k === "string" && Object.hasOwn(PARTS, k);
 export type Fault = "thermal" | "unstable" | "starved";
-export const FAULTS: Record<Fault, string> = {
-  thermal: "Parada térmica: el calor superó el límite. Recupera la refrigeración y reinicia por debajo del 60 %.",
-  unstable: "Desincronizado: el sector perdió estabilidad. Añade anclas en la base o espera a que baje la distorsión.",
-  starved: "Sin reserva: el flujo no cubría los auxiliares y el acumulador se vació. Carga el acumulador y reinicia.",
-};
+export const FAULTS: Record<Fault, string> = localizeText(
+  "faults",
+  {
+    thermal: "Parada térmica: el calor superó el límite. Recupera la refrigeración y reinicia por debajo del 60 %.",
+    unstable:
+      "Desincronizado: el sector perdió estabilidad. Añade anclas en la base o espera a que baje la distorsión.",
+    starved: "Sin reserva: el flujo no cubría los auxiliares y el acumulador se vació. Carga el acumulador y reinicia.",
+  },
+  { en: EN_FAULTS },
+);
 export interface Sector extends Record<Part, number> {
   on: boolean;
   /** The cooling loop is open (closing it is how a crew tests a thermal stop). */
@@ -42,16 +51,16 @@ export const freshSector = (): Sector => ({
 });
 /** Why `part` cannot be added to the sector yet (the order a sector is raised in), or nothing. */
 export function blocked(s: Sector, part: Part) {
-  if (s[part] >= PARTS[part].max) return "Ya está al máximo";
-  if (part !== "spine" && !s.spine) return "Monta antes la espina de servicio";
-  if ((part === "converter" || part === "transmitter") && !s.arc) return "Monta antes un arco colector";
+  if (s[part] >= PARTS[part].max) return t("horizon.partMax");
+  if (part !== "spine" && !s.spine) return t("horizon.partNeedSpine");
+  if ((part === "converter" || part === "transmitter") && !s.arc) return t("horizon.partNeedArc");
 }
 /** Why a level of `part` cannot be taken off, or nothing. */
 export function pinned(s: Sector, part: Part) {
-  if (!s[part]) return "No hay nada que desmontar";
-  if (s.on) return "Detén el sector antes de desmontar";
-  if (part === "spine" && PART_IDS.some((p) => p !== "spine" && s[p])) return "La espina sostiene el resto del sector";
-  if (part === "arc" && s.arc === 1 && (s.converter || s.transmitter)) return "El convertidor depende del último arco";
+  if (!s[part]) return t("horizon.pinNothing");
+  if (s.on) return t("horizon.pinRunning");
+  if (part === "spine" && PART_IDS.some((p) => p !== "spine" && s[p])) return t("horizon.pinSpine");
+  if (part === "arc" && s.arc === 1 && (s.converter || s.transmitter)) return t("horizon.pinArc");
 }
 /** Megawatts and megajoules of the crown (see README for the worked example). */
 export const POWER = {

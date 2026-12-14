@@ -1,6 +1,7 @@
 import { POWER } from "../../../../shared/data/constants";
 import { ITEMS } from "../../../../shared/data/items";
 import { MACHINES } from "../../../../shared/data/machines";
+import { t } from "../../../../shared/i18n/t";
 import type { MachineState } from "../../../../shared/net/protocol";
 import { speedMult } from "../../../../shared/overclock/overclock";
 import { fuelsFor } from "../../../../shared/refining/machines";
@@ -33,7 +34,7 @@ export function fuelRows(c: HoloContext, m: MachineState, capacity: number, y0: 
 /** "Cargar desde tu inventario": a button per fuel. */
 export function fuelButtons(c: HoloContext, m: MachineState, capacity: number) {
   const { ui } = c;
-  label(ui, "CARGAR DESDE TU INVENTARIO", 36, 520);
+  label(ui, t("holoMachineMore.loadFrom"), 36, 520);
   const fuels = fuelsFor(m.type);
   const w = (596 - (fuels.length - 1) * 12) / fuels.length;
   const room = fuelUnits(m) < capacity;
@@ -51,31 +52,40 @@ export function extractorPanel(c: HoloContext, m: MachineState, net: NetworkStat
   const def = MACHINES.extractor;
   const n = Math.floor(m.stored);
   const ore = ITEMS[m.ore ?? "ferrite_ore"];
-  label(ui, `ALMACÉN INTERNO · ${ore.name.toUpperCase()}`, 36, 250);
+  label(ui, t("holoMachineMore.intStore", { ore: ore.name.toUpperCase() }), 36, 250);
   ui.bar(36, 278, 596, 26, m.stored / def.capacity, n >= def.capacity ? C.amber : ore.color);
   ui.text(`${n} / ${def.capacity}  ${ore.name}`, 36, 326, { size: 20, bold: true });
   const rate = m.working ? Math.round(def.rate * 60 * coverage(net) * speedMult(m)) : 0;
-  ui.text(`${rate} u/min ahora`, 632, 326, { size: 18, align: "right", color: C.dim });
+  ui.text(t("holoMachineMore.perMin", { rate }), 632, 326, { size: 18, align: "right", color: C.dim });
   ui.text(rateLine(m, net) ?? "", 36, 350, { size: 15, color: C.dim });
   powerBlock(c, m, net, 374);
-  ui.button("op:take", n > 0 ? `RECOGER ×${batchTake(n)}` : "VACÍO", 36, 540, 596, 56, n > 0, C.ok);
+  ui.button(
+    "op:take",
+    n > 0 ? t("holoMachine.take", { n: batchTake(n) }) : t("holoMachineMore.emptyM"),
+    36,
+    540,
+    596,
+    56,
+    n > 0,
+    C.ok,
+  );
 }
 
 /** Generator: fuel loaded, load and autonomy, and buttons to add fuel. */
 export function generatorPanel(c: HoloContext, m: MachineState, net: NetworkStats) {
   const { ui } = c;
   const def = MACHINES.generator;
-  label(ui, `COMBUSTIBLE · ${fuelUnits(m)} / ${def.capacity}`, 36, 250);
+  label(ui, t("holoMachineMore.fuelLabel", { n: fuelUnits(m), cap: def.capacity }), 36, 250);
   fuelRows(c, m, def.capacity, 274);
   const totalMJ = fuelMJ(m);
   const kw = m.load * def.outputKW;
   rows(
     c,
     [
-      ["Carga", `${Math.round(m.load * 100)} % · ${Math.round(kw)} / ${def.outputKW} kW`],
-      ["Red", netLine(net)],
-      ["Ardiendo", `${m.burn.toFixed(0)} MJ`],
-      ["Autonomía", kw > 0 ? `${Math.round((totalMJ * 1000) / kw / 60)} min` : "—"],
+      [t("holoMachineMore.rLoad"), `${Math.round(m.load * 100)} % · ${Math.round(kw)} / ${def.outputKW} kW`],
+      [t("holoMachineMore.rGrid"), netLine(net)],
+      [t("holoMachineMore.rBurning"), `${m.burn.toFixed(0)} MJ`],
+      [t("holoMachineMore.rRuntime"), kw > 0 ? `${Math.round((totalMJ * 1000) / kw / 60)} min` : "—"],
     ],
     392,
   );
@@ -84,18 +94,18 @@ export function generatorPanel(c: HoloContext, m: MachineState, net: NetworkStat
 
 /** Pole: what its network holds and how much of the power is in use. */
 export function polePanel(c: HoloContext, net: NetworkStats) {
-  label(c.ui, "RED ELÉCTRICA", 36, 250);
+  label(c.ui, t("status.gridName").toUpperCase(), 36, 250);
   c.ui.bar(36, 276, 596, 14, net.capacityKW > 0 ? net.usedKW / net.capacityKW : 0, C.ok);
   rows(
     c,
     [
-      ["Generadores", `${net.generators}`],
-      ["Máquinas", `${net.consumers}`],
-      ["Postes", `${net.poles}`],
-      ["Paneles solares · baterías", `${net.solars} · ${net.batteries}`],
-      ["Producción disponible", `${Math.round(net.capacityKW)} kW`],
-      ["En uso", `${Math.round(net.usedKW)} kW`],
-      ["Energía almacenada", net.storeMJ > 0 ? `${net.storedMJ.toFixed(1)} / ${net.storeMJ} MJ` : "—"],
+      [t("holoMachineMore.rGenerators"), `${net.generators}`],
+      [t("holoMachineMore.rMachines"), `${net.consumers}`],
+      [t("holoMachineMore.rPoles"), `${net.poles}`],
+      [t("holoMachineMore.rSolarBat"), `${net.solars} · ${net.batteries}`],
+      [t("holoMachineMore.rAvailable"), `${Math.round(net.capacityKW)} kW`],
+      [t("holoMachineMore.rInUse"), `${Math.round(net.usedKW)} kW`],
+      [t("holoMachineMore.rStored"), net.storeMJ > 0 ? `${net.storedMJ.toFixed(1)} / ${net.storeMJ} MJ` : "—"],
     ],
     326,
   );
@@ -108,10 +118,10 @@ export function solarPanel(c: HoloContext, m: MachineState, net: NetworkStats) {
   const { ui } = c;
   const def = MACHINES.solar;
   const kw = m.flow ?? 0;
-  label(ui, "PRODUCCIÓN SOLAR", 36, 250);
+  label(ui, t("holoMachineMore.solarOut"), 36, 250);
   ui.bar(36, 276, 596, 22, kw / def.outputKW, kw > 0 ? ITEMS.solar.color : C.amber);
   ui.text(`${kw} / ${def.outputKW} kW`, 36, 330, { size: 26, bold: true });
-  ui.text(kw > 0 ? `☀ sol al ${pct(kw / def.outputKW)}` : "☾ noche", 632, 330, {
+  ui.text(kw > 0 ? t("holoMachineMore.sunAt", { pct: pct(kw / def.outputKW) }) : t("holoMachineMore.night"), 632, 330, {
     size: 18,
     align: "right",
     color: C.dim,
@@ -119,23 +129,18 @@ export function solarPanel(c: HoloContext, m: MachineState, net: NetworkStats) {
   rows(
     c,
     [
-      ["En uso", `${Math.round(m.load * def.outputKW)} kW`],
-      ["Red", netLine(net)],
+      [t("holoMachineMore.rInUse"), `${Math.round(m.load * def.outputKW)} kW`],
+      [t("holoMachineMore.rGrid"), netLine(net)],
       [
-        "Baterías de la red",
-        net.storeMJ > 0 ? `${pct(net.storedMJ / net.storeMJ)} · ${net.storedMJ.toFixed(1)} MJ` : "ninguna",
+        t("holoMachineMore.gridBats"),
+        net.storeMJ > 0
+          ? `${pct(net.storedMJ / net.storeMJ)} · ${net.storedMJ.toFixed(1)} MJ`
+          : t("holoMachineMore.none"),
       ],
     ],
     380,
   );
-  ui.wrap(
-    "Los paneles cubren la demanda antes que generadores y turbinas (ahorran su combustible); lo que sobra carga las baterías de la red.",
-    36,
-    492,
-    596,
-    22,
-    { size: 15, color: C.dim },
-  );
+  ui.wrap(t("holoMachineMore.solarNote"), 36, 492, 596, 22, { size: 15, color: C.dim });
 }
 
 /** Battery: its charge, what goes in or out now and for how long, and the network it backs up. */
@@ -144,7 +149,7 @@ export function batteryPanel(c: HoloContext, m: MachineState, net: NetworkStats)
   const def = MACHINES.battery;
   const charge = m.charge ?? 0;
   const flow = m.flow ?? 0;
-  label(ui, "CARGA", 36, 250);
+  label(ui, t("holoMachineMore.charge"), 36, 250);
   ui.bar(36, 276, 596, 22, charge / def.capacity, ITEMS.battery.color);
   ui.text(`${pct(charge / def.capacity)} · ${charge.toFixed(1)} / ${def.capacity} MJ`, 36, 330, {
     size: 24,
@@ -159,17 +164,26 @@ export function batteryPanel(c: HoloContext, m: MachineState, net: NetworkStats)
   });
   const time =
     flow > 0
-      ? `llena en ${Math.ceil(((def.capacity - charge) * 1000) / flow / 60)} min`
+      ? t("holoMachineMore.fullIn", { n: Math.ceil(((def.capacity - charge) * 1000) / flow / 60) })
       : flow < 0
-        ? `dura ${Math.ceil((charge * 1000) / -flow / 60)} min a este ritmo`
+        ? t("holoMachineMore.lasts", { n: Math.ceil((charge * 1000) / -flow / 60) })
         : "—";
   rows(
     c,
     [
-      ["Ritmo", flow > 0 ? "cargando con lo que sobra" : flow < 0 ? "sosteniendo la red" : "en reposo"],
-      ["Tiempo", time],
-      ["Máximos", `carga ${POWER.CHARGE_KW} kW · descarga ${POWER.DISCHARGE_KW} kW`],
-      ["Red", netLine(net)],
+      [
+        t("holoMachineMore.rRate"),
+        t(
+          flow > 0
+            ? "holoMachineMore.rateCharging"
+            : flow < 0
+              ? "holoMachineMore.rateHolding"
+              : "holoMachineMore.rateIdle",
+        ),
+      ],
+      [t("holoMachineMore.rTime"), time],
+      [t("holoMachineMore.rLimits"), t("holoMachineMore.limits", { c: POWER.CHARGE_KW, d: POWER.DISCHARGE_KW })],
+      [t("holoMachineMore.rGrid"), netLine(net)],
     ],
     380,
   );

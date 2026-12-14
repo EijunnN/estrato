@@ -9,6 +9,7 @@ import {
 } from "../../shared/capsules/capsule";
 import { CAPSULES, type CapsuleSite, CapsuleSites } from "../../shared/capsules/sites";
 import { ITEMS } from "../../shared/data/items";
+import { t } from "../../shared/i18n/t";
 import type { ClientMsg } from "../../shared/net/protocol";
 import type { BuildDeps } from "../machines/BuildSystem";
 import type { MachineSim } from "../machines/MachineSim";
@@ -48,9 +49,9 @@ export class CapsuleSystem {
     const site = this.sites.site(msg.id);
     const far = site && Math.hypot(p.state.x - site.x, p.state.z - site.z) > CAPSULES.REACH + 2;
     const why = !site
-      ? "Esa cápsula no existe"
+      ? t("plant.capNoCapsule")
       : far
-        ? "Acércate más a la cápsula"
+        ? t("plant.capCloser")
         : msg.t === "capsule_give"
           ? this.give(p, site)
           : msg.t === "capsule_power"
@@ -73,7 +74,7 @@ export class CapsuleSystem {
   /** Hand over what the capsule still asks for, as much as the player carries; null when something moved. */
   give(p: ServerPlayer, site: CapsuleSite): string | null {
     const s = this.state(site.id);
-    if (s.open) return "Su caja negra ya está abierta";
+    if (s.open) return t("plant.capOpen");
     let moved = 0;
     for (const [item, need, got] of partsNeeded(site, s)) {
       const n = Math.min(need - got, p.inventory[item] ?? 0);
@@ -84,8 +85,8 @@ export class CapsuleSystem {
     }
     if (!moved) {
       const lacks = partsNeeded(site, s).filter(([, need, got]) => got < need);
-      if (!lacks.length) return "Ya tiene sus piezas: ahora necesita energía";
-      return `No llevas lo que pide: ${lacks.map(([i, need, got]) => `${need - got} × ${ITEMS[i].name}`).join(", ")}`;
+      if (!lacks.length) return t("plant.capNeedPower");
+      return t("plant.capLacks", { list: lacks.map(([i, n, g]) => `${n - g} × ${ITEMS[i].name}`).join(", ") });
     }
     this.d.syncInventory(p);
     this.settle(site, s);
@@ -95,15 +96,15 @@ export class CapsuleSystem {
   /** Plug its socket into the nearest machine on a power network within reach (again: unplug); null when done. */
   plug(site: CapsuleSite): string | null {
     const s = this.state(site.id);
-    if (s.open) return "Su caja negra ya está abierta";
-    if (!site.kw) return "Esta cápsula no pide energía: entrégale sus piezas";
-    if (powerDone(site, s)) return "Ya está cargada: ahora necesita sus piezas";
+    if (s.open) return t("plant.capOpen");
+    if (!site.kw) return t("plant.capNoPower");
+    if (powerDone(site, s)) return t("plant.capCharged");
     if (s.link !== undefined) {
       this.unplug(s);
       return null;
     }
     const best = socketFor(this.sim().all.values(), site);
-    if (best === undefined) return `Tiende un cable hasta un poste a menos de ${CAPSULES.LINK} m de la cápsula`;
+    if (best === undefined) return t("plant.capCable", { m: CAPSULES.LINK });
     s.link = best;
     this.sim().loads.set(best, site.kw);
     this.dirty.add(s.id);
@@ -113,15 +114,15 @@ export class CapsuleSystem {
   /** Pick one of the recipes an open black box offers ("core": none was left, take its Stratic Core). */
   pick(p: ServerPlayer, site: CapsuleSite, recipe: unknown): string | null {
     const s = this.state(site.id);
-    if (!s.open) return "La caja negra sigue cerrada";
-    if (s.pick) return "El equipo ya eligió la receta de esta cápsula";
+    if (!s.open) return t("plant.capClosed");
+    if (s.pick) return t("plant.capPicked");
     s.offer = s.offer.filter((id) => !this.alts.has(id)); // another capsule may have given one of them since
     if (!s.offer.length) {
-      if (!this.d.fits(p, [["overclock_core", 1]])) return "Inventario lleno";
+      if (!this.d.fits(p, [["overclock_core", 1]])) return t("plant.capFull");
       this.d.give(p, "overclock_core", 1);
       s.pick = "core";
     } else {
-      if (typeof recipe !== "string" || !s.offer.includes(recipe)) return "Esa receta ya no está en la oferta";
+      if (typeof recipe !== "string" || !s.offer.includes(recipe)) return t("plant.capGone");
       s.pick = recipe;
       this.alts.add(recipe);
       this.d.broadcast({ t: "alts", list: [...this.alts], by: p.info.name, recipe });

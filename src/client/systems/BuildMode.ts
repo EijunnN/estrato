@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { ITEMS, type ItemId } from "../../shared/data/items";
 import { MACHINE_FOR_ITEM, type MachineType } from "../../shared/data/machines";
 import { LIFT, type LiftFloors } from "../../shared/data/ports";
+import { t } from "../../shared/i18n/t";
 import type { Inventory } from "../../shared/net/protocol";
 import { machineGroundY } from "../../shared/rules/placement";
 import type { WorldGen } from "../../shared/world/worldgen";
@@ -143,9 +144,9 @@ export class BuildMode {
     const name = ITEMS[item].name;
     const turn = type === "lift" ? liftHint(this.reversed, this.floors) : "";
     this.prompt = p.ok
-      ? { key: "CLIC", label: `Colocar ${name} · R girar${turn} · Clic der. cancelar` }
-      : { key: "✕", label: `${p.reason} · Clic der. cancelar` };
-    if (inline && p.ok) this.prompt.label = `Insertar sobre cinta · ${name}`;
+      ? { key: t("prompts.keyClick"), label: t("prompts.buildPlace", { name, turn }) }
+      : { key: "✕", label: t("prompts.buildFail", { reason: p.reason ?? "" }) };
+    if (inline && p.ok) this.prompt.label = t("prompts.buildInline", { name });
     this.prompt.subtitle = this.nudge.hint;
     if (input.pressed("primary")) {
       const reversed = type === "lift" && this.reversed ? true : undefined;
@@ -193,7 +194,6 @@ export class BuildMode {
     return groundAim(this.camera, this.ground, this.player.pos, this.machines.floors, this.o, this.d);
   }
 }
-
-/** The lift's keys in the prompt: F its way, T its height ("T: Altura 2 pisos (8 m)"). */
+// The lift's keys in the prompt: F its way, T its height.
 const liftHint = (reversed: boolean, floors: number) =>
-  ` · F ${reversed ? "subir" : "bajar"} (ahora ${reversed ? "baja" : "sube"}) · T: Altura ${floors} piso${floors > 1 ? "s" : ""} (${floors * LIFT.FLOOR_M} m)`;
+  t(reversed ? "prompts.liftReversed" : "prompts.liftNormal", { n: floors, m: floors * LIFT.FLOOR_M });

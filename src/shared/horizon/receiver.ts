@@ -33,4 +33,3 @@ export const RECEIVER_RECIPES: Recipe[] = [
     inputs: { heavy_frame: 12, superconductor: 16, singular_sensor: 2, quantum_cpu: 4 },
   },
 ];
-export const RECEIVER_DEPLOY = { beam_receiver: RECEIVER_ITEMS.beam_receiver.description };

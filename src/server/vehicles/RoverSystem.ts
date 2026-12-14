@@ -1,4 +1,5 @@
 import { BUILD_REACH } from "../../shared/data/machines";
+import { t } from "../../shared/i18n/t";
 import { type ClientMsg, PlayerFlags } from "../../shared/net/protocol";
 import { NO_CHARGE } from "../../shared/vehicles/hover";
 import type { RoverClientMsg } from "../../shared/vehicles/msgs";
@@ -84,9 +85,9 @@ export class RoverSystem {
       pos = p.state;
     if (m.t === "rover_exit") {
       const seat = this.seats.get(id);
-      if (!seat) return reply("No conduces");
+      if (!seat) return reply(t("fleet.notDriving"));
       const exit = exitPoint(this.road(seat), foot(seat));
-      if (!exit) return reply("No hay espacio para bajar");
+      if (!exit) return reply(t("fleet.noExitSpace"));
       this.leave(p);
       return this.d.send(p, { t: "rover_result", ok: true, exit });
     }
@@ -99,8 +100,8 @@ export class RoverSystem {
         ![x, z, yaw].every((n) => Number.isFinite(n) && Math.abs(n) < 1e7) ||
         Math.hypot(x - pos.x, z - pos.z) > BUILD_REACH
       )
-        return reply("Fuera de alcance");
-      if (!p.inventory[item]) return reply(kind ? "Necesitas un Hover Explorer" : "Necesitas un Rover");
+        return reply(t("fleet.outOfReach"));
+      if (!p.inventory[item]) return reply(kind ? t("fleet.needHover") : t("fleet.needRover"));
       const d = this.road({ x, z }),
         y = height(d, x, z, pos.y);
       const r: RoverState = {
@@ -132,16 +133,16 @@ export class RoverSystem {
       return reply();
     }
     const r = this.all.get(m.id);
-    if (!r || Math.hypot(pos.x - r.x, pos.y - foot(r).y, pos.z - r.z) > 6) return reply("Rover fuera de alcance");
+    if (!r || Math.hypot(pos.x - r.x, pos.y - foot(r).y, pos.z - r.z) > 6) return reply(t("fleet.vehicleFar"));
     switch (m.t) {
       case "rover_drive": {
-        if (r.driver !== id) return reply("No conduces");
+        if (r.driver !== id) return reply(t("fleet.notDriving"));
         const dt = Math.min(0.35, (now - this.last.get(r.id)!) / 1000);
         const initial = Math.abs(r.speed);
         const error = steer(r, m, this.road(r), dt);
         const [accel, top] = limits(r);
         if (error) {
-          if (r.speed && (error === NO_FUEL || error === NO_CHARGE)) {
+          if (r.speed && (error === NO_FUEL() || error === NO_CHARGE())) {
             r.speed = 0;
             this.publish(r);
           }
@@ -158,7 +159,7 @@ export class RoverSystem {
         return;
       }
       case "rover_board":
-        if (this.driving(p) || r.driver !== null) return reply("Asiento ocupado");
+        if (this.driving(p) || r.driver !== null) return reply(t("fleet.seatTaken"));
         r.driver = id;
         this.seats.set(id, r);
         this.last.set(r.id, now - 150);
@@ -171,17 +172,17 @@ export class RoverSystem {
         }
         return;
       case "rover_lights":
-        if ((r.driver !== null && r.driver !== id) || typeof m.on !== "boolean") return reply("Faros bloqueados");
+        if ((r.driver !== null && r.driver !== id) || typeof m.on !== "boolean") return reply(t("fleet.lightsLocked"));
         r.lights = m.on;
         break;
       case "rover_op": {
-        if (r.speed) return reply("Detén el Rover");
+        if (r.speed) return reply(t("fleet.stopRover"));
         const error = transfer(this.d, p, r, m);
         if (error) return reply(error);
         break;
       }
       case "rover_pickup": {
-        if (r.driver !== null) return reply("Asiento ocupado");
+        if (r.driver !== null) return reply(t("fleet.seatTaken"));
         const error = unload(this.d, p, r);
         if (error) return reply(error);
         this.all.delete(r.id);
@@ -190,7 +191,7 @@ export class RoverSystem {
         return reply();
       }
       default:
-        return reply("Operación inválida");
+        return reply(t("fleet.badOperation"));
     }
     this.publish(r);
     reply();

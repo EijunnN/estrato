@@ -1,4 +1,5 @@
 import type { CapsuleSite } from "../../shared/capsules/sites";
+import { t } from "../../shared/i18n/t";
 import type { MachineState } from "../../shared/net/protocol";
 import { ROBOTS, towerActive } from "../../shared/robots/robots";
 import { UTILITY } from "../../shared/utility/catalog";
@@ -79,6 +80,6 @@ export function drawFrontier(
     g.lineWidth = 2;
     g.stroke();
     g.fill();
-    tag(g, s?.pick ? "✓" : s?.open ? "CAJA NEGRA" : "CÁPSULA", p.x, p.y - r - 5, color);
+    tag(g, s?.pick ? "✓" : s?.open ? t("plantMore.blackBox") : t("plantMore.capsule"), p.x, p.y - r - 5, color);
   }
 }

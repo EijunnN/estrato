@@ -1,3 +1,4 @@
+import { type MsgKey, t } from "../shared/i18n/t";
 import { roomSeed, sanitizeRoom } from "../shared/util/math";
 import { getOperatorToken } from "./app/identity";
 import { rememberRoom, roomKey, stashJoin, takeInviteKey, takeJoin } from "./app/roomKeys";
@@ -6,6 +7,8 @@ import { Audio } from "./audio/Audio";
 import { auraControls } from "./aura/controls";
 import { loadCharacter } from "./character/characterLibrary";
 import { Game } from "./Game";
+import { mark } from "./i18n/dom";
+import { startLanguage } from "./i18n/language";
 import { loadItems } from "./items/itemLibrary";
 import { LocalWorlds } from "./local/LocalWorlds";
 import { joinLocal } from "./local/playLocal";
@@ -30,6 +33,7 @@ import { loadModels } from "./world/models/modelLibrary";
 takeInviteKey(location, (url) => history.replaceState(null, "", url));
 const params = new URLSearchParams(location.search);
 const settings = loadSettings();
+startLanguage(settings);
 auraControls(settings);
 // A room on the server, or one kept on this device (`?local=`): either way its name is its world.
 const startLocal = startMode(params) === "local";
@@ -78,7 +82,7 @@ const modes: LocalPanel = new LocalPanel(worlds, panel, startLocal ? "local" : "
   if (mode === "net") return void status.refresh();
   status.stop();
   byId("srv-dot").className = "dot ok";
-  byId("srv-text").textContent = "Local · se guarda en este dispositivo";
+  mark(byId("srv-text"), "lobbyMore.localStatus");
   void loadAssets().catch(() => undefined); // ready to play even if the server goes away
 });
 bindSettingsPanel(settings, level, (s) => game.applySettings(s));
@@ -86,7 +90,7 @@ bindReportPanel(() => {
   const s = game.session;
   const p = s?.player.pos;
   return {
-    player: settings.name || panel.name.value.trim() || "Anónimo",
+    player: settings.name || panel.name.value.trim() || t("lobbyMore.anon"),
     room: s?.room ?? panel.selectedRoom(),
     context: {
       ...(p ? { x: p.x, y: p.y, z: p.z } : {}),
@@ -119,7 +123,7 @@ async function play() {
   const local = modes.mode === "local";
   const free = panel.sandbox.checked ? "&sandbox=1" : "";
   const home = `/?${local ? "local" : "room"}=${encodeURIComponent(target)}`;
-  settings.name = panel.name.value.trim().slice(0, 20) || settings.name || "Pionero";
+  settings.name = panel.name.value.trim().slice(0, 20) || settings.name || t("lobby.namePh");
   saveSettings(settings);
   localStorage.setItem(local ? "estrato.local" : "estrato.room", target);
   // Asked before a reload into this room (a password never goes in the URL), else what the panel says now.
@@ -133,10 +137,10 @@ async function play() {
   if (!game.world) return; // still generating; autoplay retries once ready
   panel.playButton.disabled = true;
   panel.error.textContent = "";
-  setLoading("Cargando el mundo…");
+  setLoading("lobbyMore.loadAssets");
   try {
     await loadAssets();
-    setLoading(local ? "Abriendo la sala local…" : "Conectando…");
+    setLoading(local ? "lobbyMore.loadLocal" : "lobbyMore.loadNet");
     game.applySettings(settings);
     const mine = local ? await joinLocal(worlds, target, panel.sandbox.checked, settings.name, settings.hue) : null;
     const net = mine?.net ?? new NetClient();
@@ -171,9 +175,9 @@ async function play() {
   }
 }
 
-function setLoading(text: string | null) {
-  byId("loading").hidden = text === null;
-  if (text) byId("loading-text").textContent = text;
+function setLoading(key: MsgKey | null) {
+  byId("loading").hidden = key === null;
+  if (key) mark(byId("loading-text"), key);
 }
 
 function pickLevel(): QualityLevel {

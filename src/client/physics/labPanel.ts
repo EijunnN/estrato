@@ -1,4 +1,5 @@
 import { ITEMS } from "../../shared/data/items";
+import { t } from "../../shared/i18n/t";
 import type { MachineState } from "../../shared/net/protocol";
 import { LABS, type Science } from "../../shared/physics/catalog";
 import { cycles, efficiency } from "../../shared/physics/cycles";
@@ -14,24 +15,24 @@ export function labPanel(c: HoloContext, m: MachineState, type: Science) {
   const tower = type === "cooling_tower";
   const color = temp >= 85 ? C.bad : temp > 60 ? C.amber : C.cyan;
   const cooling = m.cooling ?? 0;
-  const water = type === "cryostat" ? "Gas" : "Agua";
+  const water = type === "cryostat" ? t("codex.fluidGas") : t("codex.fluidWater");
   const line = tower
-    ? `RED TÉRMICA · ${cooling} cargas`
-    : `${Math.round(temp)} °C   ·   ${Math.round((m.tripped ? 0 : efficiency(temp)) * 100)} % térmico`;
+    ? t("gravUi.thermalGrid", { n: cooling })
+    : t("gravUi.thermalPct", { temp: Math.round(temp), pct: Math.round((m.tripped ? 0 : efficiency(temp)) * 100) });
   ui.text(line, 36, 255, { size: 20, bold: true, color });
   ui.text(`${def.drawKW} kW   ·   ${water} ${Math.floor(m.water)} / 40 L`, 630, 255, { size: 16, align: "right" });
   ui.bar(36, 274, 596, 9, tower ? m.water / 40 : temp / 100, color);
   const note = tower
-    ? "2 cartuchos + 10 L cada 20 s · recupera 1 cartucho en el circuito"
+    ? t("gravUi.towerNote")
     : type === "cryostat"
-      ? "Consume 6 L de gas por ciclo · refrigeración interna"
+      ? t("gravUi.cryoNote")
       : m.tripped
-        ? "Reinicio a 60 °C · conecta una bomba y una torre"
+        ? t("gravUi.trippedNote")
         : cooling > 0
-          ? `Disipación activa · ${cooling.toFixed(1)} °C/s`
+          ? t("gravUi.dissipating", { rate: cooling.toFixed(1) })
           : temp <= 44
-            ? "Refrigeración en espera · la torre se activa a 44 °C"
-            : "Sin refrigeración activa · conecta torre y bomba por tubería";
+            ? t("gravUi.coolWait")
+            : t("gravUi.coolNone");
   ui.text(note, 36, 304, { size: 15, color: C.dim });
   r.uses.forEach(([id, count], i) => {
     const y = 337 + i * 42,
@@ -40,28 +41,21 @@ export function labPanel(c: HoloContext, m: MachineState, type: Science) {
     ui.region(`codex:${id}`, 36, y - 14, 280, 32);
     ui.text(`${count} × ${ITEMS[id].short}  ?`, 36, y, { size: 17, color: held >= count ? C.ok : C.amber });
     ui.text(`${held} / ${def.capacity}`, 338, y, { size: 16 });
-    ui.button(`op:load:${id}`, `CARGAR · ${have}`, 452, y - 16, 180, 33, have > 0 && held < def.capacity, C.cyan);
+    ui.button(
+      `op:load:${id}`,
+      t("gravUi.load", { have }),
+      452,
+      y - 16,
+      180,
+      33,
+      have > 0 && held < def.capacity,
+      C.cyan,
+    );
   });
-  if (type === "deep_drill")
-    ui.wrap(
-      "Sondeo del estrato inferior · retira ambos productos. Usa un divisor inteligente para separar el helio del iridio.",
-      36,
-      346,
-      580,
-      22,
-      { size: 17 },
-    );
-  if (tower)
-    ui.wrap(
-      "Une las máquinas a esta misma red de agua. La torre reparte 12 °C/s entre las cargas calientes.",
-      36,
-      385,
-      576,
-      21,
-      { size: 16 },
-    );
+  if (type === "deep_drill") ui.wrap(t("gravUi.drillNote"), 36, 346, 580, 22, { size: 17 });
+  if (tower) ui.wrap(t("gravUi.towerHint"), 36, 385, 576, 21, { size: 16 });
   const out = tower
-    ? "Regeneración interna"
+    ? t("gravUi.regen")
     : [r.makes, ...(r.extra ? [r.extra] : [])]
         .map(([id, n]) => `${n} × ${ITEMS[id].short} (${m.output[id] ?? 0})`)
         .join("  ·  ");
@@ -69,7 +63,7 @@ export function labPanel(c: HoloContext, m: MachineState, type: Science) {
   if (!tower)
     ui.button(
       "op:take",
-      "RECOGER",
+      t("gravUi.take"),
       474,
       448,
       158,
@@ -78,6 +72,6 @@ export function labPanel(c: HoloContext, m: MachineState, type: Science) {
       C.ok,
     );
   ui.bar(36, 492, 596, 7, m.progress, C.ok);
-  ui.text(`${r.seconds} s / ciclo`, 628, 517, { size: 14, align: "right", color: C.dim });
+  ui.text(t("gravUi.cycle", { s: r.seconds }), 628, 517, { size: 14, align: "right", color: C.dim });
   pipeBlock(c, m, 36, 523, 392);
 }

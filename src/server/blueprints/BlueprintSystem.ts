@@ -1,9 +1,10 @@
 import { type Blueprint, countPieces, LIMIT } from "../../shared/blueprints/blueprint";
 import { isBlueprint } from "../../shared/blueprints/codec";
 import type { BlueprintClientMsg } from "../../shared/blueprints/msgs";
-import { planStamp } from "../../shared/blueprints/plan";
+import { missing, planStamp } from "../../shared/blueprints/plan";
 import type { ItemId } from "../../shared/data/items";
 import { freshTech } from "../../shared/data/tech";
+import { t } from "../../shared/i18n/t";
 import type { ClientMsg } from "../../shared/net/protocol";
 import type { BuildDeps, BuildSystem } from "../machines/BuildSystem";
 import type { ServerPlayer } from "../state/players";
@@ -28,11 +29,10 @@ export class BlueprintSystem {
     if (msg.t === "bp_stamp")
       return this.stamp(p, msg.id, msg.x, msg.y, msg.z, msg.rot, msg.fine === true, msg.robots === true);
     if (msg.t === "bp_save") {
-      if (!isBlueprint(msg.bp)) return this.result(p, "Plano no válido · máximo 80 piezas en 24 × 24 × 16 m");
-      if (this.plans.size >= LIMIT.plans && !this.plans.has(msg.bp.id))
-        return this.result(p, "Sala llena · máximo 24 planos");
+      if (!isBlueprint(msg.bp)) return this.result(p, t("works.badBlueprint"));
+      if (this.plans.size >= LIMIT.plans && !this.plans.has(msg.bp.id)) return this.result(p, t("works.roomFull"));
       this.plans.set(msg.bp.id, { ...msg.bp, author: p.info.name });
-    } else if (!this.plans.delete(msg.id)) return this.result(p, "El plano ya no existe");
+    } else if (!this.plans.delete(msg.id)) return this.result(p, t("works.planGone"));
     this.d.broadcast({ t: "blueprints", list: this.list() });
     this.result(p);
   }
@@ -42,16 +42,16 @@ export class BlueprintSystem {
   /** `robots`: hand the stamp to the roboports (also done when the player lacks materials the storages have). */
   stamp(p: ServerPlayer, id: string, x: number, y: number, z: number, rot: number, fine = false, robots = false) {
     const bp = this.plans.get(id);
-    if (!bp) return this.result(p, "El plano ya no existe");
+    if (!bp) return this.result(p, t("works.planGone"));
     if (
       ![x, y, z].every((v) => Number.isFinite(v) && Math.abs(v) < 1e7) ||
       !Number.isInteger(rot) ||
       rot < 0 ||
       rot > 3
     )
-      return this.result(p, "Posición inválida");
+      return this.result(p, t("works.badPosition"));
     const at = { x, y, z, rot, fine };
-    const byRobots = () => (this.d.robotStamp ? this.d.robotStamp(p, bp, at) : "Coloca antes una torre robótica");
+    const byRobots = () => (this.d.robotStamp ? this.d.robotStamp(p, bp, at) : t("works.needRoboTower"));
     if (robots) return this.result(p, byRobots() ?? undefined, countPieces(bp), true);
     const { machines, belts, pipes, trees, structures } = this.build;
     const plan = planStamp(
@@ -68,7 +68,8 @@ export class BlueprintSystem {
         alts: this.d.alts,
       },
     );
-    if (plan.reason?.startsWith("Faltan") && byRobots() === null)
+    // Short of materials (the same sentence in whichever language is being answered): the bots may still do it.
+    if (plan.reason === missing(plan.cost, p.inventory) && byRobots() === null)
       return this.result(p, undefined, countPieces(bp), true);
     if (plan.reason) return this.result(p, plan.reason);
     // Synchronous commit. Only allocation primitives below, no callbacks or network events until all IDs exist.

@@ -8,6 +8,7 @@ import {
   type StructureState,
   type StructureType,
 } from "../../shared/data/structures";
+import { t } from "../../shared/i18n/t";
 import type { Inventory } from "../../shared/net/protocol";
 import type { WorldGen } from "../../shared/world/worldgen";
 import type { Audio } from "../audio/Audio";
@@ -132,16 +133,14 @@ export class StructureMode {
     this.dismantle(input, dt, hit?.piece ?? null);
     const name = ITEMS[item].name;
     const target = hit ? STRUCTURES[hit.piece.type].name.toLowerCase() : null;
-    const x = `${target ? ` · Mantén X desmontar ${target}` : ""} · Z: ${this.row.enabled ? "Individual" : "Fila"}`;
-    const place = this.row.enabled ? `Fijar inicio de fila: ${name}` : `Colocar ${name}`;
-    if (!have)
-      this.prompt = {
-        key: "X",
-        label: `${target ? `Mantén X: desmontar ${target}` : `No te quedan: ${name}`} · Clic der. salir`,
-      };
-    else if (p.ok) this.prompt = { key: "CLIC", label: `${place} · R girar${x} · Clic der. salir` };
-    else this.prompt = { key: "✕", label: `${p.reason}${x} · Clic der. salir` };
-    if (swap && have) this.prompt.label = `Reemplazar ${ITEMS[swap.type].name} por ${name}`;
+    const mode = t(this.row.enabled ? "prompts.modeSingle" : "prompts.modeRow");
+    const x = (target ? t("prompts.structHold", { target }) : "") + t("prompts.structMode", { mode });
+    const place = t(this.row.enabled ? "prompts.structRowStart" : "prompts.structPlace", { name });
+    const gone = target ? t("prompts.structDismantle", { target }) : t("prompts.structNone", { name });
+    if (!have) this.prompt = { key: "X", label: gone };
+    else if (p.ok) this.prompt = { key: t("prompts.keyClick"), label: t("prompts.structRotate", { place, x }) };
+    else this.prompt = { key: "✕", label: t("prompts.structFail", { reason: p.reason ?? "", x }) };
+    if (swap && have) this.prompt.label = t("prompts.structSwap", { old: ITEMS[swap.type].name, name });
     if (!this.row.enabled) this.prompt.subtitle = this.nudge.hint;
     if (input.pressed("primary") && have) {
       if (swap) return this.net.send({ t: "structure_swap", id: swap.id, type });
@@ -169,10 +168,12 @@ export class StructureMode {
     );
     const stop = plan.pieces[plan.ok]?.at;
     const why = stop && !stop.ok ? stop.reason : "";
-    const cancel = "Clic der. cancelar fila";
     this.prompt = plan.ok
-      ? { key: "CLIC", label: `colocar ${plan.ok} × ${ITEMS[item].name}${why ? ` (${why})` : ""} · ${cancel}` }
-      : { key: "✕", label: `${why || "Nada que colocar"} · ${cancel}` };
+      ? {
+          key: t("prompts.keyClick"),
+          label: t("prompts.rowPlace", { n: plan.ok, name: ITEMS[item].name, why: why && ` (${why})` }),
+        }
+      : { key: "✕", label: t("prompts.rowStop", { why: why || t("prompts.rowNothing") }) };
     if (!input.pressed("primary")) return;
     if (plan.ok) this.net.send({ t: "structure_zoop", type, pieces: plan.aims.slice(0, plan.ok) });
     this.audio.ui(plan.ok ? "click" : "error");

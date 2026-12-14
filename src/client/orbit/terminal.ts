@@ -1,4 +1,5 @@
 import { ITEMS, type ItemId } from "../../shared/data/items";
+import { t } from "../../shared/i18n/t";
 import type { Inventory } from "../../shared/net/protocol";
 import { cost, entries, type Kind, modules, portCost, processes, shipCost } from "../../shared/orbit/catalog";
 import type { Command, Pilot, rocks, View } from "../../shared/orbit/model";
@@ -52,49 +53,38 @@ export class Terminal {
     let body = "",
       tip = "";
     if (this.page === 1) {
-      body =
-        "<b>" +
-        ITEMS[item].name +
-        "</b>　 ·　 Mochila " +
-        (session.inventory[item] ?? 0) +
-        "　 Aurora " +
-        (s.hold[item] ?? 0) +
-        "　 Estación " +
-        (s.stock[item] ?? 0);
-      add("Embarcar hasta 50 en Aurora", "transfer", { item, hold: true });
-      add("Sacar de la bodega", "transfer", { item, hold: true, down: true });
+      body = t("orbitUi.cargoLine", {
+        item: ITEMS[item].name,
+        pack: session.inventory[item] ?? 0,
+        hold: s.hold[item] ?? 0,
+        stock: s.stock[item] ?? 0,
+      });
+      add(t("orbitUi.cargoBoard"), "transfer", { item, hold: true });
+      add(t("orbitUi.cargoUnload"), "transfer", { item, hold: true, down: true });
       if (!ground) {
-        add("Depositar en estación", "transfer", { item });
-        add("Recoger de estación", "transfer", { item, down: true });
+        add(t("orbitUi.cargoDeposit"), "transfer", { item });
+        add(t("orbitUi.cargoCollect"), "transfer", { item, down: true });
       }
-      body +=
-        "<p>Bodega · 300 uds.　" +
-        (bill(s.hold) || "Vacía") +
-        "</p><p>Estación · " +
-        (bill(s.stock) || "Vacía") +
-        "</p>";
-      tip = "Rueda · elegir material";
+      const none = t("orbitUi.empty");
+      body += `<p>${t("orbitUi.cargoHold", { list: bill(s.hold) || none })}</p><p>${t("orbitUi.cargoStation", { list: bill(s.stock) || none })}</p>`;
+      tip = t("orbitUi.tipItem");
     } else if (this.page === 2) {
       body =
         "<b>" +
         ITEMS[item].name +
         "</b>　" +
-        (store ? `Almacén #${store.id} · ${store.items[item] ?? 0}` : "Construye un almacén a 36 m del puerto");
-      add("Subir · activar / priorizar / quitar", "route", { item, index: store?.id });
-      add("Bajar · activar / priorizar / quitar", "route", { item, index: store?.id, down: true });
+        (store ? t("orbitUi.storeLine", { id: store.id, n: store.items[item] ?? 0 }) : t("orbitUi.storeNone"));
+      add(t("orbitUi.routeUp"), "route", { item, index: store?.id });
+      add(t("orbitUi.routeDown"), "route", { item, index: store?.id, down: true });
       if (store)
-        add(
-          `${s.supply === store.id ? "Desactivar" : "Activar"} repostaje automático · celdas + refrigerante`,
-          "supply",
-          { index: store.id },
-        );
+        add(t(s.supply === store.id ? "orbitUi.supplyOff" : "orbitUi.supplyOn"), "supply", { index: store.id });
       body +=
         "<p>" +
         s.routes
           .map((r) => `${(r.down ? "↓ " : "↑ ") + ITEMS[r.item].short}　 #${r.store}　 P${r.priority}`)
           .join("<br>") +
         "</p>";
-      tip = "Rueda · material　 R · almacén　 60 uds. / 24 s · 1 celda y 1 refrigerante";
+      tip = t("orbitUi.tipRoutes");
     } else if (this.page === 3) {
       const k = this.kind,
         recipes = processes[k],
@@ -108,65 +98,66 @@ export class Terminal {
         (recipe
           ? `${bill(recipe[1])} → ${ITEMS[recipe[0]].name} / 8 s`
           : k === "extractor"
-            ? `Dron → A${this.target + 1} · ${ITEMS[this.belt[this.target]!.ore].name}`
-            : "Montaje en rejilla de 6 m") +
+            ? t("orbitUi.shopDrone", { n: this.target + 1, ore: ITEMS[this.belt[this.target]!.ore].name })
+            : t("orbitUi.shopGrid")) +
         "</p>";
-      body +=
-        "<p>Almacén · " +
-        bill(s.stock) +
-        "</p><p>1　Iniciar colocación　 2　Estampar plano (" +
-        s.plan.length +
-        ")</p>";
-      tip = "Rueda · módulo　 R · receta o asteroide　 X · desmontar en colocación";
+      body += `<p>${t("orbitUi.shopStock", { bill: bill(s.stock) })}</p><p>${t("orbitUi.shopSteps", { n: s.plan.length })}</p>`;
+      tip = t("orbitUi.tipShop");
     } else if (this.page === 4) {
       body = chart(v, p, this.belt, this.target);
-      if (!ground) add("Fijar baliza aquí", "pin");
+      if (!ground) add(t("orbitUi.mapPin"), "pin");
       for (const m of v.crew.filter((q) => q.zone === "eva").slice(0, 6))
-        add(`Rescatar operador #${m.id}`, "rescue", { index: m.id });
-      tip = "Rueda · objetivo　 V · guía de vuelo　 H · rescate personal";
+        add(t("orbitUi.mapRescue", { id: m.id }), "rescue", { index: m.id });
+      tip = t("orbitUi.tipMap");
     } else {
       if (!s.port) {
-        body = `Junto a un poste, reserva 14 m al este para la plataforma.<p>${bill(portCost)}</p>`;
-        add("Construir Puerto Estrato", "port");
+        body = `${t("orbitUi.portSite")}<p>${bill(portCost)}</p>`;
+        add(t("orbitUi.portBuild"), "port");
       } else {
         body =
           "<b>" +
-          (s.time ? `En tránsito · ${Math.ceil(s.time)} s` : s.up ? "Muelle orbital" : "Puerto terrestre") +
+          (s.time
+            ? t("orbitUi.transit", { s: Math.ceil(s.time) })
+            : t(s.up ? "orbitUi.dockUp" : "orbitUi.portGround")) +
           "</b>　" +
-          (s.power ? "600 kW · enlace activo" : "Falta energía en el poste") +
+          t(s.power ? "orbitUi.linkOn" : "orbitUi.noPower") +
           "<p>" +
-          s.fuel +
-          " celdas　 " +
-          s.coolant +
-          " refrigerantes　 " +
-          v.crew.filter((q) => q.zone === "seat").length +
-          " / 4 a bordo</p>";
-        if (ground) body += `Puerto · X ${Math.round(s.port.x)}　Z ${Math.round(s.port.z)}<br>`;
+          t("orbitUi.portStock", {
+            fuel: s.fuel,
+            coolant: s.coolant,
+            n: v.crew.filter((q) => q.zone === "seat").length,
+          }) +
+          "</p>";
+        if (ground) body += `${t("orbitUi.portPos", { x: Math.round(s.port.x), z: Math.round(s.port.z) })}<br>`;
         if (!s.ship) {
           body += bill(shipCost);
-          add("Ensamblar Aurora", "ship");
+          add(t("orbitUi.shipBuild"), "ship");
         } else if (p.zone === "seat") {
-          add(s.up ? "Regresar a superficie" : "Despegar hacia la estación", "launch");
-          add("Desembarcar", "leave");
+          add(t(s.up ? "orbitUi.shipLand" : "orbitUi.shipLaunch"), "launch");
+          add(t("orbitUi.shipLeave"), "leave");
         } else if (!s.time)
-          add(s.up === !ground ? "Embarcar" : "Solicitar nave vacía", s.up === !ground ? "board" : "recall");
-        if (p.zone === "station" && !s.up && !s.time) add("Cápsula de emergencia · volver sin Aurora", "escape");
-        if (ground) add("Repostar · hasta 10 de cada tipo", "fuel");
+          add(t(s.up === !ground ? "orbitUi.shipBoard" : "orbitUi.shipRecall"), s.up === !ground ? "board" : "recall");
+        if (p.zone === "station" && !s.up && !s.time) add(t("orbitUi.shipEscape"), "escape");
+        if (ground) add(t("orbitUi.shipFuel"), "fuel");
       }
-      tip = "Ascenso · 2 celdas y 1 refrigerante　 Retorno incluido";
+      tip = t("orbitUi.tipFlight");
     }
     const f = s.freight;
     return (
       "<section><small>ESTRATO　 /　 AURORA　　" +
-      (f ? `CARGUERO　${f.qty} × ${ITEMS[f.item].short}　${Math.ceil(f.left)} s` : "CONTROL DE MISIÓN") +
+      (f
+        ? t("orbitUi.headFreight", { qty: f.qty, item: ITEMS[f.item].short, s: Math.ceil(f.left) })
+        : t("orbitUi.headMission")) +
       "</small><h2>" +
-      ["Vuelo", "Carga", "Rutas", "Taller", "Mapa"].map((t, i) => (i === this.page ? `<b>${t}</b>` : t)).join("　") +
+      [t("orbitUi.tabFlight"), t("orbitUi.tabCargo"), t("orbitUi.tabRoutes"), t("orbitUi.tabShop"), t("orbitUi.tabMap")]
+        .map((name, i) => (i === this.page ? `<b>${name}</b>` : name))
+        .join("　") +
       "</h2>" +
       body +
       actions.join("") +
       "<p>" +
       tip +
-      "</p><small>← →　Pestaña　　 1–7　Acción　　 O　Cerrar</small></section>"
+      `</p><small>${t("orbitUi.footTabs")}</small></section>`
     );
   }
   turn(n: number) {

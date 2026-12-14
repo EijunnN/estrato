@@ -3,6 +3,7 @@ import { codexOf, type Link, type Use } from "../../../shared/codex/itemCodex";
 import type { Source } from "../../../shared/codex/sources";
 import { ITEMS, type ItemId } from "../../../shared/data/items";
 import { TECH_BY_ID, techDone } from "../../../shared/data/tech";
+import { t } from "../../../shared/i18n/t";
 import { altBadge, altOpen } from "../../frontier/frontierState";
 import { C, type HoloUI } from "../HoloUI";
 import { label } from "../pages/chrome";
@@ -42,15 +43,15 @@ function sourceCard(c: HoloContext, s: Source, y: number) {
   const color = unlocked ? C.ok : C.amber;
   ui.fill(36, y, 740, 161, "rgba(2,21,32,.58)");
   ui.fill(36, y, 3, 161, color);
-  const title = s.alt ? `${s.title} · ${s.alt}` : s.byproduct ? `${s.title} · subproducto` : s.title;
+  const title = s.alt ? `${s.title} · ${s.alt}` : s.byproduct ? t("holo.cxByproduct", { title: s.title }) : s.title;
   ui.text(title, 54, y + 24, { size: 20, bold: true, maxW: s.kind === "world" ? 700 : 450 });
   if (s.alt) altBadge(ui, 36, y, 740, had);
   if (s.kind === "world") {
-    ui.text("RECOLECCIÓN · DISPONIBLE", 54, y + 65, { size: 16, color });
+    ui.text(t("holo.cxGather"), 54, y + 65, { size: 16, color });
     return;
   }
   const rate = Number(s.rate?.toFixed(1));
-  ui.text(`${s.count} por ciclo  ·  ${rate}/min`, 758, y + 24, { size: 17, color: C.text, align: "right" });
+  ui.text(t("holo.cxPerCycle", { count: s.count, rate }), 758, y + 24, { size: 17, color: C.text, align: "right" });
   const ingredients = s.ingredients.map((i) => ({ item: i.item, text: `${i.count} × ${ITEMS[i.item].short}` }));
   if (s.fluid) ingredients.push({ item: s.fluid.machineItem, text: `${s.fluid.litres} L · ${s.fluid.name}` });
   const w = 704 / Math.max(1, ingredients.length);
@@ -62,12 +63,12 @@ function sourceCard(c: HoloContext, s: Source, y: number) {
     ui.text(text, x + 37, y + 60, { size: 16, maxW: w - 48, color: C.cyan });
   });
   const lock = s.techId ? ` · ${TECH_BY_ID[s.techId].name}` : "";
-  const need = had ? `◆ Requiere investigar${lock}` : "◆ Receta ALT: abre la caja negra de una cápsula estrellada";
-  ui.text(unlocked ? `✓ Disponible${lock}` : need, 54, y + 94, { size: 16, color });
-  const name = s.machineItem ? ITEMS[s.machineItem].name : "en Q";
+  const need = had ? t("holo.cxNeedsResearch", { lock }) : t("holo.cxAltRecipe");
+  ui.text(unlocked ? t("holo.cxAvailable", { lock }) : need, 54, y + 94, { size: 16, color });
+  const name = s.machineItem ? ITEMS[s.machineItem].name : t("holo.cxInQ");
   ui.button(
     s.recipe ? `recipe-go:${s.recipe}` : `kit:${s.machineItem}`,
-    `FABRICAR ${name.toUpperCase()}`,
+    t("holo.cxCraftName", { name: name.toUpperCase() }),
     54,
     y + 112,
     412,
@@ -76,7 +77,7 @@ function sourceCard(c: HoloContext, s: Source, y: number) {
     C.cyan,
     16,
   );
-  if (s.techId) ui.button(`research-go:${s.techId}`, "VER EN TECH", 480, y + 112, 278, 38, true, color, 16);
+  if (s.techId) ui.button(`research-go:${s.techId}`, t("holo.cxViewTech"), 480, y + 112, 278, 38, true, color, 16);
 }
 function destination(u: Use, item: ItemId) {
   if (u.techId) return `research-go:${u.techId}`;
@@ -93,15 +94,15 @@ export function codexView(c: HoloContext, item: ItemId, list: ScrollList) {
   ui.itemIcon(item, 220, 110, 64);
   ui.text(def.name.toUpperCase(), 316, 125, { size: 30, bold: true, maxW: 654 });
   ui.text(entry.summary, 316, 168, { size: 18, maxW: 918 });
-  ui.text(`${kindTag(def, true)}  /  ${c.inventory[item] ?? 0} EN STOCK`, 1244, 125, {
+  ui.text(t("holo.cxInStock", { kind: kindTag(def, true), n: c.inventory[item] ?? 0 }), 1244, 125, {
     size: 16,
     color: C.cyan,
     align: "right",
   });
-  label(ui, "CÓMO SE OBTIENE", 36, 220);
+  label(ui, t("holo.cxHow"), 36, 220);
   chain(ui, entry.steps, item);
   for (const [i, s] of entry.sources.entries()) sourceCard(c, s, 318 + i * 173);
-  label(ui, `PARA QUÉ SIRVE · ${entry.uses.length}`, 808, 220);
+  label(ui, t("holo.cxUses", { n: entry.uses.length }), 808, 220);
   const start = list.fit(item, entry.uses.length, 7);
   entry.uses.slice(start, start + 7).forEach((u, i) => {
     const y = 252 + i * 58;

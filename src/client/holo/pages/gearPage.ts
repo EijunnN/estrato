@@ -1,54 +1,57 @@
 import { type GearSlot, ITEMS, type ItemId } from "../../../shared/data/items";
+import { t } from "../../../shared/i18n/t";
 import { C } from "../HoloUI";
+import type { PlainKey } from "../pageTypes";
 import { label } from "./chrome";
 import type { HoloContext, Page } from "./context";
 
-const SLOTS: Array<[string, string, string]> = [
-  ["HERRAMIENTA", "Pico de geólogo", "Extrae mena de los yacimientos y tala árboles."],
-  ["MUÑECA", "Computadora R·I·G", "Fabricación, inventario y proyector holográfico; brújula en la pantalla."],
+const SLOTS: Array<[PlainKey, PlainKey, PlainKey]> = [
+  ["holoPages.slotTool", "holoPages.slotToolName", "holoPages.slotToolDesc"],
+  ["holoPages.slotWrist", "holoPages.slotWristName", "holoPages.slotWristDesc"],
 ];
 /** The slots that take gear: [slot, title, the item it takes, what it does while worn]. */
-const WEAR: Array<[GearSlot, string, ItemId, string]> = [
-  ["face", "ROSTRO / RESPIRADOR", "respirator", "Filtro activo · protección total"],
-  ["back", "ESPALDA / JETPACK · ARNÉS", "jetpack", "Propulsor listo · ESPACIO en el aire"],
-  ["hands", "MANOS / TIROLINA", "zipline", "Polea lista · F junto a un cable"],
+const WEAR: Array<[GearSlot, PlainKey, ItemId, PlainKey]> = [
+  ["face", "holoPages.wearFace", "respirator", "holoPages.wearFaceOn"],
+  ["back", "holoPages.wearBack", "jetpack", "holoPages.wearBackOn"],
+  ["hands", "holoPages.wearHands", "zipline", "holoPages.wearHandsOn"],
 ];
 
-const KEYS: Array<[string, string]> = [
-  ["WASD", "Moverse"],
-  ["ESPACIO", "Saltar · en el aire con jetpack: volar"],
-  ["SHIFT", "Correr"],
-  ["CTRL / C", "Agacharse"],
-  ["CLIC", "Picar mena · talar árboles"],
-  ["E", "Recoger · abrir máquina"],
-  ["E EN CINTA", "Recoger objeto (el más cercano a la mira)"],
-  ["Q", "Computadora de muñeca"],
-  ["M · P", "Mapa · Pin en cursor · ← → color · Supr eliminar"],
-  ["ALT + 1–8", "Fijar / soltar ítem de mano, Inventario o buscador"],
-  ["ALT + RUEDA", "Alternar barras rápidas 1 / 2 / 3"],
-  ["N · TAB", "Buscar y calcular · Tab cerrar · ↵ abrir ficha"],
-  ["EN BÚSQUEDA", "Mayús ↵ receta · Alt ↵ fabricar ×1 · Ctrl ↵ construir"],
-  ["U / SHIFT + U", "AURA · Repetir consejo / cambiar asistencia"],
-  ["J / ALT+J", "Proyecto Horizonte / Vaciar tareas"],
-  ["K / O", "Tecnologías / Control orbital (Fase 8)"],
-  ["G / B", "Guía táctica / Planos de fábrica"],
-  ["V", "Escanear yacimientos (mantén: cambiar mineral)"],
-  ["CLIC + CLIC", "Tender cable, cinta o tubería (desde Q)"],
-  ["CLIC CENTRAL", "Cuentagotas: construir otro de lo apuntado"],
-  ["SHIFT+C / V", "Copiar / pegar config. de la máquina apuntada"],
-  ["R / RUEDA · X", "Girar al construir · mantén X: desmontar pieza"],
-  ["H (CONSTRUYENDO)", "Bloquear y mover con flechas · Shift paso fino"],
-  ["E (CONSTRUYENDO)", "Cambiar variante disponible"],
-  ["CLIC DER. / X", "Mantén para desmontar · X lote · Ctrl barrer · F filtro"],
-  ["Z (EN ESTRUCTURAS)", "Modo Fila (Zoop)"],
-  ["T", "Marcar un punto para todos"],
-  ["T (TENDIENDO)", "Trazado 90°: cinta o tubería recta / curva"],
-  ["F", "Inspeccionar herramienta"],
-  ["F (TIROLINA)", "Engancharse a un cable · F o ESPACIO: soltarse"],
-  ["L", "Linterna del traje"],
-  ["H / 1", "Guardar herramienta"],
-  ["TAB", "Jugadores"],
-  ["ENTER", "Chat del equipo · /pos comparte tu posición"],
+/** Key caps and what they do; a cap that is itself text (SPACE, CLICK…) is a key of the dictionary. */
+const KEYS: Array<[string, PlainKey]> = [
+  ["WASD", "holoPages.kMove"],
+  ["holoPages.kJumpKey", "holoPages.kJump"],
+  ["SHIFT", "holoPages.kRun"],
+  ["CTRL / C", "holoPages.kCrouch"],
+  ["holoPages.kMineKey", "holoPages.kMine"],
+  ["E", "holoPages.kPick"],
+  ["holoPages.kPickBeltKey", "holoPages.kPickBelt"],
+  ["Q", "holoPages.kWrist"],
+  ["M · P", "holoPages.kMap"],
+  ["ALT + 1–8", "holoPages.kPin"],
+  ["holoPages.kBarsKey", "holoPages.kBars"],
+  ["N · TAB", "holoPages.kSearch"],
+  ["holoPages.kSearchingKey", "holoPages.kSearching"],
+  ["U / SHIFT + U", "holoPages.kAura"],
+  ["J / ALT+J", "holoPages.kHorizon"],
+  ["K / O", "holoPages.kTechOrbit"],
+  ["G / B", "holoPages.kGuideBp"],
+  ["V", "holoPages.kScan"],
+  ["holoPages.kLayKey", "holoPages.kLay"],
+  ["holoPages.kDropperKey", "holoPages.kDropper"],
+  ["SHIFT+C / V", "holoPages.kCopy"],
+  ["holoPages.kRotateKey", "holoPages.kRotate"],
+  ["holoPages.kLockKey", "holoPages.kLock"],
+  ["holoPages.kVariantKey", "holoPages.kVariant"],
+  ["holoPages.kDismantleKey", "holoPages.kDismantle"],
+  ["holoPages.kZoopKey", "holoPages.kZoop"],
+  ["T", "holoPages.kMark"],
+  ["holoPages.kTraceKey", "holoPages.kTrace"],
+  ["F", "holoPages.kInspect"],
+  ["holoPages.kHookKey", "holoPages.kHook"],
+  ["L", "holoPages.kLamp"],
+  ["H / 1", "holoPages.kHolster"],
+  ["TAB", "holoPages.kPlayers"],
+  ["ENTER", "holoPages.kChat"],
 ];
 
 const FACE_Y = 240;
@@ -74,34 +77,42 @@ export const gearPage: Page = {
 function suit(c: HoloContext) {
   const { ui, player, health } = c;
   const hue = `hsl(${player.hue} 90% 64%)`;
-  label(ui, "TRAJE", 36, 110);
+  label(ui, t("holoPages.suit"), 36, 110);
   ui.fill(32, 134, 600, 92, "rgba(79,224,255,0.06)");
   ui.fill(32, 134, 6, 92, hue);
   ui.text(player.name.toUpperCase(), 56, 164, { size: 30, bold: true, color: hue });
-  const air = health.filtered ? "AIRE TÓXICO · FILTRADO" : health.toxic ? "¡AIRE TÓXICO!" : "AIRE LIMPIO";
+  const air = health.filtered
+    ? t("holoPages.airFiltered")
+    : health.toxic
+      ? t("holoPages.airToxic")
+      : t("holoPages.airClean");
   const airColor = health.toxic && !health.filtered ? C.bad : health.filtered ? C.ok : C.dim;
-  ui.text(`PROSPECTOR · ${air}`, 56, 200, { size: 15, bold: health.toxic, color: airColor });
-  ui.text("SALUD", 612, 160, { size: 13, align: "right", color: C.dim });
+  ui.text(t("holoPages.prospector", { air }), 56, 200, { size: 15, bold: health.toxic, color: airColor });
+  ui.text(t("holoPages.health"), 612, 160, { size: 13, align: "right", color: C.dim });
   const hpColor = health.hp < 35 ? C.bad : health.hp < 100 ? C.amber : C.ok;
   ui.text(`${health.hp} / 100`, 612, 192, { size: 20, bold: true, align: "right", color: hpColor });
   ui.bar(462, 206, 150, 4, health.hp / 100, hpColor);
   WEAR.forEach((w, i) => {
     gearSlot(c, w, FACE_Y + i * (SLOT_H + 4));
   });
-  SLOTS.forEach(([slot, name, desc], i) => {
+  SLOTS.forEach(([slotKey, nameKey, descKey], i) => {
     const y = FACE_Y + (i + WEAR.length) * (SLOT_H + 4);
     ui.stroke(32, y, 600, SLOT_H, C.faint, 1);
     ui.brackets(32, y, 600, SLOT_H, C.cyan, 10, 1.5);
-    ui.text(slot, 52, y + 15, { size: 12, bold: true, color: C.cyan });
-    ui.text(name, 52, y + 36, { size: 19, bold: true });
-    ui.text(desc, 52, y + 55, { size: 13, color: C.dim });
+    ui.text(t(slotKey), 52, y + 15, { size: 12, bold: true, color: C.cyan });
+    ui.text(t(nameKey), 52, y + 36, { size: 19, bold: true });
+    ui.text(t(descKey), 52, y + 55, { size: 13, color: C.dim });
   });
-  label(ui, "POSICIÓN", 36, 596);
+  label(ui, t("holoPages.position"), 36, 596);
   const deg = Math.round(((((-player.yaw * 180) / Math.PI) % 360) + 360) % 360);
-  const dirs = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
-  const pos = `X ${player.x.toFixed(0)}   Z ${player.z.toFixed(0)}   RUMBO ${deg}° ${dirs[Math.round(deg / 45) % 8]}`;
+  const dirs = ["N", "NE", "E", "SE", "S", t("holoPages.dirSW"), t("holoPages.dirW"), t("holoPages.dirNW")];
+  const dir = dirs[Math.round(deg / 45) % 8];
+  const pos = t("holoPages.heading", { x: player.x.toFixed(0), z: player.z.toFixed(0), deg, dir: dir ?? "" });
   ui.text(pos, 36, 634, { size: 20, bold: true });
-  ui.text(`SALA ${player.room.toUpperCase()} · ${player.players} EN LÍNEA`, 36, 660, { size: 14, color: C.dim });
+  ui.text(t("holoPages.roomOnline", { room: player.room.toUpperCase(), n: player.players }), 36, 660, {
+    size: 14,
+    color: C.dim,
+  });
 }
 
 /** What a slot would put on: its own item, or on the back the gravity harness when that is what the player carries. */
@@ -113,27 +124,27 @@ function gearSlot({ ui, gear, inventory, time }: HoloContext, wear: (typeof WEAR
   const [slot, title, , text] = wear;
   const item = offered({ inventory }, wear);
   const worn = gear[slot];
-  const active = worn === "hoverpack" ? "Arnés listo · ESPACIO en el aire: flotar · C bajar" : text;
+  const active = worn === "hoverpack" ? t("holoPages.harnessOn") : t(text);
   const spare = inventory[item] ?? 0;
   const color = worn ? ITEMS[worn].color : C.cyan;
   ui.fill(32, y, 600, SLOT_H, worn ? "rgba(109,255,176,0.08)" : "rgba(79,224,255,0.03)");
   ui.stroke(32, y, 600, SLOT_H, worn ? color : C.faint, worn ? 1.5 : 1);
   ui.brackets(32, y, 600, SLOT_H, color, 10, 1.5);
-  ui.text(title, 52, y + 15, { size: 12, bold: true, color });
+  ui.text(t(title), 52, y + 15, { size: 12, bold: true, color });
   if (worn || spare > 0) ui.itemIcon(worn ?? item, 344, y + 8, 48);
-  const name = worn ? ITEMS[worn].name : "— vacío —";
+  const name = worn ? ITEMS[worn].name : t("holoPages.emptySlot");
   const desc = worn
     ? `${Math.sin(time * 4) > -0.7 ? "●" : "○"} ${active}`
     : spare > 0
-      ? `${spare} en el inventario · listo`
-      : "Fabrícalo en FABRICAR › EQUIPO";
+      ? t("holoPages.spareReady", { n: spare })
+      : t("holoPages.craftHint");
   ui.text(name, 52, y + 36, { size: 19, bold: true, color: worn ? C.text : C.dim });
   ui.text(desc, 52, y + 55, { size: 13, color: worn ? C.ok : C.dim });
-  if (worn) ui.button(`unequip:${slot}`, "DESEQUIPAR", 410, y + 14, 206, 36, true);
+  if (worn) ui.button(`unequip:${slot}`, t("holoPages.unequip"), 410, y + 14, 206, 36, true);
   else
     ui.button(
       `equip:${slot}`,
-      spare > 0 ? "EQUIPAR" : `SIN ${ITEMS[item].short.toUpperCase()}`,
+      spare > 0 ? t("holoPages.equip") : t("holoPages.noItem", { item: ITEMS[item].short.toUpperCase() }),
       410,
       y + 14,
       206,
@@ -143,12 +154,17 @@ function gearSlot({ ui, gear, inventory, time }: HoloContext, wear: (typeof WEAR
 }
 
 function controls({ ui }: HoloContext) {
-  label(ui, "CONTROLES", 676, 110);
+  label(ui, t("holoPages.controls"), 676, 110);
   KEYS.forEach(([key, what], i) => {
     const y = 121 + i * 16.5;
     ui.fill(672, y, 576, 16, i % 2 ? "rgba(79,224,255,0.03)" : "rgba(79,224,255,0.07)");
     ui.stroke(684, y + 2, 136, 15, C.dim, 1);
-    ui.text(key, 752, y + 10, { size: 11, bold: true, align: "center", maxW: 132 });
-    ui.text(what, 836, y + 10, { size: 14, maxW: 410 });
+    ui.text(key.startsWith("holoPages.") ? t(key as PlainKey) : key, 752, y + 10, {
+      size: 11,
+      bold: true,
+      align: "center",
+      maxW: 132,
+    });
+    ui.text(t(what), 836, y + 10, { size: 14, maxW: 410 });
   });
 }

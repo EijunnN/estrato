@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { CHOP, MINING } from "../../shared/data/constants";
 import { ITEMS } from "../../shared/data/items";
 import { RESOURCE_NODES } from "../../shared/data/resources";
+import { t } from "../../shared/i18n/t";
 import type { Audio } from "../audio/Audio";
 import { impact } from "../audio/feel/materials";
 import type { Input } from "../core/Input";
@@ -92,15 +93,15 @@ export class MiningSystem {
     }
   }
 
-  private treeTarget(t: TreeHit): MiningTarget {
-    const need = hitsToFell(this.treeScale(t));
-    const done = this.treeHits.get(t.id) ?? 0;
+  private treeTarget(tree: TreeHit): MiningTarget {
+    const need = hitsToFell(this.treeScale(tree));
+    const done = this.treeHits.get(tree.id) ?? 0;
     return {
-      key: `t${t.id}:${done}`,
-      name: "Árbol",
+      key: `t${tree.id}:${done}`,
+      name: t("prompts.tree"),
       amount: need - done,
       capacity: need,
-      status: `Talar · ${done}/${need} golpes`,
+      status: t("prompts.chop", { done, need }),
     };
   }
 

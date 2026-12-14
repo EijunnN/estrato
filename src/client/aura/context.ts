@@ -3,6 +3,7 @@ import { nextStep } from "../../shared/codex/nextStep";
 import { diagnosis } from "../../shared/control/status";
 import { MACHINES } from "../../shared/data/machines";
 import { RECIPE_BY_ID } from "../../shared/data/recipes";
+import { t } from "../../shared/i18n/t";
 import type { Session } from "../session/Session";
 import type { WorldScene } from "../world/WorldScene";
 import type { Hint, Node } from "./guide";
@@ -40,10 +41,10 @@ export function phaseHint(s: Session, ms: Node[]): Hint {
             : ((["phase1", "phase2", "phase3", "phase4", "phase5", "phase6", "phase7"] as const)[n - 1] ?? "phase1"),
     action:
       campaign.completed && n >= 4 && n < LAST_EXPANSION
-        ? `E · Abre el Nexo para iniciar la Fase ${n + 1}`
+        ? t("auraDo.nextPhase", { n: n + 1 })
         : n === 9
-          ? "J · Proyecto Horizonte"
-          : action || "M · Consulta el estado de tu colonia",
+          ? t("auraDo.horizon")
+          : action || t("auraDo.colony"),
   };
 }
 
@@ -72,32 +73,24 @@ export function guidance(h: Hint, s: Session) {
 /** Something worth a remark where the player stands: a gravity anomaly, or a field that changes their weight. */
 export function discovery(s: Session, scene: WorldScene): Hint | undefined {
   const { x, z } = s.player.pos;
-  if (scene.world.anomalies.at(x, z))
-    return { line: "anomaly", action: "E · Recoge los fragmentos gravitónicos en órbita" };
-  if (s.player.gravity > 0 && s.player.gravity < 1)
-    return { line: "lowgrav", action: "ESPACIO · Salta: aquí pesas menos" };
+  if (scene.world.anomalies.at(x, z)) return { line: "anomaly", action: t("auraDo.anomaly") };
+  if (s.player.gravity > 0 && s.player.gravity < 1) return { line: "lowgrav", action: t("auraDo.lowGravity") };
 }
 
 export function warning(s: Session, scene: WorldScene, m: Node | null): Hint | undefined {
   const { x, z } = s.player.pos;
   if (!s.gear.face && (s.health.toxic || scene.world.biomeWeights(x, z)[3] > 0.25))
-    return { line: "danger", action: "Sal del humo verde · Q → Equipo → Respirador" };
+    return { line: "danger", action: t("auraDo.danger") };
   if (s.menu.isOpen) return;
   const p = s.interaction.prompt;
   if ((s.build.active || s.laying.active || s.wire.active) && p?.key === "✕") return { line: "bad", action: p.label };
   if (m && !m.working && !s.hotbar.placingItem) {
     const why = diagnosis(m);
-    if (
-      !why ||
-      ["Sin demanda", "En espera"].includes(why) ||
-      ["logic_sensor", "power_switch", "sign_panel"].includes(m.type)
-    )
-      return;
-    const line: Line = why === "Sin energía" ? "power" : why === "Sin combustible" ? "fuel" : "idle";
-    return { line, action: `${MACHINES[m.type].name} · ${why} · E para revisar`, target: { machine: m } };
+    if (!why || why === t("status.noDemand") || ["logic_sensor", "power_switch", "sign_panel"].includes(m.type)) return;
+    const line: Line = why === t("status.noPower") ? "power" : why === t("status.noFuel") ? "fuel" : "idle";
+    return { line, action: t("auraDo.check", { name: MACHINES[m.type].name, why }), target: { machine: m } };
   }
-  if (Object.values(s.inventory).some((n) => n >= 999))
-    return { line: "full", action: "Has alcanzado el límite de 999 para un material" };
+  if (Object.values(s.inventory).some((n) => n >= 999)) return { line: "full", action: t("auraDo.full") };
 }
 
 export function highlight(ui: import("../holo/HoloUI").HoloUI, id: string) {

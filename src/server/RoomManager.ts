@@ -1,3 +1,5 @@
+import { isLocale, withLocale } from "../shared/i18n/locale";
+import { t } from "../shared/i18n/t";
 import { sanitizeRoom } from "../shared/util/math";
 import { SERVER_KEYS } from "./access/serverKeys";
 import type { RoomStore } from "./persist/RoomStore";
@@ -31,7 +33,8 @@ export class RoomManager {
       console.log(`[room] created "${room.name}" seed=${room.seed}${ws.data.sandbox ? " (sandbox)" : ""}`);
     }
     if (!room.add(ws)) {
-      ws.send(JSON.stringify({ t: "error", message: "La sala está llena." }));
+      const message = withLocale(isLocale(ws.data.lang) ? ws.data.lang : "es", () => t("room.full"));
+      ws.send(JSON.stringify({ t: "error", message }));
       ws.close(4001, "room full");
     }
   }

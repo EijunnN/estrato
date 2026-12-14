@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { WORLD } from "../../../shared/data/constants";
+import { t } from "../../../shared/i18n/t";
 import type { MachineState } from "../../../shared/net/protocol";
 import type { Input } from "../../core/Input";
 import type { PlayerController } from "../../player/PlayerController";
@@ -42,7 +43,7 @@ export class Boarding {
       this.train = id;
       this.age = 0;
     }
-    return { key: "E", label: "Subir al tren" };
+    return { key: "E", label: t("fieldUi.trBoard") };
   }
 
   /** One fixed step: true while it carries the player (the controller's own physics stays off). */

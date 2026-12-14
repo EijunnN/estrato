@@ -22,12 +22,12 @@ test("water and gas never share a pipe network: checkPipe refuses the pipe that 
   const check = (a: typeof pump, b: typeof pump) =>
     checkPipe(world, a, b, build.pipes.all.values(), { pipe: 99 }, 0, fluid);
   // Straight from the pump, or through the support it feeds: refused either way.
-  expect(check(pump, gas)).toMatchObject({ ok: false, reason: MIX_REASON });
-  expect(check(fork, gas)).toMatchObject({ ok: false, reason: MIX_REASON });
+  expect(check(pump, gas)).toMatchObject({ ok: false, reason: MIX_REASON() });
+  expect(check(fork, gas)).toMatchObject({ ok: false, reason: MIX_REASON() });
   // An empty tank takes either fluid; once it holds gas, water may not reach it.
-  expect(check(fork, tank)).not.toMatchObject({ reason: MIX_REASON });
+  expect(check(fork, tank)).not.toMatchObject({ reason: MIX_REASON() });
   tank.fluid = "gas";
-  expect(check(fork, tank)).toMatchObject({ ok: false, reason: MIX_REASON });
+  expect(check(fork, tank)).toMatchObject({ ok: false, reason: MIX_REASON() });
 });
 
 test("a tank fills with what the pump has to spare, then keeps a turbine running once the pump is cut off", () => {

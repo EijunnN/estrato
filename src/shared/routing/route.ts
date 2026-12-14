@@ -4,8 +4,6 @@ import { straightPath } from "./straightPath";
 /** How a belt or pipe runs between its two ends: a smooth curve, or square runs with 90° bends. */
 export type RouteStyle = "curve" | "straight";
 
-/** Why a 90° belt or pipe cannot be laid between two mouths. */
-export const NO_SQUARE_ROUTE = "Sin trazado a 90° entre esas bocas (T: Curvo)";
 /** A support aimed this close (m) to the line out of the mouth it continues from lands right on it. */
 export const AXIS_SNAP = 1.2;
 

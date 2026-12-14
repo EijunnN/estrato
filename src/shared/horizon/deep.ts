@@ -1,13 +1,17 @@
 import { type ItemId, isItemId } from "../data/items";
+import { EN_BLOCKS, EN_LEG, EN_YARD } from "../i18n/catalog/en/campaign/horizon/deep";
+import { localize, localizeText } from "../i18n/localize";
 import type { Inventory } from "../net/protocol";
 import type { Reading } from "./sim";
 
 /** The deep-space shipyard beside the station: three stages paid from the orbital stock, in order. */
-export const YARD: { name: string; cost: Inventory }[] = [
+const yard: { name: string; cost: Inventory }[] = [
   { name: "Quilla y espina de servicio", cost: { orbital_alloy: 30, heavy_frame: 20, steel_beam: 40 } },
   { name: "Brazos y grúas", cost: { orbital_alloy: 30, superconductor: 20, field_stabilizer: 6 } },
   { name: "Cuna y control", cost: { singular_sensor: 4, quantum_core: 6, void_matrix: 10 } },
 ];
+localize("yard", Object.fromEntries(yard.entries()), { en: EN_YARD }, ["name"]);
+export const YARD: readonly { name: string; cost: Inventory }[] = yard;
 export const UMBRA_COST: Inventory = {
   ...{ warp_engine: 3, antigrav_core: 4, deep_nav: 1 },
   ...{ orbital_alloy: 24, gravity_lens: 6, dark_core: 2 },
@@ -31,7 +35,9 @@ export const legProgress = (u: Umbra, left = u.left) => {
   const k = u.total ? 1 - left / u.total : 1;
   return u.at === "yard" ? (u.left ? k : 0) : u.left ? 1 - k : 1;
 };
-export const LEG = ["Salida", "Aceleración", "Tránsito", "Frenado", "Aproximación"] as const;
+const leg = ["Salida", "Aceleración", "Tránsito", "Frenado", "Aproximación"];
+localizeText<number>("leg", leg, { en: EN_LEG });
+export const LEG: readonly string[] = leg;
 /** The stage of a leg by how much of it is done (0..1). */
 export const legStage = (k: number) => (k < 0.12 ? 0 : k < 0.32 ? 1 : k < 0.68 ? 2 : k < 0.88 ? 3 : 4);
 export const tripCost = (open: boolean) => ({
@@ -49,6 +55,7 @@ export const BLOCKS = {
   bay: { name: "Bahía de drones", cost: { drone: 2, orbital_alloy: 6, quantum_cpu: 2 } },
   forge: { name: "Calibrador de núcleos", cost: { gravity_lens: 2, superconductor: 6, orbital_alloy: 6 } },
 } satisfies Record<string, { name: string; cost: Inventory }>;
+localize("blocks", BLOCKS, { en: EN_BLOCKS }, ["name"]);
 export type BlockKind = keyof typeof BLOCKS;
 export const isBlockKind = (k: unknown): k is BlockKind => typeof k === "string" && Object.hasOwn(BLOCKS, k);
 export interface Block {

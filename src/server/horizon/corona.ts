@@ -15,6 +15,7 @@ import {
   sectorAt,
 } from "../../shared/horizon/corona";
 import type { HorizonCommand, HState } from "../../shared/horizon/model";
+import { t } from "../../shared/i18n/t";
 import { entries, fits, pay } from "../../shared/orbit/catalog";
 import type { Point } from "../../shared/orbit/model";
 import type { Ctx } from "./Horizon";
@@ -37,33 +38,33 @@ export function coronaCommand(c: Ctx, m: HorizonCommand): string | undefined {
   const away = a.zone !== "ground" || free;
   if (m.op === "rxset") {
     const id = Number.isInteger(m.index) && (m.index as number) >= 0 ? (m.index as number) : -1;
-    if (id < 0) return "Receptor desconocido";
+    if (id < 0) return t("deepOps.unknownRx");
     const limit =
       typeof m.x === "number" && Number.isFinite(m.x) ? Math.min(POWER.RX_GROUND, Math.max(0, m.x)) : POWER.RX_GROUND;
     g.set[String(id)] = [limit, Number.isInteger(m.y) ? Math.min(3, Math.max(1, m.y as number)) : 2];
     return;
   }
   if (m.op === "rx") {
-    if (a.zone !== "station" && !free) return "Los receptores orbitales se montan desde la estación";
-    if (g.rx >= RX_MAX) return `La estación admite ${RX_MAX} receptores`;
-    if (!free && !fits(o.stock, RX_COST)) return "Faltan materiales en el almacén orbital";
+    if (a.zone !== "station" && !free) return t("deepOps.rxFromStation");
+    if (g.rx >= RX_MAX) return t("deepOps.rxMax", { n: RX_MAX });
+    if (!free && !fits(o.stock, RX_COST)) return t("deepOps.noStockOrbital");
     if (!free) pay(o.stock, RX_COST);
     g.rx++;
     return;
   }
-  if (!away) return "La Corona se opera desde la estación o la base profunda";
+  if (!away) return t("deepOps.crownFrom");
   if (m.op === "charge") {
     const item = m.item === "antimatter" ? "antimatter" : "fusion_cell";
     const mj = ITEMS[item].fuelMJ ?? 0;
-    if (g.buffer + mj > bufferCap(g.sectors)) return "El acumulador no tiene sitio para esa carga";
-    if (!free && (h.store[item] ?? 0) < 1) return `No hay ${ITEMS[item].name} en la base`;
+    if (g.buffer + mj > bufferCap(g.sectors)) return t("deepOps.bufferFull");
+    if (!free && (h.store[item] ?? 0) < 1) return t("deepOps.noItem", { name: ITEMS[item].name });
     if (!free) h.store[item] = (h.store[item] ?? 0) - 1;
     g.buffer += mj;
     return;
   }
   const i = m.index;
   const s = Number.isInteger(i) ? g.sectors[i as number] : undefined;
-  if (!s) return "Sector desconocido";
+  if (!s) return t("deepOps.unknownSector");
   if (m.op === "stop") {
     Object.assign(s, { on: false, up: 0, gross: 0, net: 0 });
     return;
@@ -73,40 +74,38 @@ export function coronaCommand(c: Ctx, m: HorizonCommand): string | undefined {
     return;
   }
   if (m.op === "start") {
-    if (s.on) return "El sector ya está en marcha";
-    if (!s.spine || !s.arc || !s.converter) return "Faltan espina, arco colector o convertidor";
-    if (s.heat >= POWER.RESTART)
-      return `Demasiado caliente: ${Math.round(s.heat)} % (reinicia bajo el ${POWER.RESTART} %)`;
-    if (s.wear >= 0.8) return "Daños graves: repara el sector antes de reiniciar";
-    if (!free && g.buffer < POWER.START_MJ)
-      return `El arranque pide ${POWER.START_MJ} MJ: carga celdas en el acumulador`;
+    if (s.on) return t("deepOps.sectorOn");
+    if (!s.spine || !s.arc || !s.converter) return t("deepOps.missingParts");
+    if (s.heat >= POWER.RESTART) return t("deepOps.tooHot", { heat: Math.round(s.heat), max: POWER.RESTART });
+    if (s.wear >= 0.8) return t("deepOps.wornOut");
+    if (!free && g.buffer < POWER.START_MJ) return t("deepOps.startCost", { mj: POWER.START_MJ });
     if (!free) g.buffer -= POWER.START_MJ;
     Object.assign(s, { on: true, up: 0 });
     delete s.fault;
     return;
   }
   if (m.op === "queue") {
-    if (!isPart(m.kind)) return "Pieza desconocida";
-    if (!h.base.some((b) => b.kind === "bay") && !free) return "El montaje asistido necesita una bahía de drones";
-    if (g.jobs.length >= 3) return "Los drones ya tienen tres encargos";
+    if (!isPart(m.kind)) return t("deepOps.unknownPart");
+    if (!h.base.some((b) => b.kind === "bay") && !free) return t("deepOps.needBay");
+    if (g.jobs.length >= 3) return t("deepOps.jobsFull");
     const queued = g.jobs.filter((j) => j.sector === i && j.part === m.kind).length;
     const why = blocked({ ...s, [m.kind]: s[m.kind] + queued }, m.kind);
     if (why) return why;
-    if (!free && !fits(h.store, PARTS[m.kind].cost)) return "Faltan materiales en la base";
+    if (!free && !fits(h.store, PARTS[m.kind].cost)) return t("deepOps.noStockBase");
     if (!free) pay(h.store, PARTS[m.kind].cost);
     g.jobs.push({ sector: i as number, part: m.kind, left: POWER.JOB_S });
     return;
   }
-  if (a.zone !== "deep" || sectorAt(a) !== i) return "Acércate en EVA a ese sector del anillo";
+  if (a.zone !== "deep" || sectorAt(a) !== i) return t("deepOps.nearSector");
   if (m.op === "repair") {
     const alloy = Math.ceil(s.wear * 10) * 2;
-    if (!alloy) return "El sector no tiene daños";
-    if (!free && (h.store.orbital_alloy ?? 0) < alloy) return `La reparación pide ${alloy} de aleación orbital`;
+    if (!alloy) return t("deepOps.noWear");
+    if (!free && (h.store.orbital_alloy ?? 0) < alloy) return t("deepOps.repairAlloy", { n: alloy });
     if (!free) h.store.orbital_alloy = (h.store.orbital_alloy ?? 0) - alloy;
     s.wear = 0;
     return;
   }
-  if (!isPart(m.kind)) return "Pieza desconocida";
+  if (!isPart(m.kind)) return t("deepOps.unknownPart");
   if (m.op === "strip") {
     const why = pinned(s, m.kind);
     if (why) return why;
@@ -114,11 +113,11 @@ export function coronaCommand(c: Ctx, m: HorizonCommand): string | undefined {
     if (!free) refund(h, PARTS[m.kind].cost);
     return;
   }
-  if (m.op !== "part") return "Orden desconocida";
+  if (m.op !== "part") return t("deepOps.unknownOp");
   const why = blocked(s, m.kind);
   if (why) return why;
-  if (m.y !== bearing(i as number)) return "Gira la pieza con R hasta alinearla con el anillo";
-  if (!free && !fits(h.store, PARTS[m.kind].cost)) return "Faltan materiales en la base";
+  if (m.y !== bearing(i as number)) return t("deepOps.turnPart");
+  if (!free && !fits(h.store, PARTS[m.kind].cost)) return t("deepOps.noStockBase");
   if (!free) pay(h.store, PARTS[m.kind].cost);
   s[m.kind]++;
 }

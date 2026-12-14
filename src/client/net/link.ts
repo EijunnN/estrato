@@ -1,3 +1,4 @@
+import { getLocale } from "../../shared/i18n/locale";
 /** What a connection tells its client. */
 export interface LinkEvents {
   open(): void;
@@ -22,7 +23,10 @@ export type Dial = (room: string, sandbox: boolean, on: LinkEvents) => Link;
 export const dialServer: Dial = (room, sandbox, on) => {
   const proto = location.protocol === "https:" ? "wss" : "ws";
   const free = sandbox ? "&sandbox=1" : "";
-  const ws = new WebSocket(`${proto}://${location.host}/ws?room=${encodeURIComponent(room)}${free}`);
+  // The language goes in the address too: a full room turns the socket away before any hello.
+  const ws = new WebSocket(
+    `${proto}://${location.host}/ws?room=${encodeURIComponent(room)}${free}&lang=${getLocale()}`,
+  );
   ws.binaryType = "arraybuffer";
   ws.onopen = () => on.open();
   ws.onerror = () => on.error();

@@ -1,3 +1,5 @@
+import { t } from "../../shared/i18n/t";
+
 /** Close code when the same operator joins the room from another tab or device: not a drop, never reconnect. */
 export const REPLACED = 4005;
 
@@ -52,10 +54,10 @@ export function autoReconnect(
       if (stopped) return;
       if (await d.alive()) return go();
       const next = Math.min(MAX_WAIT, delay * 1.6);
-      d.show(`${reason}. Servidor sin respuesta (intento ${tries}) · reintento en ${Math.round(next / 1000)} s`, go);
+      d.show(t("lobbyMore.reconnectTries", { reason, tries, secs: Math.round(next / 1000) }), go);
       check(next, tries + 1);
     });
-  d.show(`${reason}. Reconectando…`, go);
+  d.show(t("lobbyMore.reconnecting", { reason }), go);
   check(FIRST_CHECK, 1);
   return () => {
     stopped = true;

@@ -1,0 +1,30 @@
+/* The language switch: beside the title in the lobby, a field in Ajustes and in the pause screen. */
+.segmented.lang {
+  grid-template-columns: repeat(2, 1fr);
+}
+.lang-switch {
+  margin-left: auto;
+  align-self: flex-start;
+  min-width: 190px;
+  color: var(--text);
+  background: #08101cd9;
+  filter: none;
+}
+.lang-switch button {
+  padding: 7px 12px;
+  font-size: 12px;
+}
+#p-options .lang-field {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 13px;
+}
+@media (max-width: 620px) {
+  .lang-switch {
+    min-width: 0;
+  }
+  .lang-switch button {
+    padding-inline: 8px;
+  }
+}

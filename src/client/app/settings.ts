@@ -1,3 +1,4 @@
+import type { Locale } from "../../shared/i18n/locale";
 import type { QualityLevel } from "../render/Quality";
 
 /** Player preferences, persisted locally. */
@@ -15,6 +16,8 @@ export interface Settings {
   auraMode: "guided" | "context" | "off";
   musicVolume: number; // 0..1
   invertY: boolean;
+  /** null = never chosen: follows the browser (client/i18n/language.ts). */
+  lang: Locale | null;
 }
 
 const KEY = "estrato.settings.v1";
@@ -32,6 +35,7 @@ const DEFAULTS: Settings = {
   auraMode: "guided",
   musicVolume: 0.65,
   invertY: false,
+  lang: null,
 };
 
 export function loadSettings(): Settings {

@@ -1,3 +1,5 @@
+import { EN_MANUFACTURING } from "../../i18n/catalog/en/world/recipes/manufacturing";
+import { localize } from "../../i18n/localize";
 import type { ItemId } from "../items";
 import type { TechId } from "../tech";
 import type { Ingredient } from "./assembling";
@@ -96,6 +98,10 @@ export const MANUFACTURING: ManufactureRecipe[] = [
     { id: "quantum_cpu_optimized", alt: true, outCount: 2 },
   ),
 ];
+
+localize("recipes.manufacturing", Object.fromEntries(MANUFACTURING.map((r) => [r.id, r])), { en: EN_MANUFACTURING }, [
+  "name",
+]);
 
 /** Recipe by id (safe for untrusted strings and saved data). */
 export const manufactureRecipe = (id: unknown): ManufactureRecipe | undefined =>

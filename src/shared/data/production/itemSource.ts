@@ -1,4 +1,5 @@
 import { FORGING, SYNTHESIS } from "../../gravity/forge";
+import { t } from "../../i18n/t";
 import type { Science } from "../../physics/catalog";
 import { cycles } from "../../physics/cycles";
 import { ITEMS, type ItemId } from "../items";
@@ -17,13 +18,13 @@ export type Producer =
   | "graviton_synth"
   | "field_forge";
 
-const FLUID_SHORT = { water: "Agua", gas: "Gas" } as const;
+const fluidShort = (fluid: "water" | "gas") => t(fluid === "water" ? "codex.fluidWater" : "codex.fluidGas");
 
 /**
  * What each producer makes, in the order a player meets the machines (the first one is an item's usual source). A
  * refinery's rows carry their ingredients ("Carbón + Gas"): the same machine makes very different things.
  */
-const OUTPUTS: Record<Producer, readonly { output: ItemId; via?: string }[]> = {
+const OUTPUTS: Record<Producer, readonly { output: ItemId; via?: () => string }[]> = {
   ...(Object.fromEntries(
     Object.entries(cycles).map(([id, c]) => [
       id,
@@ -32,7 +33,7 @@ const OUTPUTS: Record<Producer, readonly { output: ItemId; via?: string }[]> = {
   ) as Record<Science, { output: ItemId }[]>),
   smelter: SMELTING,
   assembler: ASSEMBLING,
-  refinery: REFINING.map((r) => ({ output: r.output, via: `${ITEMS[r.input].short} + ${FLUID_SHORT[r.fluid]}` })),
+  refinery: REFINING.map((r) => ({ output: r.output, via: () => `${ITEMS[r.input].short} + ${fluidShort(r.fluid)}` })),
   manufacturer: MANUFACTURING,
   graviton_synth: [{ output: SYNTHESIS.makes[0] }],
   field_forge: FORGING.map((f) => ({ output: f.makes[0] })),
@@ -59,6 +60,6 @@ export function producerName(item: ItemId): string | null {
 export function itemSource(item: ItemId): string | null {
   const m = producersOf(item)[0];
   if (!m) return null;
-  const via = OUTPUTS[m].find((r) => r.output === item)?.via;
+  const via = OUTPUTS[m].find((r) => r.output === item)?.via?.();
   return via ? `${ITEMS[m].name} · ${via}` : ITEMS[m].name;
 }

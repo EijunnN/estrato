@@ -1,6 +1,7 @@
 import { type ItemId, isItemId } from "../../../shared/data/items";
 import { RECIPES } from "../../../shared/data/recipes";
 import { isTechId } from "../../../shared/data/tech";
+import { t } from "../../../shared/i18n/t";
 import { C } from "../HoloUI";
 import { tabClick } from "../pages/chrome";
 import { type HoloContext, type Page, type Selection, typeSearch, visibleRecipes } from "../pages/context";
@@ -15,7 +16,9 @@ export class Codex implements Page {
   private stack: View[] = [];
   private query = "";
   private typing = false;
-  readonly hint = "CLIC consultar · RUEDA desplazar · VOLVER historial · pestaña para salir";
+  get hint() {
+    return t("holo.cxHint");
+  }
   get current() {
     return this.stack.at(-1);
   }
@@ -47,7 +50,7 @@ export class Codex implements Page {
   }
   draw(c: HoloContext) {
     const { list, item, phase } = this.current!;
-    c.ui.button("back", "← VOLVER", 36, 108, 154, 50, true, C.cyan, 17);
+    c.ui.button("back", t("holo.cxBack"), 36, 108, 154, 50, true, C.cyan, 17);
     if (item) codexView(c, item, list);
     else if (phase) cargoView(c, phase);
     else searchView(c, list, this.query, this.typing);

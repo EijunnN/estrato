@@ -1,5 +1,6 @@
 import type * as THREE from "three";
 import { ITEMS, type ItemId } from "../../shared/data/items";
+import { t } from "../../shared/i18n/t";
 import { pointAt } from "../../shared/rules/beltCurve";
 import type { Belts } from "../belts/Belts";
 import type { InteractPrompt } from "./Interaction";
@@ -42,4 +43,7 @@ export function aimBeltItem(belts: Belts, o: THREE.Vector3, d: THREE.Vector3): B
 }
 
 /** The prompt for an aimed belt item. */
-export const pickPrompt = (pick: BeltPick): InteractPrompt => ({ key: "E", label: `Recoger ${ITEMS[pick.item].name}` });
+export const pickPrompt = (pick: BeltPick): InteractPrompt => ({
+  key: "E",
+  label: t("prompts.pick", { name: ITEMS[pick.item].name }),
+});

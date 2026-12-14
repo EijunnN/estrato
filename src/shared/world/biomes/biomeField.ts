@@ -1,3 +1,5 @@
+import { EN_BIOMES } from "../../i18n/catalog/en/world/biomes";
+import { localizeText } from "../../i18n/localize";
 import { smoothstep } from "../../util/math";
 import { Simplex2 } from "../../util/noise";
 import type { TerrainField } from "../terrain";
@@ -20,12 +22,11 @@ export const BIOME = {
 };
 
 /** Display names (map panel, compass). */
-export const BIOME_NAMES: Record<BiomeId, string> = {
-  meadow: "Pradera",
-  arid: "Desierto árido",
-  tundra: "Tundra",
-  toxic: "Páramo tóxico",
-};
+export const BIOME_NAMES: Record<BiomeId, string> = localizeText(
+  "biomes",
+  { meadow: "Pradera", arid: "Desierto árido", tundra: "Tundra", toxic: "Páramo tóxico" },
+  { en: EN_BIOMES },
+);
 
 /**
  * Where each biome lies, a pure function of the seed (server and client agree): a slow "heat" noise makes warm, dry

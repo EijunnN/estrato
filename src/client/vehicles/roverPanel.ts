@@ -1,4 +1,5 @@
 import { ITEMS, isItemId } from "../../shared/data/items";
+import { t } from "../../shared/i18n/t";
 import { HOVER, isHover } from "../../shared/vehicles/hover";
 import { energy, entries, fuelValue, TANK, TRUNK, units } from "../../shared/vehicles/rover";
 import { C } from "../holo/HoloUI";
@@ -11,7 +12,7 @@ export function roverPanel(c: HoloContext) {
   const { ui, sel, inventory } = c,
     r = selected(c);
   if (!r) {
-    ui.text("Rover retirado", 40, 160);
+    ui.text(t("fieldUi.rpGone"), 40, 160);
     return;
   }
   const hov = isHover(r),
@@ -19,14 +20,24 @@ export function roverPanel(c: HoloContext) {
   ui.text(hov ? "HOVER EXPLORER" : "ROVER 4×4", 40, 117, { size: 25, bold: true, color: C.cyan });
   batchBar(c);
   const level = hov ? r.fuelMJ / HOVER.TANK : (units(r.fuel) + (r.fuelMJ > 0 ? 1 : 0)) / (TANK + 1);
-  ui.text(`${hov ? "CARGA" : "COMBUSTIBLE"}   /   ${energy(r).toFixed(1)} MJ`, 447, 118, {
+  ui.text(t(hov ? "fieldUi.rpChargeHead" : "fieldUi.rpFuelHead", { mj: energy(r).toFixed(1) }), 447, 118, {
     size: 18,
     bold: true,
     color: C.amber,
   });
   ui.bar(447, 141, 305, 9, level, C.amber);
-  ui.button("lamps", r.lights ? "FAROS · ON" : "FAROS · OFF", 803, 109, 180, 46, true, r.lights ? C.amber : C.cyan, 16);
-  ui.button("pickup", "DESMONTAR", 1000, 109, 244, 46, r.driver === null, C.bad, 17);
+  ui.button(
+    "lamps",
+    t(r.lights ? "fieldUi.rpLampsOn" : "fieldUi.rpLampsOff"),
+    803,
+    109,
+    180,
+    46,
+    true,
+    r.lights ? C.amber : C.cyan,
+    16,
+  );
+  ui.button("pickup", t("fieldUi.rpPickup"), 1000, 109, 244, 46, r.driver === null, C.bad, 17);
   sel.cargoPages ??= [0, 0];
   const pages = sel.cargoPages;
   for (const side of [0, 1]) {
@@ -37,7 +48,7 @@ export function roverPanel(c: HoloContext) {
     const page = Math.max(0, Math.min(last, pages[side]));
     pages[side] = page;
     ui.fill(x, 185, 578, 44, "rgba(79,224,255,.11)");
-    ui.text(side ? `MALETERO COMPARTIDO    ${units(inv)} / ${hold}` : "INVENTARIO", x + 12, 207, {
+    ui.text(side ? t("fieldUi.rpTrunk", { n: units(inv), hold }) : t("fieldUi.rpInv"), x + 12, 207, {
       bold: true,
       size: 17,
       color: C.cyan,
@@ -48,7 +59,7 @@ export function roverPanel(c: HoloContext) {
       ui.button(`next:${side}`, "›", x + 536, 189, 36, 36, page < last);
     }
     if (!list.length)
-      ui.text(side ? "Sin carga · Guarda objetos desde tu inventario" : "Inventario vacío", x + 12, 267, {
+      ui.text(side ? t("fieldUi.rpTrunkEmpty") : t("fieldUi.rpInvEmpty"), x + 12, 267, {
         color: C.dim,
         size: 16,
       });
@@ -58,10 +69,20 @@ export function roverPanel(c: HoloContext) {
       ui.text(ITEMS[item].name, x + 54, y + 18, { size: 16, maxW: 211 });
       ui.text(`×${n}`, x + 317, y + 18, { size: 16, align: "right", bold: true });
       if (!side && !hov && fuelValue(item))
-        ui.button(`fuel:${item}`, "REPOSTAR", x + 331, y, 112, 36, !r.speed && units(r.fuel) < TANK, C.amber, 14);
+        ui.button(
+          `fuel:${item}`,
+          t("fieldUi.rpRefuel"),
+          x + 331,
+          y,
+          112,
+          36,
+          !r.speed && units(r.fuel) < TANK,
+          C.amber,
+          14,
+        );
       ui.button(
         (side ? "withdraw:" : "store:") + item,
-        side ? "← RETIRAR" : "GUARDAR →",
+        side ? t("fieldUi.rpTake") : t("fieldUi.rpStore"),
         x + 452,
         y,
         126,
@@ -72,13 +93,13 @@ export function roverPanel(c: HoloContext) {
       );
     });
   }
-  const fuels = `Ramas, troncos, carbón o celdas · ${units(r.fuel)} / ${TANK} en reserva`;
-  ui.text(hov ? "Se recarga aparcado sobre una estación de recarga (4 MW)" : fuels, 40, 632, {
+  const fuels = t("fieldUi.rpFuels", { n: units(r.fuel), tank: TANK });
+  ui.text(hov ? t("fieldUi.rpRecharge") : fuels, 40, 632, {
     size: 16,
     color: C.amber,
   });
-  ui.button("same", "GUARDAR IGUALES", 662, 614, 276, 36, !r.speed && units(r.trunk) < hold, C.cyan, 16);
-  ui.button("collect", "RECOGER TODO", 950, 614, 290, 36, !r.speed && units(r.trunk) > 0, C.ok, 16);
+  ui.button("same", t("fieldUi.rpSame"), 662, 614, 276, 36, !r.speed && units(r.trunk) < hold, C.cyan, 16);
+  ui.button("collect", t("fieldUi.rpCollect"), 950, 614, 290, 36, !r.speed && units(r.trunk) > 0, C.ok, 16);
 }
 export function roverClick(c: HoloContext, key: string): HoloAction {
   const r = selected(c);

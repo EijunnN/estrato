@@ -2,10 +2,12 @@ import { type CampaignState, cargoNeeds, phaseDef, phaseReady } from "../../shar
 import { nextStep } from "../../shared/codex/nextStep";
 import { ITEMS } from "../../shared/data/items";
 import { itemSource } from "../../shared/data/production/itemSource";
+import { getLocale } from "../../shared/i18n/locale";
+import { t } from "../../shared/i18n/t";
 import type { Session } from "../session/Session";
 import { escapeHtml } from "../ui/hud/HUD";
 import { showCard } from "../ui/hud/TechHud";
-import { COMPLETE_LINE, cargoPct, objectiveCount, phaseTag } from "./campaignText";
+import { cargoPct, completeLine, objectiveCount, phaseTag } from "./campaignText";
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
@@ -41,7 +43,7 @@ export class CampaignHud {
             pipes: [...room.pipes.laid.values()].map((p) => p.state),
             train: room.railway.trains.hasRoute(),
           });
-    const key = sandbox ? "" : JSON.stringify([s.phase, s.done, s.cargo, s.completed, hint]);
+    const key = sandbox ? "" : JSON.stringify([s.phase, s.done, s.cargo, s.completed, hint, getLocale()]);
     if (key === this.last) return;
     this.last = key;
     this.card.hidden = sandbox;
@@ -49,7 +51,7 @@ export class CampaignHud {
     if (sandbox) return;
     this.phase.textContent = phaseTag(s);
     this.count.textContent = s.completed ? "" : objectiveCount(s);
-    this.name.textContent = s.completed ? "Proyecto Estrato" : phaseDef(s).name;
+    this.name.textContent = s.completed ? t("hud.projectName") : phaseDef(s).name;
     this.goals.innerHTML = s.completed ? "" : goalRows(s, hint);
     this.cargo.innerHTML = cargoRows(s);
   }
@@ -70,8 +72,8 @@ function goalRows(s: CampaignState, step: string): string {
 }
 
 function cargoRows(s: CampaignState): string {
-  if (s.completed) return `<div class="badge">★ ${COMPLETE_LINE}</div>`;
-  if (phaseReady(s)) return `<div class="ready">LISTO PARA LANZAR EN EL NEXO</div>`;
+  if (s.completed) return `<div class="badge">★ ${completeLine()}</div>`;
+  if (phaseReady(s)) return `<div class="ready">${t("hud.readyLaunch")}</div>`;
   const rows = cargoNeeds(s).map(([item, need, got]) => {
     const done = got >= need ? ' class="done"' : "";
     const from = got < need ? itemSource(item) : null; // where a missing material is made
@@ -81,5 +83,5 @@ function cargoRows(s: CampaignState): string {
   const share = cargoNeeds(s).reduce((a, [, n, g]) => a + Math.min(n, g), 0);
   const total = cargoNeeds(s).reduce((a, [, n]) => a + n, 0);
   const bar = `<div class="cargo-bar"><i style="transform: scaleX(${total ? share / total : 1})"></i></div>`;
-  return `<div class="cargo-head"><span>CARGAMENTO DE FASE · NEXO</span><span>${cargoPct(s)}</span></div>${rows.join("")}${bar}`;
+  return `<div class="cargo-head"><span>${t("hud.cargoHead")}</span><span>${cargoPct(s)}</span></div>${rows.join("")}${bar}`;
 }

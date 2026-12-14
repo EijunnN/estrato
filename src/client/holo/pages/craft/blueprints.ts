@@ -1,6 +1,7 @@
 import { ITEMS } from "../../../../shared/data/items";
 import { CATEGORIES, type Recipe, type RecipeCategory } from "../../../../shared/data/recipes";
 import { recipeUnlocked, TECH_BY_ID } from "../../../../shared/data/tech";
+import { t } from "../../../../shared/i18n/t";
 import { C } from "../../HoloUI";
 import { label } from "../chrome";
 import { affordable, type HoloContext, searchMatch, visibleRecipes } from "../context";
@@ -22,13 +23,20 @@ const VISIBLE = Math.floor((BLUEPRINTS.box.h + STRIDE - CARD.h) / STRIDE);
 export function blueprints(c: HoloContext) {
   const { ui, sel } = c;
   const cat = CATEGORIES.find((k) => k.id === sel.category);
-  label(ui, sel.search ? `RESULTADOS · "${sel.search.toUpperCase()}"` : `PLANOS · ${catName(sel.category)}`, 276, 110);
+  label(
+    ui,
+    sel.search
+      ? t("holoPages.results", { q: sel.search.toUpperCase() })
+      : t("holoPages.plansIn", { cat: catName(sel.category) }),
+    276,
+    110,
+  );
   const list = visibleRecipes(sel);
   const first = BLUEPRINTS.fit(sel.search ? `?${sel.search}` : sel.category, list.length, VISIBLE);
   if (!list.length) {
     ui.stroke(272, 136, 360, 120, C.faint);
     for (let k = 0; k < 14; k++) ui.fill(280 + k * 25, 140, 10, 112, "rgba(255,192,74,0.05)");
-    ui.wrap(sel.search ? "Ningún plano coincide." : (cat?.soon ?? "Sin planos."), 292, 180, 320, 26, {
+    ui.wrap(sel.search ? t("holoPages.noMatch") : (cat?.soon ?? t("holoPages.noPlans")), 292, 180, 320, 26, {
       size: 18,
       color: C.amber,
     });
@@ -61,13 +69,19 @@ function card(c: HoloContext, r: Recipe, x: number, y: number) {
   const [top, mid] = made ? [y + 24, y + 50] : [y + 30, y + 60];
   const textW = right - x - 92;
   ui.text(def.name, x + 92, top, { size: 21, bold: true, color: tech ? C.dim : C.text, maxW: textW });
-  if (made) ui.text(`Produce: ${made}`, x + 92, y + 74, { size: 13, bold: true, color: C.cyan, maxW: textW });
+  if (made)
+    ui.text(t("holoPages.makes", { name: made }), x + 92, y + 74, { size: 13, bold: true, color: C.cyan, maxW: textW });
   if (tech) {
-    ui.text(`Requiere: ${tech.name}`, x + 92, mid, { size: 14, color: C.amber, maxW: textW });
-    ui.text("BLOQUEADO", right, y + 12, { size: 11, bold: true, align: "right", color: C.amber });
+    ui.text(t("holoPages.requires", { name: tech.name }), x + 92, mid, { size: 14, color: C.amber, maxW: textW });
+    ui.text(t("holoPages.locked"), right, y + 12, { size: 11, bold: true, align: "right", color: C.amber });
     return;
   }
   ui.text(`×${r.count} · ${r.seconds} s`, x + 92, mid, { size: 15, color: C.dim });
   const ok = affordable(r.inputs, c.inventory, c.queue) > 0;
-  ui.text(ok ? "LISTO" : "FALTA", right, mid, { size: 14, bold: true, align: "right", color: ok ? C.ok : C.bad });
+  ui.text(ok ? t("holoPages.ready") : t("holoPages.missing"), right, mid, {
+    size: 14,
+    bold: true,
+    align: "right",
+    color: ok ? C.ok : C.bad,
+  });
 }

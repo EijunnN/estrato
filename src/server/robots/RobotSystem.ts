@@ -1,19 +1,21 @@
 import type { Blueprint } from "../../shared/blueprints/blueprint";
-import { type Anchor, planStamp } from "../../shared/blueprints/plan";
+import { type Anchor, missing, planStamp } from "../../shared/blueprints/plan";
 import type { Target } from "../../shared/build/dismantle";
 import { freshTech } from "../../shared/data/tech";
+import { t } from "../../shared/i18n/t";
 import type { ClientMsg, Inventory } from "../../shared/net/protocol";
 import type { RobotClientMsg } from "../../shared/robots/msgs";
 import { coveringTower, type Requests, ROBOTS, type RobotJob } from "../../shared/robots/robots";
 import { badTargets, reachable } from "../build/MassDismantle";
 import type { BuildDeps, BuildSystem } from "../machines/BuildSystem";
+import { announce } from "../presence/Outbox";
 import type { ServerPlayer } from "../state/players";
 import { Fleet } from "./Fleet";
 import { buildJob, finished, place, ready, type ServerJob, settled, stands } from "./jobs";
 import { PersonalLogistics } from "./personal";
 import { landTransit, soundJobs } from "./robotSave";
 import { minus, stock, takeFrom, zoneStorages, zoneStore } from "./supply";
-import { overlaps, takeDown, teardownJob } from "./teardown";
+import { overlaps, shown, takeDown, teardownJob } from "./teardown";
 import { towerOp } from "./towerOps";
 
 export interface RobotSave {
@@ -52,10 +54,10 @@ export class RobotSystem {
   handle(p: ServerPlayer, msg: RobotClientMsg) {
     if (msg.t === "robot_requests") return this.personal.set(p, msg.list);
     const job = msg.t === "robot_cancel" ? this.jobs.get(msg.id) : undefined;
-    if (job) this.end(job, `Obra cancelada por ${p.info.name}`);
+    if (job) this.end(job, { by: p.info.name });
     const why =
       msg.t === "robot_cancel"
-        ? job ? null : "Esa obra ya terminó" // biome-ignore format: one line per message kind
+        ? job ? null : t("plant.robotJobDone") // biome-ignore format: one line per message kind
         : msg.t === "robot_bots"
           ? towerOp(this.b.machines, this.d, this.fleet, p, msg.id, msg.op)
           : this.dismantle(p, msg.targets);
@@ -66,8 +68,8 @@ export class RobotSystem {
   stamp(p: ServerPlayer, bp: Blueprint, at: Anchor): string | null {
     const { machines, structures, trees } = this.b;
     const tower = coveringTower(machines.all.values(), at.x, at.z);
-    if (!tower) return "Ninguna torre robótica activa cubre ese punto";
-    if (this.jobs.size >= ROBOTS.JOB_MAX) return "Demasiadas obras en curso: espera a que acabe una";
+    if (!tower) return t("plant.robotNoTowerPoint");
+    if (this.jobs.size >= ROBOTS.JOB_MAX) return t("plant.robotTooMany");
     const storages = zoneStorages(this.b.machines.all, tower);
     const pending = [...this.jobs.values()].flatMap((j) => j.specs.filter((_, i) => !settled(j, i)));
     const plan = planStamp(bp, at, {
@@ -82,11 +84,10 @@ export class RobotSystem {
       ...{ felled: (t: number) => trees.felled.has(t), from: p.state },
     });
     if (plan.reason)
-      return plan.reason.startsWith("Faltan")
-        ? `En los almacenes de la zona ${plan.reason.toLowerCase()}`
+      return plan.reason === missing(plan.cost, stock(storages))
+        ? t("plant.robotZoneMissing", { reason: plan.reason.toLowerCase() })
         : plan.reason;
-    if (!takeFrom(storages, plan.cost, (id) => machines.touch(id)))
-      return "Los almacenes de la zona ya no tienen los materiales";
+    if (!takeFrom(storages, plan.cost, (id) => machines.touch(id))) return t("plant.robotZoneEmpty");
     const job = buildJob(this.nextId++, tower.id, p.info, bp, plan);
     this.jobs.set(job.view.id, job);
     this.d.broadcast({ t: "robot_jobs", list: [job.view] });
@@ -95,9 +96,8 @@ export class RobotSystem {
 
   /** Why a machine cannot be dismantled now: a tower with jobs or bots out. */
   busy(id: number): string | null {
-    if ([...this.jobs.values()].some((j) => j.view.tower === id))
-      return "La torre tiene obras en curso: cancélalas antes";
-    return this.fleet.flying(id) ? "Sus mini-drones están en vuelo: espera a que vuelvan" : null;
+    if ([...this.jobs.values()].some((j) => j.view.tower === id)) return t("plant.robotTowerBusy");
+    return this.fleet.flying(id) ? t("plant.robotBotsFlying") : null;
   }
 
   tick(players: Iterable<ServerPlayer>, dt: number) {
@@ -107,7 +107,7 @@ export class RobotSystem {
   }
 
   views(): RobotJob[] {
-    return [...this.jobs.values()].map((j) => j.view);
+    return [...this.jobs.values()].map((j) => shown(j.view));
   }
 
   save(): RobotSave {
@@ -126,7 +126,7 @@ export class RobotSystem {
   /** Give every free bot of the job's tower the next piece that is ready. */
   private dispatch(job: ServerJob) {
     const tower = this.b.machines.all.get(job.view.tower);
-    if (!tower || finished(job)) return this.end(job, tower ? undefined : "Torre desmontada");
+    if (!tower || finished(job)) return this.end(job, tower ? undefined : "gone");
     const claimed = this.claimed.get(job.view.id) ?? new Set<number>();
     this.claimed.set(job.view.id, claimed);
     const open = [...job.view.pieces.keys()].filter((i) => !claimed.has(i) && ready(job, i));
@@ -161,30 +161,38 @@ export class RobotSystem {
   }
 
   /** Close a job: what it still holds goes back to the storages of its zone (or its tower's buffer). */
-  private end(job: ServerJob, reason?: string) {
+  private end(job: ServerJob, why?: { by: string } | "gone") {
     this.jobs.delete(job.view.id);
     this.claimed.delete(job.view.id);
     this.fleet.cancel(job.view.id);
     zoneStore(this.b.machines, job.view.tower, job.held);
     job.held = {};
     const failed = job.view.failed.length;
-    const note =
-      reason ?? (failed ? `${failed} pieza${failed === 1 ? "" : "s"} sin colocar: materiales devueltos` : undefined);
-    this.d.broadcast({ t: "robot_end", job: job.view.id, ...(note ? { reason: note } : {}) });
+    // The note is a sentence for the whole room, written once per language.
+    announce(this.d, () => {
+      const note = why
+        ? why === "gone"
+          ? t("plant.robotTowerGone")
+          : t("plant.robotCancelledBy", { name: why.by })
+        : failed
+          ? t("plant.robotUnplaced", { n: failed })
+          : undefined;
+      return { t: "robot_end", job: job.view.id, ...(note ? { reason: note } : {}) };
+    });
   }
 
   /** Order a batch taken down by bots, into the storages of the zone; null when the job is on. */
   private dismantle(p: ServerPlayer, targets: Target[]): string | null {
-    if (badTargets(targets)) return "Selección no válida";
-    if (!reachable(this.b, this.d, p, targets)) return "Pieza ausente o demasiado lejos";
+    if (badTargets(targets)) return t("plant.robotBadSelection");
+    if (!reachable(this.b, this.d, p, targets)) return t("plant.robotPieceFar");
     const tower = coveringTower(this.b.machines.all.values(), p.state.x, p.state.z);
-    if (!tower) return "Ninguna torre robótica activa cubre esta zona";
-    if (this.jobs.size >= ROBOTS.JOB_MAX) return "Demasiadas obras en curso: espera a que acabe una";
+    if (!tower) return t("plant.robotNoTowerZone");
+    if (this.jobs.size >= ROBOTS.JOB_MAX) return t("plant.robotTooMany");
     if (overlaps(this.jobs.values(), targets) || targets.some((t) => t.kind === "machine" && t.id === tower.id))
-      return "Esa selección ya está en una obra, o incluye la propia torre";
+      return t("plant.robotOverlap");
     const job = teardownJob(this.b, this.d, this.nextId++, tower.id, p.info.name, targets);
     this.jobs.set(job.view.id, job);
-    this.d.broadcast({ t: "robot_jobs", list: [job.view] });
+    announce(this.d, () => ({ t: "robot_jobs", list: [shown(job.view)] }));
     return null;
   }
 }

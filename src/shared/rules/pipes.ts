@@ -1,8 +1,9 @@
 import { WORLD } from "../data/constants";
 import { MACHINES } from "../data/machines";
+import { t } from "../i18n/t";
 import type { Inventory, MachineState, PipeState } from "../net/protocol";
-import { type FluidKind, fluidOf, MIX_REASON } from "../refining/fluids";
-import { NO_SQUARE_ROUTE, type RouteStyle, routePath, squareFacing, supportSpot } from "../routing/route";
+import { type FluidKind, fluidOf } from "../refining/fluids";
+import { type RouteStyle, routePath, squareFacing, supportSpot } from "../routing/route";
 import { type BeltPath, type Heightfield, type PortEnd, portWorld } from "./beltCurve";
 import { machineGroundY } from "./placement";
 
@@ -102,9 +103,9 @@ export function checkPipe(
   let path: BeltPath | null = null;
   let cost = 0;
   const fail = (reason: string): PipeCheck => ({ ok: false, reason, path, cost });
-  if (a.id === b.id) return fail("Elige otra máquina");
+  if (a.id === b.id) return fail(t("rules.pickOtherMachine"));
   const dry = [a, b].find((m) => !MACHINES[m.type].pipePort);
-  if (dry) return fail(`${MACHINES[dry.type].name}: no lleva tubería`);
+  if (dry) return fail(t("rules.noPipe", { name: MACHINES[dry.type].name }));
   const [A, B] = pipeEnds(a, b, world, style) as [PortEnd, PortEnd];
   const span = Math.hypot(B.x - A.x, B.z - A.z);
   const square = style === "straight" ? pipePath(a, b, world, style) : null;
@@ -114,25 +115,24 @@ export function checkPipe(
   }
   const list = [...pipes];
   if (list.some((p) => (p.a === a.id && p.b === b.id) || (p.a === b.id && p.b === a.id)))
-    return fail("Ya están conectados");
+    return fail(t("rules.alreadyLinked"));
   const fa = fluid?.(a.id) ?? fluidOf(a);
   const fb = fluid?.(b.id) ?? fluidOf(b);
-  if (fa && fb && fa !== fb) return fail(MIX_REASON);
+  if (fa && fb && fa !== fb) return fail(t("build.fluidMix"));
   for (const m of [a, b]) {
     const max = MACHINES[m.type].pipeLinks;
-    if (pipeLinksOf(m.id, list) >= max)
-      return fail(`${MACHINES[m.type].name}: ya tiene ${max} tubería${max === 1 ? "" : "s"} (máx.)`);
+    if (pipeLinksOf(m.id, list) >= max) return fail(t("rules.maxPipes", { name: MACHINES[m.type].name, max }));
   }
-  if (span < PIPE.MIN_SPAN) return fail("Demasiado cerca");
-  if (span > PIPE.MAX_SPAN) return fail(`Demasiado lejos: ${span.toFixed(0)} m (máx. ${PIPE.MAX_SPAN} m)`);
+  if (span < PIPE.MIN_SPAN) return fail(t("rules.tooClose"));
+  if (span > PIPE.MAX_SPAN) return fail(t("rules.tooFarSpan", { m: span.toFixed(0), max: PIPE.MAX_SPAN }));
   const ux = (B.x - A.x) / span;
   const uz = (B.z - A.z) / span;
   if (style === "straight") {
-    if (!square) return fail(NO_SQUARE_ROUTE);
-  } else if (A.dx * ux + A.dz * uz < -0.1) return fail(`La brida de ${MACHINES[a.type].name} mira hacia otro lado`);
-  else if (-(B.dx * ux + B.dz * uz) < -0.1) return fail(`La brida de ${MACHINES[b.type].name} mira hacia otro lado`);
-  if (!path || path.slope > PIPE.MAX_SLOPE) return fail("Demasiado empinada: busca otro camino");
+    if (!square) return fail(t("rules.noSquareRoute"));
+  } else if (A.dx * ux + A.dz * uz < -0.1) return fail(t("rules.flangeFacesAway", { name: MACHINES[a.type].name }));
+  else if (-(B.dx * ux + B.dz * uz) < -0.1) return fail(t("rules.flangeFacesAway", { name: MACHINES[b.type].name }));
+  if (!path || path.slope > PIPE.MAX_SLOPE) return fail(t("rules.pipeTooSteep"));
   const have = inv.pipe ?? 0;
-  if (have < cost + extra) return fail(`Necesitas ${cost + extra} tuberías (tienes ${have})`);
+  if (have < cost + extra) return fail(t("rules.needPipes", { need: cost + extra, have }));
   return { ok: true, path, cost };
 }

@@ -1,6 +1,10 @@
 import type { PhaseDef } from "../campaign/phases";
+import { localizePhase } from "../campaign/phaseText";
 import type { ItemBody } from "../data/items";
 import type { TechDef } from "../data/tech";
+import { EN_BEARINGS, EN_HORIZON } from "../i18n/catalog/en/campaign/horizon/catalog";
+import { localizeText } from "../i18n/localize";
+import { t } from "../i18n/t";
 import type { Inventory } from "../net/protocol";
 import { orbitTech } from "../orbit/catalog";
 
@@ -56,21 +60,27 @@ export const HORIZON_GOALS = {
   dawn: ["Primer amanecer", "Cumple los requisitos de puesta en marcha y activa la Corona de Horizonte."],
 } as const;
 export type HorizonDeed = keyof typeof HORIZON_GOALS;
-export const HORIZON_PHASE: PhaseDef = {
-  n: 9,
-  name: "Proyecto Horizonte de Sucesos",
-  objectives: (Object.keys(HORIZON_GOALS) as HorizonDeed[]).map((id) => ({
-    id,
-    name: HORIZON_GOALS[id][0],
-    hint: HORIZON_GOALS[id][1],
-  })),
-  cargo: {},
-};
+export const HORIZON_PHASE: PhaseDef = localizePhase(
+  {
+    n: 9,
+    name: "Proyecto Horizonte de Sucesos",
+    objectives: (Object.keys(HORIZON_GOALS) as HorizonDeed[]).map((id) => ({
+      id,
+      name: HORIZON_GOALS[id][0],
+      hint: HORIZON_GOALS[id][1],
+    })),
+    cargo: {},
+  },
+  EN_HORIZON,
+);
 
 /** Probe slots: three bearings around the disc, each with an inner (hot, fast) and an outer (safe, slow) orbit. */
 export const SLOTS = 6;
-export const BEARINGS = ["ALFA", "BETA", "GAMMA"] as const;
-export const slotName = (i: number) => `${BEARINGS[i >> 1]} ${i & 1 ? "exterior" : "interior"}`;
+const bearings = ["ALFA", "BETA", "GAMMA"];
+localizeText<number>("bearings", bearings, { en: EN_BEARINGS });
+export const BEARINGS: readonly string[] = bearings;
+export const slotName = (i: number) =>
+  t(i & 1 ? "horizon.slotOuter" : "horizon.slotInner", { bearing: BEARINGS[i >> 1]! });
 /** G8.1 rates: seconds of held alignment, of a full network, picks to correlate, and what each pick spends. */
 export const ECHO = {
   LENS_S: 20,

@@ -1,5 +1,6 @@
 import { MACHINES } from "../../shared/data/machines";
 import { ANOMALY, isAnomalyCrystal } from "../../shared/gravity/anomalies";
+import { t } from "../../shared/i18n/t";
 import type { ClientMsg } from "../../shared/net/protocol";
 import { CORES } from "../../shared/overclock/coreSites";
 import type { OverclockClientMsg } from "../../shared/overclock/msgs";
@@ -38,10 +39,10 @@ export class OverclockSystem {
   pickup(p: ServerPlayer, id: number): string | null {
     if (isAnomalyCrystal(id)) return this.harvest(p, id);
     const c = this.d.world.cores.site(id);
-    if (!c || this.taken.has(id)) return "Ese núcleo ya no está";
+    if (!c || this.taken.has(id)) return t("plant.ocCoreGone");
     if (Math.hypot(p.state.x - c.x, p.state.z - c.z) > CORES.REACH + 1 || Math.abs(p.state.y - c.y) > 5)
-      return "Demasiado lejos del núcleo";
-    if (!this.d.fits(p, [["overclock_core", 1]])) return "Inventario lleno";
+      return t("plant.ocFarCore");
+    if (!this.d.fits(p, [["overclock_core", 1]])) return t("plant.ocFull");
     this.taken.add(id);
     this.d.give(p, "overclock_core", 1);
     this.d.broadcast({ t: "cores", taken: [id], by: p.info.id });
@@ -51,9 +52,9 @@ export class OverclockSystem {
   /** A gravitonic fragment orbiting an anomaly (it shares the cores' ledger): three crystals, once per room. */
   private harvest(p: ServerPlayer, id: number): string | null {
     const s = this.d.world.anomalies.siteOf(id);
-    if (!s || this.taken.has(id)) return "Ese fragmento ya no está";
-    if (Math.hypot(p.state.x - s.x, p.state.z - s.z) > s.radius + ANOMALY.REACH) return "Demasiado lejos del fragmento";
-    if (!this.d.fits(p, [["graviton", ANOMALY.YIELD]])) return "Inventario lleno";
+    if (!s || this.taken.has(id)) return t("plant.ocShardGone");
+    if (Math.hypot(p.state.x - s.x, p.state.z - s.z) > s.radius + ANOMALY.REACH) return t("plant.ocFarShard");
+    if (!this.d.fits(p, [["graviton", ANOMALY.YIELD]])) return t("plant.ocFull");
     this.taken.add(id);
     this.d.give(p, "graviton", ANOMALY.YIELD);
     this.d.broadcast({ t: "cores", taken: [id], by: p.info.id });
@@ -64,21 +65,21 @@ export class OverclockSystem {
   clock(p: ServerPlayer, id: number, op: unknown): string | null {
     const m = this.sim().all.get(id);
     if (!m || Math.hypot(p.state.x - m.x, p.state.z - m.z) > MACHINES[m.type].radius + USE_REACH)
-      return "Demasiado lejos";
-    if (!OVERCLOCKABLE.has(m.type)) return "Esta máquina no admite núcleos";
+      return t("plant.ocFar");
+    if (!OVERCLOCKABLE.has(m.type)) return t("plant.ocNoCores");
     const level = levelOf(m);
     if (op === "insert") {
-      if (level >= OVERCLOCK.SLOTS) return "Ya tiene sus dos núcleos";
-      if ((p.inventory.overclock_core ?? 0) < 1) return "No llevas ningún Núcleo Estrático";
+      if (level >= OVERCLOCK.SLOTS) return t("plant.ocTwoCores");
+      if ((p.inventory.overclock_core ?? 0) < 1) return t("plant.ocNoCore");
       p.inventory.overclock_core = (p.inventory.overclock_core ?? 0) - 1;
       m.overclock = level === 0 ? 1 : 2;
       this.d.syncInventory(p);
     } else if (op === "remove") {
-      if (level <= 0) return "No tiene núcleos";
-      if (!this.d.fits(p, [["overclock_core", 1]])) return "Inventario lleno";
+      if (level <= 0) return t("plant.ocEmpty");
+      if (!this.d.fits(p, [["overclock_core", 1]])) return t("plant.ocFull");
       m.overclock = level === 2 ? 1 : 0;
       this.d.give(p, "overclock_core", 1);
-    } else return "Orden desconocida";
+    } else return t("plant.ocUnknownOp");
     this.sim().touch(m.id);
     return null;
   }

@@ -14,9 +14,10 @@ import {
   type StructureType,
   toWorld,
 } from "../data/structures";
-import { ANCHOR, holdable, NO_ANCHOR } from "../gravity/levitation";
+import { ANCHOR, holdable } from "../gravity/levitation";
+import { t } from "../i18n/t";
 import { neighborSpots } from "../structures/spots";
-import { footprintsOverlap, WALKWAY_ALONE, walkwayRestsOn } from "../structures/walkway";
+import { footprintsOverlap, walkwayRestsOn } from "../structures/walkway";
 import { treeInTheWay } from "../world/vegetation";
 import { depositRadius, type WorldGen } from "../world/worldgen";
 import type { Heightfield } from "./beltCurve";
@@ -101,10 +102,10 @@ function freeSpot(world: Heightfield, type: StructureType, q: StructureQuery, ro
   if (type === "grav_foundation") return { x, y: Math.round(Math.max(...samples)) + ANCHOR.ALTITUDE, z, rot }; // it floats
   if (type === "ramp") {
     const y = Math.round(ground(0, -HALF) * 4) / 4;
-    return lo < y - FOOTING - SLAB ? "Terreno demasiado inclinado" : { x, y, z, rot };
+    return lo < y - FOOTING - SLAB ? t("rules.slopeTooSteep") : { x, y, z, rot };
   }
   const y = Math.round((Math.max(...samples) + 0.25) * 4) / 4;
-  return lo < y - SLAB - FOOTING ? "Terreno demasiado inclinado" : { x, y, z, rot };
+  return lo < y - SLAB - FOOTING ? t("rules.slopeTooSteep") : { x, y, z, rot };
 }
 
 /**
@@ -135,29 +136,28 @@ export function snapStructure(world: WorldGen, q: StructureQuery): StructurePlac
     if (flat < GRID * 0.75 && k < score && !taken(s, q.type, list)) [best, score] = [s, k];
   }
   const solo = () => {
-    if (q.type === "walkway") return WALKWAY_ALONE;
-    if (q.type === "stairs") return "Conecta la escalera a un borde libre o a otra escalera";
-    if (q.type === "pillar") return "Apunta al borde de una losa o a otra columna";
+    if (q.type === "walkway") return t("rules.walkwayAlone");
+    if (q.type === "stairs") return t("rules.stairsNeedEdge");
+    if (q.type === "pillar") return t("rules.pillarNeedEdge");
     return freeSpot(world, q.type, q, rot);
   };
-  const spot = best ?? (wall ? "Los muros van sobre el borde de un cimiento" : solo());
+  const spot = best ?? (wall ? t("rules.wallsOnEdge") : solo());
   if (typeof spot === "string") return { ok: false, x: q.x, y: q.y, z: q.z, rot, reason: spot };
   const mm = (v: number) => Math.round(v * 1000) / 1000; // no rounding drift as pieces chain on
   const at = { x: mm(spot.x), y: mm(spot.y), z: mm(spot.z), rot: spot.rot };
   const fail = (reason: string): StructurePlacement => ({ ok: false, ...at, reason });
-  if (Math.hypot(at.x - q.from.x, at.z - q.from.z) > BUILD_REACH + HALF) return fail("Demasiado lejos");
-  if (taken(at, q.type, list)) return fail("Ya hay una pieza ahí");
+  if (Math.hypot(at.x - q.from.x, at.z - q.from.z) > BUILD_REACH + HALF) return fail(t("rules.tooFar"));
+  if (taken(at, q.type, list)) return fail(t("rules.pieceThere"));
   const piece = { id: 0, type: q.type, ...at };
-  for (const m of machines)
-    if (machineInPiece(piece, m, world.height(m.x, m.z))) return fail("Hay una máquina en medio");
+  for (const m of machines) if (machineInPiece(piece, m, world.height(m.x, m.z))) return fail(t("rules.machineInWay"));
   const anchors = machines.map((m, i) => ({ ...m, id: m.id ?? i }));
-  if (q.type === "grav_foundation" && !holdable(at, all, anchors)) return fail(NO_ANCHOR);
+  if (q.type === "grav_foundation" && !holdable(at, all, anchors)) return fail(t("build.noAnchor"));
   const aloft = q.type === "grav_foundation" && at.y - SLAB > world.height(at.x, at.z) + 8; // over the trees
   if (!isUpright(q.type) && q.type !== "walkway" && !aloft) {
     for (const d of world.depositsNear(at.x, at.z, GRID * 1.5))
-      if (circleOverPiece(piece, d.x, d.z, depositRadius(d))) return fail("Encima de un yacimiento");
+      if (circleOverPiece(piece, d.x, d.z, depositRadius(d))) return fail(t("rules.onDeposit"));
     const quarters = [-2, 2].flatMap((lx) => [-2, 2].map((lz) => toWorld(at, lx, lz)));
-    if (quarters.some(([px, pz]) => treeInTheWay(world, px, pz, 2.9, q.felled))) return fail("Hay un árbol en medio");
+    if (quarters.some(([px, pz]) => treeInTheWay(world, px, pz, 2.9, q.felled))) return fail(t("rules.treeInWay"));
   }
   return { ok: true, ...at };
 }

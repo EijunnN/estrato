@@ -1,17 +1,19 @@
 import type { RecipeCategory } from "../../../shared/data/recipes";
+import { t } from "../../../shared/i18n/t";
 import { dayClock, sunHeight } from "../../../shared/world/dayCycle";
 import { C, H, type HoloUI, W } from "../HoloUI";
+import type { PlainKey } from "../pageTypes";
 import type { HoloContext, PageId } from "./context";
 
-const TABS: Array<[PageId, string]> = [
-  ["craft", "FABRICAR"],
-  ["inventory", "INVENTARIO"],
-  ["gear", "EQUIPO"],
-  ["map", "MAPA"],
-  ["tech", "TECH"],
-  ["guide", "GUÍA"],
-  ["blueprints", "PLANOS"],
-  ["machine", "MÁQUINA"],
+const TABS: Array<[PageId, PlainKey]> = [
+  ["craft", "holo.tabCraft"],
+  ["inventory", "holo.tabInventory"],
+  ["gear", "holo.tabGear"],
+  ["map", "holo.tabMap"],
+  ["tech", "holo.tabTech"],
+  ["guide", "holo.tabGuide"],
+  ["blueprints", "holo.tabBlueprints"],
+  ["machine", "holo.tabMachine"],
 ];
 
 /** Area shared by every page for the 3D hologram (HoloPreview is placed over it). */
@@ -24,8 +26,8 @@ export function drawChrome(c: HoloContext, message: { text: string; color: strin
   ui.brackets(10, 10, W - 20, H - 20, C.cyan, 28, 3);
   for (let y = 120; y < H - 60; y += 24) ui.fill(16, y, y % 96 === 0 ? 10 : 5, 1.5, C.dim);
   ui.text("R·I·G", 38, 50, { size: 34, bold: true, color: C.cyan });
-  ui.text("TERMINAL DE CAMPO · v2.4", 140, 42, { size: 13, color: C.dim });
-  ui.text(`OPERADOR ${c.player.name.toUpperCase()}`, 140, 60, {
+  ui.text(t("holo.fieldTerminal"), 140, 42, { size: 13, color: C.dim });
+  ui.text(t("holo.operator", { name: c.player.name.toUpperCase() }), 140, 60, {
     size: 13,
     maxW: 164,
     color: `hsl(${c.player.hue} 90% 66%)`,
@@ -40,7 +42,7 @@ export function drawChrome(c: HoloContext, message: { text: string; color: strin
     ui.fill(x, 24, tw, 48, active ? "rgba(79,224,255,0.22)" : hot ? "rgba(79,224,255,0.12)" : "rgba(79,224,255,0.04)");
     if (active) ui.fill(x, 68, tw, 4, C.cyan);
     const size = n > 7 ? 13 : 14;
-    ui.text(id === "machine" && (c.sel.machine ?? 0) < 0 ? "ROVER" : label, x + tw / 2, 48, {
+    ui.text(id === "machine" && (c.sel.machine ?? 0) < 0 ? t("holo.tabRover") : t(label), x + tw / 2, 48, {
       size,
       bold: true,
       align: "center",
@@ -55,10 +57,10 @@ export function drawChrome(c: HoloContext, message: { text: string; color: strin
     align: "right",
     color: up ? C.text : "#b9b6ff",
   });
-  ui.text("[Q] CERRAR", W - 40, 64, { size: 13, align: "right", color: C.dim });
+  ui.text(t("holo.closeKey"), W - 40, 64, { size: 13, align: "right", color: C.dim });
   ui.fill(30, 86, W - 60, 1.5, C.faint);
   ui.fill(30, H - 50, W - 60, 1.5, C.faint);
-  const help = hint ?? "CLIC seleccionar · / buscar · WASD sigue moviendo · Q cerrar";
+  const help = hint ?? t("holo.defaultHint");
   ui.text(help, 38, H - 28, { size: 14, color: C.dim });
   if (message) ui.text(message.text, W - 40, H - 28, { size: 16, bold: true, align: "right", color: message.color });
 }
@@ -80,7 +82,7 @@ export function drawPreviewFrame(ui: HoloUI, caption: string) {
   ui.fill(x, y, w, h, "rgba(79,224,255,0.05)");
   ui.brackets(x, y, w, h, C.cyan, 18, 2);
   for (let i = 1; i < 5; i++) ui.fill(x + 12, y + (h * i) / 5, w - 24, 1, "rgba(79,224,255,0.08)");
-  ui.text("VISTA HOLO", x + 12, y + 16, { size: 12, color: C.dim });
+  ui.text(t("holo.holoView"), x + 12, y + 16, { size: 12, color: C.dim });
   ui.text(caption, x + w - 12, y + h - 16, { size: 12, align: "right", color: C.dim });
 }
 

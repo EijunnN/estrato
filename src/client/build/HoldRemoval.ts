@@ -2,6 +2,7 @@ import { Group, Mesh, MeshBasicMaterial, type Vector3 } from "three";
 import { key, removal, type Target } from "../../shared/build/dismantle";
 import { ITEMS, type ItemId } from "../../shared/data/items";
 import { STRUCTURES } from "../../shared/data/structures";
+import { t } from "../../shared/i18n/t";
 import type { Input } from "../core/Input";
 import type { Session } from "../session/Session";
 import type { ToolDeps } from "../session/tools";
@@ -103,8 +104,11 @@ export class HoldRemoval {
     const name = piece ? STRUCTURES[piece.type].name : category(hit, s);
     const extra = this.group.children.length - 1;
     return {
-      key: "DER",
-      label: `Desmontar · ${name}${extra ? ` + ${extra} vinculadas` : ""}`,
+      key: t("prompts.keyRight"),
+      label: t("prompts.holdDismantle", {
+        name: name ?? "",
+        extra: extra ? t("prompts.holdLinked", { n: extra }) : "",
+      }),
       subtitle: this.summary,
       progress,
     };

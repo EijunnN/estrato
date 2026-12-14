@@ -1,4 +1,5 @@
 import { altDef } from "../../shared/capsules/alts";
+import { t } from "../../shared/i18n/t";
 import { altLine } from "./capsulePrompt";
 
 /**
@@ -11,7 +12,7 @@ export function chooseAlt(offer: string[]): Promise<string | undefined> {
     panel.style.cssText =
       "position:fixed;inset:0;display:grid;place-content:center;gap:14px;background:#01121dd9;color:#dcf8ff;font:16px 'Chakra Petch',sans-serif;z-index:10000";
     const title = document.createElement("div");
-    title.textContent = "CAJA NEGRA  /  ELIGE UNA RECETA ALTERNATIVA PARA LA COLONIA";
+    title.textContent = t("plantMore.offerTitle");
     title.style.cssText = "color:#ffc04a;font-weight:700;font-size:20px;letter-spacing:1px";
     panel.append(title);
     offer.forEach((id, i) => {
@@ -28,10 +29,10 @@ export function chooseAlt(offer: string[]): Promise<string | undefined> {
     });
     const field = document.createElement("input");
     field.readOnly = true;
-    field.setAttribute("aria-label", "Elegir receta alternativa");
+    field.setAttribute("aria-label", t("plantMore.offerAria"));
     field.style.cssText = "opacity:0;height:1px;border:0;padding:0";
     const hint = document.createElement("small");
-    hint.textContent = `1–${offer.length} elegir · Esc decidir más tarde`;
+    hint.textContent = t("plantMore.offerHint", { n: offer.length });
     panel.append(hint, field);
     document.body.append(panel);
     field.focus();

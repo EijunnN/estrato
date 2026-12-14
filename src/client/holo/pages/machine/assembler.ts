@@ -2,6 +2,7 @@ import { ITEMS, type ItemId } from "../../../../shared/data/items";
 import { MACHINES } from "../../../../shared/data/machines";
 import { ASSEMBLING, type AssembleRecipe, assembleRecipe } from "../../../../shared/data/production/assembling";
 import { techDone } from "../../../../shared/data/tech";
+import { t } from "../../../../shared/i18n/t";
 import type { MachineState } from "../../../../shared/net/protocol";
 import type { NetworkStats } from "../../../../shared/rules/network";
 import { altBadge, altOpen } from "../../../frontier/frontierState";
@@ -12,7 +13,6 @@ import { rateLine } from "../tools/machineControls";
 import { batchTag, batchTake, loadLabel } from "../tools/transferBatch";
 import { powerBlock, units } from "./common";
 
-const PICK_FIRST = "Elige qué fabrica: luego llévale sus dos ingredientes por las bocas A y B (a mano o con cintas).";
 /** Recipe buttons: up to four a row inside the left column (36..632, clear of VISTA HOLO at 646). */
 const BTN_W = 144;
 const BTN_STEP = 150;
@@ -30,7 +30,7 @@ export function assemblerPanel(c: HoloContext, m: MachineState, net: NetworkStat
   const { ui } = c;
   const cap = MACHINES.assembler.capacity;
   const r = assembleRecipe(m.recipe);
-  label(ui, "RECETA", 36, 240);
+  label(ui, t("holoMachine.recipe"), 36, 240);
   ASSEMBLING.forEach((option, i) => {
     const x = 36 + (i % 4) * BTN_STEP;
     const y = 252 + Math.floor(i / 4) * 42;
@@ -52,7 +52,7 @@ export function assemblerPanel(c: HoloContext, m: MachineState, net: NetworkStat
       const name = `${o.alt ? "ALT · " : ""}${(o.name ?? ITEMS[o.output].name).toUpperCase()}`;
       ui.text(`${name} · ${usesLine(o)}`, 36, 346 + i * 19, { size: 14, color: C.dim });
     });
-    ui.wrap(PICK_FIRST, 36, 360 + ASSEMBLING.length * 19, 596, 24, { size: 17, color: C.amber });
+    ui.wrap(t("holoMachine.pickFirst"), 36, 360 + ASSEMBLING.length * 19, 596, 24, { size: 17, color: C.amber });
     powerBlock(c, m, net, 566);
     return;
   }
@@ -62,10 +62,19 @@ export function assemblerPanel(c: HoloContext, m: MachineState, net: NetworkStat
   ui.text(rateLine(m, net) ?? "", 36, 482, { size: 15, color: C.dim });
   ui.bar(36, 492, 596, 8, m.progress, m.working ? C.ok : C.dim);
   const made = units(m.output);
-  label(ui, `SALIDA · ${ITEMS[r.output].name.toUpperCase()}`, 36, 520);
+  label(ui, t("holoMachine.outLabel", { name: ITEMS[r.output].name.toUpperCase() }), 36, 520);
   ui.text(`${made} / ${cap}`, 476, 520, { size: 16, bold: true, align: "right" });
   ui.bar(36, 530, 440, 16, made / cap, made >= cap ? C.amber : ITEMS[r.output].color);
-  ui.button("op:take", made > 0 ? `RECOGER ×${batchTake(made)}` : "VACÍA", 492, 512, 140, 38, made > 0, C.ok);
+  ui.button(
+    "op:take",
+    made > 0 ? t("holoMachine.take", { n: batchTake(made) }) : t("holoMachine.emptyF"),
+    492,
+    512,
+    140,
+    38,
+    made > 0,
+    C.ok,
+  );
   powerBlock(c, m, net, 572);
 }
 

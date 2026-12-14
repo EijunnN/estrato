@@ -9,6 +9,7 @@ import {
   techDone,
   techFraction,
 } from "../../../shared/data/tech";
+import { type MsgKey, t as tr } from "../../../shared/i18n/t";
 import { C, type HoloUI } from "../HoloUI";
 import { pct } from "./techText";
 
@@ -31,11 +32,11 @@ export function techMark(s: TechState, id: TechId): TechMark {
 }
 
 const colorOf = (m: TechMark) => (m === "done" ? DONE : m === "locked" ? LOCKED : C.cyan);
-const STATE: Record<TechMark, string> = {
-  done: "COMPLETADA",
-  active: "ACTIVA",
-  available: "DISPONIBLE",
-  locked: "BLOQUEADA",
+const STATE: Record<TechMark, MsgKey> = {
+  done: "holoGuide.tDone",
+  active: "holoGuide.nActive",
+  available: "holoGuide.tAvail",
+  locked: "holoGuide.tLocked",
 };
 const at = (t: TechDef) => ({ x: X0 + t.col * DX, y: Y0 + t.row * DY });
 
@@ -77,7 +78,9 @@ function node(ui: HoloUI, s: TechState, t: TechDef, picked: boolean, time: numbe
   ui.wrap(t.name, x + 12, y + 20, NW - 16, 15, { size: 12, bold: true, color: mark === "locked" ? C.dim : C.text });
   const share = techFraction(s, t.id);
   const state =
-    mark === "active" || (mark === "available" && share > 0) ? `${STATE[mark]} · ${pct(share)}` : STATE[mark];
+    mark === "active" || (mark === "available" && share > 0)
+      ? `${tr(STATE[mark] as never)} · ${pct(share)}`
+      : tr(STATE[mark] as never);
   ui.text(state, x + 12, y + NH - 14, { size: 10, bold: true, color });
   if (share > 0 && share < 1) ui.bar(x + 5, y + NH - 4, NW - 5, 4, share, color);
 }
@@ -86,15 +89,15 @@ function node(ui: HoloUI, s: TechState, t: TechDef, picked: boolean, time: numbe
 export function drawTree(ui: HoloUI, s: TechState, picked: TechId, time: number) {
   links(ui, s);
   for (const t of TECHS) node(ui, s, t, t.id === picked, time);
-  const legend: Array<[string, string]> = [
-    ["Completada", DONE],
-    ["Activa / disponible", C.cyan],
-    ["Bloqueada", LOCKED],
+  const legend: Array<[MsgKey, string]> = [
+    ["holoGuide.nLegDone", DONE],
+    ["holoGuide.nLegActive", C.cyan],
+    ["holoGuide.nLegLocked", LOCKED],
   ];
   legend.forEach(([name, color], i) => {
     const x = 36 + i * 196;
     ui.fill(x, 636, 14, 14, color);
-    ui.text(name, x + 22, 644, { size: 13, color: C.dim });
+    ui.text(tr(name as never), x + 22, 644, { size: 13, color: C.dim });
   });
 }
 

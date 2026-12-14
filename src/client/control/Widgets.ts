@@ -1,4 +1,6 @@
 import { ITEMS } from "../../shared/data/items";
+import { getLocale } from "../../shared/i18n/locale";
+import { t } from "../../shared/i18n/t";
 import { entries } from "../../shared/vehicles/rover";
 import type { Session } from "../session/Session";
 import { alertText } from "./Monitor";
@@ -39,11 +41,11 @@ export class Widgets {
       const first = (i % Math.max(1, Math.ceil(rows.length / size))) * size;
       return rows.slice(first, first + size);
     };
-    const key = JSON.stringify([i, lines, names, items.map(([id, need]) => [id, need, s.inventory[id]])]);
+    const key = JSON.stringify([getLocale(), i, lines, names, items.map(([id, need]) => [id, need, s.inventory[id]])]);
     if (this.previous === key) return;
     this.previous = key;
     const title = document.createElement("b");
-    title.textContent = `TAREAS  ${pages > 1 ? `${i + 1}/${pages}` : ""}     ALT+J · VACIAR`;
+    title.textContent = t("hudMore.tasksTitle", { page: pages > 1 ? `${i + 1}/${pages}` : "" });
     this.jobs.replaceChildren(title);
     for (const name of pageOf(names, goals)) {
       const p = document.createElement("strong");

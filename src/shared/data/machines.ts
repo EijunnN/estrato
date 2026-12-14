@@ -1,4 +1,6 @@
 import { STELLAR_MACHINES } from "../gravity/catalog";
+import { EN_MACHINES } from "../i18n/catalog/en/world/machines";
+import { localize } from "../i18n/localize";
 import { LOGIC_MACHINES } from "../logic/catalog";
 import { MANUFACTURING_MACHINES } from "../manufacturing/catalog";
 import { LABS } from "../physics/catalog";
@@ -12,8 +14,7 @@ import type { ItemId } from "./items";
 export type { ItemPort, MachineDef, MachineType, PipePort } from "./catalog/machineDef";
 
 /** Placeable machines: footprint, power and storage. Pure data shared by client and server. */
-
-export const MACHINES: Record<MachineType, MachineDef> = {
+const DEFS: Record<MachineType, MachineDef> = {
   extractor: machine({
     ...{ type: "extractor", item: "extractor", name: "Extractor", radius: 2.93, height: 6.7 },
     ...{ drawKW: 90, capacity: 60, rate: 0.5, onDeposit: true, maxLinks: 1 },
@@ -27,14 +28,8 @@ export const MACHINES: Record<MachineType, MachineDef> = {
   pole: machine({ type: "pole", item: "pole", name: "Poste eléctrico", radius: 0.65, height: 7.5, maxLinks: 4 }),
   // A 16 m lattice: two of them span up to CABLE.TOWER_SPAN (wiring.ts) instead of the usual MAX_SPAN.
   power_tower: machine({
-    ...{
-      type: "power_tower",
-      item: "power_tower",
-      name: "Torre de alta tensión",
-      radius: 1.5,
-      height: 16,
-      maxLinks: 6,
-    },
+    ...{ type: "power_tower", item: "power_tower", name: "Torre de alta tensión", radius: 1.5, height: 16 },
+    ...{ maxLinks: 6 },
   }),
   smelter: machine({
     ...{ type: "smelter", item: "smelter", name: "Fundidora", radius: 2.48, height: 5.6 },
@@ -163,6 +158,7 @@ export const MACHINES: Record<MachineType, MachineDef> = {
   ...STELLAR_MACHINES,
   ...ROBOT_MACHINES,
 };
+export const MACHINES = localize("machines", DEFS, { en: EN_MACHINES }, ["name"]);
 
 /** Powered machines a player may pause (EN ESPERA): they then ask for no power, make nothing and send no drone. */
 export const STANDBY_TYPES: ReadonlySet<MachineType> = new Set<MachineType>([

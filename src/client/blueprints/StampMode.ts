@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { Blueprint } from "../../shared/blueprints/blueprint";
 import { planStamp } from "../../shared/blueprints/plan";
+import { t } from "../../shared/i18n/t";
 import { coveringTower } from "../../shared/robots/robots";
 import type { Vec3 } from "../../shared/rules/beltCurve";
 import { Detents } from "../audio/feel/cues";
@@ -76,7 +77,7 @@ export class StampMode {
       this.plan = plan;
     }
     if (input.pressed("inspect")) this.robots = !this.robots;
-    const lacks = !!this.plan.reason?.startsWith("Faltan");
+    const lacks = !!this.plan.reason?.startsWith(t("build.missingItems", { list: "" }));
     const tower = coveringTower(s.machines.footprints(), this.plan.x, this.plan.z);
     const bots = !!tower && (this.robots || lacks) && (lacks || !this.plan.reason);
     const reason = bots ? undefined : this.plan.reason;
@@ -87,10 +88,10 @@ export class StampMode {
     }
     this.detents.update(s.audio, input, this.nudge.locked);
     this.nudge.show(this.plan);
-    if (this.nudge.locked) return (reason ? `${reason} · ` : "") + lockHint;
-    const what = reason ?? `${bots ? "Estampar con Robots" : "Estampar"} · ${this.bp.name}`;
-    const f = tower ? ` · F robots ${bots ? "SÍ" : "NO"}` : "";
-    return `${what} · R ${this.rot * 90}°${f} · Rueda piso ${this.floor} · Clic der. salir`;
+    if (this.nudge.locked) return (reason ? `${reason} · ` : "") + lockHint();
+    const what = reason ?? t(bots ? "fieldMore.smStampBots" : "fieldMore.smStamp", { name: this.bp.name });
+    const f = tower ? ` · ${t(bots ? "fieldMore.smBotsOn" : "fieldMore.smBotsOff")}` : "";
+    return t("fieldMore.smTail", { what, rot: this.rot * 90, f, floor: this.floor });
   }
   private clear() {
     this.routes.traverse((o) => {

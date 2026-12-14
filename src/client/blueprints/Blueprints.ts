@@ -1,5 +1,6 @@
 import type { Blueprint } from "../../shared/blueprints/blueprint";
 import { decodeBlueprint, encodeBlueprint, MAX_CODE_LENGTH } from "../../shared/blueprints/codec";
+import { t } from "../../shared/i18n/t";
 import { cue } from "../audio/feel/cues";
 import type { Input } from "../core/Input";
 import type { Session } from "../session/Session";
@@ -35,8 +36,8 @@ export class Blueprints {
         this.mode.pending = false;
         if (placed || (ok && robots)) this.stop();
       }
-      const done = robots ? "Plano encargado a los mini-drones" : "Planos de sala actualizados";
-      const message = reason ?? (placed ? `Módulo instalado · ${placed} piezas` : done);
+      const done = t(robots ? "fieldMore.bbOrdered" : "fieldMore.bbUpdated");
+      const message = reason ?? (placed ? t("fieldMore.bbInstalled", { n: placed }) : done);
       d.toast(message, ok ? "#6dffb0" : "#ff6a50");
     });
   }
@@ -61,7 +62,7 @@ export class Blueprints {
       ? new StampMode(blueprint)
       : new CaptureMode(async (bp) => {
           this.stop();
-          const name = await entry("NOMBRE DEL PLANO  /  32 CARACTERES", 32);
+          const name = await entry(t("fieldMore.bbName"), 32);
           if (name) this.save({ ...bp, name });
         });
     this.d.stage.add(this.mode.group);
@@ -73,7 +74,7 @@ export class Blueprints {
     this.d.net.send({ t: "bp_save", bp: { ...bp, id: this.selected } });
   }
   async import() {
-    const raw = await entry("IMPORTAR PLANO  /  PEGA EL CÓDIGO CON CTRL+V", MAX_CODE_LENGTH);
+    const raw = await entry(t("fieldMore.bbImport"), MAX_CODE_LENGTH);
     if (!raw) return;
     const decoded = decodeBlueprint(raw);
     if (decoded.ok) this.save(decoded.bp);
@@ -83,9 +84,9 @@ export class Blueprints {
     const code = encodeBlueprint(bp);
     try {
       await navigator.clipboard.writeText(code);
-      this.d.toast("Código copiado", "#6dffb0");
+      this.d.toast(t("fieldMore.bbCopied"), "#6dffb0");
     } catch {
-      await entry("CÓDIGO DEL PLANO", MAX_CODE_LENGTH, code, true);
+      await entry(t("fieldMore.bbCode"), MAX_CODE_LENGTH, code, true);
     }
   }
   delete(bp: Blueprint) {
@@ -101,6 +102,6 @@ export class Blueprints {
       this.mode instanceof CaptureMode
         ? this.mode.update(s, scene.world, aim, input.pressed("primary"))
         : this.mode.update(s, scene, aim, input);
-    return { key: "CLIC", label };
+    return { key: t("fieldUi.keyClick"), label };
   }
 }

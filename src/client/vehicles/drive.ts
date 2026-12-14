@@ -1,13 +1,11 @@
 import * as T from "three";
+import { t as say } from "../../shared/i18n/t";
 import { HOVER, isHover, stepHover } from "../../shared/vehicles/hover";
 import { energy, type RoverState, TANK, units } from "../../shared/vehicles/rover";
 import { type Road, stepRover } from "../../shared/vehicles/roverPhysics";
 import type { Input } from "../core/Input";
 import type { HoloMenu } from "../holo/HoloMenu";
 import type { ToolDeps } from "../session/tools";
-
-const KEYS = "C cámara · L faros · H bocina · F carga · E bajar";
-const HOVER_KEYS = "SHIFT turbo · ESPACIO freno · R / Z altura · ";
 
 export class Drive {
   private cockpit = false;
@@ -99,9 +97,10 @@ export class Drive {
     this.hud.hidden = menu.isOpen;
     this.hud.querySelector("strong")!.textContent = `${Math.round(Math.abs(r.speed) * 3.6)} km/h`;
     this.hud.querySelector("span")!.textContent =
-      (r.lights ? "◉ L  " : "") + (fuel ? `${Math.ceil(fuel)} MJ` : hov ? "SIN CARGA" : "F · REPOSTAR");
+      (r.lights ? "◉ L  " : "") +
+      (fuel ? `${Math.ceil(fuel)} MJ` : say(hov ? "fieldUi.vkNoCharge" : "fieldUi.vkRefuel"));
     const level = hov ? r.fuelMJ / HOVER.TANK : (units(r.fuel) + Number(r.fuelMJ > 0)) / (TANK + 1);
     this.hud.querySelector("i")!.style.width = `${100 * level}%`;
-    this.hud.querySelector("small")!.textContent = (hov ? HOVER_KEYS : "") + KEYS;
+    this.hud.querySelector("small")!.textContent = (hov ? say("fieldUi.vkHoverKeys") : "") + say("fieldUi.vkKeys");
   }
 }

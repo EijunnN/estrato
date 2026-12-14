@@ -8,6 +8,8 @@ import {
   type StructureState,
   type StructureType,
 } from "../../shared/data/structures";
+import { getLocale } from "../../shared/i18n/locale";
+import { t } from "../../shared/i18n/t";
 import type { ClientMsg, MachineState, ServerMsg, StructureClientMsg } from "../../shared/net/protocol";
 import { machineOnTop, restsOn, snapStructure } from "../../shared/rules/structures";
 import { type Aim, planRow, ZOOP_MAX } from "../../shared/structures/zoop";
@@ -30,6 +32,13 @@ export interface StructureDeps {
 export type SavedStructure = [number, StructureType, number, number, number, number];
 
 const finite = (...v: unknown[]) => v.every((n) => typeof n === "number" && Number.isFinite(n));
+/** "There is a <piece> on top": Spanish takes the article and a lowercase name, English the plain name. */
+const onTop = (type: StructureType) => {
+  const name = STRUCTURES[type].name;
+  if (getLocale() !== "es") return t("works.pieceOnTopM", { name });
+  const fem = ["ramp", "walkway", "stairs", "pillar"].includes(type);
+  return t(fem ? "works.pieceOnTopF" : "works.pieceOnTopM", { name: name.toLowerCase() });
+};
 const aimOf = (a: Aim) => [a.x, a.y, a.z, a.rot];
 
 /**
@@ -48,7 +57,7 @@ export class StructureSystem {
   }
 
   handle(p: ServerPlayer, msg: StructureClientMsg) {
-    let result: string | null = "Pieza desconocida";
+    let result: string | null = t("works.unknownPiece");
     if (msg.t === "structure" && isStructureType(msg.type) && finite(msg.x, msg.y, msg.z, msg.rot))
       result = this.build(p, msg.type, msg.x, msg.y, msg.z, msg.rot, msg.exact === true);
     else if (msg.t === "unstructure" && finite(msg.id)) result = this.dismantle(p, msg.id);
@@ -72,7 +81,7 @@ export class StructureSystem {
     exact = false,
   ): string | null {
     const item = STRUCTURES[type].item;
-    if ((p.inventory[item] ?? 0) < 1) return `No te quedan piezas de ${STRUCTURES[type].name.toLowerCase()}`;
+    if ((p.inventory[item] ?? 0) < 1) return t("works.noPiecesLeft", { name: STRUCTURES[type].name.toLowerCase() });
     const at = snapStructure(this.d.world, {
       ...{ type, x, y, z, rot, exact, from: p.state, structures: this.all.values() },
       ...{ machines: this.d.machines(), felled: (t: number) => this.d.felled(t) },
@@ -92,14 +101,14 @@ export class StructureSystem {
    */
   buildRow(p: ServerPlayer, type: StructureType, raw: unknown[]): string | null {
     const aims = raw.filter((a): a is Aim => typeof a === "object" && a !== null && finite(...aimOf(a as Aim)));
-    if (!aims.length || aims.length !== raw.length || aims.length > ZOOP_MAX) return "Fila no válida";
+    if (!aims.length || aims.length !== raw.length || aims.length > ZOOP_MAX) return t("works.badRow");
     const plan = planRow(this.d.world, {
       ...{ type, aims, from: p.state, structures: this.all.values(), machines: this.d.machines() },
       ...{ felled: (t: number) => this.d.felled(t), inventory: p.inventory },
     });
     if (plan.ok < aims.length) {
       const bad = plan.pieces[plan.ok]?.at;
-      return bad && !bad.ok ? bad.reason : "Fila no válida";
+      return bad && !bad.ok ? bad.reason : t("works.badRow");
     }
     const item = STRUCTURES[type].item;
     p.inventory[item] = (p.inventory[item] ?? 0) - aims.length;
@@ -116,13 +125,13 @@ export class StructureSystem {
   /** Take a piece down for its item back; null when done, else why not. */
   dismantle(p: ServerPlayer, id: number): string | null {
     const s = this.all.get(id);
-    if (!s) return "Esa pieza ya no está";
-    if (Math.hypot(s.x - p.state.x, s.z - p.state.z) > BUILD_REACH + STRUCTURE.GRID / 2) return "Demasiado lejos";
-    for (const m of this.d.machines()) if (machineOnTop(s, m)) return "Hay una máquina encima: desmóntala antes";
+    if (!s) return t("works.pieceGone");
+    if (Math.hypot(s.x - p.state.x, s.z - p.state.z) > BUILD_REACH + STRUCTURE.GRID / 2) return t("rules.tooFar");
+    for (const m of this.d.machines()) if (machineOnTop(s, m)) return t("works.machineOnTopFirst");
     for (const o of this.all.values())
       if (restsOn(o, s) && !(isRoof(o.type) && this.list().some((other) => other.id !== id && restsOn(o, other))))
-        return `Hay ${["ramp", "walkway", "stairs", "pillar"].includes(o.type) ? "una" : "un"} ${STRUCTURES[o.type].name.toLowerCase()} encima`;
-    if (!this.d.fits(p, [[s.type, 1]])) return "No cabe en el inventario";
+        return onTop(o.type);
+    if (!this.d.fits(p, [[s.type, 1]])) return t("works.noRoom");
     this.all.delete(id);
     this.d.give(p, s.type, 1);
     this.d.broadcast({ t: "unstructure", id });

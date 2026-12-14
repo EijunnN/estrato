@@ -1,5 +1,6 @@
 import { diagnosis } from "../../shared/control/status";
 import { ITEMS } from "../../shared/data/items";
+import { t } from "../../shared/i18n/t";
 import type { MachineState } from "../../shared/net/protocol";
 import { PLANTS, type Plant, powerText } from "../../shared/physics/energy";
 import type { NetworkStats } from "../../shared/rules/network";
@@ -28,25 +29,33 @@ export function plantPanel(c: HoloContext, m: MachineState, type: Plant, net: Ne
   const inflow = Math.max(0, ...c.pipesOf(m.id).map((p) => p.flow));
   const r = plantReadout(m, type, inflow);
   const why = diagnosis(m);
-  label(ui, "POTENCIA ENTREGADA", 36, 250);
+  label(ui, t("gravUi.powerOut"), 36, 250);
   ui.text(powerText(r.kw, def.outputKW), 36, 284, { size: 26, bold: true });
-  ui.text(m.working ? `${Math.round(m.load * 100)} % de carga` : (why ?? "Sin demanda"), 632, 284, {
-    size: 17,
-    align: "right",
-    color: m.working ? C.dim : why && why !== "Sin demanda" ? C.bad : C.amber,
-  });
+  ui.text(
+    m.working ? t("gravUi.loadPct", { pct: Math.round(m.load * 100) }) : (why ?? t("status.noDemand")),
+    632,
+    284,
+    {
+      size: 17,
+      align: "right",
+      color: m.working ? C.dim : why && why !== t("status.noDemand") ? C.bad : C.amber,
+    },
+  );
   ui.bar(36, 296, 596, 10, m.working ? m.load : 0, color);
-  label(ui, `COMBUSTIBLE · ${fuelUnits(m)} / ${def.capacity}`, 36, 330);
+  label(ui, t("gravUi.fuelHead", { n: fuelUnits(m), cap: def.capacity }), 36, 330);
   fuelRows(c, m, def.capacity, 348);
-  label(ui, `AGUA DE REFRIGERACIÓN · ${m.water.toFixed(1)} / ${def.tank} L`, 36, 396);
+  label(ui, t("gravUi.coolWater", { w: m.water.toFixed(1), tank: def.tank }), 36, 396);
   ui.bar(36, 406, 596, 10, m.water / def.tank, m.water < 1 ? C.bad : ITEMS.pump.color);
-  const limit = r.waterLeft < r.fuelLeft ? " (agua)" : "";
+  const limit = r.waterLeft < r.fuelLeft ? t("gravUi.limitWater") : "";
   rows(
     c,
     [
-      ["Autonomía", Number.isFinite(r.left) ? `${duration(r.left)}${limit}` : `${Math.round(fuelMJ(m))} MJ en reserva`],
-      ["Agua", `gasta ${Math.round(r.water * 60)} L/min · llegan ${Math.round(inflow * 60)} L/min`],
-      ["Red", netLine(net)],
+      [
+        t("gravUi.runtime"),
+        Number.isFinite(r.left) ? `${duration(r.left)}${limit}` : t("gravUi.reserve", { mj: Math.round(fuelMJ(m)) }),
+      ],
+      [t("codex.fluidWater"), t("gravUi.waterRow", { use: Math.round(r.water * 60), inflow: Math.round(inflow * 60) })],
+      [t("gravUi.grid"), netLine(net)],
     ],
     440,
   );
