@@ -51,6 +51,7 @@ export class Outbox {
   }
 
   listen(p: ServerPlayer) {
+    p.ws.data.lang = p.locale;
     p.ws.subscribe(this.topic);
     p.ws.subscribe(this.voice(p.locale));
   }
@@ -62,6 +63,7 @@ export class Outbox {
 
   /** A player changed language: from now on they are answered, and hear the room, in `locale`. */
   speak(p: ServerPlayer, locale: Locale) {
+    p.ws.data.lang = locale; // what the server itself says to this socket (a deploy notice) follows too
     if (p.locale === locale) return;
     const listening = p.joined;
     if (listening) p.ws.unsubscribe(this.voice(p.locale));

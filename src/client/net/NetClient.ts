@@ -42,6 +42,8 @@ export class NetClient extends Emitter<NetEvents> {
   private stopLang: () => void = () => {};
   rtt = 0;
   selfId = 0;
+  /** Which run of the server this is connected to (none on a room hosted in this page). */
+  boot?: string;
 
   constructor(private readonly dial: Dial = dialServer) {
     super();
@@ -64,6 +66,9 @@ export class NetClient extends Emitter<NetEvents> {
       refused = m.message;
     });
     return new Promise((resolve, reject) => {
+      this.on("server", (m) => {
+        this.boot = m.boot;
+      });
       const off = this.on("welcome", (w) => {
         offError();
         off();

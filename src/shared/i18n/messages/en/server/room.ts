@@ -3,6 +3,8 @@ import type { room as es } from "../../es/server/room";
 
 export const room: Messages<typeof es> = {
   full: "The room is full.",
+  deploySoon: "New version of Estrato in about {secs} s. Your progress saves itself and you will rejoin automatically.",
+  deployNow: "Deploying a new version of Estrato. Your progress is saved; you will be back in a few seconds.",
   badPass: "Wrong password for this private room.",
   nameTaken: "That name already belongs to another operator in this room.",
   replaced: "Session opened somewhere else",

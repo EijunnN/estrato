@@ -6,6 +6,10 @@ import { RoomManager } from "./RoomManager";
 import type { SocketData } from "./types";
 
 const isDev = process.env.NODE_ENV !== "production";
+/** After the deploy notice and the restart close: time for them to reach every client before the process exits. */
+const EXIT_AFTER_MS = 250;
+/** What the early warning says is left (whoever deploys sends the signal about this long before). */
+const WARN_SECS = Number(process.env.ESTRATO_DEPLOY_WARN_SECS ?? 30);
 
 // `bun --hot` re-runs this module in the same process: save and stop the rooms of
 // the previous run first, so they don't keep ticking and overwrite newer saves.
@@ -30,6 +34,7 @@ const server = Bun.serve({
   fetch(req, srv) {
     const url = new URL(req.url);
     if (url.pathname === "/ws") {
+      if (rooms.stopping) return new Response("Updating", { status: 503 });
       const room = RoomManager.sanitizeRoom(url.searchParams.get("room"));
       const lang = url.searchParams.get("lang") ?? undefined;
       const data: SocketData = { room, playerId: 0, sandbox: url.searchParams.get("sandbox") === "1", lang };
@@ -53,13 +58,22 @@ const server = Bun.serve({
 rooms.attach(server);
 
 if (firstRun) {
-  // Save everything before the process exits (Ctrl+C, container stop).
+  // Ctrl+C or a deploy (`docker compose up -d` stops the container with SIGTERM): save every room, tell the players a
+  // new version is going in and close their sockets as a restart; a moment later (so the notice gets out) exit.
   const stop = () => {
-    hot.__estrato?.rooms.shutdown();
-    hot.__estrato?.store.close();
-    process.exit(0);
+    const now = hot.__estrato;
+    if (!now || now.rooms.stopping) return;
+    now.rooms.restart();
+    setTimeout(() => {
+      now.store.close();
+      process.exit(0);
+    }, EXIT_AFTER_MS);
   };
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);
+  // Optional early warning before a deploy: `docker compose kill -s USR2 estrato` (Windows has no such signal).
+  try {
+    process.on("SIGUSR2", () => hot.__estrato?.rooms.notify("soon", WARN_SECS));
+  } catch {}
 }
 console.log(`Estrato server → ${server.url}  (ws: /ws?room=<name>[&sandbox=1])`);

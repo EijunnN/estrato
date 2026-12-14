@@ -1,6 +1,9 @@
 /** The room itself: its door, its chat lines, the campaign's refusals and the link's own errors. */
 export const room = {
   full: "La sala está llena.",
+  deploySoon:
+    "Nueva versión de Estrato en unos {secs} s. Tu progreso se guarda solo y volverás a entrar automáticamente.",
+  deployNow: "Desplegando una nueva versión de Estrato. Tu progreso está guardado; volverás a entrar en unos segundos.",
   badPass: "Contraseña incorrecta para esta sala privada.",
   nameTaken: "Ese nombre ya pertenece a otro operador en esta sala.",
   replaced: "Sesión abierta en otro lugar",

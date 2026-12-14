@@ -31,6 +31,10 @@ export const lobbyMore = {
   idbMissing: "IndexedDB no disponible",
   saveFailedBrowser: "No se pudo guardar en este navegador",
   reconnecting: "{reason}. Reconectando…",
+  updating:
+    "Se está desplegando una nueva versión de Estrato. Tu progreso está guardado; volverás a esta sala automáticamente…",
+  updatingTries:
+    "Nueva versión de Estrato en camino. Tu progreso está guardado · esperando al servidor nuevo ({secs} s)",
   reconnectTries: "{reason}. Servidor sin respuesta (intento {tries}) · reintento en {secs} s",
   tabNet: "Multijugador",
   tabLocal: "Local",

@@ -33,6 +33,9 @@ export const lobbyMore: Messages<typeof es> = {
   idbMissing: "IndexedDB unavailable",
   saveFailedBrowser: "Could not save in this browser",
   reconnecting: "{reason}. Reconnecting…",
+  updating:
+    "A new version of Estrato is being deployed. Your progress is saved; you will return to this room automatically…",
+  updatingTries: "New version of Estrato on its way. Your progress is saved · waiting for the new server ({secs} s)",
   reconnectTries: "{reason}. Server not responding (attempt {tries}) · retrying in {secs} s",
   tabNet: "Multiplayer",
   tabLocal: "Local",

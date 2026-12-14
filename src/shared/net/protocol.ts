@@ -153,6 +153,10 @@ export type ServerMsg =
   | { t: "queue"; queue: QueueState }
   | { t: "pong"; id: number; time: number }
   | { t: "error"; message: string }
+  /** Sent as the socket opens: which run of the server this is (a new one after every restart or deploy). */
+  | { t: "server"; boot: string }
+  /** A new version is being deployed: `soon` in `secs` seconds (an early warning), `now` as the server stops. */
+  | { t: "deploy"; stage: "soon" | "now"; secs?: number; message: string }
   | BuildServerMsg
   | PipeServerMsg
   | SurvivalServerMsg

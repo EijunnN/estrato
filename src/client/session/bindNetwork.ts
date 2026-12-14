@@ -2,7 +2,7 @@ import { ITEMS, type ItemId } from "../../shared/data/items";
 import { TECH_BY_ID, type TechId } from "../../shared/data/tech";
 import { t } from "../../shared/i18n/t";
 import type { Audio } from "../audio/Audio";
-import { autoReconnect, REPLACED } from "../net/reconnect";
+import { autoReconnect, awaitUpdate, dropKind } from "../net/reconnect";
 import type { RemotePlayers } from "../remote/RemotePlayers";
 import type { HUD } from "../ui/hud/HUD";
 import type { WorldScene } from "../world/WorldScene";
@@ -154,11 +154,18 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio, rev
     s.felling.fell(tree, from?.x ?? 0, from?.z ?? 0);
   });
   // Dropped without leaving (a restart, a proxy, the network): free the mouse and rejoin once the server answers.
+  let updating = false;
+  net.on("deploy", ({ stage, message }) => {
+    updating ||= stage === "now";
+    hud.toast(message, "#ffb547");
+  });
   net.on("disconnected", ({ reason, code }) => {
     document.exitPointerLock?.();
-    if (code === REPLACED) return hud.setStatus(t("prompts.replaced"));
-    autoReconnect(s.room, t("prompts.disconnected", { reason }), {
-      show: (text, now) => hud.setStatus(text, { label: t("prompts.reconnect"), run: now }),
-    });
+    const kind = dropKind(code, updating);
+    if (kind === "replaced") return hud.setStatus(t("prompts.replaced"));
+    const show = (text: string, now: () => void) => hud.setStatus(text, { label: t("prompts.reconnect"), run: now });
+    // A deploy is not a drop: wait for the new server and come back with the new game.
+    if (kind === "update") awaitUpdate(s.room, net.boot, { show });
+    else autoReconnect(s.room, t("prompts.disconnected", { reason }), { show });
   });
 }
