@@ -61,6 +61,8 @@ export class ViewModel {
   /** The pick's meshes, and the zipline held instead of it while hanging from a cable (built on first use). */
   private readonly pick: THREE.Object3D[];
   private zip: THREE.Mesh | null = null;
+  private zipline = false;
+  private put = false;
 
   constructor(hue: number) {
     this.root.add(this.pivot);
@@ -82,8 +84,20 @@ export class ViewModel {
     });
   }
 
+  /** Whether the rig is drawn at all (not at the wheel, not on a console). What it shows is `stow` and `hold`. */
   setVisible(v: boolean) {
     this.root.visible = v;
+  }
+
+  /** True while the pick is put away: it and the right arm stay out of view whoever shows the rig. */
+  get stowed() {
+    return this.put;
+  }
+
+  /** Put the pick away with the arm that carries it (H), or bring them back. The left arm still reads the wrist. */
+  stow(away: boolean) {
+    this.put = away;
+    this.dress();
   }
 
   /**
@@ -91,18 +105,27 @@ export class ViewModel {
    * sleeves would cross the whole view, so only the gloves show while hanging.
    */
   hold(zipline: boolean) {
-    if (zipline && !this.zip) {
-      const geometry = itemGeometry("zipline");
-      if (!geometry) return;
+    const geometry = zipline && !this.zip ? itemGeometry("zipline") : null;
+    if (geometry) {
       this.zip = new THREE.Mesh(geometry, itemMaterial());
       this.zip.rotation.z = -Math.PI / 2;
       this.zip.position.set(-0.05, 0.23, 0);
       this.zip.frustumCulled = false;
       this.tool.add(this.zip);
     }
-    for (const o of this.pick) o.visible = !zipline;
-    for (const arm of this.arms) arm.upper.visible = arm.fore.visible = !zipline;
-    if (this.zip) this.zip.visible = zipline;
+    this.zipline = zipline;
+    this.dress();
+  }
+
+  /** One place decides what is seen: both hands on the zipline's bar, else the pick in hand unless it is put away. */
+  private dress() {
+    for (const o of this.pick) o.visible = !this.zipline && !this.put;
+    for (const arm of this.arms) {
+      const away = this.put && !this.zipline && arm.side === 1;
+      arm.upper.visible = arm.fore.visible = !this.zipline && !away;
+      arm.hand.visible = !away;
+    }
+    if (this.zip) this.zip.visible = this.zipline;
   }
 
   /** Solve both arms onto the tool's current pose. Call after animating `tool`. */

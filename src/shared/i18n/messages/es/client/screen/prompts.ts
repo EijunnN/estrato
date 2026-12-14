@@ -106,6 +106,7 @@ export const prompts = {
   cfgPasted: "Configuración pegada",
   zipRelease: "Soltar · ESPACIO saltar · {speed} m/s · SHIFT acelerar",
   zipline: "Tirolina",
+  drawTool: "Sacar el pico",
   scanType: "Escáner: {name}",
   scanNone: "Sin {name} a menos de {range} m",
 } as const;

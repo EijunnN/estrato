@@ -110,10 +110,9 @@ export class MachineUse {
     return this.move(p, m.input, item, amount(count, MACHINES[m.type].capacity - (m.input[item] ?? 0))) > 0;
   }
 
-  /** An assembler's, manufacturer's or refinery's recipe (refining/recipeOps.ts): the old ingredients go back to the
+  /** A smelter's, assembler's, manufacturer's or refinery's recipe (refining/recipeOps.ts): the old ingredients go back to the
    * player, what it made stays; a refinery's must be allowed by the research and match the fluid its pipes carry. */
   private recipe(p: ServerPlayer, m: MachineState, id: unknown): boolean {
-    if (m.type === "smelter") return setSmelt(m, id, (reason) => this.fail(p, reason));
     const ctx: RecipeCtx = {
       ...{ tech: this.d.research?.state, alts: this.d.alts },
       around: () => fluidAround(m.id, this.machines.all.values(), this.pipes.sim.all.values()),
@@ -124,6 +123,7 @@ export class MachineUse {
       },
       fail: (reason) => this.fail(p, reason),
     };
+    if (m.type === "smelter") return setSmelt(m, id, ctx);
     if (m.type === "manufacturer") return manufacturerRecipe(m, id, ctx);
     return m.type === "refinery" ? refineryRecipe(m, id, ctx) : assemblerRecipe(m, id, ctx);
   }

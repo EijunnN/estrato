@@ -32,8 +32,10 @@ export type CharacterPart = (typeof CHARACTER_PARTS)[number];
 let loading: Promise<void> | null = null;
 const parts = new Map<string, THREE.BufferGeometry>();
 
-export function loadCharacter(): Promise<void> {
-  loading ??= new GLTFLoader().loadAsync(characterUrl).then((gltf) => {
+/** Loads the model once. `file` hands over its bytes instead of fetching them (the tests read it from disk). */
+export function loadCharacter(file?: ArrayBuffer): Promise<void> {
+  const loader = new GLTFLoader();
+  loading ??= (file ? loader.parseAsync(file, "") : loader.loadAsync(characterUrl)).then((gltf) => {
     gltf.scene.traverse((o) => {
       if (o instanceof THREE.Mesh) parts.set(o.name, o.geometry);
     });

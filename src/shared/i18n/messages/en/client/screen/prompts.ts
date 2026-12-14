@@ -108,6 +108,7 @@ export const prompts: Messages<typeof es> = {
   cfgPasted: "Settings pasted",
   zipRelease: "Release · SPACE jump · {speed} m/s · SHIFT boost",
   zipline: "Zipline",
+  drawTool: "Draw the pick",
   scanType: "Scanner: {name}",
   scanNone: "No {name} within {range} m",
 };

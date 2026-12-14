@@ -15,7 +15,7 @@ export const works: Messages<typeof es> = {
   holdsOther: "The piece holds up another one outside the selection",
   badSelection: "Invalid selection",
   farOrMissing: "Piece missing or too far away",
-  emptyFurnaceFirst: "Empty the smelter before changing ore",
+  noRoomForOre: "No room in your inventory for the ore left in the smelter",
   furnaceHasOre: "The smelter still has another ore inside",
   badRow: "Invalid row",
   pieceGone: "That piece is gone",

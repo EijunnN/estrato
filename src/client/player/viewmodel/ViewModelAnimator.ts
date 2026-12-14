@@ -26,7 +26,7 @@ export class ViewModelAnimator {
     private readonly vm: ViewModel,
     private readonly player: PlayerController,
   ) {
-    this.actions.onVisible = (v) => vm.setVisible(v);
+    this.actions.onVisible = (v) => vm.stow(!v);
   }
 
   /** Fired on the exact contact frame of a swing. */

@@ -117,6 +117,8 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
         else s.interaction.update(input);
       }
       if (!busy && !board) s.mining.update(input);
+      if (s.anim.holstered && input.down("primary"))
+        s.interaction.prompt ??= { key: "H", label: t("prompts.drawTool") };
     }
     s.marks.update(input, dt, !s.laying.active && !s.piping.active && !s.build.usesT);
   } else {

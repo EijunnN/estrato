@@ -13,7 +13,7 @@ export const works = {
   holdsOther: "La pieza sostiene otra fuera de la selección",
   badSelection: "Selección no válida",
   farOrMissing: "Pieza ausente o demasiado lejos",
-  emptyFurnaceFirst: "Vacía la fundidora antes de cambiar de mineral",
+  noRoomForOre: "Sin hueco en tu inventario para el mineral que queda en la fundidora",
   furnaceHasOre: "La fundidora aún tiene otro mineral dentro",
   badRow: "Fila no válida",
   pieceGone: "Esa pieza ya no está",
