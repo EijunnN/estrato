@@ -1,4 +1,5 @@
 import type { ItemId } from "../../shared/data/items";
+import { MACHINES } from "../../shared/data/machines";
 import type { BuildDeps, BuildSystem } from "../machines/BuildSystem";
 import type { ServerPlayer } from "../state/players";
 import type { TechSystem } from "../tech/TechSystem";
@@ -38,8 +39,13 @@ export function roomCampaign(
 ): CampaignSystem {
   return new CampaignSystem({
     ...d,
+    pending: (s) => !s.completed && !tech.state.sandbox && build().machines.industry.requireProject(s.phase),
     grantExpansion: (id) => tech.grantExpansion(id),
-    machine: (id) => build().machines.all.get(id),
+    nexusNear(p, id) {
+      const m = typeof id === "number" ? build().machines.all.get(id) : undefined;
+      if (m?.type !== "nexus") return null;
+      return Math.hypot(p.state.x - m.x, p.state.z - m.z) <= MACHINES.nexus.radius + 4.5 ? m : null;
+    },
     world: (flags) => {
       const b = build();
       return {

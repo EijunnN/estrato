@@ -42,6 +42,11 @@ test("four phases launched in turn complete the campaign; play goes on and nothi
     meetAll(campaign);
     Object.assign(p.inventory, PHASES[phase - 1]!.cargo as Inventory);
     campaign.handle(p, { t: "phase_deliver", nexusId: nexus.id });
+    if (phase >= 3) {
+      expect(campaign.launch(p, nexus)).not.toBeNull();
+      expect(build.machines.industry.report().active).toBe(true);
+      build.machines.industry.load({ step: phase - 2 });
+    }
     campaign.handle(p, { t: "phase_launch", nexusId: nexus.id });
     expect(heard).toContainEqual({ t: "phaseLaunched", phase, nexusId: nexus.id, by: "P1" });
   }

@@ -45,6 +45,7 @@ export function nextStep(s: StepState): string {
     ).some((g) => g.some((id) => ids.get(id) === a) && g.some((id) => ids.get(id) === b));
   };
   if (!goal) {
+    if (c.industryPending) return t("industry.gate");
     if (!find("nexus")) return t("guide.deliverCargo", { place: place("nexus") });
     return t(phaseReady(c) ? "guide.sealPhase" : "guide.deliver") + compass;
   }

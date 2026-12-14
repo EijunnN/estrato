@@ -4,6 +4,7 @@ import { stability } from "../../shared/horizon/deep";
 import { type HorizonCommand, type HState, initial, sanitize } from "../../shared/horizon/model";
 import { reading } from "../../shared/horizon/sim";
 import { t } from "../../shared/i18n/t";
+import { projects } from "../../shared/industry/contracts";
 import { processes } from "../../shared/orbit/catalog";
 import { type Member, type Pilot, type Point, pilot, type State } from "../../shared/orbit/model";
 import type { BuildDeps } from "../machines/BuildSystem";
@@ -91,6 +92,8 @@ export class Horizon {
   handle(p: ServerPlayer, m: HorizonCommand) {
     const refuse = (reason: string) => this.deps.send(p, { t: "built", ok: false, reason });
     if (!this.open) return refuse(t("deepOps.phase9"));
+    if (m.op === "arm" && !this.free && this.orbit.factory.machines.industry.level < projects.length)
+      return refuse(t("industry.gate"));
     const crew = this.orbit.crew;
     const a = crew.get(p.ownerKey) ?? pilot();
     if (m.op === "move") {
@@ -155,7 +158,8 @@ export class Horizon {
     if (gridTick(h, this.orbit.state, sim.all, r, step, this.meter, (id) => sim.touch(id)) > 0) this.note("corona");
     const names = () => [...this.orbit.players.values()].filter((p) => p.joined).map((p) => p.info.name);
     const beams = [...sim.all.values()].filter((m) => m.type === "beam_receiver").length;
-    if (dawnTick(h, step, names, beams, this.free) === "done") this.note("dawn");
+    if ((this.free || sim.industry.level >= projects.length) && dawnTick(h, step, names, beams, this.free) === "done")
+      this.note("dawn");
     if (h.supplied > 0 && h.base.filter((b) => b.kind === "anchor").length >= 2 && stability(h.base, r) >= 0.75)
       this.note("umbra");
     this.publish();

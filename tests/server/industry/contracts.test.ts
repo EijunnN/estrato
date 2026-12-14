@@ -18,10 +18,12 @@ test("industrial orders unlock after onboarding and reject stale or duplicate ro
   expect(i.command({ ...start, active: false }, world, false)).toBe(false);
   expect(i.deliver("polymer")).toBe(false);
   expect(i.deliver("circuit")).toBe(true);
-  expect(i.command({ ...start, active: false, revision: 1 }, world, false)).toBe(true);
+  expect(i.command({ ...start, active: false, revision: 1 }, world, false)).toBe(false);
+  expect(i.command({ ...start, active: false, revision: 1 }, world, true)).toBe(true);
   expect(i.needs("circuit")).toBe(0);
   expect(i.save().cargo.circuit).toBe(1);
-  expect(unlocked(4, 9, false, false)).toBe(false);
+  expect(unlocked(4, 9, false, false)).toBe(true);
+  expect(unlocked(5, 9, false, false)).toBe(false);
   expect(unlocked(4, 9, true, false)).toBe(true);
 });
 test("one alternative recipe cycle counts both circuits but not stocked or delivered inventory", () => {
@@ -47,6 +49,7 @@ test("one alternative recipe cycle counts both circuits but not stocked or deliv
 test("no borrowing from prior minutes, reconnect preserves partial window and certification", () => {
   let i = new Industry();
   i.command(start, world, false);
+  i.running = 6;
   i.produce("steel_beam", 48);
   i.produce("circuit", 24);
   i.tick(60, noop);
@@ -58,6 +61,7 @@ test("no borrowing from prior minutes, reconnect preserves partial window and ce
   const raw = i.save();
   i = new Industry();
   i.load(raw);
+  i.running = 6;
   i.produce("circuit", 12);
   i.tick(35, noop);
   expect(i.save().streak).toBe(1);
@@ -73,6 +77,7 @@ test("projects and research require actual distance, all quotas and successive s
   const i = new Industry();
   for (let step = 0; step < 7; step++) {
     const c = contract(step);
+    i.running = c.machines;
     expect(i.command({ ...start, revision: i.save().revision }, world, true)).toBe(true);
     for (const [id, n] of entries(c.cargo)) {
       for (let k = 0; k < n; k++) i.deliver(id);

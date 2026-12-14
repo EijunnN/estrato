@@ -33,6 +33,9 @@ test("phase 9 opens at a nexus only once G7 is sealed, grants its technology and
   expect(campaign.launch(p, nexus)).toBe("Faltan objetivos operativos de la fase"); // nothing to launch by hand
   campaign.record("dawn");
   campaign.check();
+  expect(campaign.state.completed).toBeFalse();
+  build.machines.industry.load({ step: 5 });
+  campaign.check();
   expect(campaign.state.completed).toBeTrue();
   expect(heard.filter((m) => m.t === "comms" && m.text === LAUNCHED[9]!)).toHaveLength(1);
   campaign.check();

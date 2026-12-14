@@ -16,6 +16,7 @@ function colony(name: string, db: RoomStore | null = null) {
   h.base.push({ kind: "anchor", x: 16, z: 0 }, { kind: "anchor", x: -16, z: 0 }, { kind: "anchor", x: 0, z: 16 });
   h.lanes.push({ item: "fusion_cell", out: true, priority: 2 });
   const sim = a.orbit.factory.machines;
+  sim.industry.load({ step: 5 });
   const rx = sim.add("beam_receiver", 200, 0, 0, 0, null);
   let last = rx.id;
   for (let i = 0; i < 9; i++) {

@@ -85,6 +85,8 @@ test("After G6 the Nexus unlocks orbit and seals the seven deeds and exclusive c
   campaign.check();
   expect(campaign.state.done).toHaveLength(7);
   Object.assign(campaign.state.cargo, orbitalPhase.cargo);
+  expect(campaign.launch(p, n)).toContain("[I]");
+  build.machines.industry.load({ step: 4 });
   expect(campaign.launch(p, n)).toBeNull();
   expect(campaign.state.completed).toBeTrue();
 });

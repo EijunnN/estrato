@@ -25,7 +25,7 @@ test("the campaign is saved in SQLite (v15) and comes back in the welcome", () =
   store.save("orbita", saved(15, { campaign }));
   const r = createRoom("orbita", store, { sandbox: false });
   const ana = r.join("Ana");
-  expect(ana.last("welcome")?.campaign).toEqual(campaign);
+  expect(ana.last("welcome")?.campaign).toEqual({ ...campaign, industryPending: true });
   expect(ana.last("comms")?.text).toContain("Fase 3"); // the briefing of the phase in play
   r.room.save();
   expect(store.load("orbita")).toMatchObject({ v: SAVE_VERSION, campaign });

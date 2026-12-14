@@ -29,6 +29,10 @@ export function restore(raw: unknown): Progress {
     supply: count(r.supply, c.minutes),
     revision: count(r.revision, Number.MAX_SAFE_INTEGER - 1),
     streak: certified ? c.minutes : measuring ? count(r.streak, c.minutes - 1) : 0,
+    parallel:
+      measuring && typeof r.parallel === "number" && r.parallel > 0 && r.parallel < 60 && r.parallel <= (r.elapsed ?? 0)
+        ? r.parallel
+        : 0,
     elapsed: active && typeof r.elapsed === "number" && r.elapsed >= 0 && r.elapsed < 60 ? r.elapsed : 0,
     rail: count(r.rail, c.rail),
     drone: count(r.drone, c.drone),

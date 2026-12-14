@@ -17,6 +17,7 @@ export interface Ctx {
   t: number;
   stock: Inventory;
   /** The operator can act from here (in the station, or a sandbox). */
+  pending?: boolean;
   can: boolean;
   /** Where the operator is, whether costs are waived, and the commissioning show (for its replay and options). */
   zone: string;

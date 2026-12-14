@@ -1,6 +1,6 @@
 import { onLocale } from "../../shared/i18n/locale";
 import { t } from "../../shared/i18n/t";
-import { bonus, contract, unlocked } from "../../shared/industry/contracts";
+import { bonus, contract, projects, unlocked } from "../../shared/industry/contracts";
 
 import type { Input } from "../core/Input";
 import { translateDom } from "../i18n/dom";
@@ -60,11 +60,11 @@ export class IndustryPanel {
       s.industry = report;
       if (d.open) this.draw();
     });
-    let phase = s.campaign.phase;
+    let pending = s.campaign.industryPending;
     s.net.on("campaign", ({ campaign }) => {
-      if (phase < 3 && campaign.phase >= 3) s.toast(t("industry.unlocked"), "#61ffed");
-      phase = campaign.phase;
-      if (d.open) this.draw();
+      if (!pending && campaign.industryPending) s.toast(t("industry.unlocked"), "#61ffed");
+      pending = campaign.industryPending;
+      if (d.open) this.draw(campaign);
     });
   }
   open() {
@@ -73,25 +73,29 @@ export class IndustryPanel {
     this.panel.showModal();
     this.draw();
   }
-  private draw() {
+  private draw(campaign = this.s.campaign) {
     const r = this.report;
     if (!r) return;
     const d = this.panel,
       c = contract(r.step),
-      { campaign, tech } = this.s;
+      { tech } = this.s;
     const ready = unlocked(r.step, campaign.phase, campaign.completed, !!tech.sandbox);
     const btn = d.querySelector<HTMLButtonElement>("#order")!;
-    btn.disabled = !ready && !r.active;
-    btn.textContent = r.active
-      ? t("industry.pause")
-      : ready
-        ? t("industry.start")
-        : r.step >= 4
-          ? t("industry.finish")
-          : t("industry.phase") + c.phase;
+    const mandatory = !tech.sandbox && r.step < projects.length;
+    btn.disabled = mandatory || (!ready && !r.active);
+    btn.textContent =
+      mandatory && ready
+        ? t("industry.required")
+        : r.active
+          ? t("industry.pause")
+          : ready
+            ? t("industry.start")
+            : r.step >= projects.length
+              ? t("industry.finish")
+              : t("industry.phase") + c.phase;
     d.querySelector("#metrics")!.textContent = this.showingStats ? t("industry.contract") : t("industry.stats");
     d.querySelector("h2")!.textContent =
-      `${String(r.step + 1).padStart(2, "0")}　${r.step < 5 ? t(c.name) : t("industry.research", { n: r.step - 4 })}${r.active ? "　● LIVE" : ""}`;
+      `${String(r.step + 1).padStart(2, "0")}　${r.step < projects.length ? t(c.name) : t("industry.research", { n: r.step - projects.length + 1 })}${r.active ? "　● LIVE" : ""}`;
     d.querySelector("article")!.innerHTML = this.showingStats ? stats(r, this.s.machines.footprints()) : order(r);
     const pct = (n: number) => `${(bonus(n) * 100).toFixed(1)}%`;
     d.querySelector("footer span")!.textContent =
@@ -100,6 +104,6 @@ export class IndustryPanel {
       pct(r.step) +
       " → +" +
       pct(r.step + 1) +
-      (r.active && !r.certified ? t("industry.warning") : "");
+      (!mandatory && r.active && !r.certified ? t("industry.warning") : "");
   }
 }

@@ -1,5 +1,11 @@
 export const industry = {
   shortfall: "Déficit del último minuto del contrato",
+  runningMachines: "Máquinas en producción",
+  parallel: "Trabajo simultáneo",
+  parallelHint:
+    "Mantén {n} máquinas procesando recetas a la vez durante {s} s por minuto, con al menos un {p} % de energía.",
+  gate: "Completa el proyecto industrial obligatorio [I]",
+  required: "Obligatorio",
   certified: "Certificada",
   train: "Tren",
   drone: "Dron",
@@ -22,7 +28,7 @@ export const industry = {
   gap: "Minutos de la sala, independientes del reloj del contrato. El déficit compara el último minuto completo con el objetivo.",
   title: "INDUSTRIA",
   complete: "Proyecto industrial completado · I",
-  unlocked: "I · Contratos industriales disponibles",
+  unlocked: "I · Proyecto industrial obligatorio iniciado",
   pause: "Suspender",
   start: "Activar contrato",
   finish: "Completa la fase 9",

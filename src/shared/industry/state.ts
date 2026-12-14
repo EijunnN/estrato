@@ -12,6 +12,7 @@ export interface Progress {
   supply: number;
   streak: number;
   certified: boolean;
+  parallel: number;
   elapsed: number;
   batch: Inventory;
 }
@@ -26,12 +27,15 @@ export const fresh = (): Progress => ({
   supply: 0,
   streak: 0,
   certified: false,
+  parallel: 0,
   elapsed: 0,
   batch: {},
 });
 export type Sample = { made: Inventory; sent: Inventory } & Record<Transport, number>;
 export const sample = (): Sample => ({ made: {}, sent: {}, rail: 0, drone: 0 });
 export interface Report extends Progress {
+  running: number;
+  lastParallel: number;
   recent: Sample;
   history: Inventory[];
   last: Inventory | null;

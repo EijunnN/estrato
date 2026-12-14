@@ -104,6 +104,7 @@ test("phase 5 is optional, begun at a nearby nexus, and requires a cooled accele
   begin();
   expect(campaign.state.phase).toBe(1);
   expect(tech.select("physics")).toBeFalse();
+  build.machines.industry.load({ step: 2 });
   campaign.load({ phase: 4, completed: true });
   p.state.x = 100;
   begin();

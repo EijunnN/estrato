@@ -1,5 +1,5 @@
 import { COMMS, LAUNCHED, OBJECTIVE_DONE, PHASE_BRIEF } from "../../shared/campaign/comms";
-import { type ContractTech, EXPANSION_PHASES, EXPANSIONS } from "../../shared/campaign/expansions";
+import { EXPANSION_PHASES, EXPANSIONS } from "../../shared/campaign/expansions";
 import {
   type CampaignState,
   cargoStillNeeded,
@@ -12,29 +12,17 @@ import {
   selfSealing,
 } from "../../shared/campaign/phases";
 import { ITEMS, type ItemId } from "../../shared/data/items";
-import { MACHINES } from "../../shared/data/machines";
 import { t } from "../../shared/i18n/t";
 import { CAMPAIGN_KINDS, type CampaignClientMsg } from "../../shared/net/campaignMsgs";
-import type { ClientMsg, MachineState, ServerMsg } from "../../shared/net/protocol";
+import type { ClientMsg, MachineState } from "../../shared/net/protocol";
 import { announce } from "../presence/Outbox";
 import type { ServerPlayer } from "../state/players";
-import { type CampaignWorld, deedsSeen, objectiveMet } from "./detect";
-
-export interface CampaignDeps {
-  send(p: ServerPlayer, msg: ServerMsg): void;
-  broadcast(msg: ServerMsg): void;
-  announce?(write: () => ServerMsg): void;
-  grantExpansion?(id: ContractTech): void;
-  syncInventory(p: ServerPlayer): void;
-  machine(id: number): MachineState | undefined;
-  world(flags: readonly string[]): CampaignWorld;
-}
+import type { CampaignDeps } from "./deps";
+import { deedsSeen, objectiveMet } from "./detect";
 
 /** Seconds between objective checks, and between progress updates while belts deliver. */
 const CHECK = 1;
 const FLUSH = 0.25;
-/** How far from a nexus a player may deliver or launch (m past its radius). */
-const USE_REACH = 4.5;
 
 /** The room's co-op campaign. Objectives met stay met. */
 export class CampaignSystem {
@@ -51,7 +39,7 @@ export class CampaignSystem {
 
   handle(p: ServerPlayer, msg: CampaignClientMsg) {
     if (msg.t === "scanned") return this.note("scan");
-    const nexus = this.nexusNear(p, msg.nexusId);
+    const nexus = this.d.nexusNear(p, msg.nexusId);
     const phase = this.state.phase + 1;
     if (nexus && msg.t === "phase_begin" && this.state.completed && EXPANSIONS[phase]) {
       this.state = { ...freshCampaign(), phase, flags: this.state.flags };
@@ -109,6 +97,7 @@ export class CampaignSystem {
     const s = this.state;
     if (s.completed) return t("room.campaignDone");
     if (!objectivesMet(s)) return t("room.objectivesMissing");
+    if (s.industryPending) return t("industry.gate");
     if (!phaseReady(s)) return t("room.cargoIncomplete");
     const phase = s.phase;
     if (phase >= LAST_PHASE) s.completed = true;
@@ -133,18 +122,25 @@ export class CampaignSystem {
     this.checkIn = CHECK;
     const s = this.state;
     if (s.completed) return;
-    let changed = false;
+    const pending = !!s.industryPending;
+    this.syncProject();
+    let changed = pending !== !!s.industryPending;
+    if (changed && phaseReady(s)) this.say(() => COMMS.ready);
     const w = this.d.world(s.flags); // reads s.flags live: deeds noted now count at once
     for (const f of deedsSeen(w)) changed = this.flag(f) || changed;
     for (const o of phaseDef(s).objectives) {
       if (s.done.includes(o.id) || !objectiveMet(o.id, w)) continue;
       s.done.push(o.id);
       this.say(() => OBJECTIVE_DONE[o.id]);
-      if (objectivesMet(s)) this.say(() => (phaseReady(s) ? COMMS.ready : COMMS.objectivesMet));
+      if (objectivesMet(s))
+        this.say(() => (s.industryPending ? t("industry.gate") : phaseReady(s) ? COMMS.ready : COMMS.objectivesMet));
       changed = true;
     }
-    if (selfSealing(s)) this.say(() => LAUNCHED[s.phase]!);
-    s.completed ||= selfSealing(s);
+    if (selfSealing(s)) {
+      s.completed = true;
+      changed = true;
+      this.say(() => LAUNCHED[s.phase]!);
+    }
     if (changed) this.publish();
   }
 
@@ -154,6 +150,7 @@ export class CampaignSystem {
 
   load(saved: unknown) {
     this.state = sanitizeCampaign(saved);
+    this.syncProject();
     this.checkIn = 0;
   }
 
@@ -180,18 +177,17 @@ export class CampaignSystem {
     return take;
   }
 
-  private nexusNear(p: ServerPlayer, id: unknown): MachineState | null {
-    const m = typeof id === "number" ? this.d.machine(id) : undefined;
-    if (m?.type !== "nexus") return null;
-    return Math.hypot(p.state.x - m.x, p.state.z - m.z) <= MACHINES.nexus.radius + USE_REACH ? m : null;
-  }
-
   /** A transmission from Orbital Control, read by each player in their language. */
   private say(text: () => string) {
     announce(this.d, () => ({ t: "comms", text: text() }));
   }
 
+  private syncProject() {
+    if (this.d.pending(this.state)) this.state.industryPending = true;
+    else delete this.state.industryPending;
+  }
   private publish() {
+    this.syncProject();
     this.dirty = false;
     this.flushIn = FLUSH;
     this.d.broadcast({ t: "campaign", campaign: this.save() });

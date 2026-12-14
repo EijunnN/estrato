@@ -121,7 +121,13 @@ export class HorizonClient extends OrbitClient {
       const base = { h, seed: this.seed, t: this.clock, stock: this.v.state.stock, zone, free: s.tech.sandbox };
       const rx = [...s.machines.placed.values()].filter((p) => p.state.type === "beam_receiver");
       const receivers = rx.map((p) => ({ id: p.state.id, kw: p.state.flow ?? 0 }));
-      const more = { can: zone === "station" || s.tech.sandbox, dawn: this.dawn, crew: this.far, receivers };
+      const more = {
+        pending: s.campaign.industryPending,
+        can: zone === "station" || s.tech.sandbox,
+        dawn: this.dawn,
+        crew: this.far,
+        receivers,
+      };
       html = panel.frame({ ...base, ...more }, i, dt);
       i.swallow();
     }

@@ -1,5 +1,13 @@
 import type { ItemId } from "../../shared/data/items";
-import { capacity, contract, distance, type Transport, unlocked } from "../../shared/industry/contracts";
+import {
+  capacity,
+  contract,
+  distance,
+  PARALLEL_SECONDS,
+  projects,
+  type Transport,
+  unlocked,
+} from "../../shared/industry/contracts";
 import { fresh, type Order, type Progress, type Report, sample } from "../../shared/industry/state";
 import type { Inventory, MachineState, ServerMsg } from "../../shared/net/protocol";
 import { entries } from "../../shared/vehicles/rover";
@@ -13,6 +21,8 @@ type Site = Pick<MachineState, "x" | "z">;
 
 /** One shared work order. Only actual outputs, accepted belt items and unloaded freight enter the ledger. */
 export class Industry {
+  running = 0;
+  private lastParallel = 0;
   private p = fresh();
   private seconds = 0;
   private recent = sample();
@@ -20,6 +30,20 @@ export class Industry {
   private last: Inventory | null = null;
   private inSync = 0;
   private previous = "";
+  get level() {
+    return this.p.step;
+  }
+  /** Start the mandatory project once. Never reset a partially completed window. */
+  requireProject(phase: number) {
+    const p = this.p;
+    if (p.step >= projects.length || this.target.phase > phase) return false;
+    if (!p.active) {
+      p.active = true;
+      p.revision++;
+      this.inSync = 0;
+    }
+    return true;
+  }
   get speed() {
     return capacity(this.p.step);
   }
@@ -29,12 +53,18 @@ export class Industry {
   save(): Progress {
     return structuredClone(this.p);
   }
-  load(raw: unknown) {
+  load(raw: unknown, clearedPhase = 0) {
     this.p = restore(raw);
+    const p = this.p;
+    // Pre-G9 worlds and untouched optional contracts inherit milestones already passed.
+    if (!p.active && !p.certified && !p.rail && !p.drone && !entries(p.cargo).length && !entries(p.orbit).length)
+      p.step = Math.max(p.step, projects.filter((c) => c.phase <= clearedPhase).length);
   }
   report(): Report {
     return structuredClone({
       ...this.p,
+      running: this.running,
+      lastParallel: this.lastParallel,
       recent: this.recent,
       history: this.history,
       last: this.last,
@@ -44,12 +74,14 @@ export class Industry {
   command(m: Order, { phase, completed }: { phase: number; completed: boolean }, sandbox: boolean) {
     const p = this.p;
     if (m.revision !== p.revision || typeof m.active !== "boolean" || m.active === p.active) return false;
+    if (!m.active && !sandbox && p.step < projects.length) return false;
     if (m.active && !unlocked(p.step, phase, completed, sandbox)) return false;
     p.active = m.active;
     p.revision++;
     if (!p.certified) {
       p.batch = {};
       p.streak = 0;
+      p.parallel = 0;
       p.elapsed = 0;
       this.last = null;
     }
@@ -94,16 +126,19 @@ export class Industry {
       const orbital = entries(c.orbit);
       const pending = orbital.length > 0 && p.supply < c.minutes;
       if (!p.certified || pending) {
+        if (!p.certified && this.running >= c.machines) p.parallel += dt;
         p.elapsed += dt;
         if (p.elapsed >= 60 - 1e-8) {
           if (pending && orbital.every(([id, n]) => (p.orbit[id] ?? 0) >= Math.ceil((n * (p.supply + 1)) / c.minutes)))
             p.supply++;
           if (!p.certified) {
             this.last = p.batch;
-            p.streak = filled(c.rate, p.batch) ? p.streak + 1 : 0;
+            this.lastParallel = p.parallel;
+            p.streak = p.parallel >= PARALLEL_SECONDS - 1e-8 && filled(c.rate, p.batch) ? p.streak + 1 : 0;
             p.certified = p.streak >= c.minutes;
           }
           p.batch = {};
+          p.parallel = 0;
           p.elapsed = Math.max(0, p.elapsed - 60);
         }
       }

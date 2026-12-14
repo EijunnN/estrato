@@ -41,6 +41,8 @@ export function dawnPage(c: Ctx): Page {
   } else if (d.at) {
     const t = Math.max(0, c.t - d.at);
     side = `<h4>${tr("deepUi.dwRunning")}</h4>${meter(tr("deepUi.dawnFirst"), t / DAWN.S, `${Math.ceil(DAWN.S - t)} s`, "amber")}${BEATS.map((b) => `<p class="${t >= b.t ? "ok" : "dim"}">${b.name}</p>`).join("")}`;
+  } else if (c.pending && !c.free) {
+    side = `<h4>${tr("industry.beacon")}</h4><p>${tr("industry.gate")}</p>`;
   } else {
     const ready = reqs.every((q) => q.ok);
     const here = REGION[c.zone] ?? "ground";

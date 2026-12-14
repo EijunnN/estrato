@@ -47,9 +47,11 @@ export class CampaignHud {
     const r = room.industry;
     const industry =
       r && (s.phase >= 3 || r.active)
-        ? `[I] ${t("industry.title")}${r.active ? ` · ${r.streak}/${contract(r.step).minutes} min` : ""}`
+        ? `[I] ${s.industryPending && r ? t(contract(r.step).name) : t("industry.title")}${r.active ? ` · ${r.streak}/${contract(r.step).minutes} min` : ""}`
         : "";
-    const key = sandbox ? "" : JSON.stringify([s.phase, s.done, s.cargo, s.completed, hint, industry, getLocale()]);
+    const key = sandbox
+      ? ""
+      : JSON.stringify([s.phase, s.done, s.industryPending, s.cargo, s.completed, hint, industry, getLocale()]);
     if (key === this.last) return;
     this.last = key;
     this.card.hidden = sandbox;

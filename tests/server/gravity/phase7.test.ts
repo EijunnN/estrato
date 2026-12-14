@@ -27,6 +27,7 @@ test("phase 7 opens only after phase 6 is launched, at a nearby nexus, and unloc
   expect([campaign.state.phase, techDone(tech.state, "gravity")]).toEqual([6, false]); // one expansion at a time
   begin();
   expect(campaign.state.phase).toBe(6); // phase 6 still in play
+  build.machines.industry.load({ step: 3 });
   campaign.load({ phase: 6, completed: true });
   p.state.x = 100;
   begin();
@@ -49,6 +50,7 @@ test("the five objectives read the real world, and the transit cargo closes the 
   const { campaign, p, build, heard } = campaignRig();
   const add = (type: MachineType, x: number, z = 0) => build.machines.add(type, x, z, 0, 0, null);
   const nexus = add("nexus", 3);
+  build.machines.industry.load({ step: 3 });
   campaign.load({ phase: 6, completed: true });
   campaign.handle(p, { t: "phase_begin", nexusId: nexus.id });
   const check = () => {

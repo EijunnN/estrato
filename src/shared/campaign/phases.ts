@@ -116,7 +116,8 @@ export interface CampaignState {
   cargo: Cost;
   /** One-off deeds the objectives read: "ferrite", "branches", "scan". */
   flags: string[];
-  /** The final launch went up: the colony is operational (play goes on freely). */
+  /** Derived by the server from the shared factory's progress. */
+  industryPending?: boolean;
   completed: boolean;
 }
 
@@ -177,11 +178,12 @@ export function cargoStillNeeded(s: CampaignState, item: ItemId): number {
 export const objectivesMet = (s: CampaignState) => phaseDef(s).objectives.every((x) => s.done.includes(x.id));
 
 /** Every objective met and the cargo full: the phase may be sealed and launched from a nexus. */
-export const phaseReady = (s: CampaignState) => !s.completed && objectivesMet(s) && cargoFraction(s) >= 1;
+export const phaseReady = (s: CampaignState) =>
+  !s.completed && !s.industryPending && objectivesMet(s) && cargoFraction(s) >= 1;
 
 /** Objectives met in a phase that asks for no cargo (phase 9): it closes itself, with nothing to launch. */
 export const selfSealing = (s: CampaignState) =>
-  !s.completed && objectivesMet(s) && !Object.keys(phaseDef(s).cargo).length;
+  !s.completed && !s.industryPending && objectivesMet(s) && !Object.keys(phaseDef(s).cargo).length;
 
 export const isObjectiveId = (v: unknown): v is ObjectiveId => typeof v === "string" && OBJECTIVE_IDS.has(v);
 

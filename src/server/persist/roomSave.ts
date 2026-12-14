@@ -1,5 +1,5 @@
 import type { Blueprint } from "../../shared/blueprints/blueprint";
-import type { CampaignState } from "../../shared/campaign/phases";
+import { type CampaignState, sanitizeCampaign } from "../../shared/campaign/phases";
 import type { TechState } from "../../shared/data/tech";
 import type { BeltState, CableState, GearState, Inventory, PipeState } from "../../shared/net/protocol";
 import type { RailState } from "../../shared/trains/rails";
@@ -128,7 +128,7 @@ export function collectRoom(r: RoomParts, online: Iterable<ServerPlayer>, now: n
     drones: r.drones.list(),
     rails: rw.rails,
     trains: rw.trains,
-    campaign: r.campaign.save(),
+    campaign: { ...r.campaign.save(), industryPending: undefined },
     industry: r.machines.industry.save(),
     cores: r.cores.save(),
     ...r.gate.save(),
@@ -184,8 +184,10 @@ export function restoreRoom(r: RoomParts, s: RoomSave, now: number) {
   r.spawns.restore(s.spawns);
   r.gate.load(s);
   r.tech.load(s.tech);
+  const campaign = sanitizeCampaign(s.campaign);
+  const past = r.tech.state.sandbox ? 0 : campaign.phase - Number(!campaign.completed);
+  r.machines.industry.load(s.industry, past);
   r.campaign.load(s.campaign);
-  r.machines.industry.load(s.industry);
   r.cores.load(s.cores);
   r.structures.load(s.structures ?? [], s.next.structure ?? 1);
   r.day.load(s.day);

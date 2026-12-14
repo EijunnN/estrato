@@ -1,6 +1,6 @@
 import { ITEMS, type ItemId } from "../../shared/data/items";
 import { t } from "../../shared/i18n/t";
-import { contract, distance } from "../../shared/industry/contracts";
+import { contract, distance, MIN_SUPPLY, PARALLEL_SECONDS } from "../../shared/industry/contracts";
 import { lines } from "../../shared/industry/lines";
 import type { Report } from "../../shared/industry/state";
 import type { Inventory, MachineState } from "../../shared/net/protocol";
@@ -21,6 +21,8 @@ export function order(r: Report) {
   const misses = entries(c.rate)
     .filter(([id, n]) => (r.last?.[id] ?? 0) < n)
     .map(([id, n]) => `${ITEMS[id].short} −${n - (r.last?.[id] ?? 0)}`);
+  if (r.lastParallel < PARALLEL_SECONDS - 1e-8)
+    misses.push(`${t("industry.parallel")} −${Math.ceil(PARALLEL_SECONDS - r.lastParallel)} s`);
   const warning =
     r.last && misses.length ? `<p><strong>${t("industry.shortfall")} · ${misses.join(" / ")}</strong></p>` : "";
   const rail = c.rail
@@ -33,6 +35,8 @@ export function order(r: Report) {
     : "";
   return `<section><h3>${t("industry.output")} / min · ${pace}</h3>
  ${list(c.rate, rate)}
+ ${r.certified ? "" : row(t("industry.runningMachines"), r.running, c.machines) + row(`${t("industry.parallel")} (s)`, Math.min(PARALLEL_SECONDS, Math.floor(r.parallel + 1e-8)), PARALLEL_SECONDS)}
+ <p>${t("industry.parallelHint", { n: c.machines, s: PARALLEL_SECONDS, p: Math.round(MIN_SUPPLY * 100) })}</p>
  <h3>${t("industry.streak")} · ${r.streak}/${c.minutes}</h3>
  <div class="ticks">${Array.from({ length: c.minutes }, (_, i) => `<i class="${i < r.streak ? "lit" : ""}"></i>`).join("")}</div>
  ${warning}<p>${t("industry.timing")}</p>

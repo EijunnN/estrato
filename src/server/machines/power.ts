@@ -2,10 +2,12 @@ import { MIN_WATER } from "../../shared/control/status";
 import { POWER } from "../../shared/data/constants";
 import { ITEMS, type ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
+import { MIN_SUPPLY } from "../../shared/industry/contracts";
 import type { MachineState } from "../../shared/net/protocol";
 import { drawOf } from "../../shared/overclock/overclock";
 import { fuelsFor, WASTE, wasteFull } from "../../shared/refining/machines";
 import { isBattery, isBeam, isConsumer, isGenerator, isPole, isSolar } from "../../shared/rules/network";
+import { MAKERS } from "../../shared/rules/production";
 import { thermalTick } from "../physics/thermal";
 import { runConsumer, wantsPower } from "./consumers";
 
@@ -17,6 +19,7 @@ export { MIN_WATER };
 export interface PowerOut {
   produced?(item: ItemId, n: number): void;
   speed?(): number;
+  running?: number;
   dirty(id: number): void;
   set<K extends "powered" | "working" | "load">(m: MachineState, key: K, value: MachineState[K]): void;
 }
@@ -108,6 +111,7 @@ export function runNetwork(members: MachineState[], dt: number, sun: number, out
     const working = factor > 0 && wanting.includes(m);
     out.set(m, "powered", factor >= 0);
     out.set(m, "working", working);
+    if (working && factor >= MIN_SUPPLY && MAKERS.has(m.type)) out.running = (out.running ?? 0) + 1;
     const speed = m.type === "manufacturer" ? (out.speed?.() ?? 1) : 1;
     if (working && runConsumer(m, factor, dt * speed, out.produced)) out.dirty(m.id);
     if (m.type === "cooling_tower") out.set(m, "load", working ? factor : 0);

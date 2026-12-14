@@ -104,7 +104,7 @@ export function cargoPanel(c: HoloContext, top: number) {
     return;
   }
   ui.button("phase:deliver", t("hud.deliverPhase"), 36, y, 280, 40, any, C.ok);
-  const why = met ? t("hud.fillCargo") : t("hud.needObjectives");
+  const why = s.industryPending ? t("industry.gate") : met ? t("hud.fillCargo") : t("hud.needObjectives");
   ui.wrap(why, 332, y + 12, 300, 18, { size: 13, color: met ? C.amber : C.dim });
   ui.wrap(t("hud.alsoByBelt"), 36, y + 58, 596, 18, {
     size: 13,

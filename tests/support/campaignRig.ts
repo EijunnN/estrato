@@ -21,7 +21,10 @@ export function campaignRig(inventory: ServerPlayer["inventory"] = {}) {
   const players = new Map<number, ServerPlayer>();
   let build: BuildSystem | null = null;
   const campaign = roomCampaign(deps, tech, () => build!, players);
-  const rig = buildRig(inventory, nexusSink(tech, campaign));
+  const rig = buildRig(
+    inventory,
+    nexusSink(tech, campaign, () => build!.machines.industry),
+  );
   build = rig.build;
   Object.assign(rig.p, { joined: true, gear: emptyGear() });
   players.set(rig.p.info.id, rig.p);

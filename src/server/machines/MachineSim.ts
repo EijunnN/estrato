@@ -133,6 +133,7 @@ export class MachineSim {
 
   /** Advance the simulation; returns machines to broadcast (batched). */
   tick(dt: number): MachineState[] {
+    this.out.running = 0;
     this.groups ??= networks(this.all.keys(), liveCables(this.all, this.cables.values()));
     const sun = this.sun();
     for (const ids of this.groups) {
@@ -143,6 +144,7 @@ export class MachineSim {
       const share = runNetwork(members, dt, sun, this.out, extra);
       if (extra > 0) for (const id of ids) if (this.loads.has(id) || this.portLoad === id) this.cover.set(id, share);
     }
+    this.industry.running = this.out.running;
     this.flushIn -= dt;
     if (this.flushIn > 0 || !this.dirty.size) return [];
     this.flushIn = 0.4;

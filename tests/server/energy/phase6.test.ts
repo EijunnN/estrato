@@ -76,6 +76,8 @@ test("objectives read real generation: a star grid needs both plants and a runni
   Object.assign(p.inventory, ENERGY_PHASE.cargo);
   campaign.handle(p, { t: "phase_deliver", nexusId: nexus.id });
   expect(campaign.state.cargo).toEqual(ENERGY_PHASE.cargo);
+  expect(campaign.launch(p, nexus)).toContain("[I]");
+  build.machines.industry.load({ step: 3 });
   expect(campaign.launch(p, nexus)).toBeNull();
   expect(heard).toContainEqual({ t: "phaseLaunched", phase: 6, nexusId: nexus.id, by: "P1" });
   expect(heard).toContainEqual({ t: "comms", text: LAUNCHED[6]! });
@@ -113,7 +115,7 @@ test("SQLite keeps phase 6, the energy tech and each plant's fuel, burn and wate
   db.save("estelar", save);
   const loaded = createRoom("estelar", db, { sandbox: false });
   const welcome = loaded.join("Ana").last("welcome")!;
-  expect(welcome.campaign).toEqual(save.campaign);
+  expect(welcome.campaign).toEqual({ ...save.campaign, industryPending: true });
   expect(welcome.tech.unlocked).toEqual(expect.arrayContaining(["physics", "energy"]));
   expect(welcome.machines.map((m) => [m.type, m.fuel, Math.round(m.burn), Math.round(m.water)])).toEqual([
     ["fusion", { fusion_cell: 3 }, 700, 55],
