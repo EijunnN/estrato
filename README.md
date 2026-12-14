@@ -19,7 +19,7 @@
   <img alt="Languages: English and Spanish" src="https://img.shields.io/badge/languages-EN%20%7C%20ES-brightgreen.svg">
 </p>
 
-![An Estrato colony at dusk: smelters, refineries and reactors on foundations, belts carrying ingots and circuits, and the singularity's accretion disc filling the sky](docs/cover.webp)
+![The Colony Beacon above the factory at sunset](docs/cover.webp)
 
 ## What is Estrato?
 
@@ -31,7 +31,8 @@ There is nothing to install. Open the link, pick a name and you are in the world
 
 - **Co-op from the first minute.** Up to 8 players share a room. The server is authoritative, rooms save themselves, and a room can be private with a password.
 - **A real factory game.** 48 machines, 125 items and 22 technologies: belts and lifts, splitters and filters, pipes and fluids, power grids with batteries and high voltage, trains, cargo drones, construction bots and blueprints you can stamp and share.
-- **A campaign with an ending, and a lot after it.** Four phases take you from the first smelter to orbit. Then come quantum manufacturing, fusion and antimatter, gravity engineering, a walkable orbital station and Project Event Horizon.
+- **Nine campaign phases.** Launch the orbital station, master fusion and gravity, then travel to the station and harness the singularity in Project Event Horizon.
+- **Megafactories that have to work.** Starting in phase 3, industrial projects test sustained output and long-distance freight. The final project needs 64 machines running together for at least 45 seconds of every minute, ten minutes in a row. Press **I** to find bottlenecks.
 - **AURA, a voiced guide.** The suit assistant walks new players through their first automated line with spoken lines, subtitles and markers in the visor. Switch it to tips only, or off.
 - **An infinite procedural world.** Four biomes, a day and night cycle, toxic zones that need a respirator, gravity anomalies, and a black hole lensing the sky.
 - **English and Spanish.** The whole game, AURA's voice included, in both languages. In a mixed room each player reads and hears their own, and the language switches live.
@@ -41,16 +42,20 @@ There is nothing to install. Open the link, pick a name and you are in the world
 
 | | |
 |---|---|
-| ![The colony from above by day: rows of smelters, assemblers, refineries and reactors on a foundation slab beside a lake](docs/factory.webp) | ![Belts at ground level carrying copper ingots and circuits past running smelters](docs/belts.webp) |
-| The colony from above. | Belts, a gravity conduit and smelters. |
+| ![Rows of refineries, smelters and reactors viewed from above](docs/factory.webp) | ![Conveyor lines beside a row of working smelters](docs/belts.webp) |
+| A megafactory from above. | Following the production line. |
 | ![First steps with AURA: the suit panel, a compass with deposits, the phase 1 objectives and the pickaxe in hand](docs/aura.webp) | ![The wrist computer open on Craft: categories, blueprints and a holographic view of the extractor](docs/rig.webp) |
 | Starting out with AURA. | The R·I·G wrist computer (**Q**). |
+| ![Cargo drones flying over the industrial district](docs/drones.webp) | ![The English Industry panel showing the Colony Beacon production targets and 68 working machines](docs/industry.webp) |
+| Cargo flights above the colony. | Live production targets (**I**). |
 | ![The orbital station above the planet, with solar panels and a docking ring](docs/orbit.webp) | ![Inside the station: the central corridor toward the observatory](docs/station.webp) |
-| The orbital station, on EVA. | Its interior, in microgravity. |
+| The orbital station, on EVA. | Inside the station. |
+| ![English play menu with multiplayer and local world options](docs/menu.webp) | ![The Umbra spacecraft beside the collector ring and black hole](docs/horizon.webp) |
+| Choose a local world or join a room. | Project Event Horizon. |
 
 ![The same colony at night, lit under the accretion disc](docs/cover-night.webp)
 
-All screenshots are from the current game at 1920×1080 on high quality.
+Captured in the game at 1920×1080 on High with the English interface. The cinematic views use staged colonies and a free camera.
 
 ## Play
 
@@ -101,7 +106,7 @@ bun run check        # strict TypeScript + Biome + the whole test suite
 | | |
 |---|---|
 | [Gameplay reference](docs/GAMEPLAY.md) | Controls, the campaign and what follows it, every mechanic, the world |
-| [Industrial Revolution](docs/INDUSTRY.md) | The room-wide production contracts that follow the campaign |
+| [Industrial Revolution](docs/INDUSTRY.md) | Required factory milestones and repeatable research |
 | [Development](docs/DEVELOPMENT.md) | Conventions, architecture, the two-language system, models, performance |
 | [Deployment](docs/DEPLOYMENT.md) | Docker or systemd, how deploys reach connected players, player reports |
 | [Contributing](CONTRIBUTING.md) | How to send a change |
