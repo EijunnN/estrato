@@ -68,6 +68,7 @@ export function savedTrains(
       at,
       head,
       leg,
+      ...(station(t.origin) ? { origin: t.origin } : {}),
       cargo: cleanCargo(t.cargo),
       status: leg ? "moving" : "idle",
       wait: 0,

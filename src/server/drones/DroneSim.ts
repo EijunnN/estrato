@@ -17,7 +17,6 @@ import { machineGroundY } from "../../shared/rules/placement";
 import { total } from "../machines/consumers";
 import type { MachineSim } from "../machines/MachineSim";
 import { savedFlights, flightView as view } from "./droneSave";
-
 /**
  * The room's cargo drones, flown here and nowhere else. Each tick every drone port works out what its drone is doing
  * (droneStatus); a sending port with power, a charged drone and a load (a stack of BATCH, or anything left waiting
@@ -29,21 +28,17 @@ export class DroneSim {
   readonly flights = new Map<number, DroneState>();
   /** How long each sending port's small load (under BATCH) has sat on its pad without growing, and how big it was. */
   private readonly waiting = new Map<number, { n: number; t: number }>();
-
   constructor(
     private readonly machines: MachineSim,
     private readonly height: (x: number, z: number) => number,
   ) {}
-
   list(): DroneState[] {
     return [...this.flights.values()].map(view);
   }
-
   /** Restore saved flights (only those whose home port still stands with its drone). */
   load(list: unknown[]) {
     for (const f of savedFlights(list, (id) => this.machines.all.get(id))) this.flights.set(f.id, f);
   }
-
   /** One step: legs flown, trips started; the flights whose leg changed (to send) and the ports whose drone is home. */
   tick(dt: number): { changed: DroneState[]; ended: number[] } {
     const changed: DroneState[] = [];
@@ -71,22 +66,18 @@ export class DroneSim {
     }
     return { changed: changed.map(view), ended };
   }
-
   /** Is the flight's receiver still there, receiving on its home port's channel? */
   private receives(f: DroneState): boolean {
     const home = this.machines.all.get(f.id);
     const dst = this.machines.all.get(f.target);
     return dst?.type === "drone_port" && dst.droneMode === "receive" && dst.channel === home?.channel;
   }
-
   private pad(m: MachineState): Vec3 {
     return padOf(m, machineGroundY(m, { height: this.height }));
   }
-
   private leg(f: DroneState, phase: DronePhase, b: Vec3, dur: number, a: Vec3 = f.b) {
     Object.assign(f, { phase, a: { ...a }, b: { ...b }, dur: Math.max(0.4, dur), t: 0 });
   }
-
   /** On to the next leg when one ends; false once the drone is back on its home pad (its cargo unloaded there). */
   private next(f: DroneState): boolean {
     const home = this.machines.all.get(f.id);
@@ -109,7 +100,6 @@ export class DroneSim {
     }
     return true;
   }
-
   /** Turn home from wherever it is, keeping its cargo: down if still over its own pad, else up to cruise and back. */
   private abort(f: DroneState) {
     const home = this.machines.all.get(f.id);
@@ -124,7 +114,6 @@ export class DroneSim {
     } else
       this.leg(f, "return_takeoff", { ...p, y: f.cruise }, (LEG_SECONDS.return_takeoff * (f.cruise - p.y)) / climb, p);
   }
-
   /** Put the cargo into a port: what fits at a receiver (the rest stays aboard), all of it back home. */
   private unload(f: DroneState, m: MachineState, all = false) {
     if (!f.cargo) return;
@@ -132,11 +121,11 @@ export class DroneSim {
     const fit = all ? n : Math.max(0, Math.min(n, MACHINES.drone_port.capacity - total(m.items)));
     if (fit > 0) {
       m.items[item] = (m.items[item] ?? 0) + fit;
+      if (!all) this.machines.industry.haul("drone", this.machines.all.get(f.id), m, fit);
       this.machines.touch(m.id);
     }
     f.cargo = n - fit > 0 ? [item, n - fit] : null;
   }
-
   /** What a port's drone is doing; a sending port that can, launches it here. */
   private status(m: MachineState, dt: number, changed: DroneState[]): DroneStatus {
     if (m.hasDrone && this.flights.has(m.id)) return "away";
@@ -169,7 +158,6 @@ export class DroneSim {
     changed.push(this.launch(m, best.port, item, Math.min(n, DRONE.CARGO, best.free)));
     return "away";
   }
-
   /** The receiving port on `m`'s channel with the most room (room counts what drones are already bringing). */
   private receiver(m: MachineState): { port: MachineState; free: number } | null {
     let best: { port: MachineState; free: number } | null = null;
@@ -181,7 +169,6 @@ export class DroneSim {
     }
     return best;
   }
-
   private launch(m: MachineState, dst: MachineState, item: ItemId, n: number): DroneState {
     const left = (m.items[item] ?? 0) - n;
     if (left > 0) m.items[item] = left;

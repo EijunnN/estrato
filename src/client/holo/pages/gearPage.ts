@@ -19,6 +19,7 @@ const WEAR: Array<[GearSlot, PlainKey, ItemId, PlainKey]> = [
 /** Key caps and what they do; a cap that is itself text (SPACE, CLICK…) is a key of the dictionary. */
 const KEYS: Array<[string, PlainKey]> = [
   ["WASD", "holoPages.kMove"],
+  ["I", "holoPages.kIndustry"],
   ["holoPages.kJumpKey", "holoPages.kJump"],
   ["SHIFT", "holoPages.kRun"],
   ["CTRL / C", "holoPages.kCrouch"],
@@ -156,7 +157,7 @@ function gearSlot({ ui, gear, inventory, time }: HoloContext, wear: (typeof WEAR
 function controls({ ui }: HoloContext) {
   label(ui, t("holoPages.controls"), 676, 110);
   KEYS.forEach(([key, what], i) => {
-    const y = 121 + i * 16.5;
+    const y = 121 + i * 16;
     ui.fill(672, y, 576, 16, i % 2 ? "rgba(79,224,255,0.03)" : "rgba(79,224,255,0.07)");
     ui.stroke(684, y + 2, 136, 15, C.dim, 1);
     ui.text(key.startsWith("holoPages.") ? t(key as PlainKey) : key, 752, y + 10, {

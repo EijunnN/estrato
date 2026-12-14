@@ -3,6 +3,7 @@
 @import "./horizon/charts.css";
 @import "./horizon/dawn.css";
 @import "./control/control.css";
+@import "./industry/panel.css";
 /* Entry stylesheet: one small file per UI area. */
 @import "./ui/styles/base.css";
 @import "./vehicles/drive.css";

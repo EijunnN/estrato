@@ -4,6 +4,7 @@ import { ITEMS } from "../../shared/data/items";
 import { itemSource } from "../../shared/data/production/itemSource";
 import { getLocale } from "../../shared/i18n/locale";
 import { t } from "../../shared/i18n/t";
+import { contract } from "../../shared/industry/contracts";
 import type { Session } from "../session/Session";
 import { escapeHtml } from "../ui/hud/HUD";
 import { showCard } from "../ui/hud/TechHud";
@@ -43,7 +44,12 @@ export class CampaignHud {
             pipes: [...room.pipes.laid.values()].map((p) => p.state),
             train: room.railway.trains.hasRoute(),
           });
-    const key = sandbox ? "" : JSON.stringify([s.phase, s.done, s.cargo, s.completed, hint, getLocale()]);
+    const r = room.industry;
+    const industry =
+      r && (s.phase >= 3 || r.active)
+        ? `[I] ${t("industry.title")}${r.active ? ` · ${r.streak}/${contract(r.step).minutes} min` : ""}`
+        : "";
+    const key = sandbox ? "" : JSON.stringify([s.phase, s.done, s.cargo, s.completed, hint, industry, getLocale()]);
     if (key === this.last) return;
     this.last = key;
     this.card.hidden = sandbox;
@@ -53,7 +59,7 @@ export class CampaignHud {
     this.count.textContent = s.completed ? "" : objectiveCount(s);
     this.name.textContent = s.completed ? t("hud.projectName") : phaseDef(s).name;
     this.goals.innerHTML = s.completed ? "" : goalRows(s, hint);
-    this.cargo.innerHTML = cargoRows(s);
+    this.cargo.innerHTML = cargoRows(s) + (industry ? `<div class="industry-hint">${industry}</div>` : "");
   }
 }
 

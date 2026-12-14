@@ -3,6 +3,7 @@ import type { MachineType } from "../../shared/data/machines";
 import type { CableState, MachineState } from "../../shared/net/protocol";
 import { fuelsFor } from "../../shared/refining/machines";
 import { liveCables, networks } from "../../shared/rules/network";
+import { Industry } from "../industry/Industry";
 import { blankMachine, newMachine, type SavedMachine } from "./consumers";
 import { type PowerOut, runNetwork } from "./power";
 
@@ -16,6 +17,7 @@ export { MIN_WATER } from "./power";
  * power. Changes are batched and flushed a few times per second.
  */
 export class MachineSim {
+  readonly industry = new Industry();
   readonly all = new Map<number, MachineState>();
   readonly cables = new Map<number, CableState>();
   private readonly dirty = new Set<number>();
@@ -37,7 +39,11 @@ export class MachineSim {
     private readonly sun: () => number = () => 1,
     produced?: (item: ItemId) => void,
   ) {
-    if (produced) this.out.produced = produced;
+    this.out.produced = (item, n) => {
+      this.industry.produce(item, n);
+      produced?.(item);
+    };
+    this.out.speed = () => this.industry.speed;
   }
 
   add(

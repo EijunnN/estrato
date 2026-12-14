@@ -10,14 +10,18 @@ type Research = NonNullable<BuildDeps["research"]>;
  * What every nexus feeds: the active research first, then the phase cargo, by hand or through its two belt mouths
  * (server/belts/beltIo.ts asks `needs` and hands over with `deliver`).
  */
-export function nexusSink(tech: TechSystem, campaign: CampaignSystem): Research {
+export function nexusSink(
+  tech: TechSystem,
+  campaign: CampaignSystem,
+  ledger?: () => BuildSystem["machines"]["industry"],
+): Research {
   return {
     produced: (item) => {
       if (item === "warp_engine") campaign.record("warp");
     },
     conduitDelivered: () => campaign.record("grav_logistics"),
-    needs: (item: ItemId) => tech.needs(item) + campaign.needs(item),
-    deliver: (item: ItemId) => tech.deliver(item) || campaign.deliver(item),
+    needs: (item: ItemId) => tech.needs(item) + campaign.needs(item) + (ledger?.().needs(item) ?? 0),
+    deliver: (item: ItemId) => tech.deliver(item) || campaign.deliver(item) || !!ledger?.().deliver(item),
     contribute: (p: ServerPlayer, item: ItemId | null) => tech.contribute(p, item),
     get state() {
       return tech.state;

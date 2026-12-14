@@ -5,6 +5,7 @@ import { t } from "../../shared/i18n/t";
 import type { Audio } from "../audio/Audio";
 import type { Input } from "../core/Input";
 import { transitStage } from "../gravity/transitYard";
+import { Beacon } from "../industry/Beacon";
 import type { Session } from "../session/Session";
 import type { HUD } from "../ui/hud/HUD";
 import type { WorldScene } from "../world/WorldScene";
@@ -22,6 +23,7 @@ import { OrbitalLaunch } from "./OrbitalLaunch";
  * server when the player runs a scanner pulse (the reconnaissance objective).
  */
 export class CampaignClient {
+  private readonly beacon = new Beacon();
   private readonly hud = new CampaignHud();
   private readonly comms: CommsBand;
   readonly summary: ColonySummary;
@@ -71,6 +73,7 @@ export class CampaignClient {
 
   update(dt: number) {
     const s = this.s;
+    this.beacon.update(s, dt);
     this.comms.muted = s.tech.sandbox;
     this.hintIn -= dt;
     if (this.hintIn <= 0) {

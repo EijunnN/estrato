@@ -58,6 +58,7 @@ export interface TrainLeg {
 export interface TrainState {
   id: number;
   home: number;
+  origin?: number;
   line: number;
   at: number | null;
   head: number;

@@ -32,7 +32,7 @@ import { createTools, holoActionHandler, type Tools } from "./tools";
 export type Welcome = Extract<ServerMsg, { t: "welcome" }>;
 
 /** Everything that only exists once the local player has joined a room. */
-export interface Session extends Tools {
+export interface Session extends Tools, Pick<Welcome, "industry"> {
   audio: Audio;
   net: NetClient;
   self: PlayerInfo;

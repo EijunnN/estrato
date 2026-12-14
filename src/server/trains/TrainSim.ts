@@ -11,7 +11,6 @@ import { savedTrains, trainView } from "./trainSave";
 
 /** Seconds between batched updates (cargo moving, a train onto its next rail); departures and arrivals go at once. */
 const FLUSH = 0.5;
-
 /**
  * The room's trains, run here and nowhere else. A train stopped at a station of its line loads or unloads (with power)
  * at TRANSFER units/s, waits DWELL s after the last item and sets off for the station nextTrip picks; on the way its
@@ -28,14 +27,12 @@ export class TrainSim {
   private readonly acc = new Map<number, number>();
   private flushIn = 0;
   private readonly ctx: DockCtx;
-
   constructor(
     private readonly machines: MachineSim,
     private readonly rails: RailNet,
   ) {
     this.ctx = { machines: machines.all, rails: rails.all, taken: (id, self) => this.taken(id, self) };
   }
-
   /** A new train on station `s`, facing its port 0, working its line. */
   deploy(s: MachineState): TrainState {
     const t: TrainState = {
@@ -46,38 +43,31 @@ export class TrainSim {
     this.urgent.add(t.id);
     return t;
   }
-
   remove(id: number) {
     for (const m of [this.all, this.pieces, this.acc]) m.delete(id);
     this.urgent.delete(id);
     this.dirty.delete(id);
   }
-
   /** The train stopped at station `id`, if any. */
   standing(id: number): TrainState | undefined {
     return [...this.all.values()].find((t) => t.at === id);
   }
-
   /** Is station `id` taken by a train other than `self` (stopped there or heading there)? */
   taken(id: number, self = -1): boolean {
     for (const t of this.all.values()) if (t.id !== self && (t.at === id || t.leg?.route.to === id)) return true;
     return false;
   }
-
   /** Is a train running on (or about to run on) rail `id`? */
   onRail(id: number): boolean {
     for (const t of this.all.values()) if (t.leg?.route.steps.some((s) => s.rail === id)) return true;
     return false;
   }
-
   list(): TrainState[] {
     return [...this.all.values()].map(trainView);
   }
-
   get next() {
     return this.nextId;
   }
-
   load(list: unknown[], next: number) {
     for (const t of savedTrains(
       list,
@@ -87,7 +77,6 @@ export class TrainSim {
       this.all.set(t.id, t);
     this.nextId = Math.max(next, Math.max(0, ...this.all.keys()) + 1);
   }
-
   /** One step: every train moved, loaded or unloaded; the trains to send now. */
   tick(dt: number): TrainState[] {
     for (const t of this.all.values()) {
@@ -117,21 +106,19 @@ export class TrainSim {
     this.urgent.clear();
     return out;
   }
-
   private stationStatus(m: MachineState): StationStatus {
     const t = this.standing(m.id);
     if (t) return t.status;
     return this.taken(m.id) ? "inbound" : "empty";
   }
-
   private set(t: TrainState, status: TrainStatus) {
     if (t.status !== status) this.urgent.add(t.id);
     t.status = status;
   }
-
   private ride(t: TrainState, leg: TrainLeg, dt: number) {
     leg.t += dt;
     if (leg.t >= legDuration(leg.length)) {
+      t.origin = leg.route.from;
       t.at = leg.route.to;
       t.head = leg.lead ? 1 - leg.route.in : leg.route.in;
       t.leg = null;
@@ -145,7 +132,6 @@ export class TrainSim {
     if (piece !== this.pieces.get(t.id)) this.dirty.add(t.id);
     this.pieces.set(t.id, piece);
   }
-
   private stand(t: TrainState, dt: number) {
     const s = t.at === null ? undefined : this.machines.all.get(t.at);
     if (!s) return this.set(t, "no_route");
@@ -167,7 +153,6 @@ export class TrainSim {
     if (t.wait > 0) return this.set(t, "departing");
     this.depart(t, next);
   }
-
   /** Move cargo between station and wagon at TRANSFER units/s; true while there is something to move. */
   private transfer(t: TrainState, s: MachineState, act: TrainMode, dt: number): boolean {
     const [from, to] = act === "load" ? [s.items, t.cargo] : [t.cargo, s.items];
@@ -177,13 +162,14 @@ export class TrainSim {
     const acc = (this.acc.get(t.id) ?? 0) + TRAIN.TRANSFER * dt;
     const n = Math.min(can, Math.floor(acc));
     this.acc.set(t.id, acc - n);
-    if (n > 0 && shift(from, to, n) > 0) {
+    const moved = n > 0 ? shift(from, to, n) : 0;
+    if (moved > 0) {
+      if (act === "unload") this.machines.industry.haul("rail", this.machines.all.get(t.origin ?? -1), s, moved);
       this.dirty.add(t.id);
       this.machines.touch(s.id);
     }
     return true;
   }
-
   private depart(t: TrainState, next: Found) {
     t.leg = { route: next.route, length: Math.round(next.length * 100) / 100, t: 0, lead: t.head === next.route.out };
     t.at = null;

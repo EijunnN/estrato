@@ -6,7 +6,6 @@ import { BIOME_NAMES, WorldGen } from "../shared/world/worldgen";
 import { isEphemeral } from "./access/OperatorRegistry";
 import { RoomGate } from "./access/RoomGate";
 import { BlueprintSystem } from "./blueprints/BlueprintSystem";
-import type { CampaignSystem } from "./campaign/CampaignSystem";
 import { nexusSink, roomCampaign } from "./campaign/roomCampaign";
 import { ChatSystem } from "./chat/ChatSystem";
 import { Pins } from "./control/Pins";
@@ -50,7 +49,7 @@ export class Room {
   private readonly spawns = new PlayerSpawns();
   private readonly hazards: HazardSystem;
   private readonly tech: TechSystem;
-  private readonly campaign: CampaignSystem;
+  private readonly campaign: ReturnType<typeof roomCampaign>;
   private readonly overclock: OverclockSystem;
   private readonly chat: ChatSystem;
   private readonly day = new DayClock();
@@ -78,7 +77,7 @@ export class Room {
     });
     this.tech = new TechSystem(deps, opts.sandbox);
     this.campaign = roomCampaign(deps, this.tech, () => this.build, this.players);
-    deps.research = nexusSink(this.tech, this.campaign);
+    deps.research = nexusSink(this.tech, this.campaign, () => this.build.machines.industry);
     this.build = new BuildSystem(deps);
     this.orbit = new Orbit(this.seed, this.build, deps, this.players, (d) => this.campaign.record(d));
     this.rovers = new RoverSystem(this.build, deps);
@@ -101,10 +100,8 @@ export class Room {
     if (this.players.size >= NET.MAX_PLAYERS_PER_ROOM) return false;
     const id = this.ids.alloc((i) => this.players.has(i));
     ws.data.playerId = id;
-    this.players.set(
-      id,
-      newPlayer(ws, id, (x, z) => this.world.height(x, z)),
-    );
+    const player = newPlayer(ws, id, (x, z) => this.world.height(x, z));
+    this.players.set(id, player);
     return true;
   }
   remove(ws: GameSocket) {
@@ -135,6 +132,8 @@ export class Room {
     if (msg.t === "hello") return p.joined ? undefined : this.hello(p, msg);
     if (msg.t === "ping") return this.send(p, { t: "pong", id: msg.id, time: this.now() });
     if (!p.joined) return;
+    if (msg.t === "industry")
+      return void this.build.machines.industry.command(msg, this.campaign.state, !!this.tech.state.sandbox);
     if (msg.t === "orbit" || msg.t === "horizon") return this.rovers.driving(p) ? undefined : this.orbit.handle(p, msg);
     if (this.orbit.away(p) && !this.chat.handles(msg)) return;
     const { rovers, blueprints, build, gather, gear, tech, campaign, overclock, chat, pins, frontier } = this;

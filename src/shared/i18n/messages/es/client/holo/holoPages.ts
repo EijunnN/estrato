@@ -23,6 +23,7 @@ export const holoPages = {
   ready: "LISTO",
   missing: "FALTA",
   requirements: "REQUISITOS",
+  kIndustry: "Industria y contratos",
   kMove: "Moverse",
   kJumpKey: "ESPACIO",
   kJump: "Saltar · en el aire con jetpack: volar",

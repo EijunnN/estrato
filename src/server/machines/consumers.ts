@@ -93,7 +93,12 @@ export function wantsPower(m: MachineState): boolean {
 }
 
 /** Run a powered consumer for `dt` at `factor` of full power (cores speed it up); true if what players see changed. */
-export function runConsumer(m: MachineState, power: number, dt: number, produced?: (item: ItemId) => void): boolean {
+export function runConsumer(
+  m: MachineState,
+  power: number,
+  dt: number,
+  produced?: (item: ItemId, n: number) => void,
+): boolean {
   const factor = power * speedMult(m) * (isLab(m.type) ? efficiency(m.temperature ?? 20) : 1);
   if (m.type === "extractor") {
     const before = Math.floor(m.stored);
@@ -126,7 +131,7 @@ export function runConsumer(m: MachineState, power: number, dt: number, produced
     if (m.type === "cooling_tower") m.input.coolant = (m.input.coolant ?? 0) + 1;
     else {
       m.output[c.makes[0]] = (m.output[c.makes[0]] ?? 0) + c.makes[1];
-      produced?.(c.makes[0]);
+      produced?.(c.makes[0], c.makes[1]);
     }
     if (c.extra) m.output[c.extra[0]] = (m.output[c.extra[0]] ?? 0) + c.extra[1];
     m.progress -= 1;

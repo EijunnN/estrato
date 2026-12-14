@@ -37,13 +37,11 @@ export type { RoomParts } from "./roomParts";
 export const SAVE_VERSION = 24;
 /** Every version this server reads: 1 to SAVE_VERSION. */
 export const LOADABLE_VERSIONS: readonly number[] = Array.from({ length: SAVE_VERSION }, (_, i) => i + 1);
-
 /** Where a room keeps its save: SQLite on the server (RoomStore), the browser's storage for a local room. */
 export interface RoomSaves {
   load(name: string): RoomSave | null;
   save(name: string, save: RoomSave): void;
 }
-
 /** Everything a room has changed in its world, as saved. Times are relative (ms left). */
 export interface RoomSave extends FrontierSave {
   v: number;
@@ -90,6 +88,7 @@ export interface RoomSave extends FrontierSave {
   trains?: unknown[];
   /** The co-op campaign (missing before v15). */
   campaign?: CampaignState;
+  industry?: import("../../shared/industry/state").Progress;
   /** Stratic Cores collected (missing before v16). */
   cores?: number[];
   /** Where each player stood when they left, by operator key (by name before v20; missing before v19). */
@@ -99,7 +98,6 @@ export interface RoomSave extends FrontierSave {
   /** Operator key → the name they last joined with (missing before v20). */
   operators?: Record<string, string>;
 }
-
 export function collectRoom(r: RoomParts, online: Iterable<ServerPlayer>, now: number): RoomSave {
   const m = r.machines.save();
   const b = r.belts.save();
@@ -131,17 +129,18 @@ export function collectRoom(r: RoomParts, online: Iterable<ServerPlayer>, now: n
     rails: rw.rails,
     trains: rw.trains,
     campaign: r.campaign.save(),
+    industry: r.machines.industry.save(),
     cores: r.cores.save(),
     ...r.gate.save(),
     ...r.frontier.save(),
   };
 }
-
 /** The room's changes as a joining player needs them (part of the welcome). */
 export function roomView(r: RoomParts) {
   return {
     nodes: r.deposits.snapshot(),
     orbit: r.orbit.view(),
+    industry: r.machines.industry.report(),
     horizon: r.horizon.view(),
     taken: r.branches.ids(),
     machines: [...r.machines.all.values()],
@@ -162,7 +161,6 @@ export function roomView(r: RoomParts) {
     ...(({ rails, trains }) => ({ rails, trains }))(r.railway.save()),
   };
 }
-
 export function restoreRoom(r: RoomParts, s: RoomSave, now: number) {
   r.orbit.load(s.orbit);
   r.horizon.load(s.horizon);
@@ -187,6 +185,7 @@ export function restoreRoom(r: RoomParts, s: RoomSave, now: number) {
   r.gate.load(s);
   r.tech.load(s.tech);
   r.campaign.load(s.campaign);
+  r.machines.industry.load(s.industry);
   r.cores.load(s.cores);
   r.structures.load(s.structures ?? [], s.next.structure ?? 1);
   r.day.load(s.day);

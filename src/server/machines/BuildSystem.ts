@@ -136,6 +136,7 @@ export class BuildSystem {
     if (flowing.length) this.d.broadcast({ t: "pipes", list: flowing });
     this.drones.tick(dt);
     this.railway.tick(dt);
+    this.machines.industry.tick(dt, this.d.broadcast);
   }
 
   private build(p: ServerPlayer, item: ItemId, x: number, z: number, rot: number, o: PlaceOpts) {

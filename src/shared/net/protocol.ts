@@ -83,6 +83,7 @@ export type ClientMsg =
   | StructureClientMsg
   | DroneClientMsg
   | TrainClientMsg
+  | import("../industry/state").Order
   | CampaignClientMsg
   | OverclockClientMsg
   | import("../vehicles/msgs").RoverClientMsg
@@ -129,6 +130,7 @@ export type ServerMsg =
       tech: TechState;
       /** The room's co-op campaign. */
       campaign: CampaignState;
+      industry?: import("../industry/state").Report;
       structures: StructureState[];
       day: number; // the room's solar clock, 0..1 (dayCycle.ts)
       drones: DroneState[]; // the drones in the air
@@ -164,6 +166,7 @@ export type ServerMsg =
   | StructureServerMsg
   | DroneServerMsg
   | TrainServerMsg
+  | import("../industry/state").Update
   | CampaignServerMsg
   | OverclockServerMsg
   | import("../vehicles/msgs").RoverServerMsg

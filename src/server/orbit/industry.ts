@@ -90,7 +90,13 @@ export function industry(s: State, dt: number, belt: ReturnType<typeof rocks>, n
   }
   if (lent) s.beam = (s.beam ?? 0) - Math.max(0, lent - s.kw) * dt; // the station's own power is spent first
 }
-export function freight(s: State, all: Map<number, MachineState>, dt: number, note: (d: Deed) => void) {
+export function freight(
+  s: State,
+  all: Map<number, MachineState>,
+  dt: number,
+  note: (d: Deed) => void,
+  orders?: import("../industry/Industry").Industry,
+) {
   if (!s.port) return;
   const f = s.freight;
   if (f) {
@@ -106,7 +112,8 @@ export function freight(s: State, all: Map<number, MachineState>, dt: number, no
       }
       if (f.qty) return;
     } else {
-      s.stock[f.item] = (s.stock[f.item] ?? 0) + f.qty;
+      const used = f.down ? 0 : (orders?.orbit(f.item, f.qty) ?? 0);
+      s.stock[f.item] = (s.stock[f.item] ?? 0) + f.qty - used;
       if (!f.down) note("convoy");
     }
     delete s.freight;

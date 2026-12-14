@@ -179,7 +179,7 @@ export class Orbit {
       const store = s.freight?.store;
       const refill = supply(s, sim.all);
       if (refill) sim.touch(refill);
-      freight(s, sim.all, 0.5, this.note);
+      freight(s, sim.all, 0.5, this.note, sim.industry);
       if (store || s.freight) sim.touch(store ?? s.freight!.store);
       this.publish();
     } else if (this.sync <= 0 && this.crew.size) {

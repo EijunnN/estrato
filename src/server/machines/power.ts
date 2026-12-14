@@ -15,7 +15,8 @@ export { MIN_WATER };
 
 /** How the simulation tells what changed (to broadcast it) and sets the flags players see. */
 export interface PowerOut {
-  produced?(item: ItemId): void;
+  produced?(item: ItemId, n: number): void;
+  speed?(): number;
   dirty(id: number): void;
   set<K extends "powered" | "working" | "load">(m: MachineState, key: K, value: MachineState[K]): void;
 }
@@ -107,7 +108,8 @@ export function runNetwork(members: MachineState[], dt: number, sun: number, out
     const working = factor > 0 && wanting.includes(m);
     out.set(m, "powered", factor >= 0);
     out.set(m, "working", working);
-    if (working && runConsumer(m, factor, dt, out.produced)) out.dirty(m.id);
+    const speed = m.type === "manufacturer" ? (out.speed?.() ?? 1) : 1;
+    if (working && runConsumer(m, factor, dt * speed, out.produced)) out.dirty(m.id);
     if (m.type === "cooling_tower") out.set(m, "load", working ? factor : 0);
     if (dt > 0 && thermalTick(m, dt, Math.max(0, factor))) out.dirty(m.id);
     if (m.tripped) out.set(m, "working", false);

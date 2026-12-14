@@ -25,6 +25,7 @@ export const holoPages: Messages<typeof es> = {
   ready: "READY",
   missing: "MISSING",
   requirements: "REQUIREMENTS",
+  kIndustry: "Industry & contracts",
   kMove: "Move",
   kJumpKey: "SPACE",
   kJump: "Jump · in the air with jetpack: fly",
