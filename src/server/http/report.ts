@@ -13,6 +13,9 @@ export const REPORT = {
   /** Per address: this many reports per window. */
   PER_IP: 5,
   WINDOW_MS: 10 * 60_000,
+  /** Per address, over a whole day: someone patient cannot drip reports in all day long. */
+  PER_DAY: 20,
+  DAY_MS: 24 * 3_600_000,
   /** Whole server: at most this many per hour, whoever sends them. */
   PER_HOUR: 300,
 } as const;
@@ -70,10 +73,14 @@ const fail = (lang: Locale, status: number, error: () => string) =>
   Response.json({ error: withLocale(lang, error) }, { status });
 
 /**
- * POST /api/report: the Reportar button. `ip` is who sent it (the proxy's X-Forwarded-For when TRUST_PROXY=1,
- * else the socket's address); it is only used for the rate limit and is not stored.
+ * POST /api/report: the Reportar button. `ip` is who sent it (see `clientIp`); it is only used for the rate
+ * limits (a few per `WINDOW_MS`, and `PER_DAY` over a day) and is not stored.
  */
-export function reportHandler(store: ReportStore | null, limiter = new RateLimiter(REPORT.PER_IP, REPORT.WINDOW_MS)) {
+export function reportHandler(
+  store: ReportStore | null,
+  limiter = new RateLimiter(REPORT.PER_IP, REPORT.WINDOW_MS),
+  daily = new RateLimiter(REPORT.PER_DAY, REPORT.DAY_MS),
+) {
   return async (req: Request, ip: string): Promise<Response> => {
     const lang = requestLang(req);
     if (!store) return fail(lang, 503, () => t("files.reportsDown"));
@@ -89,18 +96,26 @@ export function reportHandler(store: ReportStore | null, limiter = new RateLimit
     }
     const report = withLocale(lang, () => parseReport(body));
     if (typeof report === "string") return fail(lang, 400, () => report);
-    if (store.countSince(Date.now() - 3_600_000) >= REPORT.PER_HOUR || !limiter.take(ip))
-      return fail(lang, 429, () => t("files.tooMany"));
+    if (store.countSince(Date.now() - 3_600_000) >= REPORT.PER_HOUR) return fail(lang, 429, () => t("files.tooMany"));
+    if (!limiter.take(ip) || !daily.take(ip)) return fail(lang, 429, () => t("files.tooMany"));
     return Response.json({ id: store.add(report) }, { status: 201 });
   };
 }
 
+/** How far the forwarding headers are believed: not at all, the proxy in front, or Cloudflare in front of it. */
+export type ProxyTrust = false | "proxy" | "cloudflare";
+export const proxyTrust = (v = process.env.TRUST_PROXY): ProxyTrust =>
+  v === "cloudflare" ? "cloudflare" : v === "1" ? "proxy" : false;
+
 /**
- * Who sent a request: behind a reverse proxy (TRUST_PROXY=1) Cloudflare's CF-Connecting-IP or else the first
- * X-Forwarded-For address; otherwise the socket's.
+ * Who sent a request. A browser can write any header it likes, so only what our own proxy added is believed:
+ * with TRUST_PROXY=1 the LAST X-Forwarded-For address (the one the proxy in front appended; the ones before it
+ * came from the client), and CF-Connecting-IP only with TRUST_PROXY=cloudflare, for a server that nothing but
+ * Cloudflare can reach. Otherwise the socket's address.
  */
-export function clientIp(req: Request, socketIp: string | undefined, trustProxy = process.env.TRUST_PROXY === "1") {
+export function clientIp(req: Request, socketIp: string | undefined, trust: ProxyTrust = proxyTrust()) {
   const h = req.headers;
-  const fwd = trustProxy ? (h.get("cf-connecting-ip") ?? h.get("x-forwarded-for")?.split(",")[0])?.trim() : undefined;
-  return fwd || socketIp || "unknown";
+  const cf = trust === "cloudflare" ? h.get("cf-connecting-ip")?.trim() : undefined;
+  const fwd = trust ? h.get("x-forwarded-for")?.split(",").at(-1)?.trim() : undefined;
+  return cf || fwd || socketIp || "unknown";
 }

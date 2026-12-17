@@ -31,7 +31,7 @@ update is coming (it opens no endpoint; the seconds it states are `ESTRATO_DEPLO
 docker compose kill -s USR2 estrato && sleep 30 && git pull && docker compose up -d --build
 ```
 
-**Without Docker.** A single Bun process serves the client, the models, `/api` and the WebSocket; an HTTPS proxy goes in front. `deploy/` contains the systemd unit (`estrato.service`: `NODE_ENV=production`, listens on `127.0.0.1:3000`, `TRUST_PROXY=1`, database at `/opt/estrato/data/estrato.sqlite`) and the site for Caddy (`Caddyfile`) or nginx (`nginx.conf`, with the WebSocket headers). On Cloudflare, `factory` is an A record pointing to the VPS IP (proxied or not; WebSockets get through either way).
+**Without Docker.** A single Bun process serves the client, the models, `/api` and the WebSocket; an HTTPS proxy goes in front. `deploy/` contains the systemd unit (`estrato.service`: `NODE_ENV=production`, listens on `127.0.0.1:3000`, `TRUST_PROXY=1`, database at `/opt/estrato/data/estrato.sqlite`) and the site for Caddy (`Caddyfile`) or nginx (`nginx.conf`, with the WebSocket headers). On Cloudflare, the subdomain is an A record pointing to the VPS IP (proxied or not; WebSockets get through either way).
 
 ```bash
 git clone https://github.com/EijunnN/estrato.git /opt/estrato && cd /opt/estrato && bun install --production
@@ -40,7 +40,7 @@ sudo cp deploy/estrato.service /etc/systemd/system/ && sudo systemctl enable --n
 
 ## Player reports
 
-The **Report** button (main menu and pause) opens a form (Bug, Idea or Other, 10 to 2000 characters) that goes to `POST /api/report` and is stored in the `reports` table of the same SQLite database, with the player's name, the room and the context (position, time of day, quality, screen, browser and language). Each address can send 5 every 10 min and the server accepts 300 per hour in total; the IP is not stored. They are read directly from the database:
+The **Report** button (main menu and pause) opens a form (Bug, Idea or Other, 10 to 2000 characters) that goes to `POST /api/report` and is stored in the `reports` table of the same SQLite database, with the player's name, the room and the context (position, time of day, quality, screen, browser and language). Each address can send 5 every 10 min and 20 per day, and the server accepts 300 per hour in total; the IP is not stored. The address is the one the proxy in front reports (`TRUST_PROXY=1`: the last `X-Forwarded-For` entry). Set `TRUST_PROXY=cloudflare` only if Cloudflare proxies the domain and nothing else can reach the server; then `CF-Connecting-IP` is used. They are read directly from the database:
 
 ```bash
 sqlite3 /opt/estrato/data/estrato.sqlite "SELECT id, datetime(created_at/1000,'unixepoch'), kind, room, player, message FROM reports WHERE status = 'new' ORDER BY id DESC"

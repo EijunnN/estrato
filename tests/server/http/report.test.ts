@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { apiRoutes } from "../../../src/server/http/api";
-import { clientIp, parseReport, RateLimiter, REPORT, reportHandler } from "../../../src/server/http/report";
+import { clientIp, parseReport, proxyTrust, RateLimiter, REPORT, reportHandler } from "../../../src/server/http/report";
 import { RoomStore } from "../../../src/server/persist/RoomStore";
 
 const body = (more: object = {}) => ({
@@ -66,12 +66,47 @@ test("each address may send a few reports per window; others still can", async (
   s.close();
 });
 
-test("the proxy's address is trusted only when told to", () => {
-  const req = new Request("http://x", { headers: { "X-Forwarded-For": "9.9.9.9, 10.0.0.1" } });
-  expect(clientIp(req, "127.0.0.1", true)).toBe("9.9.9.9");
+test("only what our own proxy wrote says who sent a request", () => {
+  // The proxy appends the address it saw; whatever came before it was written by the sender.
+  const req = new Request("http://x", { headers: { "X-Forwarded-For": "6.6.6.6, 9.9.9.9" } });
+  expect(clientIp(req, "127.0.0.1", "proxy")).toBe("9.9.9.9");
   expect(clientIp(req, "127.0.0.1", false)).toBe("127.0.0.1");
+  // A sender cannot pick its own address with a Cloudflare header on a server that is not behind Cloudflare.
   const cf = new Request("http://x", { headers: { "CF-Connecting-IP": "8.8.4.4", "X-Forwarded-For": "1.1.1.1" } });
-  expect(clientIp(cf, "127.0.0.1", true)).toBe("8.8.4.4");
+  expect(clientIp(cf, "127.0.0.1", "proxy")).toBe("1.1.1.1");
+  expect(clientIp(cf, "127.0.0.1", "cloudflare")).toBe("8.8.4.4");
+  expect([proxyTrust("1"), proxyTrust("cloudflare"), proxyTrust(""), proxyTrust("0")]).toEqual([
+    "proxy",
+    "cloudflare",
+    false,
+    false,
+  ]);
+});
+
+test("an address cannot drip reports in all day, nor dodge the limit with a made-up header", async () => {
+  const s = new RoomStore(":memory:");
+  const send = reportHandler(s.reports, new RateLimiter(100, 60_000), new RateLimiter(3, REPORT.DAY_MS));
+  for (let i = 0; i < 3; i++) expect((await send(post(body()), "a")).status).toBe(201);
+  expect((await send(post(body()), "a")).status).toBe(429);
+  expect((await send(post(body()), "b")).status).toBe(201);
+  // Through the real route, behind a proxy: a new CF-Connecting-IP each time is still the same sender.
+  const routes = apiRoutes({ stats: () => [] }, s);
+  const srv = { requestIP: () => ({ address: "10.0.0.2" }) };
+  const prev = process.env.TRUST_PROXY;
+  process.env.TRUST_PROXY = "1";
+  try {
+    const codes: number[] = [];
+    for (let i = 0; i < REPORT.PER_IP + 1; i++) {
+      const req = post(body(), { "X-Forwarded-For": "7.7.7.7", "CF-Connecting-IP": `5.5.5.${i}` });
+      codes.push((await routes["/api/report"].POST(req, srv)).status);
+    }
+    expect(codes.at(-1)).toBe(429);
+    expect(codes.slice(0, -1).every((c) => c === 201)).toBe(true);
+  } finally {
+    if (prev === undefined) delete process.env.TRUST_PROXY;
+    else process.env.TRUST_PROXY = prev;
+  }
+  s.close();
 });
 
 test("POST /api/report is served next to /api/rooms", async () => {
