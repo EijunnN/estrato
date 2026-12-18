@@ -1,6 +1,7 @@
 import { type ItemId, isItemId } from "../../../shared/data/items";
 import { RECIPES } from "../../../shared/data/recipes";
 import { isTechId } from "../../../shared/data/tech";
+import { sources } from "../../../shared/engineering/power";
 import { t } from "../../../shared/i18n/t";
 import { C } from "../HoloUI";
 import { tabClick } from "../pages/chrome";
@@ -69,11 +70,17 @@ export class Codex implements Page {
         this.query = "";
       }
       this.typing = true;
-    } else if (!this.current) return PAGES[sel.page].click(id, c);
+    } else if (id === "installation" || action === "electricity") {
+      this.reset();
+      sel.page = "guide";
+      sel.need = id === "installation" ? 1 : 0;
+      if (isItemId(value)) sel.source = sources.findIndex((m) => m.item === value);
+    } else if (!this.current && action !== "kit" && action !== "research-go") return PAGES[sel.page].click(id, c);
     else if (id === "back") {
       this.stack.pop();
       this.typing = false;
-    } else if (action === "cargo-go") this.stack.push({ phase: Number(value), list: this.current.list });
+    } else if (action === "cargo-go" && this.current)
+      this.stack.push({ phase: Number(value), list: this.current.list });
     else if (action === "research-go" && isTechId(value)) {
       sel.page = "tech";
       sel.tech = value;
@@ -90,7 +97,7 @@ export class Codex implements Page {
     } else if (id === "wear-go") {
       sel.page = "gear";
       this.reset();
-    } else this.current.list.click(id);
+    } else this.current?.list.click(id);
     sel.searching = false;
     return null;
   }

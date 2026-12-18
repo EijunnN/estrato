@@ -16,6 +16,8 @@ export const prompts: Messages<typeof es> = {
   modeRow: "Row",
   structPlace: "Place {name}",
   structRowStart: "Set row start: {name}",
+  stairUp: "↑ Up · PgDn or [ to descend · H lock",
+  stairDown: "↓ Down · PgUp or ] to ascend · H lock",
   structRotate: "{place} · R rotate{x} · Right click exit",
   structFail: "{reason}{x} · Right click exit",
   structDismantle: "Hold X: dismantle {target} · Right click exit",

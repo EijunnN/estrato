@@ -14,6 +14,8 @@ export const prompts = {
   modeRow: "Fila",
   structPlace: "Colocar {name}",
   structRowStart: "Fijar inicio de fila: {name}",
+  stairUp: "↑ Subir · AvPág o [ para bajar · H bloquear",
+  stairDown: "↓ Bajar · RePág o ] para subir · H bloquear",
   structRotate: "{place} · R girar{x} · Clic der. salir",
   structFail: "{reason}{x} · Clic der. salir",
   structDismantle: "Mantén X: desmontar {target} · Clic der. salir",

@@ -1,5 +1,8 @@
 import type { TechState } from "../../../shared/data/tech";
+
 import { type MsgKey, t } from "../../../shared/i18n/t";
+import { needs } from "../engineering/guide";
+import { questions } from "../engineering/topics";
 import { C } from "../HoloUI";
 import type { HoloContext, Page } from "../pages/context";
 import { ANIM, drawGuideAnim } from "./guideAnim";
@@ -34,6 +37,10 @@ export const isNew = (i: number, g: Guide, tech: TechState) =>
 
 /** Step the open guide by `d` (wraps around). */
 export function stepGuide(c: Pick<HoloContext, "sel">, d: number) {
+  if (c.sel.need !== undefined) {
+    c.sel.need = (c.sel.need + d + questions.length) % questions.length;
+    return;
+  }
   c.sel.guide = (((c.sel.guide + d) % GUIDES.length) + GUIDES.length) % GUIDES.length;
 }
 
@@ -60,9 +67,11 @@ export const guidePage: Page = {
   },
   draw(c) {
     const { ui, sel, tech } = c;
+    if (sel.need !== undefined) return needs(c, sel.need);
     sel.guide = Math.min(Math.max(0, sel.guide), GUIDES.length - 1);
     // Solid cards behind the list and the three points: the text stays readable whatever the world shows behind.
-    ui.button("lookup", t("holoGuide.gLookup"), 24, 614, 384, 42, true, C.cyan, 16);
+    ui.button("lookup", t("holoGuide.gLookup"), 24, 614, 202, 42, true, C.cyan, 12);
+    ui.button("need:0", t("engineering.backQuestions"), 234, 614, 174, 42, true, C.amber, 14);
     card(c, 22, 90, 386, 122 + GUIDES.length * ROW - 90 + 4);
     card(c, ANIM.x - 12, ANIM.y + ANIM.h + 8, ANIM.w + 24, 3 * 56 + 6);
     ui.text(t("holoGuide.gList"), 36, 108, { size: 13, bold: true, color: C.dim });
@@ -98,7 +107,10 @@ export const guidePage: Page = {
     });
   },
   click(id, c) {
+    if (id === "manual" || id.startsWith("guide:")) delete c.sel.need;
     if (id.startsWith("guide:")) c.sel.guide = Number(id.slice(6));
+    if (id.startsWith("need:")) c.sel.need = Number(id.slice(5));
+    if (id.startsWith("source:")) c.sel.source = Number(id.slice(7));
     return null;
   },
   /** The schematic moves: redraw every frame; the wheel steps through the guides. */

@@ -1,7 +1,7 @@
 import type { ItemId } from "../../../../shared/data/items";
 import type { CableState, MachineState } from "../../../../shared/net/protocol";
 import { speedMult } from "../../../../shared/overclock/overclock";
-import { coverage, networkStats, networks } from "../../../../shared/rules/network";
+import { coverage, liveCables, type NetworkStats, networkStats, networks } from "../../../../shared/rules/network";
 import { cycleOf, MAKERS } from "../../../../shared/rules/production";
 
 /** The whole colony at a glance: its power over every network, and what it is making. */
@@ -27,7 +27,7 @@ export interface ColonyStats {
 export function colonyStats(
   machines: Iterable<MachineState>,
   cables: Iterable<CableState>,
-  overload?: (members: MachineState[]) => void,
+  overload?: (members: MachineState[], stats: NetworkStats) => void,
 ): ColonyStats {
   const byId = new Map<number, MachineState>();
   for (const m of machines) byId.set(m.id, m);
@@ -41,7 +41,7 @@ export function colonyStats(
     s.beamKW += m.flow ?? 0;
   }
   const made = new Map<ItemId, number>();
-  for (const ids of networks(byId.keys(), cables)) {
+  for (const ids of networks(byId.keys(), liveCables(byId, cables))) {
     const members = ids.map((id) => byId.get(id)).filter((m): m is MachineState => !!m);
     const n = networkStats(members);
     if (n.generators + n.consumers + n.poles + n.solars + n.batteries === 0) continue;
@@ -53,7 +53,7 @@ export function colonyStats(
     if (n.consumers > 0 && n.capacityKW <= 0 && members.some((m) => m.working || !m.powered)) s.unpowered++;
     else if (n.demandKW > n.capacityKW + 0.5) {
       s.overloaded++;
-      overload?.(members);
+      overload?.(members, n);
     }
     const share = coverage(n);
     for (const m of members) {

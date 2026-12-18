@@ -31,4 +31,5 @@ export const FIRST_SELECTION: Selection = {
   machine: null,
   tech: "logistics",
   guide: 0,
+  need: 0,
 };

@@ -141,17 +141,19 @@ export class StructureMode {
     else if (p.ok) this.prompt = { key: t("prompts.keyClick"), label: t("prompts.structRotate", { place, x }) };
     else this.prompt = { key: "✕", label: t("prompts.structFail", { reason: p.reason ?? "", x }) };
     if (swap && have) this.prompt.label = t("prompts.structSwap", { old: ITEMS[swap.type].name, name });
-    if (!this.row.enabled) this.prompt.subtitle = this.nudge.hint;
+    if (type === "stairs" && !this.nudge.locked) this.prompt.subtitle = this.nudge.stairHint();
+    else if (!this.row.enabled) this.prompt.subtitle = this.nudge.hint;
     if (input.pressed("primary") && have) {
       if (swap) return this.net.send({ t: "structure_swap", id: swap.id, type });
       if (p.ok && this.row.enabled) this.row.anchor = { x: p.x, y: p.y, z: p.z, rot: p.rot };
+      else if (p.ok && type === "stairs")
+        this.net.send({ t: "structure", type, x: p.x, y: p.y, z: p.z, rot: p.rot, exact: true });
       else if (p.ok)
         this.net.send({ t: "structure", type, x: aim.x, y: aim.y, z: aim.z, rot: aim.rot, exact: this.nudge.locked });
       this.audio.ui(p.ok ? "click" : "error");
     }
   }
 
-  /** A row is anchored: plan it toward the aim, show every piece, and place the green ones on click. */
   private rowFrame(input: Input, type: StructureType, item: ItemId, aim: { x: number; y: number; z: number }) {
     this.ghost.visible = false;
     this.marked.visible = false;
@@ -180,7 +182,6 @@ export class StructureMode {
     if (plan.ok) this.row.cancel();
   }
 
-  /** Holding X over a piece marks it red and, after a moment, asks the server to take it down. */
   private dismantle(input: Input, dt: number, piece: StructureState | null) {
     this.marked.visible = !!piece && input.down("dismantle");
     if (!piece || !input.down("dismantle")) {

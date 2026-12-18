@@ -27,6 +27,8 @@ export interface Facts {
 }
 export type Target = "ore" | "branches" | { machine: Node; port?: "in" | "out" };
 export interface Hint {
+  headline?: string;
+  silent?: boolean;
   line: Line;
   action: string;
   step?: number;

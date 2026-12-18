@@ -68,7 +68,7 @@ export const EN_BUILD_ITEMS = {
   stairs: {
     name: "Industrial Stairs",
     short: "Stairs",
-    description: "3 × 8 m flight with railings. Climbs one 4 m floor from a free edge.",
+    description: "3 × 8 m flight with railings. From a free edge, use PgDn to descend 4 m or PgUp to climb.",
   },
   pillar: {
     name: "Structural Pillar",

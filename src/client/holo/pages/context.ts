@@ -4,6 +4,7 @@ import { MACHINES } from "../../../shared/data/machines";
 import { productsOf } from "../../../shared/data/production/itemSource";
 import { type Cost, QUEUE_MAX, RECIPES, type Recipe, type RecipeCategory } from "../../../shared/data/recipes";
 import { recipeUnlocked, TECH_BY_ID, type TechId, type TechState, techUnlocks } from "../../../shared/data/tech";
+import { sourceAt } from "../../../shared/engineering/power";
 import { t } from "../../../shared/i18n/t";
 import type {
   BeltState,
@@ -42,6 +43,8 @@ export interface Selection {
   tech: TechId;
   /** Guide open on the GUÍA page (index in GUIDES). */
   guide: number;
+  need?: number;
+  source?: number;
 }
 
 /** Everything a page needs to draw itself. */
@@ -91,6 +94,7 @@ export function inventoryItem(sel: Selection, inv: Inventory): ItemId | null {
 
 /** Item previewed as a hologram on the current page (null: none, e.g. an empty inventory). */
 export function previewItem(sel: Selection, c: Pick<HoloContext, "machineById" | "inventory">): ItemId | null {
+  if (sel.page === "guide" && sel.need === 0) return sourceAt(sel.source).item;
   if (sel.page === "blueprints" || sel.page === "gear" || sel.page === "map" || sel.page === "guide") return null;
   if (sel.page === "machine" && (sel.machine ?? 0) < 0) return null;
   if (sel.page === "tech") return techUnlocks(sel.tech)[0]?.output ?? null;

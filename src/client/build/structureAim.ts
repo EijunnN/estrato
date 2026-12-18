@@ -1,5 +1,6 @@
 import { compatible } from "../../shared/build/swap";
 import { isUpright, type StructureState } from "../../shared/data/structures";
+import { t } from "../../shared/i18n/t";
 import { type StructureQuery, snapStructure } from "../../shared/rules/structures";
 import type { WorldGen } from "../../shared/world/worldgen";
 import type { Input } from "../core/Input";
@@ -8,9 +9,14 @@ import { Nudge } from "./nudge";
 export class StructureLock extends Nudge {
   private original?: StructureState;
   private turn = 0;
+  private down = false;
+  stairHint() {
+    return t(this.down ? "prompts.stairDown" : "prompts.stairUp");
+  }
   override reset() {
     super.reset();
     this.original = undefined;
+    this.down = false;
   }
   resolve(
     world: WorldGen,
@@ -21,6 +27,10 @@ export class StructureLock extends Nudge {
     q: StructureQuery,
   ) {
     const { type } = q;
+    if (type === "stairs" && !this.locked) {
+      if (input.pressed("lower")) this.down = true;
+      if (input.pressed("raise")) this.down = false;
+    }
     const list = [...q.structures];
     const machines = [...q.machines];
     const snap = (pos: { x: number; y: number; z: number }, rot: number, exact = false) =>
@@ -31,6 +41,7 @@ export class StructureLock extends Nudge {
         z: pos.z,
         rot,
         exact,
+        stairDown: exact ? undefined : this.down,
         structures: list,
         machines,
       });
@@ -41,7 +52,8 @@ export class StructureLock extends Nudge {
     const toggle = input.pressed("holster");
     if (!this.locked && !toggle) return { p: live(), swap: target, aim: q };
     if (this.locked && toggle) {
-      this.reset();
+      super.reset();
+      this.original = undefined;
       return { p: live(), swap: target, aim: q };
     }
     const initial = this.locked ? undefined : live();

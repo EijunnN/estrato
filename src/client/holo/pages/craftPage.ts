@@ -2,6 +2,7 @@ import { ITEMS } from "../../../shared/data/items";
 import { CATEGORIES, QUEUE_MAX, RECIPE_BY_ID, type RecipeCategory } from "../../../shared/data/recipes";
 import { isTechId } from "../../../shared/data/tech";
 import { t } from "../../../shared/i18n/t";
+import { engineeringLink } from "../engineering/pump";
 import { C } from "../HoloUI";
 import { drawPreviewFrame, glyph, label } from "./chrome";
 import { affordable, craftAction, type HoloContext, type Page, recipeById, visibleRecipes } from "./context";
@@ -98,6 +99,7 @@ function detail(c: HoloContext) {
     y += 28;
   }
   requirements(c, r);
+  engineeringLink(ui, r.output);
   c.map?.tasks?.buttons(ui, `r:${r.id}`, 1090, 388);
   const tech = lockedBy(r, c);
   if (tech) {

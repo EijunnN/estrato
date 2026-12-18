@@ -27,7 +27,10 @@ function recorder() {
     get(target, k: string) {
       if (k in target) return target[k];
       return (...args: unknown[]) => {
-        for (const a of args) if (typeof a === "string" && READ.test(a) && !CODE.test(a)) said.push(a);
+        // Only labels are displayed. Asset keys and hit region IDs are locale-independent.
+        if (k === "icons" || k === "itemIcon" || k === "region") return false;
+        for (const a of k === "button" ? args.slice(1) : args)
+          if (typeof a === "string" && READ.test(a) && !CODE.test(a)) said.push(a);
         return k === "wrap" ? Number(args[2]) + Number(args[4]) : false;
       };
     },
@@ -68,7 +71,10 @@ function views(locale: Locale): Record<string, string[]> {
     inventory: draw(inventoryPage, { page: "inventory", item: "smelter" }),
     tech: draw(techPage, { page: "tech" }),
     guide: draw(guidePage, { page: "guide" }),
+    manual: draw(guidePage, { page: "guide", need: undefined }),
+    water: draw(guidePage, { page: "guide", need: 1 }),
   };
+  for (let need = 2; need < 8; need++) out[`topic${need}`] = draw(guidePage, { page: "guide", need });
   for (const type of MACHINES) {
     const m = blankMachine({ id: 7, type, x: 0, z: 0, rot: 0, hue: 0, node: null, recipe: null });
     out[type] = draw(

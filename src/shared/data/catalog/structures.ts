@@ -90,7 +90,7 @@ export const STRUCTURE_ITEMS = {
   stairs: {
     name: "Escalera industrial",
     short: "Escalera",
-    description: "Tramo de 3 × 8 m con barandillas. Sube un piso de 4 m desde un borde libre.",
+    description: "Tramo de 3 × 8 m con barandillas. Desde un borde libre, usa AvPág para bajar 4 m o RePág para subir.",
     kind: "structure",
     stackSize: 100,
     color: "#eac071",

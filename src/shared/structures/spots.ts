@@ -97,7 +97,7 @@ function columnSpots(list: StructureState[], rot: number) {
   return out;
 }
 
-function stairSpots(list: StructureState[]) {
+function stairSpots(list: StructureState[], down?: boolean, aimY?: number) {
   const out: Spot[] = [];
   for (const n of list) {
     if (n.type === "stairs") {
@@ -109,17 +109,19 @@ function stairSpots(list: StructureState[]) {
       for (const turn of n.type === "walkway" ? [0, 2] : [0, 1, 2, 3]) {
         const rot = quarterTurn(n.rot + (turn * Math.PI) / 2);
         const [x, z] = toWorld({ ...n, rot }, 0, GRID);
-        out.push({ x, z, y: n.y, rot });
+        const descend = down ?? (aimY === undefined ? undefined : aimY < n.y - 0.01);
+        if (descend !== true) out.push({ x, z, y: n.y, rot });
+        if (descend !== false) out.push({ x, z, y: n.y - FLOOR, rot: quarterTurn(rot + Math.PI) });
       }
     }
   }
   return out;
 }
 
-export function neighborSpots(type: StructureType, rot: number, list: StructureState[]) {
+export function neighborSpots(type: StructureType, rot: number, list: StructureState[], down?: boolean, aimY?: number) {
   if (isWall(type)) return wallSpots(list);
   if (type === "walkway") return walkwaySpots(list);
-  if (type === "stairs") return stairSpots(list);
+  if (type === "stairs") return stairSpots(list, down, aimY);
   if (type === "pillar") return columnSpots(list, rot);
   return floorSpots(type, rot, list);
 }

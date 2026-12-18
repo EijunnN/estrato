@@ -17,6 +17,7 @@ import {
 import { ANCHOR, holdable } from "../gravity/levitation";
 import { t } from "../i18n/t";
 import { neighborSpots } from "../structures/spots";
+import { stairContact } from "../structures/stairs";
 import { footprintsOverlap, walkwayRestsOn } from "../structures/walkway";
 import { treeInTheWay } from "../world/vegetation";
 import { depositRadius, type WorldGen } from "../world/worldgen";
@@ -51,6 +52,7 @@ export const machineOnTop = (s: StructureState, m: Standing) =>
 export interface StructureQuery {
   /** Whole modules must stay on their lattice. Symmetric decks may match a differently rotated deck. */
   exact?: boolean;
+  stairDown?: boolean;
   type: StructureType;
   /** The point aimed at (on the ground, a floor or a wall). */
   x: number;
@@ -120,15 +122,18 @@ export function snapStructure(world: WorldGen, q: StructureQuery): StructurePlac
   const machines = [...q.machines];
   const list = all.filter((s) => Math.hypot(s.x - q.x, s.z - q.z) < GRID * 2.5);
   const wall = isWall(q.type);
-  const spots = neighborSpots(q.type, rot, list);
-  const mid = (s: Spot) => s.y + (isUpright(q.type) ? FLOOR : riseOf(q.type)) / 2;
+  const spots = neighborSpots(q.type, rot, list, q.stairDown, q.exact ? undefined : q.y);
+  const mid = (s: Spot) => {
+    if (q.type === "stairs" && q.stairDown !== undefined) return s.y + (q.stairDown ? FLOOR : 0);
+    return s.y + (isUpright(q.type) ? FLOOR : riseOf(q.type)) / 2;
+  };
   let best: Spot | null = null;
   let score = Number.POSITIVE_INFINITY;
   for (const s of spots) {
     const flat = Math.hypot(s.x - q.x, s.z - q.z);
     // In a finished hall several floor edges can feed the same stair bay. R selects the uphill direction.
     if (q.exact) {
-      if (flat > 0.001) continue;
+      if (flat > 0.001 || (q.type === "stairs" && Math.abs(q.y - s.y) > 0.01)) continue;
       if (!isDeck(q.type) && Math.abs(Math.sin((s.rot - rot) / (wall ? 1 : 2))) > 0.01) continue;
     }
     const turn = q.type === "stairs" ? 0.1 * (1 - Math.cos(rot - s.rot)) : 0;
@@ -166,18 +171,7 @@ export function snapStructure(world: WorldGen, q: StructureQuery): StructurePlac
 export function restsOn(top: StructureState, base: StructureState): boolean {
   if (top.id === base.id) return false;
   if (top.type === "walkway") return walkwayRestsOn(top, base);
-  if (top.type === "stairs") {
-    const [x, z] = toWorld(top, 0, -HALF);
-    if (base.type === "stairs") {
-      const [bx, bz] = toWorld(base, 0, HALF);
-      return Math.abs(top.y - base.y - FLOOR) < 0.05 && Math.hypot(x - bx, z - bz) < 0.1;
-    }
-    return (
-      (isDeck(base.type) || base.type === "walkway") &&
-      Math.abs(top.y - base.y) < 0.05 &&
-      pieceTop(base, x, z, 0.1) !== null
-    );
-  }
+  if (top.type === "stairs") return stairContact(top, base);
   if (isDeck(base.type))
     return isUpright(top.type) && Math.abs(top.y - base.y) < 0.05 && pieceTop(base, top.x, top.z, 0.1) !== null;
   if (!isUpright(base.type) || Math.abs(top.y - (base.y + FLOOR)) > 0.05) return false;

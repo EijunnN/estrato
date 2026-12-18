@@ -1,6 +1,7 @@
 import { type Camera, Vector3 } from "three";
 import { t } from "../../shared/i18n/t";
 import type { Settings } from "../app/settings";
+import { PowerCoach } from "../control/engineering/PowerCoach";
 import type { Input } from "../core/Input";
 import type { Session } from "../session/Session";
 import type { WorldScene } from "../world/WorldScene";
@@ -10,7 +11,6 @@ import { type Hint, tutorial } from "./guide";
 import type { Line } from "./lines";
 import { AuraView } from "./view";
 import { Voice } from "./voice";
-
 export class Aura {
   private view = new AuraView();
   private voice: Voice;
@@ -20,7 +20,7 @@ export class Aura {
   private key: string;
   private flags = new Set<string>();
   private crew: boolean;
-  private age = Infinity;
+  private age: number;
   private time = 0;
   private sample = 0;
   private since = 0;
@@ -35,13 +35,14 @@ export class Aura {
   private phase = "";
   private phaseAt = 0;
   private boot = -1;
-
+  private coach = new PowerCoach();
   constructor(
     private s: Session,
     private scene: WorldScene,
     private camera: Camera,
     private settings: Settings,
   ) {
+    this.age = s.scanner.age;
     this.voice = new Voice(s.audio);
     this.origin = s.player.pos.clone();
     this.yaw = s.player.yaw;
@@ -50,7 +51,6 @@ export class Aura {
       this.flags = new Set(JSON.parse(localStorage.getItem(this.key) ?? "[]"));
     } catch {}
     this.crew = s.machines.placed.size >= 2 || s.campaign.phase > 1;
-    this.age = s.scanner.age;
   }
   announce(line: Line, action = t("auraDo.orbital")) {
     if (this.settings.auraMode === "off") return;
@@ -115,11 +115,11 @@ export class Aura {
       this.current = undefined;
       return;
     }
-    const change = h.line !== this.current?.line;
+    const change = h.line !== this.current?.line || h.silent !== this.current?.silent;
     if (change || repeat) {
       this.since = this.time;
       this.voice.stop();
-      if (repeat || this.time - (this.spoken.get(h.line) ?? -100) > 45) {
+      if (!h.silent && (repeat || this.time - (this.spoken.get(h.line) ?? -100) > 45)) {
         this.spoken.set(h.line, this.time);
         void this.voice.play(h.line);
       }
@@ -141,6 +141,8 @@ export class Aura {
     }
     const elapsed = this.time - this.warningAt;
     if (problem && (problem.line === "danger" || (elapsed > 2 && elapsed < 10))) return problem;
+    const energy = this.coach.check(this.time, s.tech, s.map.monitor.alerts, guided);
+    if (energy) return energy;
     if (!guided) return;
     if (!this.flags.has("intro")) {
       if (this.boot < 0) this.boot = this.time;

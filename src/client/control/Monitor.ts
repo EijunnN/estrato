@@ -5,7 +5,7 @@ import type { MachineState } from "../../shared/net/protocol";
 import type { HoloUI } from "../holo/HoloUI";
 import { colonyStats } from "../holo/map/colony/colonyStats";
 import type { MapFeeds } from "../holo/map/MapSource";
-export type Alert = { m: MachineState; why: string };
+export type Alert = { m: MachineState; why: string; grid?: { capacityKW: number; demandKW: number } };
 export function alertText(a: Alert, x: number, z: number) {
   const dx = a.m.x - x,
     dz = a.m.z - z;
@@ -28,9 +28,9 @@ export class Monitor {
     const ms = [...f.machines()];
     this.alerts = [];
     const distance = (m: MachineState) => Math.hypot(m.x - x, m.z - z);
-    const stats = colonyStats(ms, f.cables(), (members) => {
+    const stats = colonyStats(ms, f.cables(), (members, grid) => {
       const m = members.reduce((a, b) => (distance(a) < distance(b) ? a : b));
-      this.alerts.push({ m, why: t("hudMore.overload") });
+      this.alerts.push({ m, grid, why: t("hudMore.overload") });
     });
     this.stats = stats;
     for (const m of ms) {

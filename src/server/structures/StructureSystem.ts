@@ -12,6 +12,7 @@ import { getLocale } from "../../shared/i18n/locale";
 import { t } from "../../shared/i18n/t";
 import type { ClientMsg, MachineState, ServerMsg, StructureClientMsg } from "../../shared/net/protocol";
 import { machineOnTop, restsOn, snapStructure } from "../../shared/rules/structures";
+import { stairAnchored } from "../../shared/structures/stairs";
 import { type Aim, planRow, ZOOP_MAX } from "../../shared/structures/zoop";
 import type { WorldGen } from "../../shared/world/worldgen";
 import type { ServerPlayer } from "../state/players";
@@ -128,9 +129,13 @@ export class StructureSystem {
     if (!s) return t("works.pieceGone");
     if (Math.hypot(s.x - p.state.x, s.z - p.state.z) > BUILD_REACH + STRUCTURE.GRID / 2) return t("rules.tooFar");
     for (const m of this.d.machines()) if (machineOnTop(s, m)) return t("works.machineOnTopFirst");
-    for (const o of this.all.values())
-      if (restsOn(o, s) && !(isRoof(o.type) && this.list().some((other) => other.id !== id && restsOn(o, other))))
-        return onTop(o.type);
+    const left = this.list().filter((a) => a.id !== id);
+    for (const o of left) {
+      if (!restsOn(o, s)) continue;
+      if (o.type === "stairs" && stairAnchored(o, left)) continue;
+      if (isRoof(o.type) && left.some((other) => restsOn(o, other))) continue;
+      return onTop(o.type);
+    }
     if (!this.d.fits(p, [[s.type, 1]])) return t("works.noRoom");
     this.all.delete(id);
     this.d.give(p, s.type, 1);

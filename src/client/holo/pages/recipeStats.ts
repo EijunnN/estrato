@@ -4,7 +4,7 @@ import { portSummary } from "../../../shared/data/ports";
 import { ASSEMBLING } from "../../../shared/data/production/assembling";
 import { SMELTING } from "../../../shared/data/production/smelting";
 import { t } from "../../../shared/i18n/t";
-import { isPlant } from "../../../shared/physics/energy";
+
 import { fuelsFor } from "../../../shared/refining/machines";
 import { isStore } from "../../../shared/storage/types";
 
@@ -17,10 +17,16 @@ export function stats(id: ItemId): Array<[string, string]> {
   const m = MACHINES[type];
   if (type === "hydro" || type === "solar")
     return [[t("holoPagesMore.statPower"), `${type === "hydro" ? 180 : 0}–${m.outputKW} kW`]];
+  if (type === "beam_receiver") return [[t("holoPagesMore.statPower"), `${m.outputKW / 1000} MW`]];
   if (m.outputKW > 0)
     return [
       [t("holoPagesMore.statPower"), m.outputKW >= 10000 ? `${m.outputKW / 1000} MW` : `${m.outputKW} kW`],
-      [t("holoPagesMore.statFuel"), isPlant(type) ? ITEMS[fuelsFor(type)[0] ?? id].name : t("holoPagesMore.fuelWood")],
+      [
+        t("holoPagesMore.statFuel"),
+        fuelsFor(type)
+          .map((i) => ITEMS[i].short)
+          .join(" / "),
+      ],
       m.tank > 0
         ? [t("holoPagesMore.statWater"), t("holoPagesMore.waterRate", { n: m.rate * 60 })]
         : [t("holoPagesMore.statTank"), `${m.capacity} u.`],

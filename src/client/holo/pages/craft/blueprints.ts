@@ -1,6 +1,7 @@
 import { ITEMS } from "../../../../shared/data/items";
 import { CATEGORIES, type Recipe, type RecipeCategory } from "../../../../shared/data/recipes";
 import { recipeUnlocked, TECH_BY_ID } from "../../../../shared/data/tech";
+import { badge } from "../../../../shared/engineering/power";
 import { t } from "../../../../shared/i18n/t";
 import { C } from "../../HoloUI";
 import { label } from "../chrome";
@@ -66,11 +67,13 @@ function card(c: HoloContext, r: Recipe, x: number, y: number) {
   const tech = lockedBy(r, c);
   // Found by what its machine makes: say so on a third line ("Produce: Polímero industrial").
   const made = sel.search ? searchMatch(r, sel.search)?.product : undefined;
-  const [top, mid] = made ? [y + 24, y + 50] : [y + 30, y + 60];
+  const tag = badge(r.output);
+  const [top, mid] = made || tag ? [y + 24, y + 50] : [y + 30, y + 60];
   const textW = right - x - 92;
   ui.text(def.name, x + 92, top, { size: 21, bold: true, color: tech ? C.dim : C.text, maxW: textW });
   if (made)
     ui.text(t("holoPages.makes", { name: made }), x + 92, y + 74, { size: 13, bold: true, color: C.cyan, maxW: textW });
+  if (tag && !made) ui.text(tag.text, x + 92, y + 74, { size: 13, bold: true, color: C[tag.tone], maxW: textW });
   if (tech) {
     ui.text(t("holoPages.requires", { name: tech.name }), x + 92, mid, { size: 14, color: C.amber, maxW: textW });
     ui.text(t("holoPages.locked"), right, y + 12, { size: 11, bold: true, align: "right", color: C.amber });

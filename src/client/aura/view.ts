@@ -30,11 +30,11 @@ export class AuraView {
     if (!h) return;
     this.card.classList.toggle("talk", speaking);
     this.card.classList.toggle("compact", menu);
-    const key = h.line + h.action + h.step + getLocale();
+    const key = h.line + h.headline + h.action + h.step + getLocale();
     if (key === this.last) return;
     this.last = key;
     this.card.querySelector("span")!.textContent = h.step ? t("aura.training", { step: h.step }) : t("aura.link");
-    this.card.querySelector("p")!.textContent = lines[h.line];
+    this.card.querySelector("p")!.textContent = h.headline ?? lines[h.line];
     this.card.querySelector("strong")!.textContent = h.action;
     const bar = this.card.querySelector("meter")!;
     bar.value = h.step ?? 0;

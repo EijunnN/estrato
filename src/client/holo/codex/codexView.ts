@@ -3,8 +3,10 @@ import { codexOf, type Link, type Use } from "../../../shared/codex/itemCodex";
 import type { Source } from "../../../shared/codex/sources";
 import { ITEMS, type ItemId } from "../../../shared/data/items";
 import { TECH_BY_ID, techDone } from "../../../shared/data/tech";
+import { isPump } from "../../../shared/engineering/power";
 import { t } from "../../../shared/i18n/t";
 import { altBadge, altOpen } from "../../frontier/frontierState";
+import { pumpCard } from "../engineering/pump";
 import { C, type HoloUI } from "../HoloUI";
 import { label } from "../pages/chrome";
 import { type HoloContext, kindTag } from "../pages/context";
@@ -102,6 +104,7 @@ export function codexView(c: HoloContext, item: ItemId, list: ScrollList) {
   label(ui, t("holo.cxHow"), 36, 220);
   chain(ui, entry.steps, item);
   for (const [i, s] of entry.sources.entries()) sourceCard(c, s, 318 + i * 173);
+  if (isPump(item)) pumpCard(ui, item);
   label(ui, t("holo.cxUses", { n: entry.uses.length }), 808, 220);
   const start = list.fit(item, entry.uses.length, 7);
   entry.uses.slice(start, start + 7).forEach((u, i) => {

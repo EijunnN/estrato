@@ -6,6 +6,7 @@ import { t } from "../../shared/i18n/t";
 import { machineGroundY } from "../../shared/rules/placement";
 import { machineOnTop, restsOn } from "../../shared/rules/structures";
 import { CARRIES, carriesAnother } from "../../shared/stacking/stacks";
+import { stairAnchored } from "../../shared/structures/stairs";
 import type { BuildDeps, BuildSystem } from "../machines/BuildSystem";
 import type { ServerPlayer } from "../state/players";
 
@@ -60,7 +61,11 @@ export function planRemoval(b: BuildSystem, d: BuildDeps, targets: Target[]) {
   for (const floor of structures) {
     if (keep.some((m) => machineOnTop(floor, m))) return t("works.machineOnTop");
     for (const o of left)
-      if (restsOn(o, floor) && !(isRoof(o.type) && left.some((other) => restsOn(o, other))))
+      if (
+        restsOn(o, floor) &&
+        !(o.type === "stairs" && stairAnchored(o, left)) &&
+        !(isRoof(o.type) && left.some((other) => restsOn(o, other)))
+      )
         return t("works.holdsOther");
   }
   return plan;

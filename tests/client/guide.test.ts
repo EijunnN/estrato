@@ -48,6 +48,7 @@ function guideCtx() {
     },
   ) as unknown as HoloUI;
   const c = { ui, sel: { ...FIRST_SELECTION, page: "guide" }, tech: freshTech(), time: 0 } as HoloContext;
+  guidePage.click("manual", c);
   return { c, regions, texts, seen };
 }
 
