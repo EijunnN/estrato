@@ -90,6 +90,9 @@ export function timbreOf(type: MachineType, load: number): Timbre | null {
   if (type === "extractor") return DRILL;
   if (type === "smelter") return FURNACE;
   if (type === "assembler") return SERVO;
+  if (type === "thermal") return { ...ENGINE, base: 36 + load * 14, hum: 90, pulse: 8 + load * 6 };
+  if (type === "pump2" || type === "pump3" || type === "pump4")
+    return { ...PUMP, base: { pump2: 78, pump3: 56, pump4: 34 }[type], pulse: { pump2: 9, pump3: 6, pump4: 3 }[type] };
   if (type === "hydro" || type === "pump") return PUMP;
   if (type === "gas_collector") return INTAKE;
   if (type === "refinery") return REFINERY;

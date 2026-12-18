@@ -8,6 +8,9 @@ export const excluded = new Set<MachineType>([
   "deep_drill",
   "extractor",
   "pump",
+  "pump2",
+  "pump3",
+  "pump4",
   "hydro",
   "gas_collector",
   "nexus",
@@ -30,7 +33,7 @@ export interface Blueprint {
   structures: (Offset & { type: StructureType })[];
   machines: BlueprintMachine[];
   belts: (Link & { tier: BeltTier })[];
-  pipes: Link[];
+  pipes: (Link & { grade?: import("../hydraulics/lines").Grade })[];
   cables: { a: number; b: number }[];
 }
 export const countPieces = (p: Blueprint) =>

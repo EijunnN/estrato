@@ -62,3 +62,16 @@ export function pumpColliders(m: Pick<MachineState, "x" | "z" | "rot">, y: numbe
     { ...center(0, 0.9), radius: 0.22, bottom: y + 1.35, top: y + 1.59 },
   ];
 }
+
+export function boardingLadders(m: MachineState, y: number): CylinderCollider[] {
+  const { rect } = deckFrame(m, y);
+  const z = m.type === "pump2" ? 3 : m.type === "pump3" ? 5 : 10;
+  const xs = m.type === "pump2" ? [-3.35, 3.35] : m.type === "pump3" ? [-5.35, 5.35] : m.type === "pump4" ? [0] : [];
+  return xs.map((x) => ({
+    ...rect(x, z + 0.34, 0.54, 0.56, 0.7),
+    bottom: y + 0.53,
+    full: true,
+    boarding: true,
+    ramp: { low: y + 0.7, high: y + 0.04, depth: 0.18 },
+  }));
+}

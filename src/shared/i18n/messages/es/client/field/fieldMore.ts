@@ -14,7 +14,7 @@ export const fieldMore = {
   ppNone: "{name}: no lleva tubería",
   ppFrom: "Tubería desde {name} · apunta a otra máquina o al suelo · {hint}",
   ppSpan: "{len} m · {cost} de {have} tuberías",
-  ppSupport: "{word} y tubería · {span} (+1 soporte) · {hint} · {height}",
+  ppSupport: "{word} y tubería · {span} (+1 Mk.1) · {hint} · {height}",
   ppConnect: "Conectar · {span} · {hint} · Clic der. terminar",
   ppRemove: "Quitar tubería · devuelve {n} tuberías",
   bbOrdered: "Plano encargado a los mini-drones",

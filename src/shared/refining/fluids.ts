@@ -32,6 +32,10 @@ export type FluidRole = "source" | "sink" | "buffer" | "none";
 
 const ROLES: Partial<Record<MachineType, FluidRole>> = {
   pump: "source",
+  pump2: "source",
+  pump3: "source",
+  pump4: "source",
+  thermal: "sink",
   gas_collector: "source",
   turbine: "sink",
   reactor: "sink",
@@ -57,7 +61,8 @@ export interface FluidHolder {
 export function fluidOf(m: FluidHolder): FluidKind | null {
   if (isLab(m.type)) return m.type === "cryostat" ? "gas" : "water";
   if (
-    m.type === "pump" ||
+    m.type.startsWith("pump") ||
+    m.type === "thermal" ||
     m.type === "turbine" ||
     m.type === "fusion" ||
     m.type === "annihilator" ||

@@ -80,7 +80,14 @@ export function capture(s: Session, world: WorldGen, a: Vec3, b: Vec3): Blueprin
     const from = ids.get(l.a),
       to = ids.get(l.b);
     if (from !== undefined && to !== undefined)
-      bp.pipes.push({ from, to, fromPort: 0, toPort: 0, style: l.style ?? "curve" });
+      bp.pipes.push({
+        ...(l.grade ? { grade: l.grade } : {}),
+        from,
+        to,
+        fromPort: 0,
+        toPort: 0,
+        style: l.style ?? "curve",
+      });
   }
   for (const l of s.machines.cableStates()) {
     const a = ids.get(l.a),

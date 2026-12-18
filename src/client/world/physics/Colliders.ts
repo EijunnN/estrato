@@ -13,6 +13,7 @@ export interface CylinderCollider {
   bottom: number;
   top: number;
   box?: ColliderBox;
+  parts?: () => readonly CylinderCollider[];
   /** A floor to walk on (foundation, ramp): stood on right up to its edges, so floors laid side by side join seamlessly. */
   full?: boolean;
   /** Floating deck with open ends along local Z. */
@@ -99,6 +100,12 @@ export class Colliders {
         const list = this.cells.get(this.key(cx, cz));
         if (list) for (const c of list) out.add(c);
       }
+    for (const c of out) {
+      if (!c.parts) continue;
+      out.delete(c);
+      if ((x - c.x) ** 2 + (z - c.z) ** 2 > (r + c.radius) ** 2) continue;
+      for (const part of c.parts()) if ((x - part.x) ** 2 + (z - part.z) ** 2 <= (r + part.radius) ** 2) out.add(part);
+    }
     return out;
   }
 }

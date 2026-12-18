@@ -1,3 +1,4 @@
+import { pipeItem } from "../../shared/hydraulics/lines";
 import type { ItemId } from "../data/items";
 import { MACHINES } from "../data/machines";
 import { BELT_ITEM } from "../data/ports";
@@ -28,7 +29,16 @@ export function rotateBlueprint(bp: Blueprint, x: number, y: number, z: number, 
   return { x: ox, y, z: oz, structures: bp.structures.map(turn), machines: bp.machines.map(turn) };
 }
 export type Layout = ReturnType<typeof rotateBlueprint>;
-const stock = { belt: Infinity, belt2: Infinity, grav_conduit: Infinity, cable: Infinity, pipe: Infinity };
+const stock = {
+  belt: Infinity,
+  belt2: Infinity,
+  grav_conduit: Infinity,
+  cable: Infinity,
+  pipe: Infinity,
+  pipe2: Infinity,
+  pipe3: Infinity,
+  pipe4: Infinity,
+};
 const flat = { height: () => -100 };
 export function connections(bp: Blueprint, ms: Layout["machines"], world: Heightfield, existing?: Obstructed) {
   const cost: Inventory = {};
@@ -54,13 +64,23 @@ export function connections(bp: Blueprint, ms: Layout["machines"], world: Height
     belts.push({ ...l, id: belts.length, items: [], length: c.path.length, cost: c.cost });
     add(BELT_ITEM[l.tier], c.cost);
   }
-  for (const { from: a, to: b, style } of bp.pipes) {
-    const c = checkPipe(world, ms[a]!, ms[b]!, pipes, stock, 0, fluidLookup(ms, pipes), style);
+  for (const { from: a, to: b, style, grade } of bp.pipes) {
+    const c = checkPipe(world, ms[a]!, ms[b]!, pipes, stock, 0, fluidLookup(ms, pipes), style, grade);
     if (!c.ok) reason ??= c.reason;
     if (!c.path) continue;
     paths.push(c.path.points);
-    pipes.push({ a, b, style, id: pipes.length, flow: 0, length: c.path.length, cost: c.cost });
-    add("pipe", c.cost);
+    pipes.push({
+      a,
+      b,
+      style,
+      grade,
+      ...(c.ok ? c.slots : {}),
+      id: pipes.length,
+      flow: 0,
+      length: c.path.length,
+      cost: c.cost,
+    });
+    add(pipeItem(grade), c.cost);
   }
   for (const { a, b } of bp.cables) {
     const c = checkWire(ms[a]!, ms[b]!, cables, stock);

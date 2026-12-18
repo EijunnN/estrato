@@ -1,9 +1,11 @@
+import { boardingLadders } from "../../client/world/physics/pump";
 import type { MachineType } from "../../shared/data/machines";
 import { heightOf } from "../../shared/data/ports";
 import type { MachineState } from "../../shared/net/protocol";
 import type { CylinderCollider } from "../world/physics/Colliders";
 import { hydroColliders, pumpColliders } from "../world/physics/pump";
 import { MACHINE_PARTS, machineGeometry } from "./machineLibrary";
+import { type bodyOf, walkable } from "./shape/body";
 
 /** Height band (m above the machine's ground point) a walking player can bump into. */
 const LOW = 0.05;
@@ -49,9 +51,29 @@ export function footprint(type: MachineType): Footprint {
   return f;
 }
 
-export function machineColliders(m: MachineState, y: number) {
+export function machineColliders(m: MachineState, y: number, body?: ReturnType<typeof bodyOf>) {
   if (m.type === "hydro") return hydroColliders(m, y);
-  return m.type === "pump" ? pumpColliders(m, y) : [machineCollider(m, y)];
+  if (m.type === "pump") return pumpColliders(m, y);
+  if (!WALK_ON[m.type] && body?.patches.length) {
+    const boarding = boardingLadders(m, y);
+    let parts: CylinderCollider[] | undefined;
+    const { x, z, rot } = m;
+    return [
+      ...boarding,
+      {
+        x,
+        z,
+        radius: body.radius,
+        bottom: y - 1,
+        top: y + heightOf(m),
+        parts() {
+          parts ??= walkable(body, { x, z, rot }, y);
+          return parts;
+        },
+      },
+    ];
+  }
+  return [machineCollider(m, y)];
 }
 
 /** Single solid machines use their rotated footprint. */

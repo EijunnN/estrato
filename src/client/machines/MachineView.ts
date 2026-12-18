@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { impellers } from "../../client/machines/shape/impellers";
 import type { MachineType } from "../../shared/data/machines";
 import type { FluidKind } from "../../shared/refining/fluids";
 import { isStore } from "../../shared/storage/types";
@@ -36,6 +37,7 @@ export class MachineView {
   private readonly own: THREE.Material[] = [this.lamp, this.glow];
   /** A nexus's ring: extra turn rate (rad/s) while a launch winds up (campaign/OrbitalLaunch.ts). */
   ringBoost = 0;
+  readonly pumps?: ReturnType<typeof impellers>;
   private ringTurn = 0;
   private spin = 0;
   private press = 0;
@@ -81,6 +83,7 @@ export class MachineView {
     else if (type === "pump") this.part("pump_rotor").position.copy(MACHINE_ANCHORS.pumpRotor);
     else if (type === "turbine") this.part("turbine_rotor").position.copy(MACHINE_ANCHORS.turbineRotor);
     else if (type === "solar") this.part("solar_panel").position.copy(MACHINE_ANCHORS.solarPanel);
+    if (!override) this.pumps = impellers(type, this.group);
     const part = (n: MachinePart) => this.part(n);
     this.fx =
       (type === "hydro" ? new HydroFx(part("hydro_rotor"), this.group, !override) : null) ??
@@ -137,7 +140,6 @@ export class MachineView {
       this.part("turbine_rotor").rotation.x = this.spin * (8 + 10 * look.load);
       this.status(look, false);
     } else if (this.type === "nexus") {
-      // The scanner ring turns while the room researches (working = a research is active).
       this.ringTurn += this.ringBoost * dt;
       this.part("nexus_ring").rotation.y = this.spin * 0.9 + this.ringTurn;
       this.status(look, false);
@@ -163,6 +165,7 @@ export class MachineView {
     else if ((this.fx && this.type !== "hydro" && !isLabFx(this.fx)) || this.type === "refinery")
       this.status(look, false);
     this.fx?.apply(look, dt, this.time, this.spin);
+    this.pumps?.update(this.spin, this.speed);
     this.beacon?.set(look, this.time);
   }
 
@@ -171,6 +174,7 @@ export class MachineView {
     for (const m of this.own) m.dispose();
     this.screen?.dispose();
     this.beacon?.dispose();
+    this.pumps?.dispose();
     this.fx?.dispose();
   }
 

@@ -2,6 +2,7 @@ import { ITEMS, type ItemId, type ItemKind } from "../../../shared/data/items";
 import { MACHINE_FOR_ITEM } from "../../../shared/data/machines";
 import { tierOf } from "../../../shared/data/ports";
 import { STRUCTURE_FOR_ITEM } from "../../../shared/data/structures";
+import { isPipeItem } from "../../../shared/hydraulics/lines";
 import type { Inventory } from "../../../shared/net/protocol";
 
 /** Slots on the quick bar, one per key 1–8. */
@@ -15,7 +16,7 @@ export function placeMode(item: ItemId): PlaceMode | null {
   if (MACHINE_FOR_ITEM[item]) return "machine";
   if (STRUCTURE_FOR_ITEM[item]) return "structure";
   if (tierOf(item)) return "belt";
-  if (item === "pipe") return "pipe";
+  if (isPipeItem(item)) return "pipe";
   if (item === "rover" || item === "hover") return "rover";
   if (item === "rail") return "rail";
   if (item === "cable") return "wire";

@@ -76,6 +76,7 @@ export class MachineLod {
     const far = distant(this.far, d2);
     if (far !== this.far) for (const { mesh, full, reduced } of this.levels) mesh.geometry = far ? reduced : full;
     if (this.hardware) this.hardware.visible = !far || this.slope;
+    if (this.view.pumps) this.view.pumps.group.visible = !far;
     this.far = far;
     const shadows = shadowed(this.shadows, d2, this.shadowDistance);
     if (shadows !== this.shadows) {

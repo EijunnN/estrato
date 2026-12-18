@@ -157,7 +157,7 @@ export function holoActionHandler(menu: HoloMenu, net: NetClient, tools: Modes &
       else if (a.t === "place" && STRUCTURE_FOR_ITEM[a.item]) tools.raising.start(a.item);
       else if (a.t === "place") tools.build.start(a.item);
       else if (a.t === "wire") tools.wire.start(a.from);
-      else if (a.t === "pipe") tools.piping.start(a.from);
+      else if (a.t === "pipe") tools.piping.start(a.from, a.grade);
       else if (a.t === "track") tools.railway.mode.start(a.from);
       else tools.laying.start(a.from, a.port, a.tier);
       return;

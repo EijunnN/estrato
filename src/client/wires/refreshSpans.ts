@@ -5,6 +5,7 @@ import type { ZipCable } from "../../shared/cables/zipline";
 import type { StructureState } from "../../shared/data/structures";
 import type { Heightfield } from "../../shared/rules/beltCurve";
 import { hangCable } from "../machines/cableGeometry";
+import { type CableSites, crosses } from "./CableSites";
 
 interface SpanView {
   mesh: Mesh | null;
@@ -18,14 +19,21 @@ export function refreshSpans(
   changed: StructureState[],
   ground: Heightfield,
   floors: readonly StructureState[],
+  sites?: CableSites,
 ) {
   const slabs = changed.filter((s) => s.type === "foundation" || s.type === "grav_foundation");
-  if (!slabs.length) return;
+  const updates = sites?.changed.splice(0) ?? [];
+  if (!slabs.length && !updates.length) return;
   for (const { mesh, zip, radius } of cables) {
-    if (!mesh || !zip || !slabs.some((s) => nearSpan(zip.pa, zip.pb, s))) continue;
+    if (
+      !mesh ||
+      !zip ||
+      (!slabs.some((s) => nearSpan(zip.pa, zip.pb, s)) && !updates.some((s) => crosses(zip.pa, zip.pb, s)))
+    )
+      continue;
     const a = new Vector3().copy(zip.pa),
       b = new Vector3().copy(zip.pb);
-    const next = hangCable(a, b, radius ?? 0.03, ground, floors);
+    const next = hangCable(a, b, radius ?? 0.03, ground, floors, sites);
     zip.profile = next.profile;
     mesh.geometry.dispose();
     mesh.geometry = next.geometry;

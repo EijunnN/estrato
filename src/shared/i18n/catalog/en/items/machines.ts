@@ -58,6 +58,38 @@ export const EN_MACHINE_ITEMS = {
     description:
       "Electric workshop with 2 inputs: choose a recipe and join two ingredients into a part (beams, circuits).",
   },
+  pump2: {
+    name: "Industrial Pump Mk.2",
+    short: "Industrial 2",
+    description: "Twin intakes deliver 480 L/min at 160 kW.",
+  },
+  pump3: { name: "Pumping Station Mk.3", short: "Pumping 3", description: "Four towers deliver 960 L/min at 280 kW." },
+  pump4: {
+    name: "Hydraulic Complex Mk.4",
+    short: "Hydraulic 4",
+    description: "Ocean intake delivers 2,400 L/min at 600 kW.",
+  },
+  thermal: {
+    name: "Coal Power Station",
+    short: "Coal plant",
+    description: "Burns coal and 150 L/min of water for 1.8 MW.",
+  },
+  pipe2: {
+    name: "Reinforced Pipe Mk.2",
+    short: "Reinforced 2",
+    description: "600 L/min. Click an existing pipe to upgrade. Each new support costs one basic pipe.",
+  },
+  pipe4: {
+    name: "Superconducting Pipe Mk.4",
+    short: "Superconducting 4",
+    description:
+      "2,400 L/min. Handles a standard Mk.4 pump on one line. Click a pipe to upgrade. Each new support costs one basic pipe.",
+  },
+  pipe3: {
+    name: "Armoured Pipe Mk.3",
+    short: "Armoured 3",
+    description: "1,200 L/min. Click an existing pipe to upgrade. Each new support costs one basic pipe.",
+  },
   pump: {
     name: "Water Pump",
     short: "Pump",

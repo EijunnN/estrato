@@ -1,10 +1,9 @@
 import * as THREE from "three";
-import { machineRole } from "../../shared/codex/machineRoles";
-import { diagnosis } from "../../shared/control/status";
 import { MACHINES } from "../../shared/data/machines";
 import { t } from "../../shared/i18n/t";
 import { PlayerFlags } from "../../shared/net/protocol";
 import type { Input } from "../core/Input";
+import { machineHint } from "../pipes/pumpHint";
 import { updateQuickKeys } from "../quick/eyedropper";
 import { zipPrompt } from "../quick/zipFrame";
 import { aimBeltItem, pickPrompt } from "../systems/beltPickup";
@@ -100,7 +99,7 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
       else if (m) {
         s.interaction.prompt = {
           key: "E",
-          subtitle: diagnosis(m) ?? machineRole(m.type),
+          subtitle: machineHint(m, s.pipes),
           label: t("prompts.open", { name: MACHINES[m.type].name }),
         };
         if (input.pressed("interact")) menu.openMachine(m.id);
@@ -171,10 +170,10 @@ function lay(s: Session, mode: LayingMode, input: Input, dt: number) {
   if (!m) return;
   const exit = prompt?.label.includes(t("prompts.rClick")) ? "" : t("prompts.exitHint");
   s.interaction.prompt = prompt
-    ? { ...prompt, subtitle: diagnosis(m) ?? machineRole(m.type), label: `${prompt.label}${t("prompts.eOpen")}${exit}` }
+    ? { ...prompt, subtitle: machineHint(m, s.pipes), label: `${prompt.label}${t("prompts.eOpen")}${exit}` }
     : {
         key: "E",
-        subtitle: diagnosis(m) ?? machineRole(m.type),
+        subtitle: machineHint(m, s.pipes),
         label: `${t("prompts.open", { name: MACHINES[m.type].name })}${exit}`,
       };
   if (!input.pressed("interact")) return;

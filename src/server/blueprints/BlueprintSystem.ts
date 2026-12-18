@@ -95,7 +95,7 @@ export class BlueprintSystem {
         b.style,
       ),
     );
-    const lines = plan.pipes.map((l) => pipes.add(real(l.a), real(l.b), l.length, l.cost, l.style));
+    const lines = plan.pipes.map((l) => pipes.add(real(l.a), real(l.b), l.length, l.cost, l.style, l.grade, l));
     const wires = plan.cables.map((l) => machines.addCable(real(l.a), real(l.b), l.cost));
     this.d.broadcast({ t: "structures", list: pieces });
     this.d.broadcast({ t: "machines", list: built });

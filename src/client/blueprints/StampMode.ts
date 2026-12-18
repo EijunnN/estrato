@@ -10,8 +10,10 @@ import type { Input } from "../core/Input";
 import { hangCable } from "../machines/cableGeometry";
 import { MachineView } from "../machines/MachineView";
 import { CABLE_PORTS } from "../machines/machineLibrary";
+import { bodyOf } from "../machines/shape/body";
 import type { Session } from "../session/Session";
 import { structureGeometry } from "../structures/structureLibrary";
+import { CableSites } from "../wires/CableSites";
 import type { WorldScene } from "../world/WorldScene";
 
 type Plan = ReturnType<typeof planStamp>;
@@ -110,8 +112,11 @@ export class StampMode {
     this.pieces.forEach((o, i) => {
       put(o, plan.structures[i]!);
     });
+    const sites = new CableSites(s.machines.sites);
     this.views.forEach((v, i) => {
-      put(v.group, plan.machines[i]!);
+      const m = plan.machines[i]!;
+      put(v.group, m);
+      if (plan.cables.length) sites.add({ id: i, x: m.x, z: m.z, rot: m.rot }, m.y, bodyOf([...v.meshes.values()]));
     });
     for (const path of plan.paths) {
       const pts = path.map((p) => new THREE.Vector3(p.x, p.y, p.z));
@@ -124,7 +129,9 @@ export class StampMode {
       this.views[id]!.group.localToWorld(CABLE_PORTS[this.bp.machines[id]!.type]?.clone() ?? new THREE.Vector3());
     const floors = [...s.machines.floors, ...plan.structures];
     for (const { a, b } of plan.cables)
-      this.routes.add(new THREE.Mesh(hangCable(port(a), port(b), 0.06, scene.ground, floors).geometry, this.material));
+      this.routes.add(
+        new THREE.Mesh(hangCable(port(a), port(b), 0.06, scene.ground, floors, sites).geometry, this.material),
+      );
   }
   dispose() {
     this.clear();

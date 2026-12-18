@@ -62,7 +62,7 @@ export const EN_RAW_ITEMS = {
     name: "Pipe",
     short: "Pipe",
     description:
-      "A 2 m steel pipe segment with flanges. Carries water or gas (never both on the same network) from pumps and collectors to turbines, tanks, refineries and reactors; on the ground it rests on supports.",
+      "Mk.1 · 300 L/min. A 2 m steel pipe segment. Carries water or gas (never both on the same network) from pumps and collectors to turbines, tanks, refineries and reactors; on the ground it rests on supports.",
   },
   titanium_ore: {
     name: "Titanium Ore",

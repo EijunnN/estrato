@@ -20,6 +20,7 @@ import { C } from "../../HoloUI";
 import { nexusStatus } from "../../tech/nexusPanel";
 import { label } from "../chrome";
 import type { HoloContext } from "../context";
+import { gridColor, gridWarning } from "../tools/gridRows";
 
 /** Units in an inventory, all items together. */
 export const units = (inv: Inventory) => Object.values(inv).reduce((n, v) => n + (v ?? 0), 0);
@@ -41,6 +42,9 @@ const VERBS: Partial<Record<MachineState["type"], () => string>> = {
   manufacturer: () => t("holoMachine.vMake"),
   floodlight: () => t("holoMachine.vLight"),
   radar_tower: () => t("holoMachine.vScan"),
+  pump2: () => t("holoMachine.vPump"),
+  pump3: () => t("holoMachine.vPump"),
+  pump4: () => t("holoMachine.vPump"),
   pump: () => t("holoMachine.vPump"),
 };
 
@@ -50,7 +54,7 @@ function consumerStatus(m: MachineState, net: NetworkStats, wired: boolean): [st
   if (m.working) return coverage(net) < 1 ? [t("holoMachine.lowPower", { verb }), C.amber] : [verb, C.ok];
   if (!m.powered) return [t(wired ? "holoMachine.gridDown" : "holoMachine.noCable"), C.bad];
   if (m.type === "extractor") return [t("holoMachine.storeFull"), C.amber];
-  if (m.type === "pump") return [t("holoMachine.tankFull"), C.amber];
+  if (m.type.startsWith("pump")) return [t("holoMachine.tankFull"), C.amber];
   const c = cycleOf(m);
   const picks = m.type === "assembler" || m.type === "manufacturer";
   if (!c) return [t(picks ? "holoMachine.pickRecipe" : "holoMachine.noOre"), C.amber];
@@ -62,6 +66,10 @@ function consumerStatus(m: MachineState, net: NetworkStats, wired: boolean): [st
 
 /** `flowing`: items ride its belts or water its pipes (what tells a splitter, merger or pipe support at work). */
 function status(m: MachineState, net: NetworkStats, wired: boolean, flowing: boolean): [string, string] {
+  if (m.working && (isGenerator(m) || isPole(m) || m.type === "hydro" || m.type === "solar")) {
+    const warning = gridWarning(net);
+    if (warning) return warning;
+  }
   if (isLab(m.type))
     return [
       (diagnosis(m) ?? t(m.working ? "holoMachine.running" : "holoMachine.standby")).toUpperCase(),
@@ -141,11 +149,11 @@ export function header(c: HoloContext, m: MachineState, net: NetworkStats) {
   ui.text(text, 56, 195, { size: 24, bold: true, color });
 }
 
-export function rows(c: HoloContext, list: Array<[string, string]>, y0: number) {
-  list.forEach(([k, v], i) => {
+export function rows(c: HoloContext, list: Array<[string, string, string?]>, y0: number) {
+  list.forEach(([k, v, color], i) => {
     const y = y0 + i * 30;
     c.ui.text(k, 36, y, { size: 15, color: C.dim });
-    c.ui.text(v, 632, y, { size: 16, bold: true, align: "right" });
+    c.ui.text(v, 632, y, { size: 16, bold: true, align: "right", color: color ?? C.text });
     c.ui.fill(36, y + 14, 596, 1, C.faint);
   });
 }
@@ -160,11 +168,11 @@ export function powerBlock(c: HoloContext, m: MachineState, net: NetworkStats, y
   }
   ui.text(netLine(net), 36, y + 30, { size: 17 });
   const kw = t("holoMachine.powerUse", {
-    used: Math.round(net.usedKW),
-    cap: net.capacityKW,
+    used: Math.round(net.demandKW),
+    cap: Math.round(net.capacityKW),
     draw: Math.round(drawOf(m)),
   });
-  ui.text(kw, 36, y + 58, { size: 16, color: C.dim });
+  ui.text(kw, 36, y + 58, { size: 16, color: gridColor(net) });
 }
 
 /** Right column: this machine's cables (each can be removed) and the button to run a new one. */

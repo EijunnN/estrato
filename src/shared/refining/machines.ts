@@ -52,10 +52,12 @@ export const wasteFull = (m: { type: MachineType; output: Partial<Record<ItemId,
 
 /** What a power machine burns (the generator's fuels for everything but the reactor). */
 export const fuelsFor = (type: MachineType): ItemId[] =>
-  type === "fusion"
-    ? ["fusion_cell"]
-    : type === "annihilator"
-      ? ["antimatter"]
-      : type === "reactor"
-        ? REACTOR_FUELS
-        : FUELS;
+  type === "thermal"
+    ? ["coal"]
+    : type === "fusion"
+      ? ["fusion_cell"]
+      : type === "annihilator"
+        ? ["antimatter"]
+        : type === "reactor"
+          ? REACTOR_FUELS
+          : FUELS;

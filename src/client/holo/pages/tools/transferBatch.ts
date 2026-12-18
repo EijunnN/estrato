@@ -33,6 +33,7 @@ export const BATCH_TYPES: ReadonlySet<MachineType> = new Set<MachineType>([
   "storage4",
   "assembler",
   "turbine",
+  "thermal",
   "refinery",
   "reactor",
   "fusion",

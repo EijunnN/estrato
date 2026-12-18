@@ -141,7 +141,12 @@ export function objectiveMet(id: ObjectiveId, w: CampaignWorld): boolean {
     case "compound":
       return has(w, working("assembler")) && [...w.structures].filter((s) => s.type === "foundation").length >= 4;
     case "steam":
-      return together(w, pipeGroups(w), is("pump"), working("turbine"));
+      return together(
+        w,
+        pipeGroups(w),
+        (m) => m.type.startsWith("pump"),
+        (m) => m.working && (m.type === "turbine" || m.type === "thermal"),
+      );
     case "toxic": {
       const masked = [...w.players].some((p) => !!p.gear.face);
       const titanium = has(w, (m) => m.type === "extractor" && m.ore === "titanium_ore");

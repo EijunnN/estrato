@@ -122,7 +122,8 @@ function valid(p: Blueprint) {
   if (
     !p.pipes.every(
       (l) =>
-        keys(l, ports) &&
+        keys(l, `${ports} grade`) &&
+        (l.grade === undefined || l.grade === 1 || l.grade === 2 || l.grade === 3 || l.grade === 4) &&
         link(l) &&
         l.fromPort === 0 &&
         l.toPort === 0 &&

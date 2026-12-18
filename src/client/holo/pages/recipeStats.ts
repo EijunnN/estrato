@@ -25,8 +25,8 @@ export function stats(id: ItemId): Array<[string, string]> {
         ? [t("holoPagesMore.statWater"), t("holoPagesMore.waterRate", { n: m.rate * 60 })]
         : [t("holoPagesMore.statTank"), `${m.capacity} u.`],
     ];
-  if (type === "extractor" || type === "pump") {
-    const pump = type === "pump";
+  if (type === "extractor" || type.startsWith("pump")) {
+    const pump = type.startsWith("pump");
     return [
       [t("holoPagesMore.statDraw"), `${m.drawKW} kW`],
       pump

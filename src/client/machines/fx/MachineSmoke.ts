@@ -17,20 +17,13 @@ const DUST: Record<string, readonly [number, number, number]> = {
   copper_ore: [0.33, 0.45, 0.4],
 };
 const ROCK = [0.45, 0.42, 0.38] as const;
-
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const _p = puff();
 const vent = new THREE.Vector3(0, 8, 0),
   frost = new THREE.Vector3(0, 5.7, -0.95);
 
-/**
- * Smoke and sparks from working machines: the generator's dark exhaust (more and
- * bigger the harder it is drawn), the smelter's warm smoke and rising embers, the
- * extractor's mineral dust at the auger, and a spray of hot sparks each time the
- * assembler's press lands, the turbine's tall white steam column, the reactor's huge one and the refinery's stack. Two fixed pools; each machine emits at its own rate,
- * only while working and in range, and its column drifts away on its own when it stops.
- * Placed machines only: build ghosts and holograms never smoke.
- */
+const stacks = [-4.8, 4.8].map((x) => new THREE.Vector3(x, 23.9, -4.88));
+/** Two fixed pools for nearby working machines. */
 export class MachineSmoke {
   readonly group = new THREE.Group();
   private readonly smoke = new ParticleCloud(512, "smoke", 0.9);
@@ -46,6 +39,7 @@ export class MachineSmoke {
     for (const { state: m, view } of this.machines.placed.values()) {
       if (!m.working) {
         this.owed.delete(m.id);
+        if (m.type === "thermal") this.owed.delete(-m.id);
         continue;
       }
       const dx = m.x - eye.x;
@@ -60,6 +54,7 @@ export class MachineSmoke {
       else if (m.type === "assembler" && view.struck) this.strike(m, y0);
       else if (m.type === "cooling_tower" || m.type === "cryostat")
         this.steam(m, y0, dt * lod, m.type === "cryostat" ? frost : vent, m.type === "cryostat" ? 0.42 : 1.45);
+      else if (m.type === "thermal") for (const stack of stacks) this.steam(m, y0, dt * lod, stack, 1.6);
       else if (m.type === "turbine") this.steam(m, y0, dt * lod, MACHINE_ANCHORS.turbineSteam, 1);
       else if (m.type === "reactor") this.steam(m, y0, dt * lod, REFINING_ANCHORS.reactorSteam, 2.2);
       else if (m.type === "refinery") this.steam(m, y0, dt * lod * 0.6, REFINING_ANCHORS.refineryStack, 0.7);
@@ -95,7 +90,6 @@ export class MachineSmoke {
       tint(g * 1.06, g, g * 0.9, 0.5, 0.25, 0.35);
       this.smoke.emit(_p);
     }
-    // An ember now and then, carried up by the hot air and burning out on the way.
     if (Math.random() < dt * 3.1) {
       place(m, y0, MACHINE_ANCHORS.smelterSmoke, 0.12);
       shoot(rnd(-0.3, 0.3), rnd(1.8, 3), rnd(-0.3, 0.3), rnd(1.2, 2.2), rnd(0.14, 0.22), 0.03);
@@ -128,7 +122,11 @@ export class MachineSmoke {
   /** Steam from a stack (`at`), `big` times a turbine's: bright white billows rising fast, more with load. */
   private steam(m: MachineState, y0: number, dt: number, at: THREE.Vector3, big: number) {
     const load = m.type === "refinery" ? 0.5 : Math.max(0.2, m.load);
-    for (let n = this.due(m.id, (5 + 8 * load) * Math.sqrt(big), dt); n > 0; n--) {
+    for (
+      let n = this.due(m.type === "thermal" && at.x < 0 ? -m.id : m.id, (5 + 8 * load) * Math.sqrt(big), dt);
+      n > 0;
+      n--
+    ) {
       place(m, y0, at, 0.25 * big);
       const w = rnd(0.88, 0.96);
       const up = (rnd(2.6, 3.4) + 1.4 * load) * Math.sqrt(big);

@@ -42,8 +42,7 @@ export const TECHS: TechDef[] = [
   {
     id: "steam",
     name: "Energía a Vapor",
-    description:
-      "Bombas de agua, tuberías y turbinas de vapor de 720 kW que sacan el doble de energía de cada combustible.",
+    description: "Bombas y tuberías Mk.1 y Mk.2, turbina de vapor de 720 kW y central termoeléctrica de 1,8 MW.",
     requires: ["assembly"],
     cost: { steel_beam: 20, circuit: 15, copper_ingot: 30 },
     col: 2,
@@ -132,7 +131,7 @@ export const TECHS: TechDef[] = [
     id: "nuclear",
     name: "Energía Nuclear",
     description:
-      "Barras nucleares de uranio en la refinería y el reactor de 3 MW refrigerado por agua. Ojo: el uranio y el reactor en marcha son radiactivos.",
+      "Barras nucleares, reactor de 3 MW, bomba y tubería Mk.3. El uranio y el reactor activo son radiactivos.",
     requires: ["orbital_link", "refining"],
     cost: { polymer: 40, titanium_ingot: 40, circuit: 35, power_cell: 15 },
     col: 4,
@@ -172,7 +171,7 @@ export const TECHS: TechDef[] = [
   {
     id: "energy",
     name: "Revolución energética",
-    description: "Inicia la fase 6 en el Nexo para desbloquear fusión y antimateria.",
+    description: "Inicia la fase 6 en el Nexo para desbloquear fusión, antimateria, bomba y tubería Mk.4.",
     requires: ["physics"],
     cost: {},
     col: 1,

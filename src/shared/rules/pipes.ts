@@ -1,3 +1,4 @@
+import { freeSlot, type Grade, outlets, pipeItem, type Slots } from "../../shared/hydraulics/lines";
 import { WORLD } from "../data/constants";
 import { MACHINES } from "../data/machines";
 import { t } from "../i18n/t";
@@ -22,7 +23,7 @@ type End = Pick<MachineState, "id" | "type" | "x" | "z" | "rot" | "y"> &
   Partial<Pick<MachineState, "recipe" | "fluid">>;
 
 export type PipeCheck =
-  | { ok: true; path: BeltPath; cost: number }
+  | { ok: true; path: BeltPath; cost: number; slots: Slots }
   | { ok: false; reason: string; path: BeltPath | null; cost: number };
 
 export const pipeCost = (meters: number) => Math.max(1, Math.ceil(meters / PIPE.METERS_PER_ITEM));
@@ -43,8 +44,8 @@ export function pipeLinksOf(id: number, pipes: Iterable<PipeState>): number {
  * Where a pipe joins `m` in the world (null if it takes none): its flange, facing
  * the way it was modeled, or a support's ring, facing whatever is at `toward`.
  */
-export function pipeEnd(m: End, world: Heightfield, toward: { x: number; z: number }): PortEnd | null {
-  const port = MACHINES[m.type].pipePort;
+export function pipeEnd(m: End, world: Heightfield, toward: { x: number; z: number }, slot?: number): PortEnd | null {
+  const port = outlets(m.type)[slot ?? 0];
   if (!port) return null;
   const end = portWorld(m, { kind: "out", ...port, yaw: port.yaw ?? 0 }, machineGroundY(m, world));
   if (port.yaw !== undefined) return end;
@@ -53,9 +54,15 @@ export function pipeEnd(m: End, world: Heightfield, toward: { x: number; z: numb
 }
 
 /** Both ends of a pipe from `a` to `b`; for a 90° one (`style` "straight"), a support's ring squares up with the run. */
-function pipeEnds(a: End, b: End, world: Heightfield, style?: RouteStyle): [PortEnd, PortEnd] | null {
-  const A = pipeEnd(a, world, b);
-  const B = pipeEnd(b, world, a);
+function pipeEnds(
+  a: End,
+  b: End,
+  world: Heightfield,
+  style?: RouteStyle,
+  slots: Slots = {},
+): [PortEnd, PortEnd] | null {
+  const A = pipeEnd(a, world, b, slots.aSlot);
+  const B = pipeEnd(b, world, a, slots.bSlot);
   if (!A || !B || style !== "straight") return A && B ? [A, B] : null;
   const [fa, fb] = [a, b].map((m) => MACHINES[m.type].pipePort?.yaw === undefined);
   const sa = fa ? squareFacing(A, B, !!fb) : A;
@@ -63,9 +70,18 @@ function pipeEnds(a: End, b: End, world: Heightfield, style?: RouteStyle): [Port
 }
 
 /** The pipe between two machines, as client and server both draw and measure it (null if one takes no pipe). */
-export function pipePath(a: End, b: End, world: Heightfield, style?: RouteStyle): BeltPath | null {
-  const ends = pipeEnds(a, b, world, style);
-  return ends ? routePath(ends[0], ends[1], overWater(world), style) : null;
+export function pipePath(
+  a: End,
+  b: End,
+  world: Heightfield,
+  style?: RouteStyle,
+  slots: Slots & { grade?: Grade } = {},
+): BeltPath | null {
+  const ends = pipeEnds(a, b, world, style, slots);
+  const ground = overWater(world);
+  // Belt routing already leaves 35 cm. Reserve another 40 cm for Mk.4 collars.
+  const bed = slots.grade === 4 ? { height: (x: number, z: number) => ground.height(x, z) + 0.4 } : ground;
+  return ends ? routePath(ends[0], ends[1], bed, style) : null;
 }
 
 /** Where a pipe support aimed at (x, z) goes on from `from` (a 90° one lands square with its flange's axes). */
@@ -99,6 +115,7 @@ export function checkPipe(
   extra = 0,
   fluid?: (id: number) => FluidKind | null,
   style?: RouteStyle,
+  grade: Grade = 1,
 ): PipeCheck {
   let path: BeltPath | null = null;
   let cost = 0;
@@ -106,14 +123,16 @@ export function checkPipe(
   if (a.id === b.id) return fail(t("rules.pickOtherMachine"));
   const dry = [a, b].find((m) => !MACHINES[m.type].pipePort);
   if (dry) return fail(t("rules.noPipe", { name: MACHINES[dry.type].name }));
-  const [A, B] = pipeEnds(a, b, world, style) as [PortEnd, PortEnd];
+  const list = [...pipes];
+  const slots = { aSlot: freeSlot(a, b, list), bSlot: freeSlot(b, a, list) };
+  const [A, B] = pipeEnds(a, b, world, style, slots) as [PortEnd, PortEnd];
   const span = Math.hypot(B.x - A.x, B.z - A.z);
-  const square = style === "straight" ? pipePath(a, b, world, style) : null;
+  const square = style === "straight" ? pipePath(a, b, world, style, { ...slots, grade }) : null;
   if (span <= PIPE.MAX_SPAN * 2) {
-    path = square ?? pipePath(a, b, world);
+    path = square ?? pipePath(a, b, world, undefined, { ...slots, grade });
     cost = path ? pipeCost(path.length) : 0;
   }
-  const list = [...pipes];
+
   if (list.some((p) => (p.a === a.id && p.b === b.id) || (p.a === b.id && p.b === a.id)))
     return fail(t("rules.alreadyLinked"));
   const fa = fluid?.(a.id) ?? fluidOf(a);
@@ -132,7 +151,11 @@ export function checkPipe(
   } else if (A.dx * ux + A.dz * uz < -0.1) return fail(t("rules.flangeFacesAway", { name: MACHINES[a.type].name }));
   else if (-(B.dx * ux + B.dz * uz) < -0.1) return fail(t("rules.flangeFacesAway", { name: MACHINES[b.type].name }));
   if (!path || path.slope > PIPE.MAX_SLOPE) return fail(t("rules.pipeTooSteep"));
-  const have = inv.pipe ?? 0;
+  const have = inv[pipeItem(grade)] ?? 0;
+  if (grade !== 1 && extra) {
+    if ((inv.pipe ?? 0) < extra) return fail(t("rules.needPipes", { need: extra, have: inv.pipe ?? 0 }));
+    extra = 0;
+  }
   if (have < cost + extra) return fail(t("rules.needPipes", { need: cost + extra, have }));
-  return { ok: true, path, cost };
+  return { ok: true, path, cost, slots };
 }

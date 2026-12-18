@@ -63,7 +63,7 @@ export type HoloAction =
   | { t: "lay"; from: number | null; port: number | null; tier?: BeltTier }
   | { t: "unbelt"; belt: number }
   /** Start laying water pipe (from a pump, turbine or support, or pick the start in the world). */
-  | { t: "pipe"; from: number | null }
+  | { t: "pipe"; from: number | null; grade?: import("../../shared/hydraulics/lines").Grade }
   | { t: "unpipe"; pipe: number }
   /** Start laying railway track (from a station or pillar, or pick the start in the world). */
   | { t: "track"; from: number | null }

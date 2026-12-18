@@ -123,7 +123,7 @@ export class WireMode {
     if (target?.kind === "machine") this.machines.port(target.id, this.b);
     else if (target?.kind === "pole")
       this.b
-        .set(target.x, this.ground.height(target.x, target.z), target.z)
+        .set(target.x, target.y ?? this.ground.height(target.x, target.z), target.z)
         .add(target.pole === "pole" ? MACHINE_ANCHORS.polePort : MACHINE_ANCHORS.towerPort);
     else this.b.copy(this.o).addScaledVector(this.d, 3).y -= 0.6;
     this.draw(target, maxSpan(from, from));
@@ -155,7 +155,7 @@ export class WireMode {
     this.camera.getWorldDirection(this.d);
     if (!place.ok)
       return { kind: "pole", pole, x: place.x, z: place.z, check: { ...check, ok: false, reason: place.reason } };
-    return { kind: "pole", pole, x: place.x, z: place.z, check };
+    return { kind: "pole", pole, x: place.x, z: place.z, y: place.y, check };
   }
 
   private draw(target: Target | null, span: number) {
@@ -167,13 +167,20 @@ export class WireMode {
     if (this.rebuildIn <= 0) {
       this.rebuildIn = 1 / 30;
       this.preview.geometry.dispose();
-      this.preview.geometry = hangCable(this.a, this.b, 0.045, this.ground, this.machines.floors).geometry;
+      this.preview.geometry = hangCable(
+        this.a,
+        this.b,
+        0.045,
+        this.ground,
+        this.machines.floors,
+        this.machines.sites,
+      ).geometry;
     }
     // Already wired: the real cable is there, no need for a red copy over it.
     this.preview.visible = !(target && !target.check.ok && target.check.reason === t("rules.alreadyLinked"));
     this.showGhost(target?.kind === "pole" ? target.pole : null);
     if (this.ghost && target?.kind === "pole") {
-      this.ghost.group.position.set(target.x, this.ground.height(target.x, target.z) + 0.02, target.z);
+      this.ghost.group.position.set(target.x, (target.y ?? this.ground.height(target.x, target.z)) + 0.02, target.z);
       this.ghost.apply({ working: target.check.ok, powered: true, fill: 0, load: 0 }, 1 / 60);
     }
   }

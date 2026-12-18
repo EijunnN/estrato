@@ -1,10 +1,12 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { type Grade, pipeRadius } from "../../shared/hydraulics/lines";
 import type { BeltPath, Heightfield, Vec3 } from "../../shared/rules/beltCurve";
+import { superconducting } from "./superconducting";
 
 /** Pipe radius and its bolted flanges' (m): they mate with the 0.3 m flanges of pumps, tanks, refineries, turbines and reactors. */
-export const PIPE_R = 0.25;
-const FLANGE_R = 0.38;
+export const PIPE_R = pipeRadius(1);
+
 /** A pipe support's hub (pipeHub.ts) reaches this far from its center: a pipe's flange sits on its drum. */
 export const HUB_R = 0.36;
 /** Spacing of the fluid rings and of the stilts (m). */
@@ -33,7 +35,9 @@ function collar(p: Vec3, t: Vec3, r: number, h: number, segments = 16, r2 = r): 
  * A bolted flange where the pipe ends at `end` (`inward`: along the pipe, away from the machine), its face `face` m
  * in from the end (0 on a machine's flange, HUB_R on a support's hub): the disc, a tapered weld neck and 8 bolts.
  */
-function flange(out: THREE.BufferGeometry[], end: Vec3, inward: Vec3, face: number) {
+function flange(out: THREE.BufferGeometry[], end: Vec3, inward: Vec3, face: number, r: number) {
+  const PIPE_R = r,
+    FLANGE_R = Math.max(0.38, r + 0.12);
   out.push(collar(ahead(end, inward, face + 0.09), inward, FLANGE_R, 0.18, 26));
   out.push(collar(ahead(end, inward, face + 0.3), inward, PIPE_R + 0.07, 0.26, 20, PIPE_R + 0.015));
   const side = new THREE.Vector3(inward.x, inward.y, inward.z).cross(UP);
@@ -75,16 +79,20 @@ export function pipeGeometry(
   path: BeltPath,
   ground: Heightfield,
   hubs: { a: boolean; b: boolean } = { a: false, b: false },
+  grade: Grade = 1,
 ): THREE.BufferGeometry {
+  const PIPE_R = pipeRadius(grade);
+  const bands: THREE.BufferGeometry[] = [];
   const curve = new THREE.CatmullRomCurve3(path.points.map((p) => vec(p)));
+  if (grade === 4) return superconducting(curve, ground, hubs);
   const segs = Math.max(8, Math.ceil(path.length * 3));
   const steel: THREE.BufferGeometry[] = [new THREE.TubeGeometry(curve, segs, PIPE_R, 16, false)];
   const first = path.points[0] as Vec3;
   const last = path.points[path.points.length - 1] as Vec3;
   const t0 = path.tangents[0] ?? UP;
   const t1 = path.tangents[path.tangents.length - 1] ?? UP;
-  flange(steel, first, t0, hubs.a ? HUB_R : 0);
-  flange(steel, last, { x: -t1.x, y: -t1.y, z: -t1.z }, hubs.b ? HUB_R : 0);
+  flange(steel, first, t0, hubs.a ? HUB_R : 0, PIPE_R);
+  flange(steel, last, { x: -t1.x, y: -t1.y, z: -t1.z }, hubs.b ? HUB_R : 0, PIPE_R);
   for (let d = STILT_EVERY; d < path.length - 1.5; d += STILT_EVERY) {
     const { p, t } = along(path, d);
     const floor = ground.height(p.x, p.z);
@@ -98,13 +106,19 @@ export function pipeGeometry(
   const blue: THREE.BufferGeometry[] = [new THREE.TubeGeometry(stripe, segs, 0.045, 6, false)];
   for (let d = RING_EVERY / 2 + 0.4; d < path.length - 0.8; d += RING_EVERY) {
     const { p, t } = along(path, d);
-    blue.push(collar(p, t, PIPE_R * 1.12, 0.15, 20));
+    blue.push(collar(p, t, PIPE_R + 0.024, 0.073, 20));
+    if (grade > 1) {
+      for (const sign of [-1, 1]) bands.push(collar(ahead(p, t, sign * 0.096), t, PIPE_R + 0.034, 0.058, 20));
+      if (grade === 3) steel.push(collar(p, t, PIPE_R + 0.012, 0.42, 12));
+    }
   }
+  if (grade > 1 && !bands.length) bands.push(collar(ahead(first, t0, 0.23), t0, PIPE_R + 0.05, 0.08));
   const parts = [
     mergeGeometries(steel.map((g) => g.toNonIndexed())),
     mergeGeometries(blue.map((g) => g.toNonIndexed())),
+    ...(bands.length ? [mergeGeometries(bands.map((g) => g.toNonIndexed()))] : []),
   ];
-  for (const g of [...steel, ...blue]) g.dispose();
+  for (const g of [...steel, ...blue, ...bands]) g.dispose();
   const out = mergeGeometries(
     parts.filter((g): g is THREE.BufferGeometry => !!g),
     true,

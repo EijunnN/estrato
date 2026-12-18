@@ -2,6 +2,7 @@ import { ITEMS, type ItemId, isItemId } from "../../../shared/data/items";
 import { MACHINES, type MachineType } from "../../../shared/data/machines";
 import { isFilterRule } from "../../../shared/data/ports";
 import { isGravity } from "../../../shared/gravity/catalog";
+import { grade } from "../../../shared/hydraulics/lines";
 import { t } from "../../../shared/i18n/t";
 import { LOGIC_TYPES } from "../../../shared/logic/logic";
 import { OVERCLOCKABLE } from "../../../shared/overclock/overclock";
@@ -44,10 +45,13 @@ import { batchBar, batchClick, batchCount } from "./tools/transferBatch";
 /** Ops that carry an item, and whether the player must have some of it. */
 const ITEM_OPS = { fuel: true, load: true, store: true, withdraw: false } as const;
 const isItemOp = (op: string): op is keyof typeof ITEM_OPS => Object.hasOwn(ITEM_OPS, op);
-/** Where a machine's pipe block goes under the preview (after its belts). */
 const PIPE_Y: Partial<Record<MachineType, number>> = {
   ...{
     pump: 434,
+    pump2: 434,
+    pump3: 434,
+    pump4: 434,
+    thermal: 560,
     fusion: 544,
     annihilator: 544,
     turbine: 544,
@@ -86,8 +90,8 @@ export const machinePage: Page = {
     else if (m.type === "smart_splitter") smartPanel(c, m);
     else if (m.type === "lift") liftPanel(c, m);
     else if (m.type === "assembler") assemblerPanel(c, m, net);
-    else if (m.type === "pump") pumpPanel(c, m, net);
-    else if (m.type === "turbine") turbinePanel(c, m, net);
+    else if (m.type.startsWith("pump")) pumpPanel(c, m, net);
+    else if (m.type === "thermal" || m.type === "turbine") turbinePanel(c, m, net);
     else if (isPlant(m.type)) plantPanel(c, m, m.type, net);
     else if (m.type === "pipe_support") pipeSupportPanel(c, m);
     else if (m.type === "nexus") nexusPanel(c);
@@ -116,6 +120,7 @@ export const machinePage: Page = {
     // Three or more mouths in compact rows: under the preview if the right column holds cables, else there.
     if (
       isLab(m.type) ||
+      m.type === "thermal" ||
       m.type === "assembler" ||
       m.type === "refinery" ||
       m.type === "manufacturer" ||
@@ -125,7 +130,6 @@ export const machinePage: Page = {
       portRows(c, m, 652, 434, 250);
     else if (MACHINES[m.type].ports.length > 2) portRows(c, m, 922, 448, 322);
     else beltPorts(c, m);
-    // Machines with pipes: under the preview (after their belts).
     const pipeY = PIPE_Y[m.type];
     if (pipeY) pipeBlock(c, m, 652, pipeY, 250);
   },
@@ -144,7 +148,7 @@ export const machinePage: Page = {
     if (id.startsWith("lay:"))
       return beltStock(c.inventory) > 0 ? { t: "lay", from: m, port: Number(id.slice(4)) } : null;
     if (id.startsWith("unbelt:")) return { t: "unbelt", belt: Number(id.slice(7)) };
-    if (id === "pipe") return (c.inventory.pipe ?? 0) > 0 ? { t: "pipe", from: m } : null;
+    if (id.startsWith("pipe:")) return { t: "pipe", from: m, grade: grade(Number(id.slice(5))) };
     if (id.startsWith("unpipe:")) return { t: "unpipe", pipe: Number(id.slice(7)) };
     if (id === "tree") {
       c.sel.page = "tech";

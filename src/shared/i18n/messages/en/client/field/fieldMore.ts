@@ -16,7 +16,7 @@ export const fieldMore: Messages<typeof es> = {
   ppNone: "{name}: takes no pipe",
   ppFrom: "Pipe from {name} · aim at another machine or the ground · {hint}",
   ppSpan: "{len} m · {cost} of {have} pipes",
-  ppSupport: "{word} and pipe · {span} (+1 support) · {hint} · {height}",
+  ppSupport: "{word} and pipe · {span} (+1 Mk.1) · {hint} · {height}",
   ppConnect: "Connect · {span} · {hint} · Right click to finish",
   ppRemove: "Remove pipe · returns {n} pipes",
   bbOrdered: "Blueprint ordered from the Construction Bots",

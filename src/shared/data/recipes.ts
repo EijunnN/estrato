@@ -1,4 +1,5 @@
 import { GRAVITY_RECIPES } from "../gravity/catalog";
+import { HYDRAULIC_RECIPES } from "../hydraulics/catalog";
 import { EN_CATEGORIES } from "../i18n/catalog/en/world/recipes/categories";
 import { localize } from "../i18n/localize";
 import { LOGIC_RECIPES } from "../logic/catalog";
@@ -15,11 +16,8 @@ import { POWER_RECIPES } from "./catalog/power";
 import { STRUCTURE_RECIPES } from "./catalog/structures";
 import type { ItemId } from "./items";
 import type { TechId } from "./tech";
-
 /** Fabrication recipes, grouped into the wrist computer's categories. Pure data. */
-
 export type RecipeCategory = "extraction" | "power" | "logistics" | "gear" | "building";
-
 export interface CategoryDef {
   id: RecipeCategory;
   name: string;
@@ -165,6 +163,7 @@ export const RECIPES: Recipe[] = [
     ...{ id: "pipe", tech: "steam", category: "logistics", output: "pipe", count: 2, seconds: 2 },
     inputs: { ferrite_ingot: 2, copper_ingot: 1 },
   },
+  ...HYDRAULIC_RECIPES,
   ...POWER_RECIPES,
   ...DRONE_RECIPES,
   ...TRAIN_RECIPES,

@@ -66,7 +66,7 @@ export class Belts {
       const known = this.laid.get(s.id);
       if (known) this.restyle(known, s);
       else this.waiting.set(s.id, s);
-      this.items.sync(s.id, s.items);
+      this.items.sync(s.id, s.items, s.length);
     }
     this.hangWaiting();
   }

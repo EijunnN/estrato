@@ -47,11 +47,20 @@ export class BeltItems {
   private time = 0;
 
   /** A belt's items from the server (head first): keep each one already shown (same id) where it is, add the new ones. */
-  sync(belt: number, items: BeltItem[]) {
+  sync(belt: number, items: BeltItem[], length = 0) {
     const prev = new Map((this.shown.get(belt) ?? []).map((s) => [s.id, s]));
+    // Snapshots arrive in batches. Start the newest isolated arrival at the mouth
+    // when it can catch up before the exit. Never rewind a loaded belt or a dense batch.
+    const tail = items.at(-1);
+    const before = items.at(-2);
+    const entering =
+      this.shown.has(belt) &&
+      tail &&
+      tail.d <= Math.min(BELT.ITEM_SPACING, length * 0.18) &&
+      (!before || before.d - tail.d > BELT.ITEM_SPACING + 0.01);
     const next = items.map((it): Shown => {
       const same = prev.get(it.id);
-      if (!same) return { id: it.id, item: it.item, d: it.d, target: it.d };
+      if (!same) return { id: it.id, item: it.item, d: entering && it === tail ? 0 : it.d, target: it.d };
       same.target = it.d;
       return same;
     });

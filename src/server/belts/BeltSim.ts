@@ -107,8 +107,9 @@ export class BeltSim {
   }
 
   private readonly outputs = new StorageOutputs();
-  /** Move everything along; returns belts to broadcast (batched). */
+  private readonly entry = new Map<number, number>();
   tick(dt: number): BeltState[] {
+    this.entry.clear();
     for (const b of this.all.values()) {
       const from = this.machines.all.get(b.from);
       const to = this.machines.all.get(b.to);
@@ -135,8 +136,7 @@ export class BeltSim {
     let moved = false;
     let limit = b.length;
     const move = flowSpeed(b) * dt;
-    // The head goes in during the tick that takes it to the end and the line follows its whole move, so a fast belt
-    // loses no room to the tick there either. Mergers take their input heads in turn, splitters hand out (routers.ts).
+    const blocked = !roomAtStart(b);
     const head = b.items[0];
     if (to.type !== "merger" && head && head.d + move >= b.length - 1e-6 && accept(to, head.item, this.research)) {
       b.items.shift();
@@ -153,6 +153,10 @@ export class BeltSim {
       }
       limit = it.d - BELT.ITEM_SPACING;
     }
+    // Only carry the fraction of this tick after the tail cleared the mouth.
+    // Older gaps belong to the previous items, including on deferred router outputs.
+    const extra = (b.items.at(-1)?.d ?? 0) - BELT.ITEM_SPACING;
+    if (blocked && extra > 1e-6) this.entry.set(b.id, extra);
     if (!hands(from) && roomAtStart(b)) {
       if (isStore(from.type) && (from.type !== "storage" || from.outlets)) {
         this.outputs.queue(from, from.type, b, to);
@@ -169,10 +173,8 @@ export class BeltSim {
     return moved;
   }
 
-  /** Preserve spacing even on fast belts. */
   private put(b: BeltState, item: ItemId) {
-    const tail = b.items.at(-1);
-    b.items.push({ id: this.nextItem++, item, d: tail ? Math.max(0, tail.d - BELT.ITEM_SPACING) : 0 });
+    b.items.push({ id: this.nextItem++, item, d: this.entry.get(b.id) ?? 0 });
   }
 
   /** Follow supports and routers to an accepting destination, avoiding cycles. */

@@ -26,7 +26,7 @@ export const EN_TECHS: Record<TechId, TechText> = {
   },
   steam: {
     name: "Steam Power",
-    description: "Water pumps, pipes and 720 kW steam turbines that get twice the energy out of every fuel.",
+    description: "Mk.1 and Mk.2 pumps and pipes, a 720 kW steam turbine and a 1.8 MW thermal plant.",
   },
   hazmat: {
     name: "Toxic Survival",
@@ -69,8 +69,7 @@ export const EN_TECHS: Record<TechId, TechText> = {
   },
   nuclear: {
     name: "Nuclear Power",
-    description:
-      "Uranium fuel rods in the refinery and the 3 MW water-cooled reactor. Careful: uranium and a running reactor are radioactive.",
+    description: "Fuel rods, a 3 MW reactor, Mk.3 pumps and pipes. Uranium and active reactors are radioactive.",
   },
   manufacturing: {
     name: "Advanced Manufacturing",
@@ -97,7 +96,7 @@ export const EN_TECHS: Record<TechId, TechText> = {
   },
   energy: {
     name: "Energy Revolution",
-    description: "Start phase 6 at the Nexus to unlock fusion and antimatter.",
+    description: "Start phase 6 at the Nexus to unlock fusion, antimatter, Mk.4 pumps and pipes.",
   },
   gravity: {
     name: "Gravity Engineering",

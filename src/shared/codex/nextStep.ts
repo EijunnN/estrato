@@ -22,7 +22,8 @@ export function nextStep(s: StepState): string {
   const { campaign: c, machines: ms, tech, inventory } = s;
   if (c.completed) return "";
   const goal = phaseDef(c).objectives.find((o) => !c.done.includes(o.id));
-  const find = (type: MachineType) => ms.find((m) => m.type === type);
+  const family = (type: MachineType) => (type.startsWith("pump") ? "pump" : type === "thermal" ? "turbine" : type);
+  const find = (type: MachineType) => ms.find((m) => family(m.type) === type);
   const place = (type: MachineType) =>
     t(inventory[MACHINES[type].item] ? "guide.placeHave" : "guide.placeMake", { name: MACHINES[type].name });
   const far =
@@ -38,7 +39,7 @@ export function nextStep(s: StepState): string {
     );
   };
   const joined = (links: Iterable<CableState> | undefined, a: MachineType, b: MachineType) => {
-    const ids = new Map(ms.map((m) => [m.id, m.type]));
+    const ids = new Map(ms.map((m) => [m.id, family(m.type)]));
     return networks(
       [...ids.keys()].filter((id): id is number => id !== undefined),
       links ?? [],

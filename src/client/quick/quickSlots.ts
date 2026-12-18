@@ -1,5 +1,6 @@
 import type { ItemId } from "../../shared/data/items";
 import { BELT_ITEM, type BeltTier, tierOf } from "../../shared/data/ports";
+import { type Grade, gradeOf, pipeItem } from "../../shared/hydraulics/lines";
 import type { Inventory } from "../../shared/net/protocol";
 import { Favorites } from "../control/Favorites";
 import { type Action, SLOTS } from "../core/Input";
@@ -11,7 +12,7 @@ export interface QuickModes {
   build: { item: ItemId | null; start(item: ItemId): void };
   raising: { item: ItemId | null; start(item: ItemId): void };
   laying: { active: boolean; tier: BeltTier; start(from: null, port: null, tier: BeltTier): void };
-  piping: { active: boolean; start(): void };
+  piping: { active: boolean; grade?: Grade; start(from?: null, grade?: Grade): void };
   wire: { active: boolean; start(): void };
   railway: { mode: { active: boolean; start(): void } };
 }
@@ -44,7 +45,7 @@ export class QuickSlots {
     if (m.build.item) return m.build.item;
     if (m.raising.item) return m.raising.item;
     if (m.laying.active) return BELT_ITEM[m.laying.tier];
-    if (m.piping.active) return "pipe";
+    if (m.piping.active) return pipeItem(m.piping.grade);
     if (m.railway.mode.active) return "rail";
     return m.wire.active ? "cable" : null;
   }
@@ -73,7 +74,7 @@ export class QuickSlots {
     else if (mode === "machine") m.build.start(item);
     else if (mode === "structure") m.raising.start(item);
     else if (mode === "belt") m.laying.start(null, null, tierOf(item) ?? 1);
-    else if (mode === "pipe") m.piping.start();
+    else if (mode === "pipe") m.piping.start(null, gradeOf(item));
     else if (mode === "wire") m.wire.start();
     else if (mode === "rail") m.railway.mode.start();
   }

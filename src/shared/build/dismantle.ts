@@ -1,3 +1,4 @@
+import { pipeItem } from "../../shared/hydraulics/lines";
 import type { ItemId } from "../data/items";
 import { MACHINES } from "../data/machines";
 import { BELT_ITEM, beltTier } from "../data/ports";
@@ -47,7 +48,7 @@ export function removal(site: Site, targets: Target[], ground: Heightfield) {
       if ("from" in line) {
         add(BELT_ITEM[beltTier(line.tier)], line.cost);
         for (const it of line.items) add(it.item);
-      } else add(kind, line.cost);
+      } else add(kind === "pipe" ? pipeItem(site.pipe.get(line.id)?.grade) : kind, line.cost);
     }
     const support = { cable: null, belt: "support", pipe: "pipe_support", rail: "rail_pillar" }[kind];
     for (const id of supports) {

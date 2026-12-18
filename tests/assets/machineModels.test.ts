@@ -20,7 +20,14 @@ const script = (type: string) =>
 const NAMES = Object.values(MACHINE_PARTS).flat();
 
 test("machines.glb and gravity.glb hold every machine part with the attributes the shaders read", async () => {
-  const lib = await readGlbs([PATH, GRAVITY, HORIZON, "assets/machines/storage.glb", "assets/machines/hydro.glb"]);
+  const lib = await readGlbs([
+    PATH,
+    GRAVITY,
+    HORIZON,
+    "assets/machines/storage.glb",
+    "assets/machines/hydro.glb",
+    "assets/machines/hydraulics.glb",
+  ]);
   expect(NAMES.filter((n) => !lib(n).nodes.some((node) => node.name === n))).toEqual([]);
   for (const name of NAMES.filter((n) => !isScreen(n)))
     expect(attributesOf(lib(name), name)).toEqual(expect.arrayContaining(["NORMAL", "COLOR_0", "_ROUGH", "_METAL"]));
@@ -61,7 +68,14 @@ test("Rover chassis, operator tint and tyre contact radius match the driving rig
 });
 
 test("every powered or storing machine has a status display with UVs for its canvas", async () => {
-  const lib = await readGlbs([PATH, GRAVITY, HORIZON, "assets/machines/storage.glb", "assets/machines/hydro.glb"]);
+  const lib = await readGlbs([
+    PATH,
+    GRAVITY,
+    HORIZON,
+    "assets/machines/storage.glb",
+    "assets/machines/hydro.glb",
+    "assets/machines/hydraulics.glb",
+  ]);
   const screens = NAMES.filter(isScreen);
   expect(screens.sort()).toEqual([
     "accelerator_screen",
@@ -140,7 +154,14 @@ test("pipe ports in machines.ts sit on the flanges and hubs modeled in the Blend
 test("heavy bodies carry compact LODs with the same silhouette and industrial channels", async () => {
   expect(Bun.file(PATH).size).toBeLessThan(8_500_000);
   expect(Bun.file(GRAVITY).size).toBeLessThan(3_000_000);
-  const lib = await readGlbs([PATH, GRAVITY, HORIZON, "assets/machines/storage.glb", "assets/machines/hydro.glb"]);
+  const lib = await readGlbs([
+    PATH,
+    GRAVITY,
+    HORIZON,
+    "assets/machines/storage.glb",
+    "assets/machines/hydro.glb",
+    "assets/machines/hydraulics.glb",
+  ]);
   function triangles(name: string) {
     const gltf = lib(name);
     const index = gltf.nodes.find((n) => n.name === name)?.mesh;

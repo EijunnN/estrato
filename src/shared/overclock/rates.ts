@@ -15,7 +15,7 @@ export interface Rate {
 export function ratePerMin(m: MachineState): Rate | null {
   const speed = speedMult(m);
   if (m.type === "extractor") return { amount: MACHINES.extractor.rate * 60 * speed, unit: "/min", item: m.ore };
-  if (m.type === "pump" || m.type === "gas_collector")
+  if (m.type.startsWith("pump") || m.type === "gas_collector")
     return { amount: MACHINES[m.type].rate * 60 * speed, unit: "L/min", item: null };
   const c = MAKERS.has(m.type) ? cycleOf(m) : undefined;
   return c ? { amount: (c.makes[1] * 60 * speed) / c.seconds, unit: "/min", item: c.makes[0] } : null;

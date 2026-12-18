@@ -3,8 +3,10 @@ import { MACHINES } from "../../../shared/data/machines";
 import { t } from "../../../shared/i18n/t";
 import type { MachineState } from "../../../shared/net/protocol";
 import { powerText } from "../../../shared/physics/energy";
+import type { NetworkStats } from "../../../shared/rules/network";
 import type { MachineLook } from "../MachineView";
 import { duration, type ScreenFace, type Tone } from "../machineStatus";
+import { gridLoad } from "./gridLoad";
 
 const pct = (share: number) => `${Math.round(Math.max(0, Math.min(1, share)) * 100)} %`;
 
@@ -18,7 +20,7 @@ export function powerLook(m: MachineState): MachineLook {
 const units = (inv: MachineState["fuel"]) => Object.values(inv).reduce((n, v) => n + (v ?? 0), 0);
 
 /** A generator's display: its state, output in kW, the fuel left and how long it lasts (and the water, if it uses any). */
-export function generatorFace(m: MachineState): ScreenFace {
+export function generatorFace(m: MachineState, net?: NetworkStats): ScreenFace {
   const def = MACHINES[m.type];
   const kw = Math.round(m.load * def.outputKW);
   const left = units(m.fuel);
@@ -39,6 +41,17 @@ export function generatorFace(m: MachineState): ScreenFace {
         ]
       : [];
   const note = t("fieldUi.faceFuelNote", { left, rest });
+  const grid = net && m.working && m.powered ? gridLoad(net) : undefined;
+  if (grid?.status)
+    return {
+      tone: grid.tone,
+      status: grid.status,
+      rows,
+      big: powerText(kw, def.outputKW),
+      side: grid.short,
+      bar: m.load,
+      note: `${t("holoMachineMore.rGrid")} · ${grid.value}`,
+    };
   return { tone, status, rows, big: powerText(kw, def.outputKW), side: "", bar: m.load, note };
 }
 

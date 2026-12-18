@@ -81,7 +81,7 @@ export function wantsPower(m: MachineState): boolean {
   if (m.standby) return false; // paused by a player
   if (m.type === "extractor") return m.stored < MACHINES.extractor.capacity;
   // Pumps and gas collectors idle once what they pumped has nowhere to go.
-  if (m.type === "pump" || m.type === "gas_collector") return m.water < MACHINES[m.type].capacity;
+  if (m.type.startsWith("pump") || m.type === "gas_collector") return m.water < MACHINES[m.type].capacity;
   // A sending port draws while its drone flies or charges on the pad.
   if (m.type === "drone_port")
     return m.droneMode !== "receive" && !!m.hasDrone && (m.droneStatus === "away" || (m.recharge ?? 0) > 0);
@@ -105,7 +105,7 @@ export function runConsumer(
     m.stored = Math.min(MACHINES.extractor.capacity, m.stored + MACHINES.extractor.rate * factor * dt);
     return Math.floor(m.stored) !== before;
   }
-  if (m.type === "pump" || m.type === "gas_collector") {
+  if (m.type.startsWith("pump") || m.type === "gas_collector") {
     const def = MACHINES[m.type];
     const before = Math.floor(m.water);
     m.water = Math.min(def.capacity, m.water + def.rate * factor * dt);

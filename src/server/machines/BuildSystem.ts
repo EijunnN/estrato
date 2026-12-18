@@ -5,6 +5,7 @@ import { beltTier, liftFloors } from "../../shared/data/ports";
 import { RECIPE_BY_ID } from "../../shared/data/recipes";
 import { floorTop } from "../../shared/data/structures";
 import { techDone } from "../../shared/data/tech";
+import { grade } from "../../shared/hydraulics/lines";
 import { t } from "../../shared/i18n/t";
 import type { ClientMsg } from "../../shared/net/protocol";
 import type { TrainClientMsg } from "../../shared/net/trainMsgs";
@@ -30,7 +31,7 @@ import { WireSystem } from "./WireSystem";
 
 const KINDS = [
   ...["build", "ghost", "mark", "machine", "chop", "wire", "wirePole", "unwire", "belt", "beltSupport"],
-  ...["unbelt", "upgradeBelt", "belt_take", "pipe", "pipeSupport", "unpipe", "structure", "unstructure"],
+  ...["unbelt", "upgradeBelt", "belt_take", "pipe", "pipeSupport", "upgradePipe", "unpipe", "structure", "unstructure"],
   ...["structure_zoop", "drone"],
 ] as const;
 
@@ -109,9 +110,11 @@ export class BuildSystem {
     else if (msg.t === "upgradeBelt" && finite(msg.belt)) this.laying.upgrade(p, msg.belt, msg.tier);
     else if (msg.t === "belt_take" && finite(msg.id))
       this.laying.take(p, msg.id, finite(msg.itemId) ? msg.itemId : undefined);
-    else if (msg.t === "pipe" && finite(msg.a, msg.b)) this.piping.pipe(p, msg.a, msg.b, styleOf(msg.style));
+    else if (msg.t === "pipe" && finite(msg.a, msg.b))
+      this.piping.pipe(p, msg.a, msg.b, styleOf(msg.style), grade(msg.grade));
+    else if (msg.t === "upgradePipe" && finite(msg.pipe)) this.piping.upgrade(p, msg.pipe, grade(msg.grade));
     else if (msg.t === "pipeSupport" && finite(msg.from, msg.x, msg.z))
-      this.piping.support(p, msg.from, msg.x, msg.z, supportOf(msg));
+      this.piping.support(p, msg.from, msg.x, msg.z, supportOf(msg), grade(msg.grade));
     else if (msg.t === "unpipe" && finite(msg.pipe)) this.piping.unpipe(p, msg.pipe);
     else if (this.structures.handles(msg)) this.structures.handle(p, msg);
     else if (msg.t === "drone") this.drones.handle(p, msg);

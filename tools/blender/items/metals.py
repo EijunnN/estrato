@@ -89,15 +89,42 @@ def circuit():
     return p.build("item_circuit", 0.04, rays=12)
 
 
-def pipe():
+def pipe(tier=1):
     """A length of steel pipe lying along +Z, a flange at each end and a blue band in the middle."""
     p = Part()
-    r, length = 0.055, 0.42
+    r, length = 0.055 + .014*(tier-1), 0.42
     p.add(cyl(r, r, length, at(0, r + 0.02, 0, rx=math.pi / 2), segs=16, bevel=0.003), PIPE)
     for z in (-length / 2, length / 2):
         p.add(cyl(r + 0.02, r + 0.02, 0.03, at(0, r + 0.02, z, rx=math.pi / 2), segs=16, bevel=0.004), PIPE)
     p.add(cyl(r + 0.005, r + 0.005, 0.05, at(0, r + 0.02, 0, rx=math.pi / 2), segs=16, bevel=0.0), WATER)
-    return p.build("item_pipe", 0.04, rays=12)
+    for s in (-1,1):
+        for k in range(tier-1):
+            p.add(cyl(r+.009,r+.009,.025,at(0,r+.02,s*(.113+k*.053),rx=math.pi/2),segs=18),WATER if tier==2 else mat("#ff8710"))
+    return p.build("item_pipe"+(str(tier) if tier>1 else ""), 0.04, rays=12)
+
+
+def superconducting_pipe():
+    p = Part()
+    white = mat("#e8e8e4", rough=.32, metal=.42)
+    orange = mat("#ff910a", rough=.34, metal=.65)
+    def drum(z, r, h, finish):
+        p.add(cyl(r, r, h, at(0,.122,z,rx=math.pi/2), segs=20),finish)
+    drum(0,.101,.4,white)
+    for s in (-1,1):
+        drum(s*.15,.12,.086,BEAM_DARK)
+        drum(s*.15,.122,.018,NEON)
+        drum(s*.21,.116,.032,PIPE)
+        drum(s*.226,.086,.004,BAND)
+        for k in range(8):
+            a=k*math.pi/4
+            x,y=math.cos(a),math.sin(a)
+            p.add(cyl(.008,.008,.012,at(.1*x,.122+.1*y,s*.229,rx=math.pi/2),segs=6),BEAM_DARK)
+            if k%2==0:
+                p.add(box(.029,.033,.062,at(.12*x,.122+.12*y,s*.15)),orange)
+        p.add(box(.012,.036,.217,at(s*.101,.122,0)),BAND)
+        p.add(box(.006,.011,.11,at(s*.108,.122,0)),NEON)
+        p.add(cyl(.009,.009,.246,at(s*.089,.057,0,rx=math.pi/2),segs=8),PIPE)
+    return p.build("item_pipe4",.04,rays=12)
 
 
 def belt2():
@@ -119,4 +146,4 @@ def belt2():
 
 
 def build_all():
-    return [copper_ore(), copper_ingot(), steel_beam(), circuit(), pipe(), belt2()]
+    return [copper_ore(), copper_ingot(), steel_beam(), circuit(), pipe(), pipe(2), pipe(3), superconducting_pipe(), belt2()]

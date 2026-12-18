@@ -57,11 +57,12 @@ function usesOf(id: ItemId) {
   const role = (label: string, detail: string, item?: ItemId) => uses.push({ kind: "role", label, detail, item });
   if (Object.hasOwn(goods, id)) role(t("codex.roleOrbit"), t("codex.tagOrbit"));
   if (Object.hasOwn(HORIZON_ITEMS, id)) role(t("codex.roleHorizon"), t("codex.tagHorizon"));
+  if (id === "pipe2" || id === "pipe3" || id === "pipe4") role(def.name, t("codex.tagBuild"), id);
   if (type) role(machineRole(type), t("codex.tagFunction"), id);
   if (isStructureType(id)) role(STRUCTURES[id].name, t("codex.tagBuild"), id);
   if (def.slot) role(t(EQUIP[def.slot]), t("codex.tagGear"));
   if (def.fuelMJ)
-    for (const m of ["generator", "turbine", "reactor", "fusion", "annihilator"] as const)
+    for (const m of ["generator", "turbine", "thermal", "reactor", "fusion", "annihilator"] as const)
       if (fuelsFor(m).includes(id)) role(MACHINES[m].name, t("codex.tagFuel", { mj: def.fuelMJ }), m);
   if (id === "overclock_core")
     for (const m of OVERCLOCKABLE) role(MACHINES[m].name, t("codex.roleOverclock"), MACHINES[m].item);

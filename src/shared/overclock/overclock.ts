@@ -20,6 +20,9 @@ export const OVERCLOCKABLE: ReadonlySet<MachineType> = new Set<MachineType>([
   "refinery",
   "manufacturer",
   "pump",
+  "pump2",
+  "pump3",
+  "pump4",
   "gas_collector",
 ]);
 

@@ -1,3 +1,4 @@
+import type { Grade, Slots } from "../../shared/hydraulics/lines";
 import type { FluidKind } from "../refining/fluids";
 import type { RouteStyle } from "../routing/route";
 import type { SupportAt } from "../stacking/stacks";
@@ -8,7 +9,8 @@ import type { SupportAt } from "../stacking/stacks";
  * (returned when it is removed), `flow`: the fluid running through it now (L/s), and `fluid`: which one its network
  * carries (null or left out: none yet), for the client to light and tint it.
  */
-export interface PipeState {
+export interface PipeState extends Slots {
+  grade?: Grade;
   id: number;
   a: number;
   b: number;
@@ -22,9 +24,10 @@ export interface PipeState {
 
 export type PipeClientMsg =
   /** Lay a pipe between two machines that take pipes. */
-  | { t: "pipe"; a: number; b: number; style?: RouteStyle }
+  | { t: "pipe"; grade?: Grade; a: number; b: number; style?: RouteStyle }
   /** Place a pipe support at (x, z) (raised, or stacked: SupportAt) and lay a pipe to it from machine `from`. */
-  | ({ t: "pipeSupport"; from: number; x: number; z: number } & Omit<SupportAt, "tier">)
+  | ({ t: "pipeSupport"; grade?: Grade; from: number; x: number; z: number } & Omit<SupportAt, "tier">)
+  | { t: "upgradePipe"; pipe: number; grade: Grade }
   | { t: "unpipe"; pipe: number };
 
 export type PipeServerMsg =

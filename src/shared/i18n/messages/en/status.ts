@@ -2,6 +2,16 @@ import type { Messages } from "../../t";
 import type { status as es } from "../es/status";
 
 export const status: Messages<typeof es> = {
+  gridOver: "OVERLOAD",
+  gridLimit: "GRID AT LIMIT",
+  gridHigh: "HIGH GRID LOAD",
+  gridShort: "Short by {kw} kW",
+  gridDemand: "Demand / capacity",
+  genOutput: "Output",
+  pumpLimit: "Flow limited · outlet {out} of {max} L/min",
+  pumpUpgrade: "Use Mk.{grade} or add another outlet",
+  pumpExpand: "Add another outlet or upgrade pipes",
+  pumpConnect: "Connect a pipe · {max} L/min",
   wasteFull: "Waste full",
   noWaterFuel: "No water or fuel",
   noWater: "No water",

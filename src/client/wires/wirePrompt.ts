@@ -10,7 +10,7 @@ export type PoleKind = "pole" | "power_tower";
 /** What the crosshair would connect to: a machine, or a new pole (or tower, from a tower) on the ground. */
 export type Target =
   | { kind: "machine"; id: number; type: MachineType; check: WireCheck }
-  | { kind: "pole"; x: number; z: number; check: WireCheck; pole: PoleKind };
+  | { kind: "pole"; y?: number; x: number; z: number; check: WireCheck; pole: PoleKind };
 
 /** What a click on the ground would place at the end of the span: a tower from a tower (if carried), else a pole. */
 export function poleKind(from: Pick<MachineState, "type">, inv: Inventory): PoleKind | null {

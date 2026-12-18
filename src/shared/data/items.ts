@@ -1,5 +1,6 @@
 import { GRAVITY_ITEMS } from "../gravity/catalog";
 import { HORIZON_ITEMS } from "../horizon/catalog";
+import { INDUSTRIAL_ITEMS } from "../hydraulics/catalog";
 import { EN_ITEMS } from "../i18n/catalog/en/items";
 import { localize } from "../i18n/localize";
 import { goods } from "../orbit/catalog";
@@ -143,7 +144,7 @@ const DEFS = {
     name: "Tubería",
     short: "Tubería",
     description:
-      "Tramo de 2 m de tubo de acero con bridas. Lleva agua o gas (nunca los dos en la misma red) de bombas y colectores a turbinas, tanques, refinerías y reactores; en tierra se apoya en soportes.",
+      "Mk.1 · 300 L/min. Tramo de acero de 2 m. Lleva agua o gas (nunca los dos en la misma red) de bombas y colectores a turbinas, tanques, refinerías y reactores; en tierra se apoya en soportes.",
     kind: "part",
     stackSize: 200,
     color: "#4da6e8",
@@ -151,6 +152,7 @@ const DEFS = {
   ...SURVIVAL,
   ...KITS,
   ...LOGISTICS_ITEMS,
+  ...INDUSTRIAL_ITEMS,
   ...POWER_ITEMS,
   ...DRONE_ITEMS,
   ...TRAIN_ITEMS,

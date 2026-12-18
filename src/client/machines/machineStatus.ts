@@ -6,7 +6,14 @@ import { t } from "../../shared/i18n/t";
 import type { CableState, Inventory, MachineState } from "../../shared/net/protocol";
 import { speedMult } from "../../shared/overclock/overclock";
 import { isLab } from "../../shared/physics/catalog";
-import { coverage, isGenerator, liveCables, networkStats, networks } from "../../shared/rules/network";
+import {
+  coverage,
+  isGenerator,
+  liveCables,
+  type NetworkStats,
+  networkStats,
+  networks,
+} from "../../shared/rules/network";
 import { cycleOf, missing, outputFull } from "../../shared/rules/production";
 import { isStore } from "../../shared/storage/types";
 import { nexusFace, nexusReady } from "../holo/tech/techText";
@@ -49,29 +56,30 @@ export function lookOf(m: MachineState, research?: TechState): MachineLook {
   if (special) return special;
   const cap = MACHINES[m.type].capacity;
   const held =
-    m.type === "extractor" || m.type === "pump"
-      ? m.type === "pump"
+    m.type === "extractor" || m.type.startsWith("pump")
+      ? m.type.startsWith("pump")
         ? m.water
         : m.stored
       : units(isStore(m.type) ? m.items : m.fuel);
   return { working: m.working, powered: m.powered, fill: cap <= 0 ? 0 : held / cap, load: m.load };
 }
 
-/** Share of each machine's network demand its generators cover (0..1), by machine id. */
+/** One set of live grid stats per network, indexed by machine id. */
 export function networkPower(machines: Iterable<MachineState>, cables: Iterable<CableState>) {
   const byId = new Map<number, MachineState>();
   for (const m of machines) byId.set(m.id, m);
-  const out = new Map<number, number>();
+  const out = new Map<number, NetworkStats>();
   for (const group of networks(byId.keys(), liveCables(byId, cables))) {
     const members = group.map((id) => byId.get(id)).filter((m): m is MachineState => !!m);
-    const share = coverage(networkStats(members));
-    for (const id of group) out.set(id, share);
+    const stats = networkStats(members);
+    for (const id of group) out.set(id, stats);
   }
   return out;
 }
 
-/** What a machine's display says, read from its state; `power` is its network's coverage 0..1. Poles have none. */
-export function screenFace(m: MachineState, power: number, research?: TechState): ScreenFace | null {
+/** Use grid totals for overload warnings, or just coverage when only a speed estimate is known. */
+export function screenFace(m: MachineState, grid: number | NetworkStats, research?: TechState): ScreenFace | null {
+  const power = typeof grid === "number" ? grid : coverage(grid);
   if (m.type === "nexus") return research ? nexusFace(research) : null;
   const special = specialFace(m, power);
   if (special) return special;
@@ -153,7 +161,7 @@ export function screenFace(m: MachineState, power: number, research?: TechState)
       rows,
     );
   }
-  if (m.type === "pump") {
+  if (m.type.startsWith("pump")) {
     const state: [Tone, string] = !m.powered
       ? ["off", t("fieldUi.faceNoGrid")]
       : m.working
@@ -165,7 +173,7 @@ export function screenFace(m: MachineState, power: number, research?: TechState)
       : t("fieldUi.faceTank", { n: Math.floor(m.water), cap: def.capacity });
     return face(state, { big: `${rate} L/min`, side: pct(m.water / def.capacity), bar: m.water / def.capacity, note });
   }
-  if (isGenerator(m)) return generatorFace(m);
+  if (isGenerator(m)) return generatorFace(m, typeof grid === "number" ? undefined : grid);
   if (isStore(m.type)) {
     const n = units(m.items);
     const top = (Object.keys(m.items) as ItemId[])

@@ -3,6 +3,7 @@ import { cablePoint } from "../../shared/cables/catenary";
 import { cableProfile } from "../../shared/cables/clearance";
 import type { StructureState } from "../../shared/data/structures";
 import type { Heightfield } from "../../shared/rules/beltCurve";
+import type { CableSites } from "../wires/CableSites";
 
 // Parameterise by horizontal fraction, so tube rings land exactly on the clearance samples.
 class Span extends THREE.Curve<THREE.Vector3> {
@@ -29,8 +30,9 @@ export function hangCable(
   radius: number,
   ground: Heightfield,
   floors?: readonly StructureState[],
+  sites?: CableSites,
 ) {
-  const profile = cableProfile(a, b, ground, floors, radius);
+  const profile = cableProfile(a, b, sites?.along(a, b, ground) ?? ground, floors, radius);
   const steps = profile ? profile.length - 1 : Math.min(96, Math.max(32, Math.round((a.distanceTo(b) * 2) / 3)));
   const path = new Span(a.clone(), b.clone(), profile);
   return { geometry: new THREE.TubeGeometry(path, steps, radius, 6), profile };

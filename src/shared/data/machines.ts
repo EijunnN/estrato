@@ -1,4 +1,5 @@
 import { STELLAR_MACHINES } from "../gravity/catalog";
+import { INDUSTRIAL } from "../hydraulics/catalog";
 import { EN_MACHINES } from "../i18n/catalog/en/world/machines";
 import { localize } from "../i18n/localize";
 import { LOGIC_MACHINES } from "../logic/catalog";
@@ -83,8 +84,7 @@ const DEFS: Record<MachineType, MachineDef> = {
     ...{ drawKW: 45, capacity: 30, rate: 2, maxLinks: 1, pipeLinks: 1 },
     pipePort: { x: 0, y: 1.2, z: 2.25, yaw: 0 },
   }),
-  // Burns fuel like a generator, three times the power and twice the work from each MJ (fuelEfficiency), but only
-  // while its boiler has water (1 L/s at full load).
+  // Twice the work per MJ while the boiler has water.
   turbine: machine({
     ...{ type: "turbine", item: "turbine", name: "Turbina de vapor", radius: 3.3, height: 7.2 },
     ...{ outputKW: 720, capacity: 200, tank: 30, rate: 1, fuelEfficiency: 2, maxLinks: 4, pipeLinks: 1 },
@@ -154,6 +154,7 @@ const DEFS: Record<MachineType, MachineDef> = {
       { kind: "in", ...SIDES.px, x: 2.4 },
     ],
   }),
+  ...INDUSTRIAL,
   ...REFINING_MACHINES,
   ...MANUFACTURING_MACHINES,
   ...UTILITY_MACHINES,
@@ -163,7 +164,6 @@ const DEFS: Record<MachineType, MachineDef> = {
   ...ROBOT_MACHINES,
 };
 export const MACHINES = localize("machines", DEFS, { en: EN_MACHINES }, ["name"]);
-
 /** Powered machines a player may pause (EN ESPERA): they then ask for no power, make nothing and send no drone. */
 export const STANDBY_TYPES: ReadonlySet<MachineType> = new Set<MachineType>([
   ...(Object.keys(LABS) as MachineType[]),

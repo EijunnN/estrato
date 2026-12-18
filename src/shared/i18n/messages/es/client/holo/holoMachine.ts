@@ -75,7 +75,7 @@ export const holoMachine = {
   batFull: "LLENA",
   batEmpty: "VACÍA",
   noCableHint: "Sin cable. Tiéndelo hasta un poste o un generador.",
-  powerUse: "{used} / {cap} kW en uso · consume {draw} kW",
+  powerUse: "Demanda {used} / {cap} kW · consume {draw} kW",
   cablesLabel: "CABLES · {n} / {max}",
   remove: "QUITAR +{n}",
   layCable: "TENDER CABLE · {n} rollos",

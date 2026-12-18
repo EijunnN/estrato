@@ -4,6 +4,7 @@ import { ITEMS, type ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
 import { BELT_ITEM, beltTier } from "../../shared/data/ports";
 import { STRUCTURES } from "../../shared/data/structures";
+import { pipeItem } from "../../shared/hydraulics/lines";
 import { t } from "../../shared/i18n/t";
 import type { Input } from "../core/Input";
 import type { Session } from "../session/Session";
@@ -62,7 +63,8 @@ function picked(s: Session, o: THREE.Vector3, d: THREE.Vector3): Pick | null {
     const tier = beltTier(belt.tier);
     return { item: BELT_ITEM[tier], start: () => s.laying.start(null, null, tier) };
   }
-  if (s.pipes.aim(o, d, PICK_REACH)) return { item: "pipe", start: () => s.piping.start(null) };
+  const line = s.pipes.aim(o, d, PICK_REACH);
+  if (line) return { item: pipeItem(line.grade), start: () => s.piping.start(null, line.grade) };
   const piece = s.structures.aim(o, d, PICK_REACH);
   if (piece) {
     const item = STRUCTURES[piece.piece.type].item;

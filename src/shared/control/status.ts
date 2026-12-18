@@ -34,7 +34,7 @@ export function diagnosis(m: MachineState) {
   }
   if (
     (m.type === "extractor" && m.stored >= def.capacity) ||
-    (["pump", "gas_collector"].includes(m.type) && m.water >= def.capacity)
+    (["pump", "pump2", "pump3", "pump4", "gas_collector"].includes(m.type) && m.water >= def.capacity)
   )
     return t("status.outputFull");
   if (m.type === "train_station") {

@@ -6,10 +6,10 @@ import { type ANOMALY_PARTS, type HOVER_PARTS, LATE_CABLES, LATE_PARTS, LATE_URL
 import { MANUFACTURING_CABLE_PORTS, MANUFACTURING_PARTS } from "../manufacturing/manufacturingModels";
 import { REFINING_CABLE_PORTS, REFINING_PARTS } from "../refining/refiningModels";
 import { UTILITY_CABLE_PORTS, UTILITY_PARTS } from "../utility/utilityModels";
+import { HYDRAULIC_PARTS, HYDRAULIC_PORTS } from "./shape/models";
 
 /** Served by the game server (server/http/assets.ts: gzipped, revalidated by ETag). */
 const machinesUrl = "/assets/machines/machines.glb";
-
 /** Machine parts authored in Blender. UV screens use MachineScreen. */
 export const MACHINE_PARTS = {
   extractor: [
@@ -28,6 +28,7 @@ export const MACHINE_PARTS = {
   merger: ["merger_body"],
   assembler: ["assembler_body", "assembler_press", "assembler_lamp", "assembler_screen"],
   hydro: ["hydro_body", "hydro_rotor", "hydro_screen"],
+  ...HYDRAULIC_PARTS,
   pump: ["pump_body", "pump_rotor", "pump_lamp", "pump_screen"],
   turbine: ["turbine_body", "turbine_rotor", "turbine_lamp", "turbine_screen"],
   pipe_support: ["pipe_support_body"],
@@ -69,7 +70,6 @@ export type MachinePart =
   | (typeof TRAIN_PARTS)[number];
 /** The built-in display meshes (textured by MachineScreen). */
 export const isScreen = (part: MachinePart) => part.endsWith("_screen");
-
 /** Design-to-world scales (other models are authored in metres). */
 type Scale = readonly [number, number, number];
 const SCALE = {
@@ -84,7 +84,6 @@ const at = (type: MachineType, x: number, y: number, z: number) => {
   const [sx, sy, sz] = (SCALE as Partial<Record<MachineType, Scale>>)[type] ?? [1, 1, 1];
   return new THREE.Vector3(x * sx, y * sy, z * sz);
 };
-
 /** Where animated parts sit / pivot and cables land (machine space, game size). */
 export const MACHINE_ANCHORS = {
   extractorFillY: 0.55 * SCALE.extractor[1],
@@ -145,6 +144,7 @@ export const CABLE_PORTS: Record<MachineType, THREE.Vector3 | null> = {
   splitter: null,
   merger: null,
   assembler: MACHINE_ANCHORS.assemblerPort,
+  ...HYDRAULIC_PORTS,
   hydro: new THREE.Vector3(4.36, 7.34, 0.67),
   pump: MACHINE_ANCHORS.pumpPort,
   turbine: MACHINE_ANCHORS.turbinePort,
@@ -176,9 +176,11 @@ const parts = new Map<string, THREE.BufferGeometry>();
 
 export function loadMachines(): Promise<void> {
   loading ??= Promise.all(
-    [machinesUrl, "/assets/machines/storage.glb", "/assets/machines/hydro.glb", ...LATE_URLS].map((u) =>
-      new GLTFLoader().loadAsync(u),
-    ),
+    [
+      machinesUrl,
+      ...["hydraulics", "storage", "hydro"].map((name) => `/assets/machines/${name}.glb`),
+      ...LATE_URLS,
+    ].map((u) => new GLTFLoader().loadAsync(u)),
   ).then((all) => {
     for (const gltf of all)
       gltf.scene.traverse((o) => {

@@ -117,6 +117,14 @@ export function checkPlacement(world: WorldGen, q: PlacementQuery): Placement {
     if (!fitsHydro(world, x, z, q.rot ?? 0)) return fail(t("rules.hydroDepth"));
     return { ok: true, x, z, node };
   }
+  if (def.onWater && q.type !== "pump") {
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6,
+        r = def.radius * 0.88;
+      if (world.height(x + r * Math.sin(a), z + r * Math.cos(a)) > WORLD.SEA_LEVEL - 0.25)
+        return fail(t("rules.inWaterOnly"));
+    }
+  }
   if (def.onWater)
     return center <= WORLD.SEA_LEVEL - WATER_DEPTH ? { ok: true, x, z, node } : fail(t("rules.inWaterOnly"));
   // The machine stands at its center's height; its buried skirt must reach the ground all around.

@@ -77,7 +77,7 @@ export const holoMachine: Messages<typeof es> = {
   batFull: "FULL",
   batEmpty: "EMPTY",
   noCableHint: "No cable. Run it to a pole or a generator.",
-  powerUse: "{used} / {cap} kW in use · draws {draw} kW",
+  powerUse: "Demand {used} / {cap} kW · draws {draw} kW",
   cablesLabel: "CABLES · {n} / {max}",
   remove: "REMOVE +{n}",
   layCable: "RUN CABLE · {n} rolls",

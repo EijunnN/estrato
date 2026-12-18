@@ -1,5 +1,6 @@
 import type { ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
+import { GRADES, type Grade, pipeItem, type Slots } from "../../shared/hydraulics/lines";
 import { t } from "../../shared/i18n/t";
 import type { MachineState, PipeState } from "../../shared/net/protocol";
 import { fluidLookup } from "../../shared/refining/fluidNet";
@@ -34,14 +35,14 @@ export class PipeSystem {
     private readonly place: SupportPlacer,
   ) {}
 
-  pipe(p: ServerPlayer, a: number, b: number, style?: RouteStyle) {
+  pipe(p: ServerPlayer, a: number, b: number, style?: RouteStyle, grade: Grade = 1) {
     const ma = this.machines.all.get(a);
     const mb = this.machines.all.get(b);
     if (!ma || !mb) return this.fail(p, t("works.machineGone"));
     if (!this.near(p, ma) || !this.near(p, mb)) return this.fail(p, t("works.nearMachines"));
-    const c = checkPipe(this.d.world, ma, mb, this.sim.all.values(), p.inventory, 0, this.fluids(), style);
+    const c = checkPipe(this.d.world, ma, mb, this.sim.all.values(), p.inventory, 0, this.fluids(), style, grade);
     if (!c.ok) return this.fail(p, c.reason);
-    this.lay(p, ma.id, mb.id, c.path.length, c.cost, style);
+    this.lay(p, ma.id, mb.id, c.path.length, c.cost, style, grade, c.slots);
     // A line goes on from a support; after a pump or turbine it starts again where it came from (to branch).
     this.d.send(p, { t: "piped", ok: true, end: mb.type === "pipe_support" ? mb.id : ma.id });
   }
@@ -50,7 +51,7 @@ export class PipeSystem {
    * Place a support at (x, z) (squared up with `from` for a 90° pipe), raised `at.rise` or stacked on support
    * `at.on`'s column (stacking/stacks.ts), and lay a pipe to it from `from`: both or neither.
    */
-  support(p: ServerPlayer, from: number, aimX: number, aimZ: number, at: SupportAt = {}) {
+  support(p: ServerPlayer, from: number, aimX: number, aimZ: number, at: SupportAt = {}, grade: Grade = 1) {
     const { style } = at;
     const mf = this.machines.all.get(from);
     if (!mf) return this.fail(p, t("works.machineGone"));
@@ -63,15 +64,39 @@ export class PipeSystem {
     const { x, z, rise, level } = spot;
     const y = supportY(this.d.world, x, z, rise, floorY(x, z, level ?? p.state.y));
     const probe = { id: -1, type: "pipe_support" as const, x, z, rot: 0, y };
-    const c = checkPipe(this.d.world, mf, probe, this.sim.all.values(), p.inventory, 1, this.fluids(), style);
+    const c = checkPipe(this.d.world, mf, probe, this.sim.all.values(), p.inventory, 1, this.fluids(), style, grade);
     if (!c.ok) return this.fail(p, c.reason);
     const s = this.place(p, x, z, 0, { rise, level });
     if (typeof s === "string") return this.fail(p, s);
     // Supports never snap, so the pipe checked against the probe is the one to lay.
-    this.lay(p, mf.id, s.id, c.path.length, c.cost, style);
+    this.lay(p, mf.id, s.id, c.path.length, c.cost, style, grade, c.slots);
     this.d.send(p, { t: "piped", ok: true, end: s.id });
   }
 
+  upgrade(p: ServerPlayer, id: number, g: Grade) {
+    const line = this.sim.all.get(id);
+    if (!line || g <= (line.grade ?? 1)) return;
+    if (
+      ![line.a, line.b].some((k) => {
+        const m = this.machines.all.get(k);
+        return m && this.near(p, m);
+      })
+    )
+      return this.fail(p, t("works.nearMachines"));
+    const item = pipeItem(g),
+      old = pipeItem(line.grade),
+      stock = p.inventory[item] ?? 0;
+    if (stock < line.cost) return this.fail(p, t("rules.needPipes", { need: line.cost, have: stock }));
+    p.inventory[item] = stock - line.cost;
+    if (!this.d.fits(p, [[old, line.cost]])) {
+      p.inventory[item] = stock;
+      return this.fail(p, t("works.fullPipes"));
+    }
+    line.grade = g;
+    this.d.give(p, old, line.cost);
+    this.d.syncInventory(p);
+    this.d.broadcast({ t: "pipes", list: [line] });
+  }
   unpipe(p: ServerPlayer, id: number) {
     const pipe = this.sim.all.get(id);
     const ends = pipe ? [this.machines.all.get(pipe.a), this.machines.all.get(pipe.b)] : [];
@@ -93,8 +118,11 @@ export class PipeSystem {
       .filter((m): m is MachineState => !!m && m.id !== keep && m.type === "pipe_support")
       .filter((m) => this.sim.of(m.id).every((p) => ids.has(p.id)))
       .filter((m) => !carriesAnother(m, this.machines.all.values(), this.d.world)); // one stacked on it: it stays
-    const items = pipes.reduce((n, p) => n + p.cost, 0) + bare.length;
-    const back: Array<[ItemId, number]> = items > 0 ? [["pipe", items]] : [];
+    const back: Array<[ItemId, number]> = [];
+    for (const g of GRADES) {
+      const count = pipes.reduce((n, p) => n + ((p.grade ?? 1) === g ? p.cost : 0), g === 1 ? bare.length : 0);
+      if (count) back.push([pipeItem(g), count]);
+    }
     const apply = () => {
       for (const p of pipes) this.sim.remove(p.id);
       if (pipes.length) this.d.broadcast({ t: "unpipe", ids: [...ids] });
@@ -107,9 +135,19 @@ export class PipeSystem {
   }
 
   /** Take the pipe items and lay the pipe (rules already checked). */
-  private lay(p: ServerPlayer, a: number, b: number, length: number, cost: number, style?: RouteStyle) {
-    p.inventory.pipe = (p.inventory.pipe ?? 0) - cost;
-    const pipe = this.sim.add(a, b, length, cost, style);
+  private lay(
+    p: ServerPlayer,
+    a: number,
+    b: number,
+    length: number,
+    cost: number,
+    style?: RouteStyle,
+    grade: Grade = 1,
+    slots: Slots = {},
+  ) {
+    const item = pipeItem(grade);
+    p.inventory[item] = (p.inventory[item] ?? 0) - cost;
+    const pipe = this.sim.add(a, b, length, cost, style, grade, slots);
     this.d.syncInventory(p);
     this.d.broadcast({ t: "pipes", list: [pipe] });
   }

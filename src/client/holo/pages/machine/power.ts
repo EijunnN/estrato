@@ -10,9 +10,10 @@ import { duration } from "../../../machines/machineStatus";
 import { C } from "../../HoloUI";
 import { label } from "../chrome";
 import type { HoloContext } from "../context";
+import { gridColor, gridRow, outputRow } from "../tools/gridRows";
 import { rateLine } from "../tools/machineControls";
 import { batchTag, batchTake } from "../tools/transferBatch";
-import { netLine, powerBlock, rows } from "./common";
+import { powerBlock, rows } from "./common";
 
 /** Fuel loaded, in units, and the energy left (MJ) counting what is burning (what it burns: shared fuelsFor). */
 export const fuelUnits = (m: MachineState) => fuelsFor(m.type).reduce((s, f) => s + (m.fuel[f] ?? 0), 0);
@@ -83,8 +84,8 @@ export function generatorPanel(c: HoloContext, m: MachineState, net: NetworkStat
   rows(
     c,
     [
-      [t("holoMachineMore.rLoad"), `${Math.round(m.load * 100)} % · ${Math.round(kw)} / ${def.outputKW} kW`],
-      [t("holoMachineMore.rGrid"), netLine(net)],
+      outputRow(net, m.load, def.outputKW),
+      gridRow(net),
       [t("holoMachineMore.rBurning"), `${m.burn.toFixed(0)} MJ`],
       [t("holoMachineMore.rRuntime"), kw > 0 ? duration((totalMJ * 1000) / kw) : "—"],
     ],
@@ -96,7 +97,7 @@ export function generatorPanel(c: HoloContext, m: MachineState, net: NetworkStat
 /** Pole: what its network holds and how much of the power is in use. */
 export function polePanel(c: HoloContext, net: NetworkStats) {
   label(c.ui, t("status.gridName").toUpperCase(), 36, 250);
-  c.ui.bar(36, 276, 596, 14, net.capacityKW > 0 ? net.usedKW / net.capacityKW : 0, C.ok);
+  c.ui.bar(36, 276, 596, 14, net.capacityKW > 0 ? Math.min(1, net.demandKW / net.capacityKW) : 0, gridColor(net));
   rows(
     c,
     [
@@ -104,7 +105,7 @@ export function polePanel(c: HoloContext, net: NetworkStats) {
       [t("holoMachineMore.rMachines"), `${net.consumers}`],
       [t("holoMachineMore.rPoles"), `${net.poles}`],
       [t("holoMachineMore.rSolarBat"), `${net.solars} · ${net.batteries}`],
-      [t("holoMachineMore.rAvailable"), `${Math.round(net.capacityKW)} kW`],
+      gridRow(net),
       [t("holoMachineMore.rInUse"), `${Math.round(net.usedKW)} kW`],
       [t("holoMachineMore.rStored"), net.storeMJ > 0 ? `${net.storedMJ.toFixed(1)} / ${net.storeMJ} MJ` : "—"],
     ],
@@ -130,7 +131,7 @@ export function renewablePanel(c: HoloContext, m: MachineState, net: NetworkStat
     c,
     [
       [t("holoMachineMore.rInUse"), `${Math.round(m.load * def.outputKW)} kW`],
-      [t("holoMachineMore.rGrid"), netLine(net)],
+      gridRow(net),
       [
         t("holoMachineMore.gridBats"),
         net.storeMJ > 0
@@ -186,7 +187,7 @@ export function batteryPanel(c: HoloContext, m: MachineState, net: NetworkStats)
       ],
       [t("holoMachineMore.rTime"), time],
       [t("holoMachineMore.rLimits"), t("holoMachineMore.limits", { c: POWER.CHARGE_KW, d: POWER.DISCHARGE_KW })],
-      [t("holoMachineMore.rGrid"), netLine(net)],
+      gridRow(net),
     ],
     380,
   );

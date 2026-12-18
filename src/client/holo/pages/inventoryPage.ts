@@ -1,6 +1,7 @@
 import { type GearSlot, ITEMS, type ItemId, isItemId } from "../../../shared/data/items";
 import { MACHINE_FOR_ITEM, MACHINES, type MachineType } from "../../../shared/data/machines";
 import { tierOf } from "../../../shared/data/ports";
+import { gradeOf, isPipeItem } from "../../../shared/hydraulics/lines";
 import { t } from "../../../shared/i18n/t";
 import { BELT } from "../../../shared/rules/belts";
 import { PIPE } from "../../../shared/rules/pipes";
@@ -80,7 +81,8 @@ export const inventoryPage: Page = {
     if (id === "wire" && (c.inventory.cable ?? 0) > 0) return { t: "wire", from: null };
     if (id === "lay" && (c.inventory[c.sel.item] ?? 0) > 0)
       return { t: "lay", from: null, port: null, tier: tierOf(c.sel.item) };
-    if (id === "pipe" && (c.inventory.pipe ?? 0) > 0) return { t: "pipe", from: null };
+    if (id === "pipe" && (c.inventory[c.sel.item] ?? 0) > 0)
+      return { t: "pipe", from: null, grade: gradeOf(c.sel.item) };
     if (id === "rail" && (c.inventory.rail ?? 0) > 0) return { t: "track", from: null };
     if (id === "equip" && ITEMS[c.sel.item].slot && (c.inventory[c.sel.item] ?? 0) > 0)
       return { t: "equip", item: c.sel.item };
@@ -164,7 +166,7 @@ function card({ ui, inventory, gear, sel }: HoloContext, item: ItemId) {
     const text = t("holoPagesMore.beltHelp", { m: BELT.METERS_PER_ITEM, span: BELT.MAX_SPAN, note });
     ui.wrap(text, 658, 454, 580, 26, { size: 17 });
     ui.button("lay", n > 0 ? t("holoPagesMore.layBelt") : t("holoPagesMore.noBelt"), 656, 530, 300, 52, n > 0);
-  } else if (item === "pipe") {
+  } else if (isPipeItem(item)) {
     label(ui, t("holoPagesMore.laying"), 656, 420);
     const text = t("holoPagesMore.pipeHelp", { m: PIPE.METERS_PER_ITEM, span: PIPE.MAX_SPAN });
     ui.wrap(text, 658, 454, 580, 26, { size: 17 });

@@ -34,6 +34,7 @@ interface View {
   cable: THREE.Mesh | null;
   link?: number;
   floors?: Machines["floors"];
+  revision?: number;
   angle: number;
   smokeIn: number;
 }
@@ -137,10 +138,10 @@ export class CapsuleViews {
   marks(at: { x: number; z: number }): CapsuleSite[] {
     return this.near.filter((c) => !this.state(c.id).pick && Math.hypot(c.x - at.x, c.z - at.z) < COMPASS);
   }
-
-  /** Hang (or take down) the cable between a capsule's socket and the machine that feeds it. */
   private wire(v: View, link: number | undefined) {
-    if (link === v.link && (link === undefined || (v.cable && v.floors === this.machines.floors))) return;
+    const same = v.floors === this.machines.floors && v.revision === this.machines.siteRevision;
+    if (link === v.link && (link === undefined || (v.cable && same))) return;
+    v.revision = this.machines.siteRevision;
     v.floors = this.machines.floors;
     v.link = link;
     if (v.cable) {
@@ -151,10 +152,12 @@ export class CapsuleViews {
     if (link === undefined || !this.machines.port(link, this.b)) return;
     v.root.updateMatrixWorld();
     v.root.localToWorld(this.a.copy(FRONTIER_ANCHORS.capsuleSocket));
-    v.cable = new THREE.Mesh(hangCable(this.a, this.b, 0.035, this.ground, v.floors).geometry, cableMat);
+    v.cable = new THREE.Mesh(
+      hangCable(this.a, this.b, 0.035, this.ground, v.floors, this.machines.sites).geometry,
+      cableMat,
+    );
     this.group.add(v.cable);
   }
-
   private add(site: CapsuleSite) {
     const root = new THREE.Group();
     root.position.set(site.x, site.y, site.z);
@@ -183,7 +186,6 @@ export class CapsuleViews {
     );
     this.shown.set(site.id, { site, root, hatch, lamp, halo, beam, cable: null, angle: 0, smokeIn: 0 });
   }
-
   private drop(id: number) {
     const v = this.shown.get(id);
     if (!v) return;
