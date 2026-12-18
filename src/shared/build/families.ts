@@ -7,6 +7,7 @@ const families: readonly (readonly ItemId[])[] = [
   walls,
   ["foundation", "ramp", "stairs", "walkway", "pillar", "grav_foundation", "energy_rail"],
   roofs,
+  ["storage", "storage2", "storage3", "storage4"],
   ["splitter", "merger", "smart_splitter"],
   ["belt", "belt2", "grav_conduit"],
 ];

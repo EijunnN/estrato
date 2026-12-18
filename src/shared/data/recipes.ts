@@ -7,6 +7,7 @@ import { SCIENCE_RECIPES } from "../physics/catalog";
 import { ENERGY_RECIPES } from "../physics/energy";
 import { REFINING_RECIPES } from "../refining/catalog";
 import { ROBOT_RECIPES } from "../robots/catalog";
+import { STORE_RECIPES } from "../storage/catalog";
 import { TRAIN_RECIPES } from "../trains/catalog";
 import { UTILITY_RECIPES } from "../utility/catalog";
 import { DRONE_RECIPES } from "./catalog/drones";
@@ -182,6 +183,7 @@ export const RECIPES: Recipe[] = [
     inputs: { ferrite_ore: 15, branches: 6 },
     seconds: 4,
   },
+  ...STORE_RECIPES,
   ...STRUCTURE_RECIPES, // building pieces (catalog/structures.ts)
   ...UTILITY_RECIPES, // floodlight and radar tower (shared/utility/catalog.ts)
   ...LOGIC_RECIPES, // sensor, power switch and LED sign (shared/logic/catalog.ts)

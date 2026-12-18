@@ -4,6 +4,7 @@ import { floorTop, isDeck, isUpright, isWall, STRUCTURE, type StructureState } f
 import { TECH_BY_ID, type TechState, techDone } from "../data/tech";
 import { t } from "../i18n/t";
 import type { Inventory } from "../net/protocol";
+import type { Obstructed } from "../routing/beltCollision";
 import type { Vec3 } from "../rules/beltCurve";
 import { checkPlacement, type Footprint } from "../rules/placement";
 import { snapStructure } from "../rules/structures";
@@ -12,6 +13,7 @@ import type { WorldGen } from "../world/worldgen";
 import { type Blueprint, LIMIT } from "./blueprint";
 import { blueprintTechs, connections, type Layout, rotateBlueprint } from "./transform";
 export interface Site {
+  blocked?: Obstructed;
   world: WorldGen;
   structures: Iterable<StructureState>;
   machines: Iterable<Footprint>;
@@ -118,7 +120,7 @@ export function planStamp(bp: Blueprint, a: Anchor, site: Site, floors = 0) {
     layout = rotateBlueprint(bp, a.x, y, a.z, a.rot, origin);
   }
   const collision = fit(site, layout, structures, machines, floors !== 0);
-  const links = connections(bp, layout.machines, site.world);
+  const links = connections(bp, layout.machines, site.world, site.blocked);
   const tech = blueprintTechs(bp, links.cost).find((t) => !techDone(site.tech, t));
   const locked = bp.machines.find((m) => m.recipe && site.alts && !site.alts(m.recipe));
   const reason = tech

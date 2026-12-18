@@ -8,7 +8,8 @@ import { STRUCTURE } from "../data/structures";
 import type { TechId } from "../data/tech";
 import type { BeltState, CableState, Inventory, PipeState } from "../net/protocol";
 import { fluidLookup } from "../refining/fluidNet";
-import type { Heightfield, Vec3 } from "../rules/beltCurve";
+import { type Obstructed, overlap } from "../routing/beltCollision";
+import type { BeltPath, Heightfield, Vec3 } from "../rules/beltCurve";
 import { checkBelt } from "../rules/belts";
 import { checkPipe } from "../rules/pipes";
 import { checkWire } from "../rules/wiring";
@@ -29,7 +30,7 @@ export function rotateBlueprint(bp: Blueprint, x: number, y: number, z: number, 
 export type Layout = ReturnType<typeof rotateBlueprint>;
 const stock = { belt: Infinity, belt2: Infinity, grav_conduit: Infinity, cable: Infinity, pipe: Infinity };
 const flat = { height: () => -100 };
-export function connections(bp: Blueprint, ms: Layout["machines"], world: Heightfield) {
+export function connections(bp: Blueprint, ms: Layout["machines"], world: Heightfield, existing?: Obstructed) {
   const cost: Inventory = {};
   const add = (id: ItemId, n = 1) => {
     cost[id] = (cost[id] ?? 0) + n;
@@ -41,11 +42,15 @@ export function connections(bp: Blueprint, ms: Layout["machines"], world: Height
     cables: CableState[] = [];
   const paths: Vec3[][] = [];
   let reason: string | undefined;
+  const runs: BeltPath[] = [];
+  const blocked: Obstructed = (path, ends) =>
+    !!existing?.(path, { from: -1, to: -1 }) || runs.some((other, i) => overlap(path, ends, other, belts[i]!));
   for (const l of bp.belts) {
-    const c = checkBelt(world, ms[l.from]!, l.fromPort, ms[l.to]!, l.toPort, belts, stock, 0, l.tier, l.style);
+    const c = checkBelt(world, ms[l.from]!, l.fromPort, ms[l.to]!, l.toPort, belts, stock, 0, l.tier, l.style, blocked);
     if (!c.ok) reason ??= c.reason;
     if (!c.path) continue;
     paths.push(c.path.points);
+    runs.push(c.path);
     belts.push({ ...l, id: belts.length, items: [], length: c.path.length, cost: c.cost });
     add(BELT_ITEM[l.tier], c.cost);
   }

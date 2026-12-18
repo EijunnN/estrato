@@ -1,5 +1,6 @@
 import type { ItemId } from "../data/items";
 import type { MachineState } from "../net/protocol";
+import { isStore } from "../storage/types";
 
 /** Roboports and their mini-drones. */
 export const ROBOTS = {
@@ -75,7 +76,7 @@ export function towerCluster<T extends MachineState>(machines: Iterable<T>, towe
 /** The storages inside the zone of any tower of `cluster`, nearest to `tower` first. */
 export function storagesOf<T extends MachineState>(machines: Iterable<T>, cluster: T[], tower: Spot): T[] {
   return [...machines]
-    .filter((m) => m.type === "storage" && cluster.some((t) => near(t, m, ROBOTS.RANGE)))
+    .filter((m) => isStore(m.type) && cluster.some((t) => near(t, m, ROBOTS.RANGE)))
     .sort((a, b) => Math.hypot(a.x - tower.x, a.z - tower.z) - Math.hypot(b.x - tower.x, b.z - tower.z));
 }
 

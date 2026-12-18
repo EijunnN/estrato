@@ -1,5 +1,6 @@
 import type * as THREE from "three";
 import { HEALTH } from "../../shared/data/constants";
+import { surfaceHeight } from "../../shared/data/structures";
 import type { TechState } from "../../shared/data/tech";
 import type { GearState, HealthState, Inventory, PlayerInfo, QueueState, ServerMsg } from "../../shared/net/protocol";
 import type { Audio } from "../audio/Audio";
@@ -60,7 +61,6 @@ export interface Session extends Tools, Pick<Welcome, "industry"> {
   thruster: Thruster;
   /** Cargo drones, flying or on their pads. */
   drones: Drones;
-  /** The magnetic zipline (worn when gear.hands is), its sparks and hiss. */
   zipline: Zipline;
   zipFx: ZipFx;
   /** A short HUD message. */
@@ -131,11 +131,11 @@ export function createSession(d: SessionDeps): Session {
   const session = { inventory: w.inventory, gear: w.gear, health, tech: w.tech, campaign: w.campaign };
   const tools = createTools({ ...d, player, inventory: () => session.inventory });
   tools.machines.set(w.machines);
-  tools.machines.setCables(w.cables);
   tools.belts.set(w.belts);
   tools.pipes.set(w.pipes);
   bindMetal(mining, tools);
   tools.structures.set(w.structures ?? []);
+  tools.machines.setCables(w.cables);
   const at = spawnPoint(w.spawn, scene.world); // after the structures: back on the floor they left from
   player.spawn(at.x, at.z, at.yaw, at.y);
   tools.railway.load(w.rails ?? [], w.trains ?? []);
@@ -157,7 +157,7 @@ export function createSession(d: SessionDeps): Session {
   const zipline = new Zipline(
     () => tools.machines.zipCables(),
     (c) => powered(c.a) || powered(c.b),
-    (x, z) => scene.ground.height(x, z),
+    (x, z, y) => surfaceHeight(scene.ground, tools.machines.floors, x, z, y),
   );
   zipline.worn = !!w.gear.hands;
   player.carry = (dt, p, input) => tools.railway.ride.step(dt, p, input) || zipline.step(dt, p, input);

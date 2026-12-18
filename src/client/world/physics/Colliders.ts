@@ -15,6 +15,8 @@ export interface CylinderCollider {
   box?: ColliderBox;
   /** A floor to walk on (foundation, ramp): stood on right up to its edges, so floors laid side by side join seamlessly. */
   full?: boolean;
+  /** Floating deck with open ends along local Z. */
+  boarding?: boolean;
   /** Rises from local -Z to +Z. With finite depth the underside follows the slope too. */
   ramp?: { low: number; high: number; depth?: number };
 }

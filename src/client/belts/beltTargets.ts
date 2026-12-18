@@ -2,6 +2,7 @@ import type * as THREE from "three";
 import { type BeltTier, machinePorts, portKindOf } from "../../shared/data/ports";
 import { floorTop, type StructureState } from "../../shared/data/structures";
 import type { BeltState, ClientMsg, Inventory, MachineState } from "../../shared/net/protocol";
+import type { Obstructed } from "../../shared/routing/beltCollision";
 import { type RouteStyle, supportSpot } from "../../shared/routing/route";
 import type { Heightfield, PortEnd } from "../../shared/rules/beltCurve";
 import { type BeltCheck, checkBelt, portEnd, portTaken } from "../../shared/rules/belts";
@@ -87,6 +88,7 @@ export function supportTarget(
   aimX: number,
   aimZ: number,
   at: {
+    blocked?: Obstructed;
     belts: BeltState[];
     inv: Inventory;
     player: { x: number; y: number; z: number };
@@ -117,7 +119,7 @@ export function supportTarget(
   const base = { type: "support" as const, x, z, from: level === undefined ? player : { ...player, y: level } };
   const place = checkPlacement(world, { ...base, machines, felled, structures: floors, rise });
   const probe = { id: -1, type: "support" as const, x, z, rot, y };
-  const check = checkBelt(world, from.machine, from.port, probe, 0, belts, inv, 1, tier, style);
+  const check = checkBelt(world, from.machine, from.port, probe, 0, belts, inv, 1, tier, style, at.blocked);
   const t = { kind: "support" as const, x, z, rot, y: y ?? world.height(x, z), rise, on: at.on?.id };
   if (place.ok || !check.ok) return { ...t, check };
   return { ...t, check: { ok: false, reason: place.reason, path: check.path, cost: check.cost } };
@@ -132,8 +134,9 @@ export function portTarget(
   inv: Inventory,
   tier: BeltTier = 1,
   style?: RouteStyle,
+  blocked?: Obstructed,
 ): BeltTarget {
-  const check = checkBelt(world, from.machine, from.port, to.machine, to.port, belts, inv, 0, tier, style);
+  const check = checkBelt(world, from.machine, from.port, to.machine, to.port, belts, inv, 0, tier, style, blocked);
   return { kind: "port", to, check };
 }
 

@@ -167,7 +167,7 @@ export class WireMode {
     if (this.rebuildIn <= 0) {
       this.rebuildIn = 1 / 30;
       this.preview.geometry.dispose();
-      this.preview.geometry = hangCable(this.a, this.b, 0.045);
+      this.preview.geometry = hangCable(this.a, this.b, 0.045, this.ground, this.machines.floors).geometry;
     }
     // Already wired: the real cable is there, no need for a red copy over it.
     this.preview.visible = !(target && !target.check.ok && target.check.reason === t("rules.alreadyLinked"));

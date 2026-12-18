@@ -54,7 +54,7 @@ function plant(type: Plant, outputKW: number, height: number, rate: number) {
     height,
     rate,
     radius: 4.1,
-    capacity: 16,
+    capacity: 80,
     tank: 100,
     maxLinks: 4,
     pipeLinks: 2,

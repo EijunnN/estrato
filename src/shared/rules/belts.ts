@@ -12,6 +12,7 @@ import { EN_BELT_WORD } from "../i18n/catalog/en/beltWord";
 import { localizeText } from "../i18n/localize";
 import { t } from "../i18n/t";
 import type { BeltState, Inventory, MachineState } from "../net/protocol";
+import type { Obstructed } from "../routing/beltCollision";
 import { type RouteStyle, routePath } from "../routing/route";
 import { type BeltPath, beltPath, type Heightfield, type PortEnd, portWorld } from "./beltCurve";
 import { machineGroundY } from "./placement";
@@ -89,6 +90,7 @@ export function checkBelt(
   extra = 0,
   tier: BeltTier = 1,
   style?: RouteStyle,
+  blocked?: Obstructed,
 ): BeltCheck {
   let path: BeltPath | null = null;
   let cost = 0;
@@ -120,6 +122,7 @@ export function checkBelt(
   } else if (A.dx * ux + A.dz * uz < -0.1) return fail(t("rules.outputFacesAway", { name: MACHINES[src.type].name }));
   else if (-(B.dx * ux + B.dz * uz) < -0.1) return fail(t("rules.inputFacesAway", { name: MACHINES[dst.type].name }));
   if (!path || path.slope > BELT.MAX_SLOPE) return fail(t("rules.beltTooSteep"));
+  if (blocked?.(path, { from: src.id, to: dst.id })) return fail(t("rules.beltCollision"));
   const have = inv[BELT_ITEM[tier]] ?? 0;
   const plain = tier === 1 ? cost + extra : extra;
   if (tier !== 1 && have < cost) return fail(lacks(tier, cost, have));

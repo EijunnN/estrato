@@ -47,7 +47,9 @@ export const holoGuide: Messages<typeof es> = {
   g5Title: "Water, Steam 2× and Tanks",
   g5What:
     "The Pump floats on water and sends it down a cyan pipe; the Turbine burns fuel and water and gives triple a generator.",
-  g5How: "Pump → pipe → Tank (reserve) → Turbine. A generator starts the pump; then the turbine runs on its own.",
+  g5How:
+    "Start the pump with a generator. Branch the pipe at a support, feed both turbines coal and wire both back to the pump grid.",
+  steamTip: "Pump → support → 2 turbines + coal · Q → GUIDE",
   g5Why: "One pump feeds two turbines at full load: steam is the power leap Phase 2 asks for.",
   g6Title: "Toxic Atmosphere, Gas and Refinery",
   g6What:
@@ -118,7 +120,7 @@ export const holoGuide: Messages<typeof es> = {
   aCyanPipe: "CYAN PIPE",
   aCoal: "COAL",
   aTurbine: "TURBINE",
-  aSteamOut: "720 kW · 3× GENERATOR",
+  aSteamOut: "1,395 kW NET",
   aPumpTurb: "1 PUMP → 2 TURBINES (2×)",
   aGasPocket: "TOXIC GAS POCKET",
   aRespirator: "R-7 RESPIRATOR",

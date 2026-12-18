@@ -45,7 +45,7 @@ function picked(s: Session, o: THREE.Vector3, d: THREE.Vector3): Pick | null {
   const machine = s.machines.aimHit(o, d, PICK_REACH);
   let cable: { t: number } | null = null;
   for (const c of s.machines.zipCables()) {
-    const h = rayToCable(o, d, c.pa, c.pb, PICK_REACH, 0.45);
+    const h = rayToCable(o, d, c.pa, c.pb, PICK_REACH, 0.45, c.profile);
     if (h && (!cable || h.t < cable.t)) cable = h;
   }
   // A cable runs into its machine's port: the machine wins unless the cable is clearly in front of it.

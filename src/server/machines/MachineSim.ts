@@ -38,6 +38,7 @@ export class MachineSim {
   constructor(
     private readonly sun: () => number = () => 1,
     produced?: (item: ItemId) => void,
+    private readonly day: () => number = () => 0,
   ) {
     this.out.produced = (item, n) => {
       this.industry.produce(item, n);
@@ -141,7 +142,7 @@ export class MachineSim {
       const extra =
         (this.loads.size ? ids.reduce((n, id) => n + (this.loads.get(id) ?? 0), 0) : 0) +
         (this.portLoad && ids.includes(this.portLoad) ? 600 : 0);
-      const share = runNetwork(members, dt, sun, this.out, extra);
+      const share = runNetwork(members, dt, sun, this.out, extra, this.day());
       if (extra > 0) for (const id of ids) if (this.loads.has(id) || this.portLoad === id) this.cover.set(id, share);
     }
     this.industry.running = this.out.running;

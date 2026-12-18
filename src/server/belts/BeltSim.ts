@@ -3,14 +3,14 @@ import { type BeltTier, beltTier, DEFAULT_FILTERS, machinePorts } from "../../sh
 import type { BeltState, MachineState } from "../../shared/net/protocol";
 import type { RouteStyle } from "../../shared/routing/route";
 import { BELT, flowSpeed } from "../../shared/rules/belts";
+import { isStore } from "../../shared/storage/types";
 import type { MachineSim } from "../machines/MachineSim";
 import type { ResearchSink } from "../tech/TechSystem";
 import { accept, hands, passesOn, roomAtStart, takeOne, takesKind } from "./beltIo";
+import { StorageOutputs } from "./outputs";
 import { Routers } from "./routers";
-
 /** The two ports a belt joins. */
 export type BeltEnds = Pick<BeltState, "from" | "fromPort" | "to" | "toPort">;
-
 /** A belt as sent and saved: positions to the centimeter. */
 export const view = (b: BeltState): BeltState => ({
   ...b,
@@ -18,7 +18,6 @@ export const view = (b: BeltState): BeltState => ({
 });
 /** A plain belt keeps no `tier` (as before there were tiers). */
 const tiered = (tier: BeltTier) => (tier === 1 ? {} : { tier });
-
 /**
  * Belts stop when full and resume as soon as the destination accepts an item.
  * Routers handle splitters and mergers. Changed belts are broadcast in batches.
@@ -107,6 +106,7 @@ export class BeltSim {
     this.nextId = Math.max(next, Math.max(0, ...this.all.keys()) + 1);
   }
 
+  private readonly outputs = new StorageOutputs();
   /** Move everything along; returns belts to broadcast (batched). */
   tick(dt: number): BeltState[] {
     for (const b of this.all.values()) {
@@ -114,6 +114,14 @@ export class BeltSim {
       const to = this.machines.all.get(b.to);
       if (from && to && this.step(b, from, to, dt)) this.dirty.add(b.id);
     }
+    this.outputs.flush(
+      (to, item, b) => this.wants(to, item, b),
+      (b, item) => {
+        this.put(b, item);
+        this.machines.touch(b.from);
+        this.dirty.add(b.id);
+      },
+    );
     for (const id of this.routers.tick(this.machines.all.values())) this.machines.touch(id);
     this.flushIn -= dt;
     if (this.flushIn > 0 || !this.dirty.size) return [];
@@ -146,8 +154,10 @@ export class BeltSim {
       limit = it.d - BELT.ITEM_SPACING;
     }
     if (!hands(from) && roomAtStart(b)) {
-      // Machines send what they make and supports pass on what they get, whatever waits at the end
-      // (a line into a machine that refuses it jams there). Storage picks what the end of the line takes.
+      if (isStore(from.type) && (from.type !== "storage" || from.outlets)) {
+        this.outputs.queue(from, from.type, b, to);
+        return moved;
+      }
       const picky = from.type === "storage" || from.type === "drone_port";
       const item = takeOne(from, picky ? (i) => this.wants(to, i, b) : () => true);
       if (item) {
@@ -159,23 +169,13 @@ export class BeltSim {
     return moved;
   }
 
-  /**
-   * Put `item` on at the start of `b`, exactly one spacing behind the last item (or at the very start): a fast
-   * belt whose last item moved past the spacing in this tick loses no room, so a line carries speed / spacing
-   * items a second whatever the tick.
-   */
+  /** Preserve spacing even on fast belts. */
   private put(b: BeltState, item: ItemId) {
     const tail = b.items.at(-1);
     b.items.push({ id: this.nextItem++, item, d: tail ? Math.max(0, tail.d - BELT.ITEM_SPACING) : 0 });
   }
 
-  /**
-   * Would `item` be taken where a belt into `m` leads? Through supports, lifts and
-   * mergers along their output, through a splitter if any output takes it (an
-   * output with no belt yet counts as yes), through a smart splitter only along
-   * the outputs whose rule lets it through; loops count as no. A nexus at the
-   * end of `line` wants only what its research still needs beyond what rides it.
-   */
+  /** Follow supports and routers to an accepting destination, avoiding cycles. */
   private wants(m: MachineState, item: ItemId, line?: BeltState, seen = new Set<number>()): boolean {
     if (m.type === "nexus") {
       const riding = line?.items.filter((it) => it.item === item).length ?? 0;

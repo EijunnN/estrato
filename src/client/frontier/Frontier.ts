@@ -53,7 +53,7 @@ export class Frontier {
     frontier.jobs = [...(w?.robots ?? [])];
     frontier.requests = [];
     frontier.machine = (id: number): MachineState | undefined => machines.placed.get(id)?.state;
-    this.capsules = new CapsuleViews(scene.world, scene.colliders, scanner, (id, out) => machines.port(id, out));
+    this.capsules = new CapsuleViews(scene.ground, scene.colliders, scanner, machines);
     const dock = (tower: number, out: THREE.Vector3) => {
       const p = machines.placed.get(tower);
       if (p) out.copy(p.view.group.position).add(FRONTIER_ANCHORS.roboportDock);

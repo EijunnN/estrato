@@ -8,6 +8,7 @@ export const excluded = new Set<MachineType>([
   "deep_drill",
   "extractor",
   "pump",
+  "hydro",
   "gas_collector",
   "nexus",
   "train_station",
@@ -17,7 +18,7 @@ type Offset = { dx: number; dy: number; dz: number; rot: number };
 export type BlueprintMachine = Offset &
   Pick<
     MachineState,
-    "type" | "floors" | "filters" | "reversed" | "droneMode" | "channel" | "standby" | "logic" | "text"
+    "type" | "floors" | "outlets" | "filters" | "reversed" | "droneMode" | "channel" | "standby" | "logic" | "text"
   > & {
     recipe?: string;
   };

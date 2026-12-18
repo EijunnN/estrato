@@ -54,6 +54,7 @@ export class StampMode {
         a,
         {
           world: scene.world,
+          blocked: s.belts.obstruction(),
           from: s.player.pos,
           tech: s.tech,
           inventory: s.inventory,
@@ -73,7 +74,7 @@ export class StampMode {
         this.drawnRotation !== this.rot ||
         plan.machines.some((m, i) => m.y !== prev.machines[i]?.y)
       )
-        this.draw(plan);
+        this.draw(plan, scene, s);
       this.plan = plan;
     }
     if (input.pressed("inspect")) this.robots = !this.robots;
@@ -99,7 +100,7 @@ export class StampMode {
     });
     this.routes.clear();
   }
-  private draw(plan: Plan) {
+  private draw(plan: Plan, scene: WorldScene, s: Session) {
     this.clear();
     this.drawnRotation = this.rot;
     const put = (o: THREE.Object3D, p: Vec3 & { rot: number }) => {
@@ -121,8 +122,9 @@ export class StampMode {
     }
     const port = (id: number) =>
       this.views[id]!.group.localToWorld(CABLE_PORTS[this.bp.machines[id]!.type]?.clone() ?? new THREE.Vector3());
+    const floors = [...s.machines.floors, ...plan.structures];
     for (const { a, b } of plan.cables)
-      this.routes.add(new THREE.Mesh(hangCable(port(a), port(b), 0.06), this.material));
+      this.routes.add(new THREE.Mesh(hangCable(port(a), port(b), 0.06, scene.ground, floors).geometry, this.material));
   }
   dispose() {
     this.clear();

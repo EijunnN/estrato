@@ -46,6 +46,16 @@ export function generatorFace(m: MachineState): ScreenFace {
 export function powerFace(m: MachineState): ScreenFace {
   const def = MACHINES[m.type];
   const flow = m.flow ?? 0;
+  if (m.type === "hydro")
+    return {
+      tone: m.working ? "ok" : "warn",
+      status: t(m.working ? "fieldUi.faceGenerating" : "fieldUi.faceWait"),
+      big: powerText(Math.round(m.load * def.outputKW), flow),
+      side: pct(flow / def.outputKW),
+      bar: flow / def.outputKW,
+      note: t("holoMachineMore.hydroOut"),
+      rows: [],
+    };
   if (m.type === "solar") {
     const sun = flow / def.outputKW;
     const [tone, status]: [Tone, string] =

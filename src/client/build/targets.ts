@@ -49,7 +49,7 @@ export function pick(s: Session, o: T.Vector3, d: T.Vector3) {
     ray.far = machine.t;
   }
   for (const z of s.machines.zipCables()) {
-    const h = rayToCable(o, d, z.pa, z.pb, ray.far, 0.2);
+    const h = rayToCable(o, d, z.pa, z.pb, ray.far, 0.2, z.profile);
     if (h) {
       hit = { kind: "cable", id: z.id };
       ray.far = h.t;

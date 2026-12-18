@@ -1,4 +1,5 @@
 import { t } from "../i18n/t";
+import { isStore } from "../storage/types";
 import { type ItemId, isItemId } from "./items";
 import { type ItemPort, MACHINES, type MachineType } from "./machines";
 
@@ -62,7 +63,7 @@ export function portName(m: PortOwner | MachineType, index: number): string {
   const ports = machinePorts(m);
   const kind = ports[index]?.kind ?? "in";
   const same = ports.filter((p) => p.kind === kind);
-  if (kind === "in") return t("status.portIn");
+  if (kind === "in") return t("status.portIn") + (same.length > 1 && isStore(owner(m).type) ? ` ${index + 1}` : "");
   return same.length > 1
     ? t("status.portOutN", { n: ports.slice(0, index).filter((p) => p.kind === kind).length + 1 })
     : t("status.portOut");

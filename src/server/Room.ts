@@ -74,6 +74,7 @@ export class Room {
     const deps = roomBuildDeps(this.inventories, {
       ...{ world: this.world, send: this.send, broadcast: (m) => this.broadcast(m) },
       ...{ now: () => this.now(), sun: () => this.day.sun(), announce: (w) => this.out.announce(w) },
+      day: () => this.day.time,
     });
     this.tech = new TechSystem(deps, opts.sandbox);
     this.campaign = roomCampaign(deps, this.tech, () => this.build, this.players);

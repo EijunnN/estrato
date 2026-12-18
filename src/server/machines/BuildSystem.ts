@@ -53,7 +53,7 @@ export class BuildSystem {
   private readonly signals: TeamSignals;
 
   constructor(private readonly d: BuildDeps) {
-    this.machines = new MachineSim(() => d.sun?.() ?? 1, d.research?.produced);
+    this.machines = new MachineSim(() => d.sun?.() ?? 1, d.research?.produced, d.day);
     this.signals = new TeamSignals((m) => d.broadcast(m));
     this.trees = new TreeLedger(d.world);
     const machines = () => this.machines.all.values();
@@ -169,7 +169,7 @@ export class BuildSystem {
         structures: this.structures.all.values(),
         aimY,
         rise,
-        rot: aimY === undefined || o.precise ? undefined : rot,
+        rot: type === "hydro" ? rot : aimY === undefined || o.precise ? undefined : rot,
       },
     });
     if (!at.ok) return at.reason;

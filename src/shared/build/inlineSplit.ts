@@ -2,6 +2,7 @@ import { beltTier } from "../data/ports";
 import type { StructureState } from "../data/structures";
 import { t } from "../i18n/t";
 import type { BeltState, MachineState } from "../net/protocol";
+import { type Obstructed, overlap } from "../routing/beltCollision";
 import { routePath } from "../routing/route";
 import { type BeltPath, beltPath, pointAt } from "../rules/beltCurve";
 import { checkBelt, portEnd } from "../rules/belts";
@@ -16,6 +17,7 @@ export function onPath(path: BeltPath, at: number) {
   return { ...pos, rot: Math.atan2(dir.x, dir.z) };
 }
 interface Site {
+  blocked?: Obstructed;
   world: WorldGen;
   machines: Map<number, MachineState>;
   structures: Iterable<StructureState>;
@@ -38,10 +40,23 @@ export function splitPlan(site: Site, b: BeltState, type: Router, at: number) {
   const mid = { id: -1, type, x, z: pz, y: spot.y, rot };
   const tier = beltTier(b.tier);
   const unlimited = { belt: Infinity, belt2: Infinity, grav_conduit: Infinity };
-  const first = checkBelt(world, a, b.fromPort, mid, 0, [], unlimited, 0, tier, b.style);
+  const first = checkBelt(world, a, b.fromPort, mid, 0, [], unlimited, 0, tier, b.style, site.blocked);
   if (!first.ok) return first.reason;
-  const last = checkBelt(world, mid, type === "merger" ? 3 : 1, z, b.toPort, [], unlimited, 0, tier, b.style);
+  const last = checkBelt(
+    world,
+    mid,
+    type === "merger" ? 3 : 1,
+    z,
+    b.toPort,
+    [],
+    unlimited,
+    0,
+    tier,
+    b.style,
+    site.blocked,
+  );
   if (!last.ok) return last.reason;
+  if (overlap(first.path, first, last.path, last)) return t("rules.beltCollision");
   return { mid, first, last, delta: first.cost + last.cost - b.cost };
 }
 export function redistribute(old: BeltState, a: BeltState, b: BeltState, at: number) {

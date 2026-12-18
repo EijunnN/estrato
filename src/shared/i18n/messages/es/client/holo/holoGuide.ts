@@ -49,7 +49,8 @@ export const holoGuide = {
   g5What:
     "La Bomba flota en el agua y la manda por tubería cian; la Turbina quema combustible y agua y da el triple que un generador.",
   g5How:
-    "Bomba → tubería → Tanque (reserva) → Turbina. Un generador arranca la bomba; luego la turbina se mantiene sola.",
+    "Arranca la bomba con un generador. Bifurca la tubería con un soporte, lleva carbón a ambas turbinas y conecta las dos a la red de la bomba.",
+  steamTip: "Bomba → soporte → 2 turbinas + carbón · Q → GUÍA",
   g5Why: "Una bomba alimenta dos turbinas a plena carga: el vapor es el salto de potencia que pide la Fase 2.",
   g6Title: "Atmósfera Tóxica, Gas y Refinería",
   g6What:
@@ -122,7 +123,7 @@ export const holoGuide = {
   aCyanPipe: "TUBERÍA CIAN",
   aCoal: "CARBÓN",
   aTurbine: "TURBINA",
-  aSteamOut: "720 kW · 3× GENERADOR",
+  aSteamOut: "1 395 kW NETOS",
   aPumpTurb: "1 BOMBA → 2 TURBINAS (2×)",
   aGasPocket: "BOLSA DE GAS TÓXICO",
   aRespirator: "RESPIRADOR R-7",

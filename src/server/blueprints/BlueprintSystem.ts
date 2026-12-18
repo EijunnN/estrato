@@ -6,6 +6,7 @@ import type { ItemId } from "../../shared/data/items";
 import { freshTech } from "../../shared/data/tech";
 import { t } from "../../shared/i18n/t";
 import type { ClientMsg } from "../../shared/net/protocol";
+import { obstructions } from "../belts/obstructions";
 import type { BuildDeps, BuildSystem } from "../machines/BuildSystem";
 import type { ServerPlayer } from "../state/players";
 
@@ -59,6 +60,7 @@ export class BlueprintSystem {
       { x, y, z, rot, fine },
       {
         world: this.d.world,
+        blocked: obstructions(this.d.world, machines.all, belts.all),
         inventory: p.inventory,
         tech: this.d.research?.state ?? freshTech(),
         machines: machines.all.values(),

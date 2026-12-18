@@ -27,6 +27,7 @@ export class LocalHeightmap {
     uBiome: { value: this.biomeTexture },
     uBiomeSize: { value: (N - 1) * SPACING },
   };
+  private revision = -1;
   private ox = NaN;
   private oz = NaN;
 
@@ -39,8 +40,14 @@ export class LocalHeightmap {
   update(x: number, z: number, force = false): boolean {
     const cix = Math.floor(x / SPACING),
       ciz = Math.floor(z / SPACING);
-    if (!force && Math.abs(cix - (this.ox + (N >> 1))) < RECENTER && Math.abs(ciz - (this.oz + (N >> 1))) < RECENTER)
+    if (
+      !force &&
+      this.revision === this.ground.cuts.revision &&
+      Math.abs(cix - (this.ox + (N >> 1))) < RECENTER &&
+      Math.abs(ciz - (this.oz + (N >> 1))) < RECENTER
+    )
       return false;
+    this.revision = this.ground.cuts.revision;
     this.ox = cix - (N >> 1);
     this.oz = ciz - (N >> 1);
     for (let j = 0; j < N; j++)

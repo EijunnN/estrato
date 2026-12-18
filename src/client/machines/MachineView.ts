@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { MachineType } from "../../shared/data/machines";
 import type { FluidKind } from "../../shared/refining/fluids";
+import { isStore } from "../../shared/storage/types";
 import { damp } from "../../shared/util/math";
 import { partGeometry } from "../elevation/liftGeometry";
 import { FrontierFx } from "../frontier/frontierFx";
@@ -9,26 +10,20 @@ import { ManufacturingFx } from "../manufacturing/manufacturingFx";
 import { RefiningFx } from "../refining/refiningFx";
 import { UtilityFx } from "../utility/utilityFx";
 import { Beacon, insulators } from "./fx/beacon";
+import { HydroFx } from "./fx/HydroFx";
 import { GAUGE_COLOR, GAUGES, GLOWS, LAMPS, STATUS } from "./fx/lamps";
 import { MachineScreen } from "./MachineScreen";
 import { isScreen, MACHINE_ANCHORS, MACHINE_PARTS, type MachinePart } from "./machineLibrary";
-
 /** What a machine is doing, as far as its looks are concerned. */
 export interface MachineLook {
-  /** Running (drilling / burning / smelting). */
   working: boolean;
-  /** Has power (consumers) or fuel (generators). */
   powered: boolean;
-  /** Storage fill 0..1 (ore for extractors, fuel for generators, items for storage). */
   fill: number;
   /** Share of the output being drawn 0..1 (generators). */
   load: number;
-  /** A lift carrying items down: its chain runs the other way. */
   reversed?: boolean;
-  /** What a fluid tank holds (its sight glass takes the color). */
   fluid?: FluidKind | null;
 }
-
 /** Animated model. Ghosts and holograms use an override material and skip live displays. */
 export class MachineView {
   readonly group = new THREE.Group();
@@ -49,8 +44,7 @@ export class MachineView {
   private time = Math.random() * 10;
   private tilt = 0.2;
   private readonly beacon: Beacon | null;
-  private readonly fx: RefiningFx | ManufacturingFx | UtilityFx | FrontierFx | ReturnType<typeof lateFx>;
-
+  private readonly fx: HydroFx | RefiningFx | ManufacturingFx | UtilityFx | FrontierFx | ReturnType<typeof lateFx>;
   constructor(
     readonly type: MachineType,
     body: THREE.Material,
@@ -89,6 +83,7 @@ export class MachineView {
     else if (type === "solar") this.part("solar_panel").position.copy(MACHINE_ANCHORS.solarPanel);
     const part = (n: MachinePart) => this.part(n);
     this.fx =
+      (type === "hydro" ? new HydroFx(part("hydro_rotor"), this.group, !override) : null) ??
       RefiningFx.for(type, part, this.group, override) ??
       ManufacturingFx.for(type, part, override) ??
       UtilityFx.for(type, part, override) ??
@@ -97,7 +92,6 @@ export class MachineView {
     this.apply({ working: false, powered: false, fill: 0, load: 0 }, 1);
   }
 
-  /** Animate toward `look`. */
   apply(look: MachineLook, dt: number) {
     this.time += dt;
     this.speed = damp(this.speed, look.working ? 1 : 0, 1.6, dt);
@@ -160,11 +154,14 @@ export class MachineView {
     } else if (this.type === "battery") {
       this.part("battery_fill").scale.y = fill;
       this.status(look, false);
-    } else if (this.type === "storage") this.part("storage_fill").scale.y = fill;
-    else if (this.type === "drone_port" || this.type === "train_station")
+    } else if (isStore(this.type)) {
+      this.part(`${this.type}_fill`).scale.y = fill;
+      if (this.type === "storage4") this.part("storage4_rotor").rotation.y += dt * (0.18 + 0.14 * fill);
+    } else if (this.type === "drone_port" || this.type === "train_station")
       this.status(look, true); // the beacon blinks unless its drone is busy
     else if (this.type === "power_tower") insulators(this.lamp, look, this.time);
-    else if ((this.fx && !isLabFx(this.fx)) || this.type === "refinery") this.status(look, false);
+    else if ((this.fx && this.type !== "hydro" && !isLabFx(this.fx)) || this.type === "refinery")
+      this.status(look, false);
     this.fx?.apply(look, dt, this.time, this.spin);
     this.beacon?.set(look, this.time);
   }

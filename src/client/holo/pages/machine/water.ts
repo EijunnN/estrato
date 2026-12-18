@@ -4,6 +4,7 @@ import { t } from "../../../../shared/i18n/t";
 import type { MachineState } from "../../../../shared/net/protocol";
 import { speedMult } from "../../../../shared/overclock/overclock";
 import { coverage, type NetworkStats } from "../../../../shared/rules/network";
+import { duration } from "../../../machines/machineStatus";
 import { C } from "../../HoloUI";
 import { label } from "../chrome";
 import type { HoloContext } from "../context";
@@ -44,9 +45,10 @@ export function turbinePanel(c: HoloContext, m: MachineState, net: NetworkStats)
   ui.bar(36, 382, 596, 14, m.water / def.tank, m.water < 1 ? C.bad : WATER);
   const kw = m.load * def.outputKW;
   const water = m.load * def.rate;
+  const deficit = water - flowOf(c, m);
   const left = Math.min(
     kw > 0 ? (fuelMJ(m) * 1000 * def.fuelEfficiency) / kw : Infinity,
-    water > 0 ? m.water / water : Infinity,
+    deficit > 0.01 ? m.water / deficit : Infinity,
   );
   rows(
     c,
@@ -60,8 +62,8 @@ export function turbinePanel(c: HoloContext, m: MachineState, net: NetworkStats)
     ],
     428,
   );
-  if (Number.isFinite(left) && left < 600)
-    ui.text(t("holoMachineMore.runtimeS", { n: Math.max(1, Math.round(left)) }), 632, 400, {
+  if (Number.isFinite(left))
+    ui.text(t("plantUi.endurance", { time: duration(left) }), 632, 400, {
       size: 13,
       align: "right",
       color: C.dim,

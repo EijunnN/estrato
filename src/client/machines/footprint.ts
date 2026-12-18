@@ -2,6 +2,7 @@ import type { MachineType } from "../../shared/data/machines";
 import { heightOf } from "../../shared/data/ports";
 import type { MachineState } from "../../shared/net/protocol";
 import type { CylinderCollider } from "../world/physics/Colliders";
+import { hydroColliders, pumpColliders } from "../world/physics/pump";
 import { MACHINE_PARTS, machineGeometry } from "./machineLibrary";
 
 /** Height band (m above the machine's ground point) a walking player can bump into. */
@@ -48,7 +49,12 @@ export function footprint(type: MachineType): Footprint {
   return f;
 }
 
-/** A placed machine's collider: its footprint box, turned with it (three.js rotation.y: local x → (cos, -sin)), from `y` (its ground). */
+export function machineColliders(m: MachineState, y: number) {
+  if (m.type === "hydro") return hydroColliders(m, y);
+  return m.type === "pump" ? pumpColliders(m, y) : [machineCollider(m, y)];
+}
+
+/** Single solid machines use their rotated footprint. */
 export function machineCollider(
   m: Pick<MachineState, "type" | "x" | "z" | "rot" | "floors">,
   y: number,

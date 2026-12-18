@@ -16,6 +16,7 @@ export const holoMachineMore = {
   rAvailable: "Producción disponible",
   rInUse: "En uso",
   rStored: "Energía almacenada",
+  hydroOut: "POTENCIA DE MAREA",
   solarOut: "PRODUCCIÓN SOLAR",
   sunAt: "☀ sol al {pct}",
   night: "☾ noche",

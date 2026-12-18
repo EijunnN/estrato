@@ -6,6 +6,7 @@ import { t } from "../../shared/i18n/t";
 import type { ClientMsg, Inventory } from "../../shared/net/protocol";
 import type { RobotClientMsg } from "../../shared/robots/msgs";
 import { coveringTower, type Requests, ROBOTS, type RobotJob } from "../../shared/robots/robots";
+import { obstructions } from "../belts/obstructions";
 import { badTargets, reachable } from "../build/MassDismantle";
 import type { BuildDeps, BuildSystem } from "../machines/BuildSystem";
 import { announce } from "../presence/Outbox";
@@ -17,7 +18,6 @@ import { landTransit, soundJobs } from "./robotSave";
 import { minus, stock, takeFrom, zoneStorages, zoneStore } from "./supply";
 import { overlaps, shown, takeDown, teardownJob } from "./teardown";
 import { towerOp } from "./towerOps";
-
 export interface RobotSave {
   jobs: ServerJob[];
   requests: Record<string, Requests>;
@@ -75,6 +75,7 @@ export class RobotSystem {
     const plan = planStamp(bp, at, {
       ...{
         world: this.d.world,
+        blocked: obstructions(this.d.world, machines.all, this.b.belts.all),
         inventory: stock(storages),
         tech: this.d.research?.state ?? freshTech(),
         alts: this.d.alts,

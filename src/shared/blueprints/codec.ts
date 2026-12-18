@@ -1,3 +1,4 @@
+import { isItemId } from "../data/items";
 import { MACHINES, STANDBY_TYPES } from "../data/machines";
 import { beltTier, isFilterRule, portKindOf } from "../data/ports";
 import { isDeck, isStructureType, isUpright, riseOf, STRUCTURE } from "../data/structures";
@@ -6,6 +7,7 @@ import type { LogicCfg } from "../logic/fields";
 import { LOGIC_TYPES, sanitizeLogic, sanitizeText } from "../logic/logic";
 import { isDroneMode } from "../net/droneMsgs";
 import { cycleOf } from "../rules/production";
+import { isStore, lanes } from "../storage/types";
 import { type Blueprint, type BlueprintMachine, countPieces, excluded, LIMIT } from "./blueprint";
 
 export const MAX_CODE_LENGTH = 44000;
@@ -17,7 +19,7 @@ const label = (x: string) => typeof x === "string" && x.trim().length > 0 && x.l
 const offset = "type dx dy dz rot";
 function machine(m: BlueprintMachine) {
   if (
-    !keys(m, `${offset} recipe floors filters reversed droneMode channel standby logic text`) ||
+    !keys(m, `${offset} recipe floors outlets filters reversed droneMode channel standby logic text`) ||
     typeof m.type !== "string" ||
     !Object.hasOwn(MACHINES, m.type) ||
     excluded.has(m.type)
@@ -31,6 +33,19 @@ function machine(m: BlueprintMachine) {
       !Array.isArray(m.filters) ||
       m.filters.length !== 3 ||
       !m.filters.every(isFilterRule))
+  )
+    return false;
+  if (
+    m.outlets !== undefined &&
+    (!isStore(m.type) ||
+      !Array.isArray(m.outlets) ||
+      m.outlets.length !== lanes[m.type] ||
+      !m.outlets.every(
+        (o) =>
+          keys(o, "item priority") &&
+          typeof o.priority === "boolean" &&
+          (o.item === "none" || o.item === "any" || isItemId(o.item)),
+      ))
   )
     return false;
   if (m.logic !== undefined) {

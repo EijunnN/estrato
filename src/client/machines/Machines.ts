@@ -8,12 +8,13 @@ import type { CableState, MachineState } from "../../shared/net/protocol";
 import { liveCables, type NetworkStats, networkStats, networks } from "../../shared/rules/network";
 import { machineGroundY } from "../../shared/rules/placement";
 import { machineMaterial } from "../materials/industrialMaterial";
+import { refreshSpans } from "../wires/refreshSpans";
 import type { ResourceNodes } from "../world/deposits/ResourceNodes";
 import type { Colliders } from "../world/physics/Colliders";
 import type { Ground } from "../world/streaming/Ground";
 import { hangCable } from "./cableGeometry";
 import { standbyFace } from "./faces/standbyFace";
-import { machineCollider } from "./footprint";
+import { machineColliders } from "./footprint";
 import { selectLights } from "./lod/localLights";
 import { MachineLod } from "./lod/machineLod";
 import { inScreenRange } from "./MachineScreen";
@@ -21,24 +22,19 @@ import { MachineView } from "./MachineView";
 import { CABLE_PORTS } from "./machineLibrary";
 import { lookOf, networkPower, screenFace } from "./machineStatus";
 
-interface Placed {
-  state: MachineState;
-  view: MachineView;
-  lod: MachineLod;
-}
+type Placed = { state: MachineState; view: MachineView; lod: MachineLod };
 
 interface Hung {
   state: CableState;
   mesh: THREE.Mesh | null;
-  /** Where it hangs from, once both ends are placed (the zipline rides between them). */
   zip?: ZipCable;
+  radius?: number;
 }
 
 const cableMaterial = new THREE.MeshStandardMaterial({ color: "#1b1d22", roughness: 0.7 });
-const _a = new THREE.Vector3();
-const _b = new THREE.Vector3();
+const _a = new THREE.Vector3(),
+  _b = new THREE.Vector3();
 
-/** Placed machines, their colliders and connected cables. */
 export class Machines {
   readonly group = new THREE.Group();
   readonly placed = new Map<number, Placed>();
@@ -75,6 +71,7 @@ export class Machines {
     const p = this.placed.get(id);
     if (!p) return;
     this.group.remove(p.view.group);
+    p.lod.dispose();
     p.view.dispose();
     this.colliders.removeOwner(`machine:${id}`);
     if (p.state.node !== null) this.nodes.setOccupied(p.state.node, false);
@@ -93,6 +90,10 @@ export class Machines {
     }
   }
 
+  refreshSpans(changed: StructureState[]) {
+    refreshSpans(this.cables.values(), changed, this.ground, this.floors);
+  }
+
   removeCables(ids: number[]) {
     for (const id of ids) {
       const c = this.cables.get(id);
@@ -106,7 +107,6 @@ export class Machines {
     return [...this.cableStates()].filter((c) => c.a === id || c.b === id);
   }
 
-  /** The power network a machine belongs to: its members and what they produce and draw. */
   networkOf(id: number): { members: MachineState[]; stats: NetworkStats } {
     const open = new Map([...this.placed].map(([k, p]) => [k, p.state]));
     const group = networks(open.keys(), liveCables(open, this.cableStates())).find((g) => g.includes(id)) ?? [id];
@@ -114,7 +114,6 @@ export class Machines {
     return { members, stats: networkStats(members) };
   }
 
-  /** Animate the models; 4×/s refresh the displays near `eye` (inScreenRange; each redraws only if its text changed). */
   update(dt: number, research: TechState, eye?: { x: number; z: number }) {
     this.screensIn -= dt;
     const power = this.screensIn <= 0 ? networkPower(this.footprints(), this.cableStates()) : null;
@@ -129,7 +128,6 @@ export class Machines {
     }
   }
 
-  /** World position of a machine's cable port (false if it is not placed). */
   port(id: number, out: THREE.Vector3): boolean {
     const p = this.placed.get(id);
     const local = p ? CABLE_PORTS[p.state.type] : null;
@@ -139,7 +137,6 @@ export class Machines {
     return true;
   }
 
-  /** Machine whose body the ray hits within `reach` (vertical cylinder test; thin poles count wider). */
   aim(o: THREE.Vector3, d: THREE.Vector3, reach: number): MachineState | null {
     return this.aimHit(o, d, reach)?.machine ?? null;
   }
@@ -170,20 +167,22 @@ export class Machines {
     view.group.position.set(m.x, machineGroundY(m, this.ground), m.z);
     view.group.rotation.y = m.rot;
     this.group.add(view.group);
-    this.colliders.add(machineCollider(m, view.group.position.y), `machine:${m.id}`);
+    for (const c of machineColliders(m, view.group.position.y)) this.colliders.add(c, `machine:${m.id}`);
     if (m.node !== null) this.nodes.setOccupied(m.node, true);
-    const p: Placed = { state: m, view, lod: new MachineLod(view, m.id, this.shadowDistance) };
+    const lod = new MachineLod(view, m.id, this.shadowDistance, this.ground, m.y !== undefined);
+    const p: Placed = { state: m, view, lod };
     this.placed.set(m.id, p);
     this.siteRevision++;
     return p;
   }
 
-  /** Hang a cable between its two ports (waits until both machines are placed). */
   private hang(c: Hung) {
     if (!this.port(c.state.a, _a) || !this.port(c.state.b, _b)) return;
     const towers = [c.state.a, c.state.b].every((id) => this.placed.get(id)?.state.type === "power_tower");
-    c.mesh = new THREE.Mesh(hangCable(_a, _b, towers ? 0.07 : 0.03), cableMaterial);
-    c.zip = { id: c.state.id, a: c.state.a, b: c.state.b, pa: _a.clone(), pb: _b.clone() };
+    c.radius = towers ? 0.07 : 0.03;
+    const { geometry, profile } = hangCable(_a, _b, c.radius, this.ground, this.floors);
+    c.mesh = new THREE.Mesh(geometry, cableMaterial);
+    c.zip = { profile, id: c.state.id, a: c.state.a, b: c.state.b, pa: _a.clone(), pb: _b.clone() };
     c.mesh.castShadow = true;
     this.group.add(c.mesh);
   }

@@ -10,29 +10,24 @@ import { UTILITY_CABLE_PORTS, UTILITY_PARTS } from "../utility/utilityModels";
 /** Served by the game server (server/http/assets.ts: gzipped, revalidated by ETag). */
 const machinesUrl = "/assets/machines/machines.glb";
 
-/**
- * Machine models authored in Blender (`tools/blender/machines/build.py`). Each
- * machine is a static body plus a few animated parts and (not poles, supports, splitters or mergers) a status
- * display, `*_screen`, with UVs for MachineScreen's canvas; the offsets below
- * match the constants in the Blender scripts.
- */
+/** Machine parts authored in Blender. UV screens use MachineScreen. */
 export const MACHINE_PARTS = {
   extractor: [
-    "extractor_base",
-    "extractor_drill",
-    "extractor_head",
-    "extractor_beacon",
-    "extractor_fill",
-    "extractor_screen",
+    ...["extractor_base", "extractor_drill", "extractor_head"],
+    ...["extractor_beacon", "extractor_fill", "extractor_screen"],
   ],
   generator: ["generator_body", "generator_flywheel", "generator_fire", "generator_coils", "generator_screen"],
   pole: ["pole_body", "pole_lamp"],
   smelter: ["smelter_body", "smelter_core", "smelter_fan", "smelter_lamp", "smelter_screen"],
+  storage2: ["storage2_body", "storage2_fill", "storage2_screen"],
+  storage3: ["storage3_body", "storage3_fill", "storage3_screen"],
+  storage4: ["storage4_body", "storage4_fill", "storage4_screen", "storage4_rotor"],
   storage: ["storage_body", "storage_fill", "storage_screen"],
   support: ["support_body"],
   splitter: ["splitter_body"],
   merger: ["merger_body"],
   assembler: ["assembler_body", "assembler_press", "assembler_lamp", "assembler_screen"],
+  hydro: ["hydro_body", "hydro_rotor", "hydro_screen"],
   pump: ["pump_body", "pump_rotor", "pump_lamp", "pump_screen"],
   turbine: ["turbine_body", "turbine_rotor", "turbine_lamp", "turbine_screen"],
   pipe_support: ["pipe_support_body"],
@@ -75,10 +70,7 @@ export type MachinePart =
 /** The built-in display meshes (textured by MachineScreen). */
 export const isScreen = (part: MachinePart) => part.endsWith("_screen");
 
-/**
- * Each machine is authored at design size in Blender and exported this much
- * larger (SCALE in its script): the anchors below are design positions times it.
- */
+/** Design-to-world scales (other models are authored in metres). */
 type Scale = readonly [number, number, number];
 const SCALE = {
   extractor: [1.5, 1.8, 1.5],
@@ -148,10 +140,12 @@ export const CABLE_PORTS: Record<MachineType, THREE.Vector3 | null> = {
   pole: MACHINE_ANCHORS.polePort,
   smelter: MACHINE_ANCHORS.smelterPort,
   storage: null,
+  ...{ storage2: null, storage3: null, storage4: null },
   support: null,
   splitter: null,
   merger: null,
   assembler: MACHINE_ANCHORS.assemblerPort,
+  hydro: new THREE.Vector3(4.36, 7.34, 0.67),
   pump: MACHINE_ANCHORS.pumpPort,
   turbine: MACHINE_ANCHORS.turbinePort,
   pipe_support: null,
@@ -181,7 +175,11 @@ let loading: Promise<void> | null = null;
 const parts = new Map<string, THREE.BufferGeometry>();
 
 export function loadMachines(): Promise<void> {
-  loading ??= Promise.all([machinesUrl, ...LATE_URLS].map((u) => new GLTFLoader().loadAsync(u))).then((all) => {
+  loading ??= Promise.all(
+    [machinesUrl, "/assets/machines/storage.glb", "/assets/machines/hydro.glb", ...LATE_URLS].map((u) =>
+      new GLTFLoader().loadAsync(u),
+    ),
+  ).then((all) => {
     for (const gltf of all)
       gltf.scene.traverse((o) => {
         if (o instanceof THREE.Mesh) parts.set(o.name, o.geometry);

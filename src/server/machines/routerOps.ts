@@ -1,6 +1,7 @@
 import { DEFAULT_FILTERS, type Filters, isFilterRule } from "../../shared/data/ports";
 import { t } from "../../shared/i18n/t";
 import type { MachineState } from "../../shared/net/protocol";
+import { defaults, isStore, lanes } from "../../shared/storage/types";
 
 /**
  * Settings players change on belt pieces from their wrist-menu page (all of it unchecked, from the network): a
@@ -8,6 +9,16 @@ import type { MachineState } from "../../shared/net/protocol";
  * no belt ends on it, since the belts were laid for the old way). True if it changed, a reason if refused.
  */
 export function routerOp(m: MachineState, op: string, port: unknown, rule: unknown, belts: number): boolean | string {
+  if (isStore(m.type) && (op === "outlet" || op === "priority")) {
+    if (typeof port !== "number" || !Number.isInteger(port) || port < 0 || port >= lanes[m.type]) return false;
+    const next = m.outlets?.slice() ?? defaults(m.type);
+    const prev = next[port]!;
+    if (op === "priority") next[port] = { ...prev, priority: !prev.priority };
+    else if (isFilterRule(rule) && rule !== "overflow") next[port] = { ...prev, item: rule };
+    else return false;
+    m.outlets = next;
+    return true;
+  }
   if (op === "filter") {
     if (m.type !== "smart_splitter" || !Number.isInteger(port) || !isFilterRule(rule)) return false;
     const i = port as number;

@@ -28,7 +28,7 @@ export function machineTone(m: MachineState): keyof typeof TONES {
   const def = MACHINES[m.type];
   if (m.type === "nexus") return "research";
   if (m.standby) return "idle"; // paused by a player
-  if (m.type === "solar") return m.working ? "ok" : "idle"; // night is not a fault
+  if (m.type === "hydro" || m.type === "solar") return m.working ? "ok" : "idle"; // night is not a fault
   if (m.type === "battery") return (m.charge ?? 0) <= 0 ? "bad" : m.working ? "ok" : "idle";
   if (m.type === "drone_port")
     return lookOf(m).working ? "ok" : m.droneStatus === "none" || m.droneStatus === "no_power" ? "bad" : "idle";

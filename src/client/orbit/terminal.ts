@@ -3,6 +3,7 @@ import { t } from "../../shared/i18n/t";
 import type { Inventory } from "../../shared/net/protocol";
 import { cost, entries, type Kind, modules, portCost, processes, shipCost } from "../../shared/orbit/catalog";
 import type { Command, Pilot, rocks, View } from "../../shared/orbit/model";
+import { isStore } from "../../shared/storage/types";
 import type { Session } from "../session/Session";
 import { chart } from "./chart";
 export type Order = Omit<Command, "t">;
@@ -28,7 +29,7 @@ export class Terminal {
       ground = p.zone === "ground";
     const stores = [...session.machines.placed.values()]
       .map((b) => b.state)
-      .filter((b) => b.type === "storage" && s.port && Math.hypot(b.x - s.port.x, b.z - s.port.z) <= 36);
+      .filter((b) => isStore(b.type) && s.port && Math.hypot(b.x - s.port.x, b.z - s.port.z) <= 36);
     const ids = [
       ...new Set(
         [

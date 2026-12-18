@@ -2,6 +2,16 @@ import type { Messages } from "../../../../t";
 import type { holoMachine as es } from "../../../es/client/holo/holoMachine";
 
 export const holoMachine: Messages<typeof es> = {
+  warehouseInput: "INPUT",
+  warehouseOutput: "OUTPUT",
+  warehouseFilter: "FILTER",
+  warehousePriority: "PRIORITY",
+  warehouseHigh: "High",
+  warehouseNormal: "Normal",
+  warehouseAny: "Any",
+  warehouseClose: "Close",
+  warehouseBack: "Back",
+  warehouseHint: "High priority outputs are served first.",
   gone: "The machine is gone.",
   dismantle: "DISMANTLE",
   retOne: "Returns {one}{extra}.",

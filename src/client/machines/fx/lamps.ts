@@ -20,7 +20,16 @@ export const GLOWS = new Set<MachinePart>(["generator_fire", "smelter_core"]);
 /** Level gauges: [part, height it sits at]. */
 export const GAUGES: Partial<Record<MachinePart, number>> = {
   extractor_fill: MACHINE_ANCHORS.extractorFillY,
+  storage2_fill: 0.38,
+  storage3_fill: 0.38,
+  storage4_fill: 0.38,
   storage_fill: MACHINE_ANCHORS.storageFillY,
   battery_fill: MACHINE_ANCHORS.batteryFillY,
 };
-export const GAUGE_COLOR: Partial<Record<MachineType, string>> = { storage: "#7fd6ff", battery: "#7dffa4" };
+export const GAUGE_COLOR: Partial<Record<MachineType, string>> = {
+  storage2: "#ffad21",
+  storage3: "#30eaca",
+  storage4: "#bd75ff",
+  storage: "#7fd6ff",
+  battery: "#7dffa4",
+};

@@ -82,7 +82,7 @@ export const TECHS: TechDef[] = [
     id: "solar_power",
     name: "Energía Solar y Propulsión",
     description:
-      "Celdas energéticas en el ensamblador, paneles solares, baterías industriales y el jetpack J-4. Energía limpia sin pasar por el vapor.",
+      "Celdas energéticas en el ensamblador, paneles solares, centrales hidroeléctricas, baterías industriales y el jetpack J-4. Energía limpia sin pasar por el vapor.",
     requires: ["assembly", "hazmat"],
     cost: { titanium_ingot: 30, circuit: 25, copper_ingot: 40 },
     col: 3,

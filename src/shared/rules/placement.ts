@@ -11,6 +11,7 @@ import {
   toLocal,
   toWorld,
 } from "../data/structures";
+import { fitsHydro } from "../hydro/tide";
 import { getLocale } from "../i18n/locale";
 import { t } from "../i18n/t";
 import { isStackable, snapRise, stacksWith } from "../stacking/stacks";
@@ -112,6 +113,10 @@ export function checkPlacement(world: WorldGen, q: PlacementQuery): Placement {
   if (wet) return { ok: true, x, z, node, y };
   if (treeInTheWay(world, x, z, def.radius, q.felled)) return fail(t("rules.treeInWay"));
   const center = world.height(x, z);
+  if (q.type === "hydro") {
+    if (!fitsHydro(world, x, z, q.rot ?? 0)) return fail(t("rules.hydroDepth"));
+    return { ok: true, x, z, node };
+  }
   if (def.onWater)
     return center <= WORLD.SEA_LEVEL - WATER_DEPTH ? { ok: true, x, z, node } : fail(t("rules.inWaterOnly"));
   // The machine stands at its center's height; its buried skirt must reach the ground all around.

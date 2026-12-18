@@ -45,7 +45,7 @@ export const EN_TECHS: Record<TechId, TechText> = {
   solar_power: {
     name: "Solar Power & Propulsion",
     description:
-      "Power cells in the assembler, solar panels, industrial batteries and the J-4 jetpack. Clean energy without steam.",
+      "Power cells in the assembler, solar panels, tidal power, industrial batteries and the J-4 jetpack. Clean energy without steam.",
   },
   drones: {
     name: "Aerial Logistics",

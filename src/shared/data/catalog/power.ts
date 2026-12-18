@@ -12,6 +12,15 @@ export const POWER_ITEMS = {
     stackSize: 50,
     color: "#5cf0d0",
   },
+  hydro: {
+    name: "Central hidroeléctrica",
+    short: "Central hidro",
+    description:
+      "La marea mueve la rueda día y noche (180–360 kW). Busca agua de al menos 1 m de profundidad y conecta un cable. No necesita bomba, tubería ni combustible.",
+    kind: "machine",
+    stackSize: 5,
+    color: "#31dfd4",
+  },
   solar: {
     name: "Panel solar",
     short: "Panel solar",
@@ -63,6 +72,7 @@ export const POWER_ITEMS = {
 
 /** Their blueprints (Fabricar), unlocked by "solar_power"; the cell itself comes out of the assembler (assembling.ts). */
 const ROWS: Array<[ItemId, RecipeCategory, Cost, number]> = [
+  ["hydro", "power", { power_cell: 4, steel_beam: 18, copper_ingot: 24, circuit: 6 }, 10],
   ["solar", "power", { power_cell: 2, steel_beam: 4, copper_ingot: 6 }, 5],
   ["battery", "power", { power_cell: 3, steel_beam: 6, circuit: 4 }, 6],
   ["jetpack", "gear", { power_cell: 4, steel_beam: 6, circuit: 4 }, 8],

@@ -4,6 +4,7 @@ import { type TechState, techDone } from "../../shared/data/tech";
 import { levitating, weightless } from "../../shared/gravity/deeds";
 import type { BeltState, CableState, GearState, Inventory, MachineState, PipeState } from "../../shared/net/protocol";
 import { liveCables, networks } from "../../shared/rules/network";
+import { isStore } from "../../shared/storage/types";
 import type { TrainState } from "../../shared/trains/trainState";
 
 /** What the campaign reads of a room to tell which objectives are met: the world as it stands, nothing pressed. */
@@ -134,7 +135,7 @@ export function objectiveMet(id: ObjectiveId, w: CampaignWorld): boolean {
     case "smelt_nexus":
       return has(w, is("smelter")) && has(w, is("nexus"));
     case "first_belt": {
-      const ends = new Set(w.machines.filter((m) => m.type === "storage" || m.type === "nexus").map((m) => m.id));
+      const ends = new Set(w.machines.filter((m) => isStore(m.type) || m.type === "nexus").map((m) => m.id));
       return techDone(w.tech, "logistics") && [...w.belts].some((b) => ends.has(b.to));
     }
     case "compound":

@@ -84,5 +84,6 @@ export function diagnosis(m: MachineState) {
   if (m.type === "sign_panel") return m.signal ? t("status.alarm") : undefined;
   if (m.type === "battery") return (m.charge ?? 0) >= def.capacity ? t("status.batteryFull") : t("status.noExchange");
   if (isConsumer(m) && !m.powered) return t("status.noPower");
+  if (m.type === "hydro") return t("status.noDemand");
   if (m.type === "solar" && !m.flow) return t("status.noSun");
 }

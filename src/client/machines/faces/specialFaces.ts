@@ -13,7 +13,7 @@ import { powerFace, powerLook } from "./powerFaces";
 
 /** Machines whose lamps and display follow their own rules: solar, batteries, drone ports, stations, refining, manufacturer. */
 export function specialLook(m: MachineState): MachineLook | null {
-  if (m.type === "solar" || m.type === "battery") return powerLook(m);
+  if (m.type === "hydro" || m.type === "solar" || m.type === "battery") return powerLook(m);
   if (m.type === "drone_port") return droneLook(m);
   if (m.type === "train_station") return stationLook(m);
   if (REFINING_TYPES.has(m.type)) return refiningLook(m);
@@ -25,7 +25,7 @@ export function specialLook(m: MachineState): MachineLook | null {
 }
 
 export function specialFace(m: MachineState, power: number): ScreenFace | null {
-  if (m.type === "solar" || m.type === "battery") return powerFace(m);
+  if (m.type === "hydro" || m.type === "solar" || m.type === "battery") return powerFace(m);
   if (m.type === "drone_port") return droneFace(m);
   if (m.type === "train_station") return stationFace(m);
   if (REFINING_TYPES.has(m.type)) return refiningFace(m, power);

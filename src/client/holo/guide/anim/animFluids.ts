@@ -4,44 +4,29 @@ import { bolt, figure, puff, water } from "./animProps";
 
 type G = CanvasRenderingContext2D;
 
-/** A tank pedestal with a level gauge (0..1) on its right edge. */
-function tank(
-  g: G,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  level: number,
-  color: string,
-  icons: IconLookup,
-  t: number,
-) {
-  machine(g, x, y, w, h, tr("holoGuide.aTank"), COL.cyan, t, { item: "fluid_tank", icons });
-  g.strokeStyle = color;
-  g.lineWidth = 1;
-  g.strokeRect(x + w + 5.5, y + 8.5, 9, h - 28);
-  g.fillStyle = color;
-  g.fillRect(x + w + 7, y + h - 21 - (h - 31) * level, 6, (h - 31) * level);
-  label(g, `${Math.round(level * 100)} %`, x + w / 2, y - 10, COL.text, 11);
-}
-
-/** Pump on the water → cyan pipe → tank → turbine burning coal (steam column, 720 kW out). */
+/** One water outlet, two branches and the common electricity return. */
 export function steam(g: G, t: number, w: number, h: number, icons: IconLookup) {
-  water(g, 0, h - 70, 220, 70, t);
-  machine(g, 40, h - 150, 130, 100, tr("holoGuide.aPump"), COL.water, t, { item: "pump", icons, io: "out" });
-  const level = 0.45 + 0.25 * Math.sin(t * 0.6);
-  tank(g, 300, 80, 110, 160, level, COL.water, icons, t);
-  pipe(g, pts(176, h - 100, 250, h - 100, 250, 210, 300, 210), t, COL.water);
-  pipe(g, pts(425, 190, w - 260, 190), t, COL.water);
-  label(g, tr("holoGuide.aCyanPipe"), 255, h - 64, COL.water, 11);
-  belt(g, pts(w - 140, h + 10, w - 140, 266), t, { items: ["coal"], icons, speed: 40, gap: 34 });
-  label(g, tr("holoGuide.aCoal"), w - 118, h - 24, COL.amber, 11, "left");
-  machine(g, w - 260, 80, 180, 180, tr("holoGuide.aTurbine"), COL.amber, t, { item: "turbine", icons, io: "in" });
-  puff(g, w - 100, 74, t, "rgba(235,245,255,0.5)", 5);
-  polyline(g, pts(w - 78, 170, w - 20, 170), COL.amber, 3);
-  bolt(g, w - 40, 140, COL.amber, 1.4);
-  label(g, tr("holoGuide.aSteamOut"), w - 170, 58, COL.amber, 12);
-  label(g, tr("holoGuide.aPumpTurb"), 360, 26, COL.water, 13);
+  const mid = h / 2;
+  water(g, 0, mid + 28, 192, h - mid - 28, t);
+  machine(g, 38, mid - 49, 120, 98, tr("holoGuide.aPump"), COL.water, t, { item: "pump", icons });
+  label(g, "−45 kW", 98, mid + 69, COL.text, 13);
+  pipe(g, pts(158, mid, 314, mid), t, COL.water);
+  label(g, "120 L/min", 230, mid - 19, COL.water, 12);
+  sprite(g, icons, "pipe", 314, mid, 42);
+  for (const y of [86, h - 86]) {
+    pipe(g, pts(314, mid, 314, y, 518, y), t, COL.water);
+    label(g, "60 L/min", 413, y - 18, COL.water, 12);
+    belt(g, pts(445, y + 42, 518, y + 42), t, { items: ["coal"], icons, speed: 40, gap: 31 });
+    label(g, tr("holoGuide.aCoal"), 402, y + 42, COL.amber, 11);
+    machine(g, 518, y - 48, 138, 104, tr("holoGuide.aTurbine"), COL.amber, t, { item: "turbine", icons });
+    puff(g, 630, y - 48, t, "rgba(235,245,255,0.5)", 4);
+    polyline(g, pts(656, y, w - 52, y, w - 52, h - 15), COL.amber, 2);
+    label(g, "720 kW", 712, y - 17, COL.amber, 13);
+  }
+  polyline(g, pts(w - 52, h - 15, 98, h - 15, 98, mid + 83), COL.amber, 2);
+  bolt(g, w - 52, mid, COL.amber, 1.3);
+  label(g, tr("holoGuide.aPumpTurb"), 189, 34, COL.water, 13);
+  label(g, tr("holoGuide.aSteamOut"), 377, h - 34, COL.amber, 13);
 }
 
 /** A toxic pocket: the masked player, a gas collector → green pipe → tank → refinery → polymer on a belt. */

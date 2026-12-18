@@ -98,8 +98,10 @@ export function pushOutOfCylinders(
   pos: THREE.Vector3,
   vel: THREE.Vector3,
   height: number,
+  dt = 0,
 ) {
   const r = PLAYER.RADIUS;
+  let boarding = false;
   for (const c of near) {
     const top = topAt(c, pos.x, pos.z); // up a ramp, only the slope just ahead counts
     const bottom = c.ramp?.depth === undefined ? c.bottom : top - c.ramp.depth;
@@ -109,6 +111,20 @@ export function pushOutOfCylinders(
       pos.y = top;
       vel.y = Math.max(vel.y, 0);
       continue;
+    }
+    // Pull up while pressing into a floating deck's open end, within arm's reach.
+    // Keep the side rails solid and leave ordinary jumps and step heights alone.
+    if (c.boarding && c.box && top - pos.y <= height && vel.y <= 0.1) {
+      const { cos, sin, hx, hz } = c.box;
+      const dx = pos.x - c.x,
+        dz = pos.z - c.z;
+      const z = dx * sin + dz * cos;
+      if (Math.abs(dx * cos - dz * sin) < hx - r && Math.abs(z) < hz + r && z * (vel.x * sin + vel.z * cos) < 0) {
+        pos.y = Math.min(top, pos.y + 4 * dt);
+        vel.y = 0;
+        boarding = true;
+        if (pos.y >= top) continue;
+      }
     }
     if (top - pos.y < 0.45 && vel.y <= 0.1) continue; // step-up handled by standingTop
     const hit = overlap(c, pos.x, pos.z, r);
@@ -122,4 +138,5 @@ export function pushOutOfCylinders(
       vel.z -= vn * nz;
     }
   }
+  return boarding;
 }

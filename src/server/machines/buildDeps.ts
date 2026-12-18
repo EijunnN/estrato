@@ -29,6 +29,7 @@ export interface BuildDeps {
   floorY?(x: number, z: number, level: number): number | undefined;
   /** Sunlight on the solar panels now, 0..1 (none: always full sun). */
   sun?(): number;
+  day?(): number;
   /** May the colony use this recipe? Alternative recipes are unlocked by capsules (none: all of them). */
   alts?(recipe: string): boolean;
   /** Why a machine cannot be dismantled now, for the systems outside the build ones (a roboport with jobs). */
@@ -45,8 +46,9 @@ export function roomBuildDeps(
     broadcast,
     now,
     sun,
+    day,
     announce,
-  }: Pick<BuildDeps, "world" | "send" | "broadcast" | "now" | "sun" | "announce">,
+  }: Pick<BuildDeps, "world" | "send" | "broadcast" | "now" | "sun" | "day" | "announce">,
 ): BuildDeps {
   const syncInventory = (p: ServerPlayer) => send(p, { t: "inv", inventory: p.inventory });
   return {
@@ -55,6 +57,7 @@ export function roomBuildDeps(
     broadcast,
     now,
     sun,
+    day,
     announce,
     syncInventory,
     give: (p, item, n) => {

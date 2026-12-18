@@ -37,7 +37,8 @@ export function liveCables(machines: ReadonlyMap<number, Pick<MachineState, "ope
 
 /** Machines that draw power (each its own `drawKW`): extractors, smelters… */
 export const isConsumer = (m: Pick<MachineState, "type">) => MACHINES[m.type].drawKW > 0;
-/** Solar panels: up to their `outputKW` in full sun, for free. */
+/** Fuel-free supply available before dispatching thermal generators. */
+export const isRenewable = (m: Pick<MachineState, "type">) => m.type === "hydro" || isSolar(m);
 export const isSolar = (m: Pick<MachineState, "type">) => m.type === "solar";
 /** Poles and high-voltage towers: they only carry the line (and show whether it has power). */
 export const isPole = (m: Pick<MachineState, "type">) => m.type === "pole" || m.type === "power_tower";
@@ -45,7 +46,7 @@ export const isPole = (m: Pick<MachineState, "type">) => m.type === "pole" || m.
 export const isBattery = (m: Pick<MachineState, "type">) => m.type === "battery";
 /** Machines that burn fuel for power (each its own `outputKW`): generators and steam turbines. */
 export const isGenerator = (m: Pick<MachineState, "type">) =>
-  MACHINES[m.type].outputKW > 0 && !isSolar(m) && !isBeam(m);
+  MACHINES[m.type].outputKW > 0 && !isRenewable(m) && !isBeam(m);
 /** Beam receivers: they give what the crown has sent them (shared/horizon/receiver.ts), before any fuel burns. */
 export const isBeam = (m: Pick<MachineState, "type">) => m.type === "beam_receiver";
 
@@ -78,9 +79,10 @@ export function networkStats(members: MachineState[]): NetworkStats {
   };
   for (const m of members) {
     const def = MACHINES[m.type];
-    if (isSolar(m)) {
-      s.solars++;
-      s.capacityKW += m.flow ?? 0; // what the sun gives it now
+    if (isRenewable(m)) {
+      if (isSolar(m)) s.solars++;
+      else s.generators++;
+      s.capacityKW += m.flow ?? 0;
       s.usedKW += m.load * def.outputKW;
     } else if (isBattery(m)) {
       s.batteries++;

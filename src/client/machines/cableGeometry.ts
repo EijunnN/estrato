@@ -1,10 +1,37 @@
 import * as THREE from "three";
 import { cablePoint } from "../../shared/cables/catenary";
+import { cableProfile } from "../../shared/cables/clearance";
+import type { StructureState } from "../../shared/data/structures";
+import type { Heightfield } from "../../shared/rules/beltCurve";
 
-/** A cable hanging between two points: a catenary-like sag that grows with the span (the curve the zipline rides). */
-export function hangCable(a: THREE.Vector3, b: THREE.Vector3, radius = 0.03): THREE.TubeGeometry {
-  const steps = Math.min(48, Math.max(16, Math.round(a.distanceTo(b) / 3)));
-  const pts: THREE.Vector3[] = [];
-  for (let i = 0; i <= steps; i++) pts.push(cablePoint(a, b, i / steps, new THREE.Vector3()));
-  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), steps * 2, radius, 6);
+// Parameterise by horizontal fraction, so tube rings land exactly on the clearance samples.
+class Span extends THREE.Curve<THREE.Vector3> {
+  constructor(
+    private a: THREE.Vector3,
+    private b: THREE.Vector3,
+    private profile?: Float64Array,
+  ) {
+    super();
+  }
+  override getPoint(k: number, out = new THREE.Vector3()) {
+    return cablePoint(this.a, this.b, k, out, this.profile);
+  }
+  override getPointAt(k: number, out?: THREE.Vector3) {
+    return this.getPoint(k, out);
+  }
+  override getTangentAt(k: number, out?: THREE.Vector3) {
+    return this.getTangent(k, out);
+  }
+}
+export function hangCable(
+  a: THREE.Vector3,
+  b: THREE.Vector3,
+  radius: number,
+  ground: Heightfield,
+  floors?: readonly StructureState[],
+) {
+  const profile = cableProfile(a, b, ground, floors, radius);
+  const steps = profile ? profile.length - 1 : Math.min(96, Math.max(32, Math.round((a.distanceTo(b) * 2) / 3)));
+  const path = new Span(a.clone(), b.clone(), profile);
+  return { geometry: new THREE.TubeGeometry(path, steps, radius, 6), profile };
 }

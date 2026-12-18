@@ -6,6 +6,7 @@ import { MANUFACTURING_MACHINES } from "../manufacturing/catalog";
 import { LABS } from "../physics/catalog";
 import { REFINING_MACHINES } from "../refining/machines";
 import { ROBOT_MACHINES } from "../robots/catalog";
+import { STORES } from "../storage/catalog";
 import { UTILITY_MACHINES } from "../utility/catalog";
 import { HALF_PI, type MachineDef, type MachineType, machine, router, SIDES } from "./catalog/machineDef";
 import { POWER } from "./constants";
@@ -13,7 +14,6 @@ import type { ItemId } from "./items";
 
 export type { ItemPort, MachineDef, MachineType, PipePort } from "./catalog/machineDef";
 
-/** Placeable machines: footprint, power and storage. Pure data shared by client and server. */
 const DEFS: Record<MachineType, MachineDef> = {
   extractor: machine({
     ...{ type: "extractor", item: "extractor", name: "Extractor", radius: 2.93, height: 6.7 },
@@ -22,7 +22,7 @@ const DEFS: Record<MachineType, MachineDef> = {
   }),
   generator: machine({
     ...{ type: "generator", item: "generator", name: "Generador de combustión", radius: 2.4, height: 5.3 },
-    ...{ outputKW: 240, capacity: 40, maxLinks: 4 },
+    ...{ outputKW: 240, capacity: 200, maxLinks: 4 },
     ports: [{ kind: "in", x: -0.83, y: 0.9, z: 1.57, yaw: 0 }],
   }),
   pole: machine({ type: "pole", item: "pole", name: "Poste eléctrico", radius: 0.65, height: 7.5, maxLinks: 4 }),
@@ -39,6 +39,7 @@ const DEFS: Record<MachineType, MachineDef> = {
       { kind: "out", x: 2.56, y: 0.9, z: 0, yaw: HALF_PI },
     ],
   }),
+  ...STORES,
   storage: machine({
     ...{ type: "storage", item: "storage", name: "Almacén", radius: 2.31, height: 3.65, capacity: 600 },
     ports: [
@@ -86,7 +87,7 @@ const DEFS: Record<MachineType, MachineDef> = {
   // while its boiler has water (1 L/s at full load).
   turbine: machine({
     ...{ type: "turbine", item: "turbine", name: "Turbina de vapor", radius: 3.3, height: 7.2 },
-    ...{ outputKW: 720, capacity: 40, tank: 30, rate: 1, fuelEfficiency: 2, maxLinks: 4, pipeLinks: 1 },
+    ...{ outputKW: 720, capacity: 200, tank: 30, rate: 1, fuelEfficiency: 2, maxLinks: 4, pipeLinks: 1 },
     ports: [{ kind: "in", x: -1.6, y: 0.9, z: 3.2, yaw: 0 }],
     pipePort: { x: -3.35, y: 1.2, z: -1.2, yaw: -HALF_PI },
   }),
@@ -111,7 +112,10 @@ const DEFS: Record<MachineType, MachineDef> = {
       { kind: "out", x: 0, y: 4.9, z: 0.95, yaw: 0 },
     ],
   }),
-  // A tilted photovoltaic field: up to outputKW in full sun (sunFactor), free, so it goes first (server/machines/power.ts).
+  hydro: machine({
+    ...{ type: "hydro", item: "hydro", name: "Central hidroeléctrica", radius: 6.85, height: 7.4 },
+    ...{ outputKW: 360, maxLinks: 4, onWater: true },
+  }),
   solar: machine({
     ...{ type: "solar", item: "solar", name: "Panel solar", radius: 1.6, height: 2.9 },
     ...{ outputKW: POWER.SOLAR_KW, maxLinks: 2 },

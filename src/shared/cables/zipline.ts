@@ -23,6 +23,7 @@ export interface ZipCable {
   b: number;
   pa: Pt;
   pb: Pt;
+  profile?: Float64Array;
 }
 
 /** Which way along a cable a ride goes: +1 from `a` to `b`, -1 from `b` to `a`. */

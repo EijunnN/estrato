@@ -148,7 +148,7 @@ export class PlayerController {
       this.pos.set(this.pos.x + this.ride.vx * dt, this.pos.y, this.pos.z + this.ride.vz * dt);
 
     this.colliders.query(this.pos.x, this.pos.z, PLAYER.RADIUS + 4, this.near);
-    pushOutOfCylinders(this.near, this.pos, this.vel, this.height);
+    const boarding = pushOutOfCylinders(this.near, this.pos, this.vel, this.height, dt);
 
     // --- Ground ---
     const wasGrounded = this.grounded;
@@ -158,7 +158,7 @@ export class PlayerController {
     const belt = this.belt?.(this.pos.x, this.pos.y, this.pos.z) ?? null;
     const floor = Math.max(solid, belt?.top ?? -Infinity);
     const ground = Math.max(terrain, floor);
-    const snap = wasGrounded && this.vel.y <= 0 ? 0.45 : 0.02; // stick to slopes when walking downhill
+    const snap = wasGrounded && !boarding && this.vel.y <= 0 ? 0.45 : 0.02;
     if (this.pos.y <= ground + snap && this.vel.y <= 0.01) {
       this.pos.y = ground;
       if (floor >= terrain) Object.assign(this.n, { x: 0, y: 1, z: 0 });

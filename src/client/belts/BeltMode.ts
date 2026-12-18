@@ -38,7 +38,6 @@ const PICK_REACH = BELT.MAX_SPAN + 6;
 const SHOW_PORTS = 40;
 /** A support's output port (MACHINES.support.ports). */
 const SUPPORT_OUT = 1;
-
 export class BeltMode {
   active = false;
   prompt: InteractPrompt | null = null;
@@ -58,7 +57,6 @@ export class BeltMode {
   private readonly beacons = new PortHighlights();
   private readonly o = new THREE.Vector3();
   private readonly d = new THREE.Vector3();
-
   constructor(
     private readonly camera: THREE.Camera,
     private readonly world: WorldGen,
@@ -127,8 +125,9 @@ export class BeltMode {
     let target: BeltTarget | null = null;
     const port = aimed && aimed.id !== source.machine.id ? nearestPort(aimed, this.o, this.d, this.world, want) : null;
     const on = want === "in" && stacksOn(aimed, source, belts, this.height.rise) ? aimed : null;
+    const blocked = this.belts.obstruction();
     if (aimed && port !== null && !on)
-      target = portTarget(this.world, source, { machine: aimed, port }, belts, inv, this.tier, this.style);
+      target = portTarget(this.world, source, { machine: aimed, port }, belts, inv, this.tier, this.style, blocked);
     else if ((!aimed || on) && want === "in" && (inv.belt ?? 0) > 0) target = this.supportAt(source, belts, inv, on);
     const path = target?.check.path ?? this.loosePath(source);
     this.preview.show(path, target?.check.ok ?? false, target?.kind === "support" ? target : null, dt, this.tier);
@@ -144,7 +143,8 @@ export class BeltMode {
     const at = groundAim(this.camera, this.ground, this.player.pos, this.machines.floors, this.o, this.d);
     const [floors, machines, felled] = [this.machines.floors, [...this.machines.footprints()], this.felled];
     const ctx = { belts, inv, player: this.player.pos, machines, floors, felled, tier: this.tier, style: this.style };
-    return supportTarget(this.world, source, at.x, at.z, { ...ctx, rise: this.height.rise, on });
+    const blocked = this.belts.obstruction();
+    return supportTarget(this.world, source, at.x, at.z, { ...ctx, blocked, rise: this.height.rise, on });
   }
 
   /** The start picked so far, if its machine still stands and its port is still free. */

@@ -30,7 +30,7 @@ export const REFINING_MACHINES = {
   // Burns fuel rods only, and only while its cooling water lasts (4 L/s at full load): 3 MW.
   reactor: machine({
     ...{ type: "reactor", item: "reactor", name: "Reactor nuclear", radius: 4.2, height: 9.2 },
-    ...{ outputKW: 3000, capacity: 20, tank: 60, rate: 4, maxLinks: 4, pipeLinks: 1 },
+    ...{ outputKW: 3000, capacity: 100, tank: 60, rate: 4, maxLinks: 4, pipeLinks: 1 },
     // The waste mouth came with v24, after the fuel mouth: belts on port 0 of older saves stay where they were.
     ports: [
       { kind: "in", x: -4.3, y: 0.9, z: 1.2, yaw: -HALF_PI },

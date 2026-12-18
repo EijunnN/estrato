@@ -49,6 +49,7 @@ export function capture(s: Session, world: WorldGen, a: Vec3, b: Vec3): Blueprin
         ...offset(m, machineGroundY(m, world)),
         recipe: recipe ?? undefined,
         filters,
+        outlets: m.outlets,
         standby,
         reversed,
         floors,

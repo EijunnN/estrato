@@ -4,6 +4,7 @@ import type { Inventory, MachineState } from "../../shared/net/protocol";
 import { cost, type Deed, entries, fits, modules, pay, processes } from "../../shared/orbit/catalog";
 import type { rocks } from "../../shared/orbit/model";
 import { type Command, distance, type Piece, type Pilot, type State, step } from "../../shared/orbit/model";
+import { isStore } from "../../shared/storage/types";
 
 const units = (inv: Inventory) => entries(inv).reduce((n, [, v]) => n + v, 0);
 export function build(s: State, p: Pilot, m: Command, free: boolean) {
@@ -103,8 +104,8 @@ export function freight(
     f.left = Math.max(0, f.left - dt);
     if (f.left) return;
     const m = all.get(f.store);
-    if (f.down && m?.type === "storage") {
-      const n = Math.min(f.qty, Math.max(0, MACHINES.storage.capacity - units(m.items)));
+    if (f.down && m && isStore(m.type)) {
+      const n = Math.min(f.qty, Math.max(0, MACHINES[m.type].capacity - units(m.items)));
       if (n) {
         m.items[f.item] = (m.items[f.item] ?? 0) + n;
         f.qty -= n;
@@ -119,16 +120,16 @@ export function freight(
     delete s.freight;
     return;
   }
-  s.routes = s.routes.filter((r) => all.get(r.store)?.type === "storage");
+  s.routes = s.routes.filter((r) => isStore(all.get(r.store)?.type));
   if (!s.power || !s.fuel || !s.coolant) return;
   for (const r of s.routes) {
     const m = all.get(r.store);
-    if (m?.type !== "storage" || Math.hypot(m.x - s.port.x, m.z - s.port.z) > 36) continue;
+    if (!m || !isStore(m.type) || Math.hypot(m.x - s.port.x, m.z - s.port.z) > 36) continue;
     const src = r.down ? s.stock : m.items;
     const n = Math.min(
       60,
       src[r.item] ?? 0,
-      r.down ? MACHINES.storage.capacity - units(m.items) : 9999 - (s.stock[r.item] ?? 0),
+      r.down ? MACHINES[m.type].capacity - units(m.items) : 9999 - (s.stock[r.item] ?? 0),
     );
     if (n <= 0) continue;
     s.fuel--;
@@ -142,7 +143,7 @@ export function freight(
 export function supply(s: State, all: Map<number, MachineState>) {
   const store = all.get(s.supply ?? -1);
   if (!s.port || !s.supply) return;
-  if (store?.type !== "storage" || Math.hypot(store.x - s.port.x, store.z - s.port.z) > 36) {
+  if (!store || !isStore(store.type) || Math.hypot(store.x - s.port.x, store.z - s.port.z) > 36) {
     delete s.supply;
     return;
   }

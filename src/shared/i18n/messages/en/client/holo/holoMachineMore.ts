@@ -18,6 +18,7 @@ export const holoMachineMore: Messages<typeof es> = {
   rAvailable: "Available output",
   rInUse: "In use",
   rStored: "Stored energy",
+  hydroOut: "TIDAL POWER",
   solarOut: "SOLAR OUTPUT",
   sunAt: "☀ sun at {pct}",
   night: "☾ night",

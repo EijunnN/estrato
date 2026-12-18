@@ -2,6 +2,7 @@ import type { ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
 import type { Inventory, MachineState } from "../../shared/net/protocol";
 import { storagesOf, towerCluster } from "../../shared/robots/robots";
+import { isStore } from "../../shared/storage/types";
 import type { MachineSim } from "../machines/MachineSim";
 
 const entries = (inv: Inventory) => (Object.entries(inv) as [ItemId, number][]).filter(([, n]) => n > 0);
@@ -45,7 +46,7 @@ export function putInto(storages: MachineState[], inv: Inventory, touch: (id: nu
   for (const [item, count] of entries(inv)) {
     let n = count;
     for (const s of storages) {
-      const fit = Math.min(n, MACHINES.storage.capacity - units(s.items));
+      const fit = Math.min(n, MACHINES[s.type].capacity - units(s.items));
       if (fit <= 0) continue;
       s.items[item] = (s.items[item] ?? 0) + fit;
       touch(s.id);
@@ -73,7 +74,7 @@ export const zoneStorages = (all: ReadonlyMap<number, MachineState>, tower: Mach
 /** Put `inv` away for tower `towerId`: into the storages of its zone, the rest into its own buffer. */
 export function zoneStore(sim: MachineSim, towerId: number, inv: Inventory) {
   const tower = sim.all.get(towerId);
-  const pool = tower ? zoneStorages(sim.all, tower) : [...sim.all.values()].filter((m) => m.type === "storage");
+  const pool = tower ? zoneStorages(sim.all, tower) : [...sim.all.values()].filter((m) => isStore(m.type));
   const left = putInto(pool, inv, (id) => sim.touch(id));
   if (!tower || !Object.keys(left).length) return;
   addInto(tower.items, left);

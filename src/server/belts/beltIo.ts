@@ -6,6 +6,7 @@ import { fuelsFor } from "../../shared/refining/machines";
 import { BELT } from "../../shared/rules/belts";
 import { isGenerator } from "../../shared/rules/network";
 import { cycleOf, MAKERS, perIngredient } from "../../shared/rules/production";
+import { isStore } from "../../shared/storage/types";
 import { total } from "../machines/consumers";
 import type { ResearchSink } from "../tech/TechSystem";
 
@@ -50,7 +51,7 @@ export function takesKind(m: MachineState, item: ItemId, research?: ResearchSink
   // A sending port loads its drone's cargo; a sending coupler what it throws to its partner.
   if (m.type === "drone_port" || m.type === "grav_coupler") return m.droneMode !== "receive";
   if (m.type === "train_station") return m.trainMode !== "unload"; // a loading station fills its trains
-  return m.type === "storage" || passesOn(m);
+  return isStore(m.type) || passesOn(m);
 }
 
 /** Put one `item` into `m` through an input if there is room; true if it went in (a nexus adds it to the research). */
@@ -78,7 +79,7 @@ export function takeOne(m: MachineState, wanted: (item: ItemId) => boolean): Ite
   const from =
     makes(m) || m.type === "reactor" // a reactor gives out its waste
       ? m.output
-      : m.type === "storage" ||
+      : isStore(m.type) ||
           passesOn(m) ||
           ((m.type === "drone_port" || m.type === "grav_coupler") && m.droneMode === "receive") ||
           unloads(m)

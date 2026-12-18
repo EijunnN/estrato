@@ -22,6 +22,21 @@ export const EN_MACHINE_ITEMS = {
     short: "Smelter",
     description: "Electric furnace. Smelts ferrite or copper ore into ingots while its grid has power.",
   },
+  storage2: {
+    name: "Industrial Storage Mk2",
+    short: "Depot Mk2",
+    description: "Holds 2400 units. 2 inputs and 2 outputs with individual filters and priorities.",
+  },
+  storage3: {
+    name: "Logistics Storage Mk3",
+    short: "Logistics Mk3",
+    description: "Holds 9600 units. 4 inputs and 4 outputs with individual filters and priorities.",
+  },
+  storage4: {
+    name: "Gravity Vault Mk4",
+    short: "Vault Mk4",
+    description: "Holds 38400 units. 6 inputs and 6 outputs with individual filters and priorities.",
+  },
   storage: {
     name: "Storage",
     short: "Storage",
@@ -89,6 +104,12 @@ export const EN_MACHINE_ITEMS = {
     short: "Cell",
     description:
       "Titanium accumulator with two control circuits. Comes out of the assembler and is the heart of panels, batteries and jetpacks.",
+  },
+  hydro: {
+    name: "Hydroelectric Plant",
+    short: "Hydro",
+    description:
+      "Tides turn the wheel day and night (180–360 kW). Place in water at least 1 m deep and connect a cable. No pump, pipes or fuel needed.",
   },
   solar: {
     name: "Solar Panel",

@@ -3,6 +3,7 @@ import type { PrecisionMsg } from "../../shared/build/msgs";
 import { BELT_ITEM, beltTier } from "../../shared/data/ports";
 import { techDone } from "../../shared/data/tech";
 import { t } from "../../shared/i18n/t";
+import { obstructions } from "../belts/obstructions";
 import type { BuildDeps, BuildSystem } from "../machines/BuildSystem";
 import type { ServerPlayer } from "../state/players";
 export function insertRouter(
@@ -22,6 +23,7 @@ export function insertRouter(
     {
       world: d.world,
       machines: machines.all,
+      blocked: obstructions(d.world, machines.all, belts.all, b.id),
       structures: structures.all.values(),
       from: p.state,
       felled: (id) => trees.felled.has(id),

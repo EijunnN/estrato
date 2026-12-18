@@ -12,6 +12,7 @@ import type { MachineSim } from "../machines/MachineSim";
 import type { ServerPlayer } from "../state/players";
 import type { BeltEnds, BeltSim } from "./BeltSim";
 import { takeFromBelt } from "./beltTake";
+import { obstructions } from "./obstructions";
 
 /** Players reach the ports they lay belt between from this far beyond a full span. */
 const BELT_REACH = BELT.MAX_SPAN + 9;
@@ -51,7 +52,9 @@ export class BeltSystem {
     const mb = this.machines.all.get(b);
     if (!ma || !mb) return this.fail(p, t("works.machineGone"));
     if (!this.near(p, ma) || !this.near(p, mb)) return this.fail(p, t("works.nearMachines"));
-    const c = checkBelt(this.d.world, ma, aPort, mb, bPort, this.sim.all.values(), p.inventory, 0, tier, style);
+    const blocked = obstructions(this.d.world, this.machines.all, this.sim.all);
+    const runs = this.sim.all.values();
+    const c = checkBelt(this.d.world, ma, aPort, mb, bPort, runs, p.inventory, 0, tier, style, blocked);
     if (!c.ok) return this.fail(p, c.reason);
     this.lay(p, c, c.path.length, c.cost, tier, style);
     const to = this.machines.all.get(c.to);
@@ -77,7 +80,9 @@ export class BeltSystem {
     const { x, z, rot, rise, level } = spot;
     const y = supportY(this.d.world, x, z, rise, floorY(x, z, level ?? p.state.y));
     const probe = { id: -1, type: "support" as const, x, z, rot, y };
-    const c = checkBelt(this.d.world, mf, fromPort, probe, 0, this.sim.all.values(), p.inventory, 1, tier, style);
+    const blocked = obstructions(this.d.world, this.machines.all, this.sim.all);
+    const runs = this.sim.all.values();
+    const c = checkBelt(this.d.world, mf, fromPort, probe, 0, runs, p.inventory, 1, tier, style, blocked);
     if (!c.ok) return this.fail(p, c.reason);
     const s = this.place(p, x, z, rot, { rise, level });
     if (typeof s === "string") return this.fail(p, s);

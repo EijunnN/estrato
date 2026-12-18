@@ -2,6 +2,7 @@ import { type ItemId, isItemId } from "../data/items";
 import { MACHINES, type MachineType } from "../data/machines";
 import { t } from "../i18n/t";
 import type { MachineState } from "../net/protocol";
+import { isStore } from "../storage/types";
 import type { Cmp, LogicCfg } from "./fields";
 
 /** The logic network: sensors publish a signal on one of CHANNELS light channels; switches and signs listen to one. */
@@ -52,7 +53,7 @@ export const sanitizeText = (raw: unknown): string =>
 
 /** Machines a sensor or a sign can read. */
 export const readable = (m: Pick<MachineState, "type">) =>
-  m.type === "storage" || m.type === "fluid_tank" || m.type === "battery";
+  isStore(m.type) || m.type === "fluid_tank" || m.type === "battery";
 
 /** The batteries of a power network, together (MJ). */
 export interface GridCharge {
@@ -63,7 +64,7 @@ export interface GridCharge {
 /** What a storage, tank or battery holds and can hold, in its own unit (one `item` of a storage, or everything). */
 export function contentOf(m: MachineState, item: ItemId | null): [held: number, room: number] {
   const def = MACHINES[m.type];
-  if (m.type === "storage") {
+  if (isStore(m.type)) {
     const all = Object.values(m.items).reduce((n, v) => n + (v ?? 0), 0);
     return [item ? (m.items[item] ?? 0) : all, def.capacity];
   }
@@ -84,12 +85,12 @@ export const holds = (cfg: Pick<LogicCfg, "cmp" | "value">, v: number) =>
 
 /** The unit a reading is in. */
 export const unitOf = (cfg: Pick<LogicCfg, "pct">, target?: Pick<MachineState, "type">) =>
-  cfg.pct ? "%" : target?.type === "fluid_tank" ? "L" : target?.type === "storage" ? "u" : "MJ";
+  cfg.pct ? "%" : target?.type === "fluid_tank" ? "L" : target && isStore(target.type) ? "u" : "MJ";
 
 /** "Batería < 30 %", "Red eléctrica > 50 MJ": a sensor's condition in words. */
 export function describe(cfg: LogicCfg, target: Pick<MachineState, "type"> | undefined, itemName?: string): string {
   const what = target
-    ? cfg.item && target.type === "storage"
+    ? cfg.item && isStore(target.type)
       ? itemName
       : MACHINES[target.type].name
     : t("status.gridName");

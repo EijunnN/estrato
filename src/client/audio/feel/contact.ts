@@ -1,9 +1,17 @@
 import { WORLD } from "../../../shared/data/constants";
 import { PlayerFlags } from "../../../shared/net/protocol";
+import { overlap } from "../../player/collision";
 import type { Session, SessionDeps } from "../../session/Session";
+import type { CylinderCollider } from "../../world/physics/Colliders";
 import { foot, surface } from "./materials";
 export function contacts(d: SessionDeps, s: () => Pick<Session, "player" | "structures">) {
   const { scene, audio, remotes } = d;
+  const nearby = new Set<CylinderCollider>();
+  const onDeck = (p: { x: number; y: number; z: number }) => {
+    for (const c of scene.colliders.query(p.x, p.z, 0.1, nearby))
+      if (c.boarding && Math.abs(c.top - p.y) < 0.1 && overlap(c, p.x, p.z, 0.03)) return true;
+    return false;
+  };
   const distance = new WeakMap<object, number>();
   remotes.onTravel = (pos, flags, meters) => {
     if (
@@ -19,7 +27,7 @@ export function contacts(d: SessionDeps, s: () => Pick<Session, "player" | "stru
     if (total >= stride)
       foot(
         audio,
-        surface(scene.world, s().structures.all.values(), pos, false, WORLD.SEA_LEVEL - pos.y),
+        surface(scene.world, s().structures.all.values(), pos, onDeck(pos), WORLD.SEA_LEVEL - pos.y),
         0.65,
         "step",
         pos,
@@ -29,7 +37,13 @@ export function contacts(d: SessionDeps, s: () => Pick<Session, "player" | "stru
     const { player, structures } = s();
     foot(
       audio,
-      surface(scene.world, structures.all.values(), player.pos, player.ride.on, WORLD.SEA_LEVEL - player.pos.y),
+      surface(
+        scene.world,
+        structures.all.values(),
+        player.pos,
+        player.ride.on || onDeck(player.pos),
+        WORLD.SEA_LEVEL - player.pos.y,
+      ),
       k,
       event,
     );

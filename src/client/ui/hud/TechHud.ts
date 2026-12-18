@@ -56,10 +56,11 @@ export class TechHud {
         : t("hud.doneByBelts");
     const opens = def.milestone ?? t("hud.newBlueprints");
     this.banner.innerHTML = `<small>${t("hud.techUnlocked")}</small><b>${escapeHtml(def.name)}</b><span>${escapeHtml(opens)} · ${who}</span>`;
+    if (tech === "steam") this.banner.querySelector("span")!.textContent = t("holoGuide.steamTip");
     this.banner.classList.remove("on");
     void this.banner.offsetWidth; // restart the animation
     this.banner.classList.add("on");
     if (this.hideIn) clearTimeout(this.hideIn);
-    this.hideIn = setTimeout(() => this.banner.classList.remove("on"), 4200);
+    this.hideIn = setTimeout(() => this.banner.classList.remove("on"), tech === "steam" ? 8000 : 4200);
   }
 }

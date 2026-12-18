@@ -8,10 +8,12 @@ import { sanitizeLogic, sanitizeText } from "../../shared/logic/logic";
 import type { Inventory } from "../../shared/net/protocol";
 import type { JobPiece, RobotJob } from "../../shared/robots/robots";
 import type { RouteStyle } from "../../shared/routing/route";
+import { checkBelt } from "../../shared/rules/belts";
 import { checkPlacement } from "../../shared/rules/placement";
 import { snapStructure } from "../../shared/rules/structures";
 import { linksOf } from "../../shared/rules/wiring";
 import { isStackable } from "../../shared/stacking/stacks";
+import { obstructions } from "../belts/obstructions";
 import type { BuildDeps, BuildSystem } from "../machines/BuildSystem";
 
 type At = { x: number; y: number; z: number; rot: number };
@@ -158,6 +160,10 @@ export function place(b: BuildSystem, d: BuildDeps, job: ServerJob, i: number): 
     const used = (x: Ends) =>
       (x.from === from?.id && x.fromPort === spec.fromPort) || (x.to === to?.id && x.toPort === spec.toPort);
     if (!from || !to || [...belts.all.values()].some(used)) return false;
+    const blocked = obstructions(d.world, machines.all, belts.all);
+    const stock = { belt: Infinity, belt2: Infinity, grav_conduit: Infinity };
+    if (!checkBelt(d.world, from, spec.fromPort, to, spec.toPort, [], stock, 0, spec.tier, spec.style, blocked).ok)
+      return false;
     const ends = { from: from.id, to: to.id, fromPort: spec.fromPort, toPort: spec.toPort };
     d.broadcast({ t: "belts", list: [belts.add(ends, spec.length, spec.cost, spec.tier, spec.style)] });
   } else {

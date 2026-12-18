@@ -18,8 +18,8 @@ import type {
 import type { NetworkStats } from "../../../shared/rules/network";
 import type { HoloUI } from "../HoloUI";
 import type { MapSource } from "../map/MapSource";
-
 import type { HoloAction } from "../pageTypes";
+import type { ScrollList } from "./scroll/scrollList";
 
 export type { HoloAction, HoloPointer, Page, PointerResult } from "../pageTypes";
 
@@ -33,6 +33,7 @@ export interface Selection {
   item: ItemId;
   search: string;
   searching: boolean;
+  warehouse?: { id: number; port?: number; page: number; stored: ScrollList; bag: ScrollList };
   cargoPages?: number[];
   compareFuel?: boolean;
   /** Machine whose page is open (E on a machine). */

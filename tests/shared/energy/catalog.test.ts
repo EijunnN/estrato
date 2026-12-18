@@ -18,8 +18,8 @@ test("both plants are what G5 specifies: output, water, hold, links, ports and c
     const d = MACHINES[t];
     return [d.outputKW, d.height, d.radius, d.tank, d.rate, d.capacity, d.maxLinks, d.pipeLinks, d.ports.length];
   };
-  expect(spec("fusion")).toEqual([12000, 7.6, 4.1, 100, 4, 16, 4, 2, 1]);
-  expect(spec("annihilator")).toEqual([36000, 10, 4.1, 100, 8, 16, 4, 2, 1]);
+  expect(spec("fusion")).toEqual([12000, 7.6, 4.1, 100, 4, 80, 4, 2, 1]);
+  expect(spec("annihilator")).toEqual([36000, 10, 4.1, 100, 8, 80, 4, 2, 1]);
   for (const t of ["fusion", "annihilator"] as const) {
     expect(MACHINES[t].ports[0]).toMatchObject({ kind: "in", x: 0, y: 0.9, z: -3.6 });
     expect(MACHINES[t].pipePort).toMatchObject({ x: 3.6, y: 1.2, z: 0 });

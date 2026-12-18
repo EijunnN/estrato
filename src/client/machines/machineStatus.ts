@@ -8,6 +8,7 @@ import { speedMult } from "../../shared/overclock/overclock";
 import { isLab } from "../../shared/physics/catalog";
 import { coverage, isGenerator, liveCables, networkStats, networks } from "../../shared/rules/network";
 import { cycleOf, missing, outputFull } from "../../shared/rules/production";
+import { isStore } from "../../shared/storage/types";
 import { nexusFace, nexusReady } from "../holo/tech/techText";
 import { labFace } from "../physics/labFace";
 import { generatorFace } from "./faces/powerFaces";
@@ -52,7 +53,7 @@ export function lookOf(m: MachineState, research?: TechState): MachineLook {
       ? m.type === "pump"
         ? m.water
         : m.stored
-      : units(m.type === "storage" ? m.items : m.fuel);
+      : units(isStore(m.type) ? m.items : m.fuel);
   return { working: m.working, powered: m.powered, fill: cap <= 0 ? 0 : held / cap, load: m.load };
 }
 
@@ -165,7 +166,7 @@ export function screenFace(m: MachineState, power: number, research?: TechState)
     return face(state, { big: `${rate} L/min`, side: pct(m.water / def.capacity), bar: m.water / def.capacity, note });
   }
   if (isGenerator(m)) return generatorFace(m);
-  if (m.type === "storage") {
+  if (isStore(m.type)) {
     const n = units(m.items);
     const top = (Object.keys(m.items) as ItemId[])
       .filter((id) => (m.items[id] ?? 0) > 0)

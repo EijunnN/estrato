@@ -9,6 +9,7 @@ interface Ride {
   k: number;
   dir: ZipDir;
   length: number;
+  profile?: Float64Array;
 }
 
 /** Ignore F for this long after hooking on (the same press must not let go at once). */
@@ -37,7 +38,7 @@ export class Zipline {
   constructor(
     private readonly cables: () => Iterable<ZipCable>,
     private readonly powered: (c: ZipCable) => boolean,
-    private readonly ground: (x: number, z: number) => number,
+    private readonly ground: (x: number, z: number, y: number) => number,
   ) {}
 
   get riding() {
@@ -46,7 +47,9 @@ export class Zipline {
 
   /** Where the hands are on the cable now (sparks fly from here), or null when not riding. */
   hands(out: THREE.Vector3): THREE.Vector3 | null {
-    return this.ride ? cablePoint(this.ride.cable.pa, this.ride.cable.pb, this.ride.k, out) : null;
+    return this.ride
+      ? cablePoint(this.ride.cable.pa, this.ride.cable.pb, this.ride.k, out, this.ride.cable.profile)
+      : null;
   }
 
   /** Each frame on foot: a cable the player could hook on to (hands close to it, or the crosshair on it). */
@@ -57,12 +60,12 @@ export class Zipline {
     let best = Number.POSITIVE_INFINITY;
     const list = [...this.cables()].filter((c) => flatDistance(hands, c) < ZIPLINE.RAY_REACH + 2);
     for (const c of list) {
-      const n = nearestOnCable(c.pa, c.pb, hands);
+      const n = nearestOnCable(c.pa, c.pb, hands, c.profile);
       if (n.d <= ZIPLINE.GRAB && n.d < best) [best, this.near] = [n.d, { cable: c, k: n.k }];
     }
     if (this.near) return;
     for (const c of list) {
-      const h = rayToCable(eye, dir, c.pa, c.pb, ZIPLINE.RAY_REACH, ZIPLINE.RAY_RADIUS);
+      const h = rayToCable(eye, dir, c.pa, c.pb, ZIPLINE.RAY_REACH, ZIPLINE.RAY_RADIUS, c.profile);
       if (h && h.t < best) [best, this.near] = [h.t, { cable: c, k: h.k }];
     }
   }
@@ -72,7 +75,13 @@ export class Zipline {
     if (!this.near) return false;
     const { cable, k } = this.near;
     const dir = rideDirection(cable, look(p));
-    this.ride = { cable, k: Math.min(0.995, Math.max(0.005, k)), dir, length: cableLength(cable.pa, cable.pb) };
+    this.ride = {
+      cable,
+      k: Math.min(0.995, Math.max(0.005, k)),
+      dir,
+      profile: cable.profile,
+      length: cableLength(cable.pa, cable.pb, 24, cable.profile),
+    };
     this.speed = Math.max(8, p.horizontalSpeed);
     this.age = 0;
     this.near = null;
@@ -83,6 +92,10 @@ export class Zipline {
   step(dt: number, p: PlayerController, input: Input): boolean {
     const r = this.ride;
     if (!r) return false;
+    if (r.profile !== r.cable.profile) {
+      r.profile = r.cable.profile;
+      r.length = cableLength(r.cable.pa, r.cable.pb, 24, r.profile);
+    }
     this.age += dt;
     if (input.pressedFixed("jump")) return this.letGo(p, true);
     if (this.age > SETTLE && input.pressedFixed("inspect")) return this.letGo(p, false);
@@ -98,9 +111,15 @@ export class Zipline {
         this.place(p, r);
         return this.letGo(p, false);
       }
-      const length = cableLength(next.cable.pa, next.cable.pb);
+      const length = cableLength(next.cable.pa, next.cable.pb, 24, next.cable.profile);
       const k = Math.min(1, over / Math.max(1, length));
-      this.ride = { cable: next.cable, dir: next.dir, length, k: next.dir === 1 ? k : 1 - k };
+      this.ride = {
+        cable: next.cable,
+        profile: next.cable.profile,
+        dir: next.dir,
+        length,
+        k: next.dir === 1 ? k : 1 - k,
+      };
     }
     this.place(p, this.ride ?? r);
     return true;
@@ -115,11 +134,11 @@ export class Zipline {
   /** Hang the player under the cable at `r.k`, moving along it. */
   private place(p: PlayerController, r: Ride) {
     const { pa, pb } = r.cable;
-    cablePoint(pa, pb, r.k, this.q);
-    cablePoint(pa, pb, Math.min(1, Math.max(0, r.k + r.dir * 0.01)), this.t);
+    cablePoint(pa, pb, r.k, this.q, r.cable.profile);
+    cablePoint(pa, pb, Math.min(1, Math.max(0, r.k + r.dir * 0.01)), this.t, r.cable.profile);
     const along = this.t.sub(this.q);
     if (along.lengthSq() > 1e-8) p.vel.copy(along.normalize().multiplyScalar(this.speed));
-    p.pos.set(this.q.x, Math.max(this.q.y - ZIPLINE.HANG, this.ground(this.q.x, this.q.z)), this.q.z);
+    p.pos.set(this.q.x, Math.max(this.q.y - ZIPLINE.HANG, this.ground(this.q.x, this.q.z, this.q.y)), this.q.z);
     this.live = this.powered(r.cable);
   }
 

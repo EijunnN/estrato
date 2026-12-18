@@ -26,7 +26,7 @@ interface Box {
 }
 
 /** Draw a machine's page over a HoloUI stand-in that records every button and region instead of painting. */
-function draw(m: MachineState): Box[] {
+function draw(m: MachineState, pick?: number): Box[] {
   const boxes: Box[] = [];
   const ctx = new Proxy({}, { get: () => () => ({ width: 0 }), set: () => true });
   const ui = new Proxy({ hover: null, ctx } as Record<string, unknown>, {
@@ -52,6 +52,7 @@ function draw(m: MachineState): Box[] {
     beltsOf: () => [],
     pipesOf: () => [],
   } as unknown as HoloContext;
+  if (pick !== undefined) machinePage.click?.(`outlet:${pick}`, c);
   machinePage.draw(c);
   return boxes;
 }
@@ -122,4 +123,29 @@ test("the LOTE bar sits on the title row of every machine that moves items, clea
   const bar = draw(machine("assembler", null)).filter((b) => b.id.startsWith("batch:"));
   for (const a of bar) for (const b of bar) if (a !== b) expect(overlap(a, b)).toBe(false);
   expect(draw(machine("pole", null)).some((b) => b.id.startsWith("batch:"))).toBe(false);
+});
+
+test("Mk4 fits twelve ports, six filters and priority controls alongside the item chooser", () => {
+  const m = machine("storage4", null);
+  for (const pick of [undefined, 5]) {
+    const boxes = draw(m, pick);
+    const ids = boxes.map((b) => b.id);
+    expect(ids.filter((id) => id.startsWith("lay:"))).toHaveLength(12);
+    expect(ids.filter((id) => id.startsWith("op:priority:"))).toHaveLength(6);
+    expect(ids.includes("op:outlet:5:coal")).toBe(pick === 5);
+    for (const b of boxes) {
+      expect(b.y + b.h).toBeLessThan(PANEL_BOTTOM);
+      expect(b.x + b.w).toBeLessThan(1280);
+      expect(boxes.filter((o) => o !== b && overlap(o, b)).map((o) => o.id)).toEqual([]);
+    }
+  }
+  const c = { sel: { ...FIRST_SELECTION, machine: m.id }, machineById: () => m } as unknown as HoloContext;
+  expect(machinePage.click?.("op:outlet:5:coal", c)).toEqual({
+    t: "machine",
+    op: "outlet",
+    id: m.id,
+    port: 5,
+    rule: "coal",
+  });
+  expect(machinePage.click?.("op:priority:5", c)).toEqual({ t: "machine", op: "priority", id: m.id, port: 5 });
 });

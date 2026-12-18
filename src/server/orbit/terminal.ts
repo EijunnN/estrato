@@ -2,6 +2,7 @@ import { isItemId } from "../../shared/data/items";
 import { t } from "../../shared/i18n/t";
 import { entries } from "../../shared/orbit/catalog";
 import type { Command, Pilot } from "../../shared/orbit/model";
+import { isStore } from "../../shared/storage/types";
 import { INVENTORY_CAP } from "../state/Inventories";
 import type { ServerPlayer } from "../state/players";
 import type { Orbit } from "./Orbit";
@@ -25,7 +26,7 @@ export function terminal(o: Orbit, p: ServerPlayer, a: Pilot, m: Command) {
       delete s.supply;
       return;
     }
-    if (store?.type !== "storage" || Math.hypot(store.x - port.x, store.z - port.z) > 36)
+    if (!store || !isStore(store.type) || Math.hypot(store.x - port.x, store.z - port.z) > 36)
       return t("orbitOps.pickStore");
     s.supply = store.id;
     return;
@@ -40,7 +41,8 @@ export function terminal(o: Orbit, p: ServerPlayer, a: Pilot, m: Command) {
       else r.priority++;
     } else {
       if (
-        machine?.type !== "storage" ||
+        !machine ||
+        !isStore(machine.type) ||
         Math.hypot(machine.x - port.x, machine.z - port.z) > 36 ||
         s.routes.length >= 12
       )

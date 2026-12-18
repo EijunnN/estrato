@@ -7,6 +7,7 @@ import { fluidAround } from "../../shared/refining/fluidNet";
 import { fuelsFor } from "../../shared/refining/machines";
 import { isGenerator } from "../../shared/rules/network";
 import { MAKERS } from "../../shared/rules/production";
+import { isStore } from "../../shared/storage/types";
 import type { BeltSystem } from "../belts/BeltSystem";
 import { setSmelt } from "../build/setSmelt";
 import { bulk } from "../control/bulk";
@@ -25,7 +26,6 @@ const USE_REACH = 4.5;
 /** `count` from the network: a positive whole number, else "all of it"; never more than `max`. */
 const amount = (count: unknown, max: number) =>
   typeof count === "number" && Number.isInteger(count) && count > 0 ? Math.min(count, max) : max;
-
 /** What a "machine" message may carry besides the op (all of it unchecked, from the network). */
 interface UseArgs {
   item?: unknown;
@@ -34,7 +34,6 @@ interface UseArgs {
   port?: unknown;
   rule?: unknown;
 }
-
 export class MachineUse {
   constructor(
     private readonly machines: MachineSim,
@@ -54,8 +53,8 @@ export class MachineUse {
     if (op === "dismantle") return this.dismantle(p, m);
     const it = isItemId(item) ? item : null;
     let changed = false;
-    if ((op === "same" || op === "collect") && m.type === "storage") {
-      changed = bulk(p.inventory, m.items, MACHINES.storage.capacity, op);
+    if ((op === "same" || op === "collect") && isStore(m.type)) {
+      changed = bulk(p.inventory, m.items, MACHINES[m.type].capacity, op);
       if (changed) this.d.syncInventory(p);
       else this.fail(p, t("works.transferFailed"));
     } else if (op === "take") changed = this.take(p, m, count);
@@ -68,7 +67,7 @@ export class MachineUse {
     else if (op === "withdraw" && it) changed = this.withdraw(p, m, it, count);
     else if (op === "toggle_standby" && STANDBY_TYPES.has(m.type)) changed = toggleStandby(m);
     else if (op === "contribute" && m.type === "nexus") changed = (this.d.research?.contribute(p, it) ?? 0) > 0;
-    else if (op === "filter" || op === "reverse") {
+    else if (op === "filter" || op === "outlet" || op === "priority" || op === "reverse") {
       const r = routerOp(m, op, port, rule, this.belts.sim.of(m.id).length);
       changed = typeof r === "string" ? this.fail(p, r) : r;
     }
@@ -129,14 +128,14 @@ export class MachineUse {
   }
 
   private store(p: ServerPlayer, m: MachineState, item: ItemId, count: unknown): boolean {
-    if (m.type !== "storage") return false;
-    const free = MACHINES.storage.capacity - total(m.items);
-    if (free <= 0) return this.fail(p, t("works.storeFull", { n: MACHINES.storage.capacity }));
+    if (!isStore(m.type)) return false;
+    const free = MACHINES[m.type].capacity - total(m.items);
+    if (free <= 0) return this.fail(p, t("works.storeFull", { n: MACHINES[m.type].capacity }));
     return this.move(p, m.items, item, amount(count, free)) > 0;
   }
 
   private withdraw(p: ServerPlayer, m: MachineState, item: ItemId, count: unknown): boolean {
-    if (m.type !== "storage") return false;
+    if (!isStore(m.type)) return false;
     const n = this.d.give(p, item, amount(count, m.items[item] ?? 0));
     if (n <= 0) return (m.items[item] ?? 0) > 0 && this.fail(p, t("works.inventoryFull"));
     m.items[item] = (m.items[item] ?? 0) - n;

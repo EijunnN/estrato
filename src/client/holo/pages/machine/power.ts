@@ -6,6 +6,7 @@ import type { MachineState } from "../../../../shared/net/protocol";
 import { speedMult } from "../../../../shared/overclock/overclock";
 import { fuelsFor } from "../../../../shared/refining/machines";
 import { coverage, type NetworkStats } from "../../../../shared/rules/network";
+import { duration } from "../../../machines/machineStatus";
 import { C } from "../../HoloUI";
 import { label } from "../chrome";
 import type { HoloContext } from "../context";
@@ -85,7 +86,7 @@ export function generatorPanel(c: HoloContext, m: MachineState, net: NetworkStat
       [t("holoMachineMore.rLoad"), `${Math.round(m.load * 100)} % · ${Math.round(kw)} / ${def.outputKW} kW`],
       [t("holoMachineMore.rGrid"), netLine(net)],
       [t("holoMachineMore.rBurning"), `${m.burn.toFixed(0)} MJ`],
-      [t("holoMachineMore.rRuntime"), kw > 0 ? `${Math.round((totalMJ * 1000) / kw / 60)} min` : "—"],
+      [t("holoMachineMore.rRuntime"), kw > 0 ? duration((totalMJ * 1000) / kw) : "—"],
     ],
     392,
   );
@@ -113,19 +114,18 @@ export function polePanel(c: HoloContext, net: NetworkStats) {
 
 const pct = (share: number) => `${Math.round(Math.max(0, Math.min(1, share)) * 100)} %`;
 
-/** Solar panel: what the sun gives it now, how much of it the network uses, and where it stands in the queue. */
-export function solarPanel(c: HoloContext, m: MachineState, net: NetworkStats) {
+/** Available renewable power and actual grid draw. */
+export function renewablePanel(c: HoloContext, m: MachineState, net: NetworkStats) {
   const { ui } = c;
-  const def = MACHINES.solar;
+  const hydro = m.type === "hydro";
+  const def = MACHINES[m.type];
   const kw = m.flow ?? 0;
-  label(ui, t("holoMachineMore.solarOut"), 36, 250);
-  ui.bar(36, 276, 596, 22, kw / def.outputKW, kw > 0 ? ITEMS.solar.color : C.amber);
+  label(ui, t(hydro ? "holoMachineMore.hydroOut" : "holoMachineMore.solarOut"), 36, 250);
+  ui.bar(36, 276, 596, 22, kw / def.outputKW, kw > 0 ? ITEMS[def.item].color : C.amber);
   ui.text(`${kw} / ${def.outputKW} kW`, 36, 330, { size: 26, bold: true });
-  ui.text(kw > 0 ? t("holoMachineMore.sunAt", { pct: pct(kw / def.outputKW) }) : t("holoMachineMore.night"), 632, 330, {
-    size: 18,
-    align: "right",
-    color: C.dim,
-  });
+  const share = pct(kw / def.outputKW);
+  const sun = kw > 0 ? t("holoMachineMore.sunAt", { pct: share }) : t("holoMachineMore.night");
+  ui.text(hydro ? share : sun, 632, 330, { size: 18, align: "right", color: C.dim });
   rows(
     c,
     [
@@ -140,7 +140,10 @@ export function solarPanel(c: HoloContext, m: MachineState, net: NetworkStats) {
     ],
     380,
   );
-  ui.wrap(t("holoMachineMore.solarNote"), 36, 492, 596, 22, { size: 15, color: C.dim });
+  ui.wrap(hydro ? ITEMS.hydro.description : t("holoMachineMore.solarNote"), 36, 492, 596, 22, {
+    size: 15,
+    color: C.dim,
+  });
 }
 
 /** Battery: its charge, what goes in or out now and for how long, and the network it backs up. */

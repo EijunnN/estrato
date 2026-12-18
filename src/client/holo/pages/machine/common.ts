@@ -8,6 +8,7 @@ import { drawOf } from "../../../../shared/overclock/overclock";
 import { isLab } from "../../../../shared/physics/catalog";
 import { coverage, isGenerator, isPole, type NetworkStats } from "../../../../shared/rules/network";
 import { cycleOf, missing } from "../../../../shared/rules/production";
+import { isStore } from "../../../../shared/storage/types";
 import { droneHeader } from "../../../drones/dronePanel";
 import { FRONTIER_TYPES } from "../../../frontier/frontierFaces";
 import { frontierHeader } from "../../../frontier/logicPanel";
@@ -97,12 +98,13 @@ function status(m: MachineState, net: NetworkStats, wired: boolean, flowing: boo
         : "holoMachine.liftUpIdle";
     return [t(key), C.ok];
   }
-  if (m.type === "storage")
-    return units(m.items) >= MACHINES.storage.capacity
+  if (isStore(m.type))
+    return units(m.items) >= MACHINES[m.type].capacity
       ? [t("holoMachine.storeFull"), C.amber]
       : [t("holoMachine.sharedStore"), C.ok];
   if (m.type === "drone_port") return droneHeader(m);
   if (m.type === "train_station") return stationHeader(m);
+  if (m.type === "hydro") return m.working ? [t("holoMachine.generating"), C.ok] : [t("holoMachine.genIdle"), C.amber];
   if (m.type === "solar")
     return (m.flow ?? 0) > 0 ? [t("holoMachine.solarOn"), C.ok] : [t("holoMachine.solarNight"), C.amber];
   if (m.type === "battery") {
@@ -130,8 +132,8 @@ export function header(c: HoloContext, m: MachineState, net: NetworkStats) {
     : m.type === "nexus"
       ? nexusStatus(c.tech)
       : status(m, net, wired, flowing);
-  ui.region(`codex:${MACHINES[m.type].item}`, 36, 104, 340, 28);
-  ui.text(MACHINES[m.type].name.toUpperCase(), 36, 124, { size: 30, bold: true });
+  ui.region(`codex:${MACHINES[m.type].item}`, 36, 104, isStore(m.type) ? 580 : 340, 28);
+  ui.text(MACHINES[m.type].name.toUpperCase(), 36, 124, { size: 30, bold: true, maxW: 580 });
   ui.fill(36, 146, 8, 8, `hsl(${m.hue} 90% 60%)`);
   ui.text(t("holoMachine.unitId", { id: m.id }), 52, 151, { size: 13, color: C.dim });
   ui.fill(32, 168, 600, 52, "rgba(79,224,255,0.06)");

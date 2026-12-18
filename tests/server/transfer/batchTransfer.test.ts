@@ -57,16 +57,17 @@ test("collecting from a maker takes up to `count` across everything it made, and
 
 test("fuel, ore and ingredients load by the lot, up to the machine's room; no count fills it", () => {
   const gen = rig("generator", { logs: 100 });
+  gen.m.fuel.logs = 160;
   for (const [count, moved] of [
     [1, 1],
     [10, 10],
-    [50, 29], // 40 at most: 29 left of room
+    [50, 29], // 200 at most: 29 left of room
   ] as const) {
     const before = gen.m.fuel.logs ?? 0;
     gen.use("fuel", "logs", count);
     expect((gen.m.fuel.logs ?? 0) - before).toBe(moved);
   }
-  expect([gen.m.fuel.logs, gen.p.inventory.logs]).toEqual([40, 60]);
+  expect([gen.m.fuel.logs, gen.p.inventory.logs]).toEqual([200, 60]);
 
   const sm = rig("smelter", { ferrite_ore: 70 });
   sm.use("load", "ferrite_ore", 10);

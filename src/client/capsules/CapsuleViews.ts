@@ -2,15 +2,16 @@ import * as THREE from "three";
 import { type CapsuleState, freshCapsule } from "../../shared/capsules/capsule";
 import { CAPSULES, type CapsuleSite, CapsuleSites } from "../../shared/capsules/sites";
 import { damp } from "../../shared/util/math";
-import type { WorldGen } from "../../shared/world/worldgen";
 import { FRONTIER_ANCHORS } from "../frontier/frontierModels";
 import { frontier } from "../frontier/frontierState";
 import { hangCable } from "../machines/cableGeometry";
 import { ParticleCloud, puff } from "../machines/fx/ParticleCloud";
+import type { Machines } from "../machines/Machines";
 import { machineGeometry } from "../machines/machineLibrary";
 import { machineMaterial } from "../materials/industrialMaterial";
 import { haloTexture } from "../overclock/coreMaterial";
 import type { Colliders } from "../world/physics/Colliders";
+import type { Ground } from "../world/streaming/Ground";
 
 /** Wrecks are drawn this far away (m), put on the compass from COMPASS and remembered on the map once within SEEN. */
 const SHOW = 340;
@@ -32,6 +33,7 @@ interface View {
   beam: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   cable: THREE.Mesh | null;
   link?: number;
+  floors?: Machines["floors"];
   angle: number;
   smokeIn: number;
 }
@@ -58,14 +60,14 @@ export class CapsuleViews {
   private readonly b = new THREE.Vector3();
 
   constructor(
-    world: WorldGen,
+    private readonly ground: Ground,
     private readonly colliders: Colliders,
     /** The V scanner (its age drops to 0 on a pulse). */
     private readonly scanner: { age: number },
     /** World position of a machine's cable port. */
-    private readonly port: (id: number, out: THREE.Vector3) => boolean,
+    private readonly machines: Machines,
   ) {
-    this.sites = new CapsuleSites(world);
+    this.sites = new CapsuleSites(ground.world);
     this.group.add(this.smoke.mesh);
   }
 
@@ -138,17 +140,18 @@ export class CapsuleViews {
 
   /** Hang (or take down) the cable between a capsule's socket and the machine that feeds it. */
   private wire(v: View, link: number | undefined) {
-    if (link === v.link && (link === undefined || v.cable)) return;
+    if (link === v.link && (link === undefined || (v.cable && v.floors === this.machines.floors))) return;
+    v.floors = this.machines.floors;
     v.link = link;
     if (v.cable) {
       this.group.remove(v.cable);
       v.cable.geometry.dispose();
       v.cable = null;
     }
-    if (link === undefined || !this.port(link, this.b)) return;
+    if (link === undefined || !this.machines.port(link, this.b)) return;
     v.root.updateMatrixWorld();
     v.root.localToWorld(this.a.copy(FRONTIER_ANCHORS.capsuleSocket));
-    v.cable = new THREE.Mesh(hangCable(this.a, this.b, 0.035), cableMat);
+    v.cable = new THREE.Mesh(hangCable(this.a, this.b, 0.035, this.ground, v.floors).geometry, cableMat);
     this.group.add(v.cable);
   }
 

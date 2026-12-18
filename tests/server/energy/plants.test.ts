@@ -55,7 +55,7 @@ test("each fuel feeds only its own plant: by belt, by hand, and never a rover", 
   ]);
   expect([accept(am, "fusion_cell"), accept(am, "antimatter"), am.fuel.antimatter]).toEqual([false, true, 1]);
   fusion.fuel = {};
-  for (let i = 0; i < 20; i++) accept(fusion, "fusion_cell");
+  for (let i = 0; i < PLANTS.fusion.capacity + 4; i++) accept(fusion, "fusion_cell");
   expect(fusion.fuel).toEqual({ fusion_cell: PLANTS.fusion.capacity }); // one a time, never past its hold
   fusion.fuel = {};
   build.handle(p, { t: "machine", id: fusion.id, op: "fuel", item: "antimatter" });

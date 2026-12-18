@@ -131,12 +131,15 @@ export function surfaceHeight(
   z: number,
   maxY = Number.POSITIVE_INFINITY,
 ): number {
-  let h = world.height(x, z);
+  let ground = world.height(x, z);
+  let h = -Infinity;
   for (const s of structures) {
     const top = pieceTop(s, x, z);
-    if (top !== null && top <= maxY && top > h) h = top;
+    if (top === null) continue;
+    if (s.type === "foundation" || s.type === "grav_foundation") ground = Math.min(ground, top - 0.12);
+    if (top <= maxY && top > h) h = top;
   }
-  return h;
+  return Math.max(ground, h);
 }
 
 /** The foundation or ramp something at (x, z) stands on: the highest whose top is at most STEP_UP above `level`. */

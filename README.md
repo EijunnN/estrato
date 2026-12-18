@@ -30,7 +30,7 @@ There is nothing to install. Open the link, pick a name and you are in the world
 ## Features
 
 - **Co-op from the first minute.** Up to 8 players share a room. The server is authoritative, rooms save themselves, and a room can be private with a password.
-- **A real factory game.** 48 machines, 125 items and 22 technologies: belts and lifts, splitters and filters, pipes and fluids, power grids with batteries and high voltage, trains, cargo drones, construction bots and blueprints you can stamp and share.
+- **A real factory game.** 52 machines, 129 items and 22 technologies: belts and lifts, splitters and filters, pipes and fluids, power grids with tidal plants, batteries and high voltage, trains, cargo drones, construction bots and blueprints you can stamp and share.
 - **Nine campaign phases.** Launch the orbital station, master fusion and gravity, then travel to the station and harness the singularity in Project Event Horizon.
 - **Megafactories that have to work.** Starting in phase 3, industrial projects test sustained output and long-distance freight. The final project needs 64 machines running together for at least 45 seconds of every minute, ten minutes in a row. Press **I** to find bottlenecks.
 - **AURA, a voiced guide.** The suit assistant walks new players through their first automated line with spoken lines, subtitles and markers in the visor. Switch it to tips only, or off.

@@ -6,6 +6,7 @@ import { SMELTING } from "../../../shared/data/production/smelting";
 import { t } from "../../../shared/i18n/t";
 import { isPlant } from "../../../shared/physics/energy";
 import { fuelsFor } from "../../../shared/refining/machines";
+import { isStore } from "../../../shared/storage/types";
 
 /** The key figures shown under a blueprint's description: power, rates, storage, mouths. */
 export function stats(id: ItemId): Array<[string, string]> {
@@ -14,6 +15,8 @@ export function stats(id: ItemId): Array<[string, string]> {
   if (fuel) return [[t("holoPagesMore.statBurn"), `${fuel} MJ`]];
   if (!type) return [];
   const m = MACHINES[type];
+  if (type === "hydro" || type === "solar")
+    return [[t("holoPagesMore.statPower"), `${type === "hydro" ? 180 : 0}–${m.outputKW} kW`]];
   if (m.outputKW > 0)
     return [
       [t("holoPagesMore.statPower"), m.outputKW >= 10000 ? `${m.outputKW / 1000} MW` : `${m.outputKW} kW`],
@@ -47,7 +50,7 @@ export function stats(id: ItemId): Array<[string, string]> {
   }
   if (m.maxLinks === 0)
     return [
-      type === "storage"
+      isStore(type)
         ? [t("holoPagesMore.statCapacity"), t("holoPagesMore.capTotal", { n: m.capacity })]
         : [t("holoPagesMore.statPorts"), portSummary(type)],
       [t("holoPagesMore.statEnergy"), t("holoPagesMore.noneNeeded")],

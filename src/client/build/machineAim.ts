@@ -77,7 +77,11 @@ export function placement(
   n.belt = n.locked ? hit : undefined;
   if (hit && isRouter(type) && pos.x === hit.x && pos.z === hit.z && belts.laid.has(hit.b.id)) {
     const plan = splitPlan(
-      { ...site, machines: new Map(Array.from(m.footprints(), (v) => [v.id, v])) },
+      {
+        ...site,
+        blocked: belts.obstruction(hit.b.id),
+        machines: new Map(Array.from(m.footprints(), (v) => [v.id, v])),
+      },
       hit.b,
       type,
       hit.at,
@@ -109,7 +113,7 @@ export function placement(
     x: pos.x,
     z: pos.z,
     aimY: pos.y,
-    rot: precise ? undefined : rot,
+    rot: precise && type !== "hydro" ? undefined : rot,
     machines: m.footprints(),
   });
   return { p, rot: p.ok ? (p.rot ?? rot) : rot, aim: pos, precise, inline: undefined };

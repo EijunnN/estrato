@@ -4,6 +4,7 @@ import { t } from "../../shared/i18n/t";
 import type { LogicCfg } from "../../shared/logic/fields";
 import { defaultLogic, describe, LOGIC, unitOf } from "../../shared/logic/logic";
 import type { MachineState } from "../../shared/net/protocol";
+import { isStore } from "../../shared/storage/types";
 import { C, type HoloUI } from "../holo/HoloUI";
 import { label } from "../holo/pages/chrome";
 import type { HoloAction, HoloContext } from "../holo/pages/context";
@@ -98,7 +99,7 @@ export function logicPanel(c: HoloContext, m: MachineState) {
     ui.text(t("plantMore.measures"), 36, 482, { size: 16, color: C.dim });
     choice(ui, "lg:pct:1", t("plantMore.pctTotal"), 310, 464, 158, cfg.pct);
     choice(ui, "lg:pct:0", t("plantMore.amount"), 474, 464, 158, !cfg.pct);
-    if (target?.type === "storage") {
+    if (target && isStore(target.type)) {
       ui.text(t("plantMore.itemRow"), 36, 528, { size: 16, color: C.dim });
       const held = (Object.keys(target.items) as ItemId[]).filter((k) => (target.items[k] ?? 0) > 0).slice(0, 4);
       const options: Array<ItemId | null> = [null, ...new Set([...(cfg.item ? [cfg.item] : []), ...held])].slice(0, 5);

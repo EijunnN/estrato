@@ -6,6 +6,7 @@ import { TECH_BY_ID, type TechState, techDone } from "../../shared/data/tech";
 import { t } from "../../shared/i18n/t";
 import type { BeltState, CableState, Inventory, MachineState } from "../../shared/net/protocol";
 import { networks } from "../../shared/rules/network";
+import { isStore } from "../../shared/storage/types";
 import type { Line } from "./lines";
 
 export type Node = MachineState;
@@ -120,7 +121,7 @@ export function tutorial(f: Facts): Hint {
     : (TECH_BY_ID.logistics.cost.ferrite_ingot ?? 0) - (tech.progress.logistics?.ferrite_ingot ?? 0);
   const hasBelt = !!inv.belt || f.queue.includes("belt");
   const into = f.belts.some((b) => b.to === furnace.id);
-  const delivered = f.belts.some((b) => ms.some((m) => m.id === b.to && (m.type === "storage" || m.type === "nexus")));
+  const delivered = f.belts.some((b) => ms.some((m) => m.id === b.to && (isStore(m.type) || m.type === "nexus")));
   const need = due + (hasBelt || delivered ? 0 : RECIPE_BY_ID.get("belt")!.inputs.ferrite_ingot!);
   if ((inv.ferrite_ingot ?? 0) < need) {
     if (furnace.output?.ferrite_ingot)

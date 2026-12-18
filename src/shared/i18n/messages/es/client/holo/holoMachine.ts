@@ -1,5 +1,15 @@
 /** Interface texts of the client: holoMachine (machine panels of the terminal: page, header, belts, smelter, storage). */
 export const holoMachine = {
+  warehouseInput: "ENTRADA",
+  warehouseOutput: "SALIDA",
+  warehouseFilter: "FILTRO",
+  warehousePriority: "PRIORIDAD",
+  warehouseHigh: "Alta",
+  warehouseNormal: "Normal",
+  warehouseAny: "Todo",
+  warehouseClose: "Cerrar",
+  warehouseBack: "Volver",
+  warehouseHint: "Primero se sirven las salidas de prioridad alta.",
   gone: "La máquina ya no existe.",
   dismantle: "DESMONTAR",
   retOne: "Devuelve {one}{extra}.",

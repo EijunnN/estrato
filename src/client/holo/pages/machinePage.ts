@@ -8,6 +8,7 @@ import { OVERCLOCKABLE } from "../../../shared/overclock/overclock";
 import { isLab } from "../../../shared/physics/catalog";
 import { isPlant } from "../../../shared/physics/energy";
 import { beltStock } from "../../../shared/rules/belts";
+import { isStore } from "../../../shared/storage/types";
 import { cargoClick } from "../../campaign/cargoPanel";
 import { droneClick, dronePanel } from "../../drones/dronePanel";
 import { logicClick, logicPanel } from "../../frontier/logicPanel";
@@ -25,13 +26,14 @@ import { utilityPanel } from "../../utility/utilityPanel";
 import { roverClick, roverPanel } from "../../vehicles/roverPanel";
 import { C } from "../HoloUI";
 import type { HoloAction } from "../pageTypes";
+import { outletClick, routes, storagePointer } from "../storage/routes";
 import { nexusPanel } from "../tech/nexusPanel";
 import { drawPreviewFrame } from "./chrome";
 import type { HoloContext, Page } from "./context";
 import { assemblerPanel } from "./machine/assembler";
 import { beltPorts, portRows, returnNote, supportPanel } from "./machine/belts";
 import { cables, header } from "./machine/common";
-import { batteryPanel, extractorPanel, generatorPanel, polePanel, solarPanel } from "./machine/power";
+import { batteryPanel, extractorPanel, generatorPanel, polePanel, renewablePanel } from "./machine/power";
 import { liftPanel, routerPanel, smartPanel } from "./machine/routers";
 import { smelterPanel } from "./machine/smelter";
 import { storagePanel } from "./machine/storage";
@@ -61,6 +63,7 @@ const PIPE_Y: Partial<Record<MachineType, number>> = {
  * type, in ./machine), its power network, its cables and its belts.
  */
 export const machinePage: Page = {
+  pointer: storagePointer,
   draw(c) {
     if ((c.sel.machine ?? 0) < 0) return roverPanel(c);
     const m = c.sel.machine === null ? undefined : c.machineById(c.sel.machine);
@@ -77,7 +80,7 @@ export const machinePage: Page = {
     else if (m.type === "extractor") extractorPanel(c, m, net);
     else if (m.type === "generator") generatorPanel(c, m, net);
     else if (m.type === "smelter") smelterPanel(c, m, net);
-    else if (m.type === "storage") storagePanel(c, m);
+    else if (isStore(m.type)) storagePanel(c, m);
     else if (m.type === "support") supportPanel(c, m);
     else if (m.type === "splitter" || m.type === "merger") routerPanel(c, m);
     else if (m.type === "smart_splitter") smartPanel(c, m);
@@ -88,7 +91,7 @@ export const machinePage: Page = {
     else if (isPlant(m.type)) plantPanel(c, m, m.type, net);
     else if (m.type === "pipe_support") pipeSupportPanel(c, m);
     else if (m.type === "nexus") nexusPanel(c);
-    else if (m.type === "solar") solarPanel(c, m, net);
+    else if (m.type === "hydro" || m.type === "solar") renewablePanel(c, m, net);
     else if (m.type === "battery") batteryPanel(c, m, net);
     else if (m.type === "drone_port") dronePanel(c, m);
     else if (m.type === "train_station") stationPanel(c, m);
@@ -108,6 +111,7 @@ export const machinePage: Page = {
     c.ui.button("op:dismantle", t("holoMachine.dismantle"), 922, 330, 322, 46, true, C.bad);
     const note = returnNote(c, m);
     c.ui.wrap(note, 922, 392, 322, 17, { size: 13, color: C.dim });
+    if (isStore(m.type)) return routes(c, m);
     cables(c, m);
     // Three or more mouths in compact rows: under the preview if the right column holds cables, else there.
     if (
@@ -129,6 +133,12 @@ export const machinePage: Page = {
     const m = c.sel.machine;
     if (m === null) return null;
     if (m < 0) return roverClick(c, id);
+    if (id.startsWith("outlet:")) {
+      outletClick(c, m, id);
+      return null;
+    }
+    if (id.startsWith("op:outlet:") && c.sel.warehouse?.id === m) c.sel.warehouse.port = undefined;
+    if (id.startsWith("op:priority:")) return { t: "machine", id: m, op: "priority", port: Number(id.split(":")[2]) };
     if (id === "wire") return (c.inventory.cable ?? 0) > 0 ? { t: "wire", from: m } : null;
     if (id.startsWith("unwire:")) return { t: "unwire", cable: Number(id.slice(7)) };
     if (id.startsWith("lay:"))
@@ -162,7 +172,8 @@ export const machinePage: Page = {
       op === "drain"
     )
       return { t: "machine", id: m, op };
-    if (op === "filter") return isFilterRule(rule) ? { t: "machine", id: m, op, port: Number(item), rule } : null;
+    if (op === "filter" || op === "outlet")
+      return isFilterRule(rule) ? { t: "machine", id: m, op, port: Number(item), rule } : null;
     if (op === "contribute") return isItemId(item) ? { t: "machine", id: m, op, item } : { t: "machine", id: m, op };
     if (op === "recipe" && item) return { t: "machine", id: m, op, recipe: item };
     if (!isItemOp(op) || !isItemId(item)) return null;

@@ -1,5 +1,6 @@
 import { VEG_CHUNK } from "../../../shared/world/ids";
 import type { WorldGen } from "../../../shared/world/worldgen";
+import { Excavation } from "./Excavation";
 
 /** Quads per chunk side at full resolution. Grid spacing = CHUNK / RES (global, aligned at 0). */
 export const CHUNK_RES = 48;
@@ -16,6 +17,7 @@ const key = (cx: number, cz: number) => cx * 65536 + cz;
  * sit precisely on what you see.
  */
 export class Ground {
+  readonly cuts = new Excavation(CHUNK, CHUNK_RES);
   private chunks = new Map<number, Float32Array>();
   private lastKey = NaN;
   private lastData: Float32Array | undefined;
@@ -34,6 +36,10 @@ export class Ground {
 
   /** Height at global grid vertex (ix, iz). */
   at(ix: number, iz: number): number {
+    return this.cuts.at(ix, iz, this.rawAt(ix, iz));
+  }
+
+  rawAt(ix: number, iz: number): number {
     const cx = Math.floor(ix / CHUNK_RES),
       cz = Math.floor(iz / CHUNK_RES);
     const k = key(cx, cz);
@@ -49,17 +55,18 @@ export class Ground {
   }
 
   /** Height on the triangulated surface. Cell split: (a,b,d) + (b,c,d). */
-  height(x: number, z: number): number {
+  height(x: number, z: number, natural = false): number {
+    const sample = natural ? this.rawAt : this.at;
     const gx = x / SPACING,
       gz = z / SPACING;
     const ix = Math.floor(gx),
       iz = Math.floor(gz);
     const fx = gx - ix,
       fz = gz - iz;
-    const ha = this.at(ix, iz);
-    const hb = this.at(ix, iz + 1);
-    const hc = this.at(ix + 1, iz + 1);
-    const hd = this.at(ix + 1, iz);
+    const ha = sample.call(this, ix, iz);
+    const hb = sample.call(this, ix, iz + 1);
+    const hc = sample.call(this, ix + 1, iz + 1);
+    const hd = sample.call(this, ix + 1, iz);
     if (fx + fz <= 1) return ha + (hd - ha) * fx + (hb - ha) * fz;
     return hc + (hb - hc) * (1 - fx) + (hd - hc) * (1 - fz);
   }

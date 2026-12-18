@@ -10,7 +10,7 @@ export type MachineType =
   | "generator"
   | "pole"
   | "smelter"
-  | "storage"
+  | import("../../storage/types").Store
   | "support"
   | "splitter"
   | "merger"
@@ -22,6 +22,7 @@ export type MachineType =
   | "smart_splitter"
   | "lift"
   | "solar"
+  | "hydro"
   | "battery"
   | "drone_port"
   | "power_tower"

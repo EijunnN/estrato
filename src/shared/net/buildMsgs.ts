@@ -59,6 +59,8 @@ export interface MachineState extends FrontierFields, ThermalFields, GravityFiel
   water: number;
   /** Tank: the fluid it holds (null: empty, takes either). Refinery: the fluid its tank holds now. */
   fluid?: FluidKind | null;
+  /** Warehouse settings in output order. Missing means unrestricted. */
+  outlets?: import("../storage/types").Outlet[];
   /** Smart splitter: the rule of each output (ports 1, 2, 3); all "any" when left out. */
   filters?: [FilterRule, FilterRule, FilterRule];
   /** Lift: carries items down (in at the top, out at the bottom) instead of up. */
@@ -104,7 +106,7 @@ export interface CableState {
  */
 export const MACHINE_OPS = [
   ...["take", "fuel", "load", "recipe", "store", "withdraw", "same", "collect"],
-  ...["dismantle", "contribute", "filter", "reverse"],
+  ...["dismantle", "contribute", "filter", "outlet", "priority", "reverse"],
   ...["toggle_standby", "drain"],
 ] as const;
 export type MachineOp = (typeof MACHINE_OPS)[number];

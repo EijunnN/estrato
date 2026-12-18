@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { type BeltTier, beltTier } from "../../shared/data/ports";
 import type { BeltState, MachineState } from "../../shared/net/protocol";
+import { type Obstructed, overlap } from "../../shared/routing/beltCollision";
 import { type RouteStyle, routePath } from "../../shared/routing/route";
 import { type BeltPath, beltPath, type Heightfield, type PortEnd } from "../../shared/rules/beltCurve";
 import { flowSpeed, portEnd } from "../../shared/rules/belts";
@@ -40,6 +41,13 @@ export class Belts {
     private readonly machine: (id: number) => MachineState | undefined,
   ) {
     this.group.add(this.items.group);
+  }
+
+  obstruction(skip?: number): Obstructed {
+    return (path, ends) => {
+      for (const b of this.laid.values()) if (b.state.id !== skip && overlap(path, ends, b.path, b.state)) return true;
+      return false;
+    };
   }
 
   /** Every belt, as the rules see them. */

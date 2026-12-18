@@ -22,6 +22,7 @@ interface Chunk {
   cx: number;
   cz: number;
   res: number;
+  dirty?: boolean;
   mesh: THREE.Mesh | null;
   veg: boolean;
 }
@@ -78,7 +79,13 @@ export class ChunkManager {
   private setFocus(x: number, z: number) {
     const fcx = Math.floor(x / CHUNK),
       fcz = Math.floor(z / CHUNK);
-    if (fcx === this.focusCx && fcz === this.focusCz) return;
+    const dirty = this.ground.cuts.dirty;
+    if (fcx === this.focusCx && fcz === this.focusCz && !dirty.size) return;
+    for (const k of dirty) {
+      const c = this.chunks.get(k);
+      if (c) c.dirty = true;
+    }
+    dirty.clear();
     this.focusCx = fcx;
     this.focusCz = fcz;
 
@@ -101,7 +108,8 @@ export class ChunkManager {
         const ring = Math.max(Math.abs(dx), Math.abs(dz));
         const c = this.chunks.get(key(cx, cz));
         const wantVeg = ring <= this.vegRadius;
-        if (!c || c.res !== this.lodFor(ring) || (wantVeg && !c.veg)) q.push({ cx, cz, d: dx * dx + dz * dz });
+        if (!c || c.dirty || c.res !== this.lodFor(ring) || (wantVeg && !c.veg))
+          q.push({ cx, cz, d: dx * dx + dz * dz });
       }
     }
     q.sort((a, b) => a.d - b.d);
@@ -120,18 +128,19 @@ export class ChunkManager {
       this.chunks.set(k, c);
     }
 
-    if (c.res !== res) {
+    if (c.dirty || c.res !== res) {
+      c.dirty = false;
       // Full-res chunks keep their exact samples for physics/grass.
-      if (res === CHUNK_RES) {
+      if (res === CHUNK_RES && c.res !== res) {
         const n = CHUNK_RES + 1;
         const data = new Float32Array(n * n);
         for (let j = 0; j < n; j++)
-          for (let i = 0; i < n; i++) data[j * n + i] = this.ground.at(cx * CHUNK_RES + i, cz * CHUNK_RES + j);
+          for (let i = 0; i < n; i++) data[j * n + i] = this.ground.rawAt(cx * CHUNK_RES + i, cz * CHUNK_RES + j);
         this.ground.setChunk(cx, cz, data);
-      } else if (c.res === CHUNK_RES) {
+      } else if (res !== CHUNK_RES && c.res === CHUNK_RES) {
         this.ground.dropChunk(cx, cz);
       }
-      const height = (ix: number, iz: number) => this.ground.at(ix, iz);
+      const height = this.ground.cuts.sampler(cx, cz, res, (ix, iz) => this.ground.rawAt(ix, iz));
       const geo = buildChunkGeometry(cx, cz, res, height, (x, z, out) => this.world.biomeWeights(x, z, out));
       if (c.mesh) {
         c.mesh.geometry.dispose();

@@ -1,7 +1,9 @@
 import type { Mesh } from "three";
+import type { Heightfield } from "../../../shared/rules/beltCurve";
 import { AO_LAYER } from "../../render/post/receiveAo";
 import type { MachineLook, MachineView } from "../MachineView";
 import { MACHINE_PARTS, machineLodGeometry } from "../machineLibrary";
+import { installMount, sill } from "../mounts/footings";
 import { localLight } from "./localLights";
 
 export function distant(wasFar: boolean, distanceSq: number) {
@@ -37,9 +39,9 @@ export class MachineLod {
   readonly light;
   private readonly casters: Mesh[];
   private readonly clock;
-  private readonly body;
-  private readonly full;
-  private readonly reduced;
+  private readonly levels;
+  private readonly hardware;
+  private readonly slope;
   private far = false;
   private shadows = true;
 
@@ -47,22 +49,33 @@ export class MachineLod {
     private view: MachineView,
     id: number,
     private shadowDistance: number,
+    ground?: Heightfield,
+    deck = false,
   ) {
     this.clock = new AnimationClock(id);
     this.light = localLight(view);
+    this.hardware = ground ? installMount(view, ground, deck) : undefined;
+    this.slope = !!this.hardware?.userData.extended;
     for (const mesh of view.meshes.values()) if (mesh.castShadow) mesh.layers.enable(AO_LAYER);
     this.casters = [...view.meshes.values()].filter((mesh) => mesh.castShadow);
-    const name = MACHINE_PARTS[view.type][0];
-    this.body = view.meshes.get(name)!;
-    this.full = this.body.geometry;
-    this.reduced = machineLodGeometry(name);
+    this.levels = MACHINE_PARTS[view.type].flatMap((name) => {
+      const low = machineLodGeometry(name);
+      const reduced = low && this.hardware && name === MACHINE_PARTS[view.type][0] ? sill(low) : low;
+      const mesh = view.meshes.get(name)!;
+      return reduced ? [{ mesh, full: mesh.geometry, reduced }] : [];
+    });
+  }
+
+  dispose() {
+    this.hardware?.dispose();
   }
 
   update(look: MachineLook, dt: number, eye?: { x: number; z: number; y?: number }) {
     const p = this.view.group.position;
     const d2 = eye ? (eye.x - p.x) ** 2 + (eye.z - p.z) ** 2 + ((eye.y ?? p.y) - p.y) ** 2 : 0;
     const far = distant(this.far, d2);
-    if (far !== this.far && this.reduced) this.body.geometry = far ? this.reduced : this.full;
+    if (far !== this.far) for (const { mesh, full, reduced } of this.levels) mesh.geometry = far ? reduced : full;
+    if (this.hardware) this.hardware.visible = !far || this.slope;
     this.far = far;
     const shadows = shadowed(this.shadows, d2, this.shadowDistance);
     if (shadows !== this.shadows) {

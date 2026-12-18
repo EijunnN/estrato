@@ -9,12 +9,12 @@ import {
   toLocal,
   toWorld,
 } from "../../shared/data/structures";
-import type { Heightfield } from "../../shared/rules/beltCurve";
 import type { Machines } from "../machines/Machines";
 import { structureMaterial } from "../materials/industrialMaterial";
 import { nearestRoofs } from "../materials/roofLight";
 import { AO_LAYER } from "../render/post/receiveAo";
 import type { Colliders } from "../world/physics/Colliders";
+import type { Ground } from "../world/streaming/Ground";
 import { indexSites, nearestSites } from "../world/terrain/siteMask";
 import { pieceColliders } from "./pieceColliders";
 import {
@@ -33,7 +33,6 @@ const _p = new THREE.Vector3();
 const _s = new THREE.Vector3(1, 1, 1);
 const UP = new THREE.Vector3(0, 1, 0);
 
-/** A ray's first hit on a piece. */
 export interface PieceHit {
   piece: StructureState;
   x: number;
@@ -41,11 +40,7 @@ export interface PieceHit {
   z: number;
 }
 
-/**
- * Every foundation, ramp and wall in the world (server state), drawn with one instanced mesh per model (a few draw
- * calls for hundreds of pieces), with box colliders players walk on: floors are stood on right up to their edges, so
- * pieces laid side by side join without a seam, and ramps slope. Footings show only under slabs near the ground.
- */
+/** Instanced structures and their matching walkable collision boxes. */
 export class Structures {
   readonly group = new THREE.Group();
   readonly all = new Map<number, StructureState>();
@@ -57,7 +52,7 @@ export class Structures {
   private revision = -1;
 
   constructor(
-    private readonly ground: Heightfield,
+    private readonly ground: Ground,
     private readonly colliders: Colliders,
     private readonly machines: Machines,
   ) {}
@@ -69,16 +64,22 @@ export class Structures {
   set(list: StructureState[]) {
     for (const s of list) {
       this.colliders.removeOwner(`structure:${s.id}`);
+      this.ground.cuts.change(this.all.get(s.id), true);
+      this.ground.cuts.change(s);
       this.all.set(s.id, s);
       for (const c of pieceColliders(s, this.footed(s))) this.colliders.add(c, `structure:${s.id}`);
     }
     this.changed();
+    this.machines.refreshSpans(list);
   }
 
   remove(id: number) {
     this.colliders.removeOwner(`structure:${id}`);
+    const old = this.all.get(id);
+    this.ground.cuts.change(old, true);
     this.all.delete(id);
     this.changed();
+    if (old) this.machines.refreshSpans([old]);
   }
 
   /** True if a slab's footings would reach the ground under it (not for upper floors or deep water). */
@@ -93,7 +94,7 @@ export class Structures {
       [3.5, 3.5],
     ] as const) {
       const [x, z] = toWorld(s, lx, lz);
-      hi = Math.max(hi, this.ground.height(x, z));
+      hi = Math.max(hi, this.ground.height(x, z, true));
     }
     return hi > s.y - SLAB - FOOTING;
   }
@@ -172,7 +173,6 @@ export class Structures {
     this.machines.floors = this.list();
   }
 
-  /** The instanced mesh for a model, grown (doubled, keeping what is written) when it needs more room. */
   private mesh(part: StructurePart, need: number): THREE.InstancedMesh {
     const old = this.meshes.get(part);
     if (old && old.instanceMatrix.count >= need) return old;
