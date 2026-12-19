@@ -2,7 +2,7 @@
 
 One Bun process serves the client, the models, `/api` and the WebSocket. Put HTTPS in front of it and mount a volume for the saves.
 
-**With Docker (recommended).** The `Dockerfile` installs only the runtime dependencies and starts `bun src/server/index.ts` in production; saved rooms and reports live in the `estrato-data` volume (`/app/data`), so they survive every new image, and `docker compose stop` saves all rooms before exiting. The container only listens on `127.0.0.1:3000` of the VPS: HTTPS goes in front of it.
+**With Docker (recommended).** The `Dockerfile` compiles the server and the client ahead of time with Bun 1.5 (`bun build --compile --aot`) and starts that executable in production; saved rooms and reports live in the `estrato-data` volume (`/app/data`), so they survive every new image, and `docker compose stop` saves all rooms before exiting. The container only listens on `127.0.0.1:3000` of the VPS: HTTPS goes in front of it.
 
 ```bash
 git clone https://github.com/EijunnN/estrato.git /opt/estrato && cd /opt/estrato

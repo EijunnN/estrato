@@ -1,12 +1,16 @@
 # Estrato game server: one Bun process serves the client, the models, /api and the WebSocket on :3000.
 # Build: docker build -t estrato .   Run: docker compose up -d (see docker-compose.yml and README → Desplegar).
-ARG BUN_VERSION=1.4
+ARG BUN_VERSION=1.5
 
-FROM oven/bun:${BUN_VERSION}-slim AS deps
+FROM oven/bun:${BUN_VERSION}-slim AS build
 WORKDIR /app
-COPY package.json bun.lock ./
-# Runtime dependencies only (three, postprocessing, fonts): the client is bundled by Bun at startup.
-RUN bun install --frozen-lockfile --production
+COPY package.json bun.lock tsconfig.json ./
+# Every dependency, types included: --aot type-checks the program before it compiles it.
+RUN bun install --frozen-lockfile
+COPY src ./src
+# Server and bundled client compiled to machine code ahead of time (Bun 1.5 AOT). It cannot cross-compile,
+# so it is built here, on the platform that runs it.
+RUN bun build --compile --aot src/server/index.ts --outfile /app/estrato
 
 FROM oven/bun:${BUN_VERSION}-slim
 WORKDIR /app
@@ -15,9 +19,8 @@ ENV NODE_ENV=production \
     PORT=3000 \
     TRUST_PROXY=1 \
     ESTRATO_DB=/app/data/estrato.sqlite
-COPY --from=deps /app/node_modules ./node_modules
-COPY package.json bun.lock tsconfig.json ./
-COPY src ./src
+COPY --from=build /app/estrato ./estrato
+# Models are read from disk at run time, relative to the working directory.
 COPY assets ./assets
 # Saved rooms and player reports live here: mount a volume so they survive new images.
 RUN mkdir -p /app/data && chown -R bun:bun /app/data
@@ -28,4 +31,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
   CMD ["bun", "-e", "fetch('http://127.0.0.1:3000/api/rooms').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
 # SIGTERM (docker stop) saves every room before exiting (src/server/index.ts).
 STOPSIGNAL SIGTERM
-CMD ["bun", "src/server/index.ts"]
+CMD ["./estrato"]
