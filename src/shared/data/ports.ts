@@ -10,12 +10,20 @@ import { type ItemPort, MACHINES, type MachineType } from "./machines";
  */
 
 /** 1: a plain belt (1.5 m/s); 2: a titanium Mk2 belt (3 m/s); 3: a gravitational conduit (6 m/s by a powered anchor). */
-export type BeltTier = 1 | 2 | 3;
-export const BELT_TIERS = [1, 2, 3] as const;
-export const BELT_ITEM = { 1: "belt", 2: "belt2", 3: "grav_conduit" } as const satisfies Record<BeltTier, ItemId>;
+export type BeltTier = 1 | 2 | 3 | 4 | 5 | 6;
+export const BELT_TIERS = [1, 2, 4, 5, 6, 3] as const;
+export const BELT_ITEM = {
+  1: "belt",
+  2: "belt2",
+  3: "grav_conduit",
+  4: "belt3",
+  5: "belt4",
+  6: "belt5",
+} as const satisfies Record<BeltTier, ItemId>;
 /** The tier a save, a blueprint or a message names: anything unknown (or left out) is a plain belt. */
-export const beltTier = (v: unknown): BeltTier => (v === 2 || v === 3 ? v : 1);
+export const beltTier = (v: unknown): BeltTier => (v === 2 || v === 3 || v === 4 || v === 5 || v === 6 ? v : 1);
 /** The tier an item lays (undefined: it is not a belt item). */
+export const beltRank = (tier: BeltTier) => [0, 1, 2, 4, 3, 5, 6][tier]!;
 export const tierOf = (item: unknown): BeltTier | undefined => BELT_TIERS.find((t) => BELT_ITEM[t] === item);
 
 /** A smart splitter output takes any item, only one item, the overflow no other output takes, or nothing. */
@@ -31,8 +39,8 @@ const owner = (m: PortOwner | MachineType): PortOwner => (typeof m === "string" 
 const flipped = (m: PortOwner) => m.type === "lift" && !!m.reversed;
 
 /** A lift climbs 1..MAX_FLOORS floors of FLOOR_M m: its top mouth at 0.9 + 4 × floors (4.9, 8.9, 12.9, 16.9 m). */
-export const LIFT = { FLOOR_M: 4, MAX_FLOORS: 4 } as const;
-export type LiftFloors = 1 | 2 | 3 | 4;
+export const LIFT = { FLOOR_M: 4, MAX_FLOORS: 8 } as const;
+export type LiftFloors = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
 /** How many floors `m` climbs: 1 for anything but a lift, or a lift saved before v17. */
 export function liftFloors(m: PortOwner): LiftFloors {

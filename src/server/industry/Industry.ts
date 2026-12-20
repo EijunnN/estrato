@@ -1,11 +1,14 @@
 import type { ItemId } from "../../shared/data/items";
+import type { FluidKind } from "../../shared/fluids/kinds";
 import {
   capacity,
   contract,
   distance,
+  minuteMet,
   PARALLEL_SECONDS,
   projects,
   type Transport,
+  through,
   unlocked,
 } from "../../shared/industry/contracts";
 import { fresh, type Order, type Progress, type Report, sample } from "../../shared/industry/state";
@@ -28,6 +31,7 @@ export class Industry {
   private recent = sample();
   private history: Inventory[] = [];
   private last: Inventory | null = null;
+  private lastMinute: Report["lastMinute"] = null;
   private inSync = 0;
   private previous = "";
   get level() {
@@ -53,12 +57,12 @@ export class Industry {
   save(): Progress {
     return structuredClone(this.p);
   }
-  load(raw: unknown, clearedPhase = 0) {
-    this.p = restore(raw);
+  load(raw: unknown, clearedPhase = 0, version = 26) {
+    this.p = restore(raw, version);
     const p = this.p;
     // Pre-G9 worlds and untouched optional contracts inherit milestones already passed.
     if (!p.active && !p.certified && !p.rail && !p.drone && !entries(p.cargo).length && !entries(p.orbit).length)
-      p.step = Math.max(p.step, projects.filter((c) => c.phase <= clearedPhase).length);
+      p.step = Math.max(p.step, through(clearedPhase));
   }
   report(): Report {
     return structuredClone({
@@ -68,6 +72,7 @@ export class Industry {
       recent: this.recent,
       history: this.history,
       last: this.last,
+      lastMinute: this.lastMinute,
       elapsed: Math.floor(this.p.elapsed),
     });
   }
@@ -92,6 +97,24 @@ export class Industry {
     add(this.recent.made, item, n);
     if (this.p.active && !this.p.certified && this.target.rate[item]) add(this.p.batch, item, n);
   }
+  /** Litres a well or a plant just made, energy a generator fed by pipe just gave (kJ), time plants stood clogged. */
+  flow(kind: FluidKind, litres: number) {
+    if (this.measuring && this.target.wet?.[kind])
+      this.p.wet = { ...this.p.wet, [kind]: (this.p.wet?.[kind] ?? 0) + litres };
+  }
+  burn(kJ: number) {
+    if (this.measuring && this.target.burnKW) this.p.burned = (this.p.burned ?? 0) + kJ;
+  }
+  clog(seconds: number) {
+    if (this.measuring && this.target.clean) this.p.blocked = (this.p.blocked ?? 0) + seconds;
+  }
+  /** A project that watches its plants' outlets is being measured now. */
+  get watching() {
+    return this.measuring && !!this.target.clean;
+  }
+  private get measuring() {
+    return this.p.active && !this.p.certified;
+  }
   needs(item: ItemId) {
     return this.p.active ? Math.max(0, (this.target.cargo[item] ?? 0) - (this.p.cargo[item] ?? 0)) : 0;
   }
@@ -111,7 +134,7 @@ export class Industry {
   haul(mode: Transport, from: Site | undefined, to: Site, n: number) {
     if (!from || Math.hypot(from.x - to.x, from.z - to.z) < distance[mode]) return;
     this.recent[mode] += n;
-    if (this.p.active) this.p[mode] = Math.min(this.target[mode], this.p[mode] + n);
+    if (this.p.active) this.p[mode] = Math.min(this.target[mode] ?? 0, this.p[mode] + n);
   }
   tick(dt: number, send: (msg: ServerMsg) => void) {
     this.seconds += dt;
@@ -133,10 +156,13 @@ export class Industry {
             p.supply++;
           if (!p.certified) {
             this.last = p.batch;
+            this.lastMinute = { wet: p.wet, burned: p.burned, blocked: p.blocked };
             this.lastParallel = p.parallel;
-            p.streak = p.parallel >= PARALLEL_SECONDS - 1e-8 && filled(c.rate, p.batch) ? p.streak + 1 : 0;
+            const met = p.parallel >= PARALLEL_SECONDS - 1e-8 && filled(c.rate, p.batch) && minuteMet(c, p);
+            p.streak = met ? p.streak + 1 : 0;
             p.certified = p.streak >= c.minutes;
           }
+          Object.assign(p, { wet: undefined, burned: undefined, blocked: undefined });
           p.batch = {};
           p.parallel = 0;
           p.elapsed = Math.max(0, p.elapsed - 60);
@@ -145,6 +171,7 @@ export class Industry {
       if (
         (!orbital.length || p.supply >= c.minutes) &&
         p.certified &&
+        p.road >= (c.road ?? 0) &&
         p.rail >= c.rail &&
         p.drone >= c.drone &&
         filled(c.orbit, p.orbit) &&

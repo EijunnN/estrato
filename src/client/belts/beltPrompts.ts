@@ -1,6 +1,6 @@
 import { nextTier } from "../../shared/build/families";
 import { MACHINES } from "../../shared/data/machines";
-import { BELT_ITEM, type BeltTier, beltTier, portKindOf } from "../../shared/data/ports";
+import { BELT_ITEM, type BeltTier, beltRank, beltTier, portKindOf } from "../../shared/data/ports";
 import { t } from "../../shared/i18n/t";
 import type { BeltState, Inventory, MachineState } from "../../shared/net/protocol";
 import type { RouteStyle } from "../../shared/routing/route";
@@ -14,11 +14,13 @@ const click = () => t("fieldUi.keyClick");
 /** The T hint while laying belt or pipe: what T switches to. */
 export const routeHint = (style: RouteStyle) => (style === "straight" ? t("fieldUi.bpCurve") : "T: 90°");
 /** How each tier reads: after a count, as what R switches to, as one stretch, and in the variant hint. */
-const count = (tier: BeltTier) => (tier === 2 ? "Mk2" : t(tier === 1 ? "fieldUi.btBelts" : "fieldUi.btConduits"));
-const short = (tier: BeltTier) => (tier === 3 ? t("fieldUi.btConduitCap") : `Mk${tier}`);
+const count = (tier: BeltTier) =>
+  tier >= 4 ? short(tier) : tier === 2 ? "Mk2" : t(tier === 1 ? "fieldUi.btBelts" : "fieldUi.btConduits");
+const short = (tier: BeltTier) => (tier === 3 ? t("fieldUi.btConduitCap") : `Mk${tier >= 4 ? tier - 1 : tier}`);
 const one = (tier: BeltTier) =>
-  t(tier === 1 ? "fieldUi.btBelt" : tier === 2 ? "fieldUi.btMk2Belt" : "fieldUi.btConduit");
-const nameOf = (tier: BeltTier) => (tier === 2 ? "Mk2" : t(tier === 1 ? "fieldUi.btBeltCap" : "fieldUi.btConduitCap"));
+  tier >= 4 ? short(tier) : t(tier === 1 ? "fieldUi.btBelt" : tier === 2 ? "fieldUi.btMk2Belt" : "fieldUi.btConduit");
+const nameOf = (tier: BeltTier) =>
+  tier >= 4 ? short(tier) : tier === 2 ? "Mk2" : t(tier === 1 ? "fieldUi.btBeltCap" : "fieldUi.btConduitCap");
 /** "12 cintas", "12 Mk2" or "12 conductos", and the R hint when the player carries another kind. */
 const stock = (inv: Inventory, tier: BeltTier) => {
   const next = nextTier(tier, inv);
@@ -30,7 +32,8 @@ export const variantHint = (tier: BeltTier, inv: Inventory) => {
   return next ? t("fieldUi.bpVariant", { from: nameOf(tier), to: nameOf(next) }) : undefined;
 };
 /** What the inventory page adds about a tier's item. */
-export const layNote = (tier: BeltTier) => (tier === 1 ? "" : t(tier === 2 ? "fieldUi.bpNote2" : "fieldUi.bpNote3"));
+export const layNote = (tier: BeltTier) =>
+  tier >= 4 ? short(tier) : tier === 1 ? "" : t(tier === 2 ? "fieldUi.bpNote2" : "fieldUi.bpNote3");
 
 /** No start picked yet: what the crosshair is on (a machine and its nearest port, of either kind). */
 export function startPrompt(
@@ -97,8 +100,8 @@ export function takeUpPrompt(b: BeltState, tier: BeltTier, inv: Inventory): Inte
   const was = beltTier(b.tier);
   const vars = { cost: b.cost, count: count(was), n: b.items.length };
   const back = t(b.items.length > 0 ? "fieldUi.bpBackItems" : "fieldUi.bpBack", vars);
-  if (tier <= was) return { key: "E", label: t("fieldUi.bpTakeUp", { one: one(was), back }) };
-  const [have, to] = [inv[BELT_ITEM[tier]] ?? 0, tier === 3 ? t("fieldUi.btConduit") : "Mk2"];
+  if (beltRank(tier) <= beltRank(was)) return { key: "E", label: t("fieldUi.bpTakeUp", { one: one(was), back }) };
+  const [have, to] = [inv[BELT_ITEM[tier]] ?? 0, tier === 3 ? t("fieldUi.btConduit") : short(tier)];
   const up =
     have >= b.cost
       ? t("fieldUi.bpUpgrade", { to, cost: b.cost, have, count: count(tier) })

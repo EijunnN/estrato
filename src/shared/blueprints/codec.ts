@@ -2,16 +2,22 @@ import { isItemId } from "../data/items";
 import { MACHINES, STANDBY_TYPES } from "../data/machines";
 import { beltTier, isFilterRule, portKindOf } from "../data/ports";
 import { isDeck, isStructureType, isUpright, riseOf, STRUCTURE } from "../data/structures";
+import { isFluid } from "../fluids/kinds";
+import { isValveStep } from "../fluids/state";
+import { outlets } from "../hydraulics/lines";
 import { t } from "../i18n/t";
 import type { LogicCfg } from "../logic/fields";
 import { LOGIC_TYPES, sanitizeLogic, sanitizeText } from "../logic/logic";
 import { isDroneMode } from "../net/droneMsgs";
+import { processOf } from "../petro/process";
+import { isBigTank } from "../petro/types";
 import { cycleOf } from "../rules/production";
 import { isStore, lanes } from "../storage/types";
 import { type Blueprint, type BlueprintMachine, countPieces, excluded, LIMIT } from "./blueprint";
 
 export const MAX_CODE_LENGTH = 44000;
 const PREFIX = "ESTRATO-BP1:";
+type Runs = { type: BlueprintMachine["type"]; recipe: string };
 const integer = (x: number, max: number) => Number.isInteger(x) && x >= 0 && x <= max;
 const keys = (o: object, names: string) =>
   !!o && typeof o === "object" && !Array.isArray(o) && Object.keys(o).every((k) => names.split(" ").includes(k));
@@ -19,13 +25,29 @@ const label = (x: string) => typeof x === "string" && x.trim().length > 0 && x.l
 const offset = "type dx dy dz rot";
 function machine(m: BlueprintMachine) {
   if (
-    !keys(m, `${offset} recipe floors outlets filters reversed droneMode channel standby logic text`) ||
+    !keys(
+      m,
+      `${offset} recipe floors outlets filters reversed droneMode channel standby logic text alarm lock limit`,
+    ) ||
     typeof m.type !== "string" ||
     !Object.hasOwn(MACHINES, m.type) ||
     excluded.has(m.type)
   )
     return false;
-  if (m.recipe !== undefined && (typeof m.recipe !== "string" || !cycleOf({ type: m.type, recipe: m.recipe })))
+  if (m.limit !== undefined && (m.type !== "flow_valve" || !isValveStep(m.limit))) return false;
+  if (m.lock !== undefined && (!isBigTank(m.type) || !isFluid(m.lock))) return false;
+  if (
+    m.alarm !== undefined &&
+    (!isBigTank(m.type) ||
+      !Array.isArray(m.alarm) ||
+      m.alarm.length !== 2 ||
+      !m.alarm.every(Number.isFinite) ||
+      m.alarm[0] < 0 ||
+      m.alarm[1] > 1 ||
+      m.alarm[0] > m.alarm[1])
+  )
+    return false;
+  if (m.recipe !== undefined && (typeof m.recipe !== "string" || !(cycleOf(m as Runs) ?? processOf(m as Runs))))
     return false;
   if (
     m.filters !== undefined &&
@@ -107,6 +129,10 @@ function valid(p: Blueprint) {
     (l.style === "straight" || l.style === "curve") &&
     integer(l.fromPort, 32) &&
     integer(l.toPort, 32);
+  const flange = (index: number, slot?: number) => {
+    const count = outlets(p.machines[index]!.type).length;
+    return slot === undefined || (count > 1 && integer(slot, count - 1));
+  };
   const ports = "from to fromPort toPort style";
   if (
     !p.belts.every(
@@ -122,9 +148,11 @@ function valid(p: Blueprint) {
   if (
     !p.pipes.every(
       (l) =>
-        keys(l, `${ports} grade`) &&
+        keys(l, `${ports} grade aSlot bSlot`) &&
         (l.grade === undefined || l.grade === 1 || l.grade === 2 || l.grade === 3 || l.grade === 4) &&
         link(l) &&
+        flange(l.from, l.aSlot) &&
+        flange(l.to, l.bSlot) &&
         l.fromPort === 0 &&
         l.toPort === 0 &&
         MACHINES[p.machines[l.from]!.type].pipePort &&

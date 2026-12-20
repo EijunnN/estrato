@@ -3,6 +3,18 @@ import type { ItemId } from "../items";
 /** The shape of a machine definition and the helpers machines.ts builds them with. */
 
 export type MachineType =
+  | "excavator"
+  | "extractor2"
+  | "extractor3"
+  | "crusher"
+  | "rolling_mill"
+  | "wire_mill"
+  | "foundry"
+  | "mixer"
+  | "concrete_plant"
+  | "press"
+  | "chip_fab"
+  | import("../../petro/types").PetroType
   | import("../../physics/energy").Plant
   | import("../../gravity/catalog").Gravity
   | import("../../physics/catalog").Science
@@ -27,6 +39,7 @@ export type MachineType =
   | "lift"
   | "solar"
   | "hydro"
+  | import("../../grid/catalog").GridType
   | "battery"
   | "drone_port"
   | "power_tower"
@@ -110,6 +123,14 @@ export interface MachineDef {
   maxLinks: number;
   /** Item mouths for conveyor belts. */
   ports: ItemPort[];
+  /** Several pipe flanges, each its own circuit unless they share a lane (fluids/ports.ts); `pipePort` is the first. */
+  fluidPorts?: import("../../fluids/ports").FluidPort[];
+  /** Fluid passing inside the piece, one way: valves, pressure pumps, distributors. */
+  links?: import("../../fluids/ports").FluidLink[];
+  /** How far above itself it pushes its fluid (m); left out: as far as the pipes go (pumps, the first tanks). */
+  head?: number;
+  /** Stands only on an oil field: on land, or floating over one under the sea. */
+  onOil?: "land" | "sea";
 }
 
 /** Splitter and merger mouths: the lip of each side of a 2.4 m box (back -Z, front +Z, ±X). */

@@ -1,4 +1,4 @@
-from science import build
+from extraction.line import lab
 
 IN_PORTS = [(0.0, 0.9, -2.6)]
 OUT_PORTS = [(0, 0.9, 2.6)]
@@ -7,4 +7,4 @@ PORT = (-1.91, 2.24, -1.78)
 
 
 def build_all():
-    return build("containment", 5.6, IN_PORTS, OUT_PORTS, PIPE_PORT, PORT)
+    return lab("containment", IN_PORTS, OUT_PORTS, PIPE_PORT, PORT)

@@ -18,15 +18,17 @@ export interface PipeState extends Slots {
   cost: number;
   flow: number;
   fluid?: FluidKind | null;
+  /** The fluid runs from its `b` end to its `a` end (left out: from `a` to `b`, or it stands still). */
+  rev?: boolean;
   /** "straight": square runs with 90° bends; left out: a curve. */
   style?: RouteStyle;
 }
 
 export type PipeClientMsg =
   /** Lay a pipe between two machines that take pipes. */
-  | { t: "pipe"; grade?: Grade; a: number; b: number; style?: RouteStyle }
+  | ({ t: "pipe"; grade?: Grade; a: number; b: number; style?: RouteStyle } & Slots)
   /** Place a pipe support at (x, z) (raised, or stacked: SupportAt) and lay a pipe to it from machine `from`. */
-  | ({ t: "pipeSupport"; grade?: Grade; from: number; x: number; z: number } & Omit<SupportAt, "tier">)
+  | ({ t: "pipeSupport"; aSlot?: number; grade?: Grade; from: number; x: number; z: number } & Omit<SupportAt, "tier">)
   | { t: "upgradePipe"; pipe: number; grade: Grade }
   | { t: "unpipe"; pipe: number };
 

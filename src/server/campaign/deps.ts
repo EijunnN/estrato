@@ -4,6 +4,7 @@ import type { MachineState, ServerMsg } from "../../shared/net/protocol";
 import type { ServerPlayer } from "../state/players";
 import type { CampaignWorld } from "./detect";
 export interface CampaignDeps {
+  sandbox?(): boolean;
   pending(s: CampaignState): boolean;
   send(p: ServerPlayer, msg: ServerMsg): void;
   broadcast(msg: ServerMsg): void;

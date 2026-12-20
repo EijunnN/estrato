@@ -1,4 +1,4 @@
-import { freeSlot, type Grade, outlets, pipeItem, type Slots } from "../../shared/hydraulics/lines";
+import { available, freeSlot, type Grade, outlets, pipeItem, type Slots } from "../../shared/hydraulics/lines";
 import { WORLD } from "../data/constants";
 import { MACHINES } from "../data/machines";
 import { t } from "../i18n/t";
@@ -45,6 +45,7 @@ export function pipeLinksOf(id: number, pipes: Iterable<PipeState>): number {
  * the way it was modeled, or a support's ring, facing whatever is at `toward`.
  */
 export function pipeEnd(m: End, world: Heightfield, toward: { x: number; z: number }, slot?: number): PortEnd | null {
+  if (slot !== undefined && !Number.isInteger(slot)) return null;
   const port = outlets(m.type)[slot ?? 0];
   if (!port) return null;
   const end = portWorld(m, { kind: "out", ...port, yaw: port.yaw ?? 0 }, machineGroundY(m, world));
@@ -85,8 +86,15 @@ export function pipePath(
 }
 
 /** Where a pipe support aimed at (x, z) goes on from `from` (a 90° one lands square with its flange's axes). */
-export function pipeSupportSpot(from: End, world: Heightfield, x: number, z: number, style?: RouteStyle) {
-  const end = pipeEnd(from, world, { x, z });
+export function pipeSupportSpot(
+  from: End,
+  world: Heightfield,
+  x: number,
+  z: number,
+  style?: RouteStyle,
+  aSlot?: number,
+) {
+  const end = pipeEnd(from, world, { x, z }, aSlot);
   if (!end || style !== "straight") return { x, z };
   const free = MACHINES[from.type].pipePort?.yaw === undefined;
   const spot = supportSpot(free ? squareFacing(end, { ...end, x, z }, true) : end, x, z, style);
@@ -94,9 +102,16 @@ export function pipeSupportSpot(from: End, world: Heightfield, x: number, z: num
 }
 
 /** A loose pipe from `a` to a point (a support about to be placed there). */
-export function pipeTo(a: End, world: Heightfield, x: number, z: number, style?: RouteStyle): BeltPath | null {
+export function pipeTo(
+  a: End,
+  world: Heightfield,
+  x: number,
+  z: number,
+  style?: RouteStyle,
+  aSlot?: number,
+): BeltPath | null {
   const support = { id: -1, type: "pipe_support" as const, x, z, rot: 0 };
-  return pipePath(a, support, world, style) ?? pipePath(a, support, world);
+  return pipePath(a, support, world, style, { aSlot }) ?? pipePath(a, support, world, undefined, { aSlot });
 }
 
 /**
@@ -113,9 +128,12 @@ export function checkPipe(
   pipes: Iterable<PipeState>,
   inv: Inventory,
   extra = 0,
-  fluid?: (id: number) => FluidKind | null,
+  fluid?: ((id: number, slot?: number) => FluidKind | null) & {
+    allows?: (id: number, slot: number | undefined, kind: FluidKind) => boolean;
+  },
   style?: RouteStyle,
   grade: Grade = 1,
+  requested: Slots = {},
 ): PipeCheck {
   let path: BeltPath | null = null;
   let cost = 0;
@@ -124,7 +142,9 @@ export function checkPipe(
   const dry = [a, b].find((m) => !MACHINES[m.type].pipePort);
   if (dry) return fail(t("rules.noPipe", { name: MACHINES[dry.type].name }));
   const list = [...pipes];
-  const slots = { aSlot: freeSlot(a, b, list), bSlot: freeSlot(b, a, list) };
+  if (!available(a, requested.aSlot, list) || !available(b, requested.bSlot, list))
+    return fail(t("rules.pipeOccupied"));
+  const slots = { aSlot: requested.aSlot ?? freeSlot(a, b, list), bSlot: requested.bSlot ?? freeSlot(b, a, list) };
   const [A, B] = pipeEnds(a, b, world, style, slots) as [PortEnd, PortEnd];
   const span = Math.hypot(B.x - A.x, B.z - A.z);
   const square = style === "straight" ? pipePath(a, b, world, style, { ...slots, grade }) : null;
@@ -133,11 +153,19 @@ export function checkPipe(
     cost = path ? pipeCost(path.length) : 0;
   }
 
-  if (list.some((p) => (p.a === a.id && p.b === b.id) || (p.a === b.id && p.b === a.id)))
+  if (
+    (slots.aSlot === undefined || slots.bSlot === undefined) &&
+    list.some((p) => (p.a === a.id && p.b === b.id) || (p.a === b.id && p.b === a.id))
+  )
     return fail(t("rules.alreadyLinked"));
-  const fa = fluid?.(a.id) ?? fluidOf(a);
-  const fb = fluid?.(b.id) ?? fluidOf(b);
-  if (fa && fb && fa !== fb) return fail(t("build.fluidMix"));
+  const fa = fluid?.(a.id, slots.aSlot) ?? fluidOf(a);
+  const fb = fluid?.(b.id, slots.bSlot) ?? fluidOf(b);
+  if (
+    (fa && fb && fa !== fb) ||
+    (fa && fluid?.allows?.(b.id, slots.bSlot, fa) === false) ||
+    (fb && fluid?.allows?.(a.id, slots.aSlot, fb) === false)
+  )
+    return fail(t("build.fluidMix"));
   for (const m of [a, b]) {
     const max = MACHINES[m.type].pipeLinks;
     if (pipeLinksOf(m.id, list) >= max) return fail(t("rules.maxPipes", { name: MACHINES[m.type].name, max }));

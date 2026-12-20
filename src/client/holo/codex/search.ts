@@ -35,7 +35,8 @@ export function matches(raw: string) {
 export function searchView({ ui, time }: HoloContext, list: ScrollList, query: string, typing: boolean) {
   const results = matches(query);
   const cursor = typing && time % 1 < 0.5 ? "▏" : "";
-  ui.button("lookup", (query || t("holo.cxSearchHint")) + cursor, 220, 108, 810, 50, true, C.cyan, 21);
+  ui.button("lookup", (query || t("holo.cxSearchHint")) + cursor, 220, 108, 600, 50, true, C.cyan, 21);
+  ui.button("fluid:water", t("petro.fluidIndex"), 836, 108, 180, 50, true, C.ok, 17);
   ui.text(t("holo.cxResults", { n: results.length }), 1244, 133, { size: 17, color: C.dim, align: "right" });
   const start = list.fit(query, results.length, 8);
   results.slice(start, start + 8).forEach((item, i) => {

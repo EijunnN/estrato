@@ -5,6 +5,8 @@ import { altOf, HOVER, hoverSurface, isHover, NO_CHARGE } from "../../shared/veh
 import type { Drive } from "../../shared/vehicles/msgs";
 import type { RoverState } from "../../shared/vehicles/rover";
 import { type Road, surface } from "../../shared/vehicles/roverPhysics";
+import type { MachineSim } from "../machines/MachineSim";
+import { refuel } from "../petro/refuel";
 import { drive } from "./operations";
 
 /** Where a vehicle rests at a pose, each kind by its own rules. */
@@ -75,4 +77,11 @@ export function recharge(
     pad.progress = 0;
     if (Math.floor(r.fuelMJ / 4) !== shown || r.fuelMJ >= HOVER.TANK) publish(r);
   }
+}
+
+/** What machines do for parked vehicles each tick: pads charge hovers, refuelling stations fill Rovers. */
+export function service(sim: MachineSim, rovers: RoverState[], publish: (r: RoverState) => void) {
+  const touch = (id: number) => sim.touch(id);
+  recharge(sim.all.values(), rovers, touch, publish);
+  refuel(sim.all.values(), rovers, touch, publish);
 }

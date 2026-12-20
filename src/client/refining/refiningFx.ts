@@ -8,7 +8,10 @@ import { REFINING_ANCHORS } from "./refiningModels";
 /** Cherenkov blue: the reactor's core and the light it throws around at night. */
 const CHERENKOV = new THREE.Color("#3f9dff");
 const EMPTY = new THREE.Color("#7d868f");
-const TINT = { water: new THREE.Color(FLUIDS.water.color), gas: new THREE.Color(FLUIDS.gas.color) };
+const TINT = Object.fromEntries(Object.entries(FLUIDS).map(([k, f]) => [k, new THREE.Color(f.color)])) as Record<
+  keyof typeof FLUIDS,
+  THREE.Color
+>;
 
 /**
  * The refining machines' moving and glowing parts (MachineView hands them over): the gas collector's fan spins while

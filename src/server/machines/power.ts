@@ -1,25 +1,29 @@
 import { MIN_WATER } from "../../shared/control/status";
-import { POWER } from "../../shared/data/constants";
 import { ITEMS, type ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
+import { chargeRate, dischargeRate, geothermalKW } from "../../shared/grid/electric";
 import { tide } from "../../shared/hydro/tide";
 import { MIN_SUPPLY } from "../../shared/industry/contracts";
 import type { MachineState } from "../../shared/net/protocol";
 import { drawOf } from "../../shared/overclock/overclock";
+import { isBurner, isPlant } from "../../shared/petro/types";
 import { fuelsFor, WASTE, wasteFull } from "../../shared/refining/machines";
 import { isBattery, isBeam, isConsumer, isGenerator, isPole, isRenewable } from "../../shared/rules/network";
 import { MAKERS } from "../../shared/rules/production";
+import { allocate } from "../grid/dispatch";
+import { boil, ignite } from "../petro/burner";
 import { thermalTick } from "../physics/thermal";
 import { runConsumer, wantsPower } from "./consumers";
 
 export { FUELS } from "../../shared/refining/machines";
-/** A turbine runs only with at least this much water in its boiler, a reactor with this much cooling water (L). */
-export { MIN_WATER };
+export { MIN_WATER }; // a turbine's boiler or a reactor's cooling loop runs with at least this much water (L)
 
 /** How the simulation tells what changed (to broadcast it) and sets the flags players see. */
 export interface PowerOut {
   produced?(item: ItemId, n: number): void;
+  gave?: import("../petro/process").Gave;
   speed?(): number;
+  burned?(g: MachineState, kJ: number): unknown; // a generator gave `kJ` (kW × s) this tick
   running?: number;
   dirty(id: number): void;
   set<K extends "powered" | "working" | "load">(m: MachineState, key: K, value: MachineState[K]): void;
@@ -54,23 +58,29 @@ export function runNetwork(
   }
   const consumers = members.filter(isConsumer);
   const wanting = consumers.filter(wantsPower);
-  const demand = sum(wanting, drawOf) + extra; // cores make a machine draw more (overclock.ts)
+  const requested = sum(wanting, drawOf) + extra; // cores make a machine draw more (overclock.ts)
   const renewables = members.filter(isRenewable);
   const batteries = members.filter(isBattery);
-  const takes = (b: MachineState) => Math.min(POWER.CHARGE_KW, ((POWER.BATTERY_MJ - (b.charge ?? 0)) * 1000) / dt);
-  const gives = (b: MachineState) => Math.min(POWER.DISCHARGE_KW, ((b.charge ?? 0) * 1000) / dt);
+  const takes = (b: MachineState) =>
+    Math.min(chargeRate(b), ((MACHINES[b.type].capacity - (b.charge ?? 0)) * 1000) / dt);
+  const gives = (b: MachineState) => Math.min(dischargeRate(b), ((b.charge ?? 0) * 1000) / dt);
   const room = sum(batteries, takes);
   const stock = sum(batteries, gives);
 
-  const availableKW = (p: MachineState) => MACHINES[p.type].outputKW * (p.type === "hydro" ? tide(day) : sun);
+  const availableKW = (p: MachineState) =>
+    p.type === "geothermal"
+      ? geothermalKW(p.x, p.z)
+      : MACHINES[p.type].outputKW * (p.type === "hydro" ? tide(day) : sun);
   const renewable = sum(renewables, availableKW);
   const beams = members.filter(isBeam);
   const lends = (b: MachineState) => (dt > 0 ? Math.min(b.beamKW ?? 0, ((b.charge ?? 0) * 1000) / dt) : 0);
   const beam = sum(beams, lends);
   const gens = members.filter(isGenerator);
-  const fueled = gens.filter((g) => refuel(g, demand + room > renewable + beam, out));
+  const fueled = gens.filter((g) => refuel(g, requested + room > renewable + beam, out));
   const capacity = sum(fueled, (g) => MACHINES[g.type].outputKW);
 
+  const available = renewable + beam + capacity + stock;
+  const demand = allocate(members, wanting, requested, available, out, stock, batteries);
   const renewableToDemand = Math.min(renewable, demand);
   const beamToDemand = Math.min(beam, demand - renewableToDemand);
   const genToDemand = Math.min(capacity, demand - renewableToDemand - beamToDemand);
@@ -96,7 +106,7 @@ export function runNetwork(
     out.set(
       p,
       "load",
-      p.type === "hydro" ? Math.round(used) / def.outputKW : Math.round((used / def.outputKW) * 50) / 50,
+      p.type !== "solar" ? Math.round(used) / def.outputKW : Math.round((used / def.outputKW) * 50) / 50,
     );
     out.set(p, "powered", kw > 0);
     out.set(p, "working", kw > 0 && renewableUsed > 0);
@@ -106,7 +116,7 @@ export function runNetwork(
     const kw =
       charging > 0 ? charging * (takes(b) / room) : fromBatteries > 0 ? -fromBatteries * (gives(b) / stock) : 0;
     const before = Math.round((b.charge ?? 0) * 2);
-    b.charge = Math.min(POWER.BATTERY_MJ, Math.max(0, (b.charge ?? 0) + (kw * dt) / 1000));
+    b.charge = Math.min(MACHINES[b.type].capacity, Math.max(0, (b.charge ?? 0) + (kw * dt) / 1000));
     if (Math.round(b.charge * 2) !== before) out.dirty(b.id);
     out.set(b, "powered", b.charge > 0);
     out.set(b, "working", Math.abs(kw) > 0.5);
@@ -114,31 +124,29 @@ export function runNetwork(
   }
 
   const supplied = renewableToDemand + beamToDemand + genToDemand + fromBatteries;
-  const available = renewable + beam + capacity + stock;
   const factor = available > 0 ? (demand > 0 ? supplied / demand : 0) : -1;
+  const active = new Set(wanting);
   for (const m of consumers) {
-    const working = factor > 0 && wanting.includes(m);
-    out.set(m, "powered", factor >= 0);
+    const share = m.shed ? -1 : factor;
+    const working = share > 0 && active.has(m);
+    out.set(m, "powered", share >= 0);
     out.set(m, "working", working);
-    if (working && factor >= MIN_SUPPLY && MAKERS.has(m.type)) out.running = (out.running ?? 0) + 1;
+    if (working && factor >= MIN_SUPPLY && (MAKERS.has(m.type) || isPlant(m.type)))
+      out.running = (out.running ?? 0) + 1;
     const speed = m.type === "manufacturer" ? (out.speed?.() ?? 1) : 1;
-    if (working && runConsumer(m, factor, dt * speed, out.produced)) out.dirty(m.id);
+    if (working && runConsumer(m, factor, dt * speed, out.produced, out.gave)) out.dirty(m.id);
     if (m.type === "cooling_tower") out.set(m, "load", working ? factor : 0);
-    if (dt > 0 && thermalTick(m, dt, Math.max(0, factor))) out.dirty(m.id);
+    if (dt > 0 && thermalTick(m, dt, Math.max(0, share))) out.dirty(m.id);
     if (m.tripped) out.set(m, "working", false);
   }
   for (const m of members) {
     if (!isPole(m)) continue;
-    out.set(m, "powered", available > 0);
-    out.set(m, "working", supplied + charging > 0);
+    out.set(m, "powered", !m.shed && available > 0);
+    out.set(m, "working", !m.shed && supplied + charging > 0);
   }
   return Math.max(0, factor);
 }
 
-/**
- * Generators: each burns fuel for its part of what they give (a turbine half as much per kW: fuelEfficiency 2), and a
- * turbine or reactor boils its water as it does.
- */
 function burn(
   gens: MachineState[],
   fueled: MachineState[],
@@ -158,11 +166,8 @@ function burn(
     if (Math.round(g.burn) !== before) out.dirty(g.id);
     const load = part / def.outputKW;
     // A turbine boils water as it burns, a reactor turns its cooling water to steam: `rate` L/s at full load.
-    if (def.tank > 0 && load > 0) {
-      const was = Math.floor(g.water);
-      g.water = Math.max(0, g.water - def.rate * load * dt);
-      if (Math.floor(g.water) !== was) out.dirty(g.id);
-    }
+    if (def.tank > 0 && load > 0 && boil(g, def.rate * load * dt)) out.dirty(g.id);
+    if (part > 0) out.burned?.(g, part * dt);
     if (Math.abs(load - g.load) > 0.04 || (load === 0) !== (g.load === 0)) out.set(g, "load", load);
     out.set(g, "powered", fueled.includes(g));
     out.set(g, "working", part > 0);
@@ -176,12 +181,8 @@ function flow(m: MachineState, kw: number, out: PowerOut) {
   out.dirty(m.id);
 }
 
-/**
- * Make sure a generator has something burning if it is needed; true if it can run: fuel (fuel rods for a reactor), and
- * water for a turbine or reactor (without cooling water a reactor shuts down safely: no power, nothing burns). A
- * reactor whose waste buffer is full burns out its rod and then stops, until some waste is taken away.
- */
 function refuel(g: MachineState, needed: boolean, out: PowerOut): boolean {
+  if (isBurner(g.type)) return ignite(g, needed, out.dirty);
   if (MACHINES[g.type].tank > 0 && g.water < MIN_WATER) return false;
   const fuels = fuelsFor(g.type);
   const clogged = wasteFull(g);

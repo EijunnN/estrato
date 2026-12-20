@@ -10,6 +10,14 @@ Press **U** to repeat the hint or **Shift + U** to cycle between **Guided Expedi
 
 AURA's Spanish voice was generated with Camila (Peruvian Spanish, `es-PE-CamilaNeural`) and processed with WORLD to give it a soft robotic timbre. The voice lines play from the game's assets. AURA reacts to your game and needs neither a microphone nor any conversation service.
 
+## G15 · First signal
+
+In campaign phase 1, the visor points toward the orbital core. The first pair of docks needs 60 ferrite ingots and 40 copper ingots. Watch the projection on the HUD or open the Nexus. The first accepted cargo triggers a radio reply and a pulse in the sky. Research takes priority over campaign cargo when a belt feeds the Nexus.
+
+Press **Y** outside menus to take the next free task (ferrite, copper, then release). The room shows your name beside the material. Anyone can still contribute either metal. Tasks clear when the quota is met or you disconnect. Guided mode can mark a copper deposit, smelter or Nexus for the copper operator.
+
+On a direct belt from a smelter to storage or a Nexus, a ring follows an actual ingot once per destination type. Storage counts for automation. Move its cargo to the Nexus to count toward the launch. Returning on the same browser gives a short recap, including a smelter outage if still present. Sandbox and later phases skip this sequence.
+
 ## Controls
 
 **B · Room Blueprints.** In R·I·G → BLUEPRINTS, press **+ CAPTURE BLOCK**, mark two corners at base level and type a name. The volume spans up to 24 × 24 m and four floors. Each room shares up to 24 Blueprints of 80 pieces. Recipes, filters, settings and internal connections are saved. Extractors, pumps, gas collectors, Nexuses and train stations are left out.

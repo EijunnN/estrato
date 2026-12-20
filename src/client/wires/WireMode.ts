@@ -22,16 +22,9 @@ import { describeWire, type PoleKind, poleKind, type Target } from "./wirePrompt
 const OK = new THREE.Color("#5dffa8");
 const BAD = new THREE.Color("#ff5040");
 /** Machines can be picked as cable ends from this far (a span between two towers). */
-const PICK_REACH = CABLE.TOWER_SPAN + 6;
+const PICK_REACH = CABLE.TRANSFORMER_SPAN + 6;
 
-/**
- * Running cable by hand: click a machine to start, then a hologram cable follows
- * from its port to the machine under the crosshair, or to a hologram pole on the
- * ground if the player carries pole kits (click places the pole and connects it).
- * Green with length and cost when the server will accept it, red with the reason
- * when not. The line continues from the last pole or generator, so long runs are
- * click, click, click. Right click or Q ends it.
- */
+/** Cable preview uses the same clearance and conduit rules as the installed wire. */
 export class WireMode {
   active = false;
   prompt: InteractPrompt | null = null;
@@ -174,6 +167,9 @@ export class WireMode {
         this.ground,
         this.machines.floors,
         this.machines.sites,
+        target?.kind === "machine" &&
+          target.type === "grid_socket" &&
+          this.machines.placed.get(this.from ?? -1)?.state.type === "grid_socket",
       ).geometry;
     }
     // Already wired: the real cable is there, no need for a red copy over it.

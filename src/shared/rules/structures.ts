@@ -14,6 +14,7 @@ import {
   type StructureType,
   toWorld,
 } from "../data/structures";
+import { obstructsRoad, pieceBlocks } from "../freight/corridor";
 import { ANCHOR, holdable } from "../gravity/levitation";
 import { t } from "../i18n/t";
 import { neighborSpots } from "../structures/spots";
@@ -34,6 +35,7 @@ export interface Standing {
   y?: number;
   id?: number;
   working?: boolean;
+  road?: { to: number };
 }
 
 /** True if a standing machine fills part of what piece `s` would fill. */
@@ -154,6 +156,7 @@ export function snapStructure(world: WorldGen, q: StructureQuery): StructurePlac
   if (Math.hypot(at.x - q.from.x, at.z - q.from.z) > BUILD_REACH + HALF) return fail(t("rules.tooFar"));
   if (taken(at, q.type, list)) return fail(t("rules.pieceThere"));
   const piece = { id: 0, type: q.type, ...at };
+  if (obstructsRoad(machines, world, (r) => pieceBlocks(r, piece))) return fail(t("industry.atlasBlocked"));
   for (const m of machines) if (machineInPiece(piece, m, world.height(m.x, m.z))) return fail(t("rules.machineInWay"));
   const anchors = machines.map((m, i) => ({ ...m, id: m.id ?? i }));
   if (q.type === "grav_foundation" && !holdable(at, all, anchors)) return fail(t("build.noAnchor"));

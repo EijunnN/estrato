@@ -8,10 +8,13 @@ import { SMELTING } from "../data/production/smelting";
 import { RECIPES } from "../data/recipes";
 import { RESOURCE_NODES } from "../data/resources";
 import type { TechId } from "../data/tech";
+import { FLUIDS, type FluidKind } from "../fluids/kinds";
 import { FORGING, SYNTHESIS } from "../gravity/forge";
 import { HORIZON_ITEMS } from "../horizon/catalog";
 import { t } from "../i18n/t";
+import { milling, millTypes, seams } from "../mills/cycles";
 import { goods, minerals } from "../orbit/catalog";
+import { PROCESSES } from "../petro/recipes";
 import type { Science } from "../physics/catalog";
 import { cycles } from "../physics/cycles";
 
@@ -28,7 +31,7 @@ export interface Source {
   alt?: string;
   /** It comes out as a by-product of something else. */
   byproduct?: boolean;
-  fluid?: { name: string; litres: number; origin: string; machineItem: "pump" | "gas_collector" };
+  fluid?: { name: string; litres: number; origin: string; machineItem: ItemId };
 }
 type Fluid = NonNullable<Source["fluid"]>;
 const water = (litres: number): Fluid => ({
@@ -78,6 +81,16 @@ function add(
     },
   });
 }
+for (const k of millTypes) {
+  const c = milling[k];
+  add(
+    k,
+    { output: c.makes[0], outCount: c.makes[1], seconds: c.seconds },
+    c.uses.map(([item, count]) => ({ item, count })),
+    "fluid" in c ? water(c.fluid[1]) : undefined,
+  );
+}
+for (const output of seams) add("excavator", { output, outCount: 1, seconds: 2 }, []);
 for (const r of SMELTING) add("smelter", r, [{ item: r.input, count: r.inCount }]);
 for (const r of ASSEMBLING) add("assembler", r, r.inputs);
 for (const r of REFINING) {
@@ -100,6 +113,28 @@ for (const [id, c] of [...labs, ["graviton_synth", SYNTHESIS] as const, ...forge
     c.fluid ? gas(c.fluid[1]) : undefined,
   );
   if (c.extra) add(id, { output: c.extra[0], outCount: c.extra[1], seconds: c.seconds }, [], undefined, true);
+}
+/** Where a plant's fluid comes from: water and gas as ever, anything else from the well or plant that gives it. */
+function piped(kind: FluidKind, litres: number): Fluid {
+  if (kind === "water" || kind === "gas") return kind === "water" ? water(litres) : gas(litres);
+  const from =
+    kind === "crude" ? "oil_pump" : (PROCESSES.find((r) => r.gives.some(([f]) => f === kind))?.machine ?? "tank2");
+  return {
+    get name() {
+      return FLUIDS[kind].name;
+    },
+    litres,
+    get origin() {
+      return MACHINES[from].name;
+    },
+    machineItem: from,
+  };
+}
+for (const r of PROCESSES) {
+  const solids = r.uses.map(([item, count]) => ({ item, count }));
+  const fluid = r.fluids[0] ? piped(...r.fluids[0]) : undefined;
+  for (const [i, [output, outCount]] of r.makes.entries())
+    add(r.machine, { output, outCount, seconds: r.seconds, tech: r.tech }, solids, fluid, i > 0);
 }
 export const production = industrial;
 

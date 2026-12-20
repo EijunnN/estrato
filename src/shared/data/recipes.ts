@@ -1,9 +1,12 @@
 import { GRAVITY_RECIPES } from "../gravity/catalog";
+import { GRID_RECIPES } from "../grid/catalog";
 import { HYDRAULIC_RECIPES } from "../hydraulics/catalog";
 import { EN_CATEGORIES } from "../i18n/catalog/en/world/recipes/categories";
 import { localize } from "../i18n/localize";
 import { LOGIC_RECIPES } from "../logic/catalog";
 import { MANUFACTURING_RECIPES } from "../manufacturing/catalog";
+import { MILL_RECIPES } from "../mills/recipes";
+import { PETRO_RECIPES } from "../petro/catalog/kits";
 import { SCIENCE_RECIPES } from "../physics/catalog";
 import { ENERGY_RECIPES } from "../physics/energy";
 import { REFINING_RECIPES } from "../refining/catalog";
@@ -16,38 +19,32 @@ import { POWER_RECIPES } from "./catalog/power";
 import { STRUCTURE_RECIPES } from "./catalog/structures";
 import type { ItemId } from "./items";
 import type { TechId } from "./tech";
-/** Fabrication recipes, grouped into the wrist computer's categories. Pure data. */
-export type RecipeCategory = "extraction" | "power" | "logistics" | "gear" | "building";
+export type RecipeCategory = "extraction" | "power" | "logistics" | "petro" | "fluids" | "gear" | "building";
 export interface CategoryDef {
   id: RecipeCategory;
   name: string;
-  /** What is still to come in the category (shown under its blueprints). */
   soon?: string;
 }
-
 export const CATEGORIES: CategoryDef[] = [
   { id: "extraction", name: "Extracción" },
   { id: "power", name: "Energía" },
   { id: "logistics", name: "Logística" },
+  { id: "petro", name: "Petroquímica" },
+  { id: "fluids", name: "Fluidos" },
   { id: "gear", name: "Equipo" },
   { id: "building", name: "Construcción" },
 ];
 localize("categories", Object.fromEntries(CATEGORIES.map((c) => [c.id, c])), { en: EN_CATEGORIES }, ["name"]);
-
 export type Cost = Partial<Record<ItemId, number>>;
-
 export interface Recipe {
   id: string;
   category: RecipeCategory;
   output: ItemId;
   count: number;
   inputs: Cost;
-  /** Fabrication time per unit (s). */
   seconds: number;
-  /** The research that unlocks it (none: known from the start). */
   tech?: TechId;
 }
-
 export const RECIPES: Recipe[] = [
   {
     id: "extractor",
@@ -185,14 +182,15 @@ export const RECIPES: Recipe[] = [
   ...STORE_RECIPES,
   ...STRUCTURE_RECIPES, // building pieces (catalog/structures.ts)
   ...UTILITY_RECIPES, // floodlight and radar tower (shared/utility/catalog.ts)
+  ...GRID_RECIPES,
   ...LOGIC_RECIPES, // sensor, power switch and LED sign (shared/logic/catalog.ts)
   ...SCIENCE_RECIPES,
   ...ENERGY_RECIPES,
   ...GRAVITY_RECIPES,
-  ...ROBOT_RECIPES, // roboport and construction bots (shared/robots/catalog.ts)
+  ...ROBOT_RECIPES,
+  ...MILL_RECIPES,
+  ...PETRO_RECIPES,
 ];
-
 export const RECIPE_BY_ID = new Map(RECIPES.map((r) => [r.id, r]));
-
 /** Max jobs waiting in one player's fabrication queue. */
 export const QUEUE_MAX = 8;

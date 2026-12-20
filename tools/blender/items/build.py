@@ -15,6 +15,8 @@ import bpy
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.dirname(HERE)]
 
+import mills
+import petro
 import manufacturing  # noqa: E402
 import metals  # noqa: E402
 import models  # noqa: E402
@@ -53,7 +55,7 @@ def main():
     t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     os.makedirs(OUT, exist_ok=True)
-    parts = models.build_all() + metals.build_all() + survival.build_all() + trains.build_all() + refining.build_all() + manufacturing.build_all() + overclock.build_all() + [rover_model.build_item()] + nuclear.build_all() + [bot_model.build_item()] + physics_items.build_all() + gravity_items.build_all() + orbital_items.build_all() + horizon_items.build_all()
+    parts = models.build_all() + metals.build_all() + survival.build_all() + trains.build_all() + refining.build_all() + manufacturing.build_all() + overclock.build_all() + [rover_model.build_item()] + nuclear.build_all() + [bot_model.build_item()] + physics_items.build_all() + gravity_items.build_all() + orbital_items.build_all() + horizon_items.build_all() + mills.build_all() + petro.build_all()
     for obj in parts:
         print(f"  {obj.name:<20} {tris(obj):>6} tris")
     export_glb(os.path.join(OUT, "items.glb"))

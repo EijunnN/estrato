@@ -9,7 +9,7 @@ const families: readonly (readonly ItemId[])[] = [
   roofs,
   ["storage", "storage2", "storage3", "storage4"],
   ["splitter", "merger", "smart_splitter"],
-  ["belt", "belt2", "grav_conduit"],
+  ["belt", "belt2", "belt3", "belt4", "belt5", "grav_conduit"],
 ];
 export function nextVariant(id: ItemId, inventory: Inventory) {
   const group = families.find((g) => g.includes(id));

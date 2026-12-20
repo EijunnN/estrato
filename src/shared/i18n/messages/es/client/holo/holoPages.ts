@@ -42,6 +42,7 @@ export const holoPages = {
   kSearch: "Buscar y calcular · Tab cerrar · ↵ abrir ficha",
   kSearchingKey: "EN BÚSQUEDA",
   kSearching: "Mayús ↵ receta · Alt ↵ fabricar ×1 · Ctrl ↵ construir",
+  kFirstJob: "Fase 1 · Cambiar tarea compartida / soltar",
   kAura: "AURA · Repetir consejo / cambiar asistencia",
   kHorizon: "Proyecto Horizonte / Vaciar tareas",
   kTechOrbit: "Tecnologías / Control orbital (Fase 8)",

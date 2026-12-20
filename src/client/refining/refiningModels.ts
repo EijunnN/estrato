@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 /**
- * Models of the refining block (tools/blender/machines: fluid_tank.py, gas_collector.py, refinery.py, reactor.py),
+ * Models of the refining block (tools/blender/machines: fluid_tank.py, gas_collector.py, refinery.py, energy/physics.py),
  * authored at game size (SCALE 1): their parts and the points read from the constants in each script.
  */
 export const REFINING_PARTS = {
@@ -22,10 +22,10 @@ export const REFINING_ANCHORS = {
   /** refinery.py PORT and STACK (the chimney's lip). */
   refineryPort: v(1.85, 3.12, 1.3),
   refineryStack: v(1.7, 6.4, -0.05),
-  /** reactor.py PORT, CORE (the core behind the windows) and STEAM (the cooling tower's lip). */
+  /** energy/physics.py: cable stud, illuminated core belt and central vent. */
   reactorPort: v(3.05, 2.98, 0.6),
-  reactorCore: v(0, 2.32, 2.0),
-  reactorSteam: v(0, 9.2, -1.85),
+  reactorCore: v(0, 3.54, 2.0),
+  reactorSteam: v(0, 9.2, 0),
 };
 
 /** Where cables land (the tank needs no power). */

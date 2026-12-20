@@ -7,7 +7,7 @@ import { HazardAlarm } from "../../audio/hazardAlarm";
 import { Widgets } from "../../control/Widgets";
 import type { RemotePlayers } from "../../remote/RemotePlayers";
 import type { Renderer } from "../../render/Renderer";
-import { COLORS } from "../../scanner/Scanner";
+
 import type { Session } from "../../session/Session";
 import type { ChunkManager } from "../../world/streaming/ChunkManager";
 import { CompassHud } from "../compass/CompassHud";
@@ -71,8 +71,8 @@ export class HudPresenter {
       .map((f) => ({
         x: f.x,
         z: f.z,
-        color: COLORS[f.type],
-        tag: ITEMS[RESOURCE_NODES[f.type].item].short.toUpperCase(),
+        color: f.color,
+        tag: f.deepScan ? f.deep.toUpperCase() : ITEMS[RESOURCE_NODES[f.type].item].short.toUpperCase(),
       }));
     const marks = compassMarks(
       s.player.pos,

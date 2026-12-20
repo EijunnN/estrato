@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { colonyBadge, LAST_PHASE, PHASES } from "../../../src/shared/campaign/phases";
+import { through } from "../../../src/shared/industry/contracts";
 import type { Inventory } from "../../../src/shared/net/protocol";
 import { campaignRig } from "../../support/campaignRig";
 
@@ -45,7 +46,7 @@ test("four phases launched in turn complete the campaign; play goes on and nothi
     if (phase >= 3) {
       expect(campaign.launch(p, nexus)).not.toBeNull();
       expect(build.machines.industry.report().active).toBe(true);
-      build.machines.industry.load({ step: phase - 2 });
+      build.machines.industry.load({ step: through(phase) });
     }
     campaign.handle(p, { t: "phase_launch", nexusId: nexus.id });
     expect(heard).toContainEqual({ t: "phaseLaunched", phase, nexusId: nexus.id, by: "P1" });

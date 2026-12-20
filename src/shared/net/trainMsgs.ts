@@ -14,7 +14,10 @@ export type TrainClientMsg =
   | { t: "train"; id: number; op: "mode"; mode: TrainMode }
   | { t: "train"; id: number; op: "line"; line: number }
   /** Put a train from the inventory on the station, or take the one stopped there back (with its cargo). */
-  | { t: "train"; id: number; op: "deploy" | "retire" };
+  | { t: "train"; id: number; op: "deploy" | "retire" }
+  /** Couple a tank wagon from the inventory to the train stopped at the station, or take its empty one back. */
+  | { t: "train"; id: number; op: "tanker" }
+  | { t: "train"; id: number; op: import("../freight/config").Action };
 
 export type TrainServerMsg =
   | { t: "rails"; list: RailState[] }

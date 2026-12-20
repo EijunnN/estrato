@@ -32,6 +32,7 @@ const KEYS: Array<[string, PlainKey]> = [
   ["holoPages.kBarsKey", "holoPages.kBars"],
   ["N · TAB", "holoPages.kSearch"],
   ["holoPages.kSearchingKey", "holoPages.kSearching"],
+  ["Y", "holoPages.kFirstJob"],
   ["U / SHIFT + U", "holoPages.kAura"],
   ["J / ALT+J", "holoPages.kHorizon"],
   ["K / O", "holoPages.kTechOrbit"],

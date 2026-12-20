@@ -2,6 +2,7 @@ import { type ItemId, isItemId } from "../../../shared/data/items";
 import { RECIPES } from "../../../shared/data/recipes";
 import { isTechId } from "../../../shared/data/tech";
 import { sources } from "../../../shared/engineering/power";
+import { type FluidKind, isFluid } from "../../../shared/fluids/kinds";
 import { t } from "../../../shared/i18n/t";
 import { C } from "../HoloUI";
 import { tabClick } from "../pages/chrome";
@@ -10,9 +11,10 @@ import { BLUEPRINTS } from "../pages/craft/blueprints";
 import { PAGES } from "../pages/index";
 import { ScrollList } from "../pages/scroll/scrollList";
 import { codexView } from "./codexView";
+import { fluidView } from "./fluidView";
 import { cargoView, searchView } from "./search";
 
-type View = { list: ScrollList; item?: ItemId; phase?: number };
+type View = { list: ScrollList; item?: ItemId; fluid?: FluidKind; phase?: number };
 export class Codex implements Page {
   private stack: View[] = [];
   private query = "";
@@ -39,7 +41,7 @@ export class Codex implements Page {
   key(s: Selection, e: KeyboardEvent) {
     if (!this.current) return typeSearch(s, e);
     if (!this.typing) {
-      if (e.key !== "/" || this.current.item || this.current.phase) return false;
+      if (e.key !== "/" || this.current.fluid || this.current.item || this.current.phase) return false;
       this.typing = true;
     } else if (e.key === "Enter" || e.key === "Escape") this.typing = false;
     else if (e.key === "Backspace") this.query = this.query.slice(0, -1);
@@ -50,9 +52,10 @@ export class Codex implements Page {
     return { redraw: this.current?.list.wheel(p) };
   }
   draw(c: HoloContext) {
-    const { list, item, phase } = this.current!;
+    const { list, item, phase, fluid } = this.current!;
     c.ui.button("back", t("holo.cxBack"), 36, 108, 154, 50, true, C.cyan, 17);
-    if (item) codexView(c, item, list);
+    if (fluid) fluidView(c, list, fluid);
+    else if (item) codexView(c, item, list);
     else if (phase) cargoView(c, phase);
     else searchView(c, list, this.query, this.typing);
   }
@@ -64,7 +67,11 @@ export class Codex implements Page {
       sel.page = tab;
       this.reset();
     } else if (action === "codex" && isItemId(value)) this.openCodex(value);
-    else if (id === "lookup") {
+    else if (action === "fluid" && isFluid(value)) {
+      this.typing = false;
+      if (this.current?.fluid) this.current.fluid = value;
+      else this.stack.push({ fluid: value, list: new ScrollList("fluids", { x: 330, y: 310, w: 885, h: 336 }) });
+    } else if (id === "lookup") {
       if (!this.current) {
         this.stack.push({ list: new ScrollList("matches", { x: 36, y: 183, w: 1180, h: 468 }) });
         this.query = "";

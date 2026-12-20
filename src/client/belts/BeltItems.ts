@@ -67,6 +67,10 @@ export class BeltItems {
     this.shown.set(belt, next);
   }
 
+  distance(belt: number, id: number) {
+    return this.shown.get(belt)?.find((s) => s.id === id)?.d;
+  }
+
   /** Where each item of a belt is shown (id → meters along it). */
   positions(belt: number): Map<number, number> {
     return new Map((this.shown.get(belt) ?? []).map((s) => [s.id, s.d]));

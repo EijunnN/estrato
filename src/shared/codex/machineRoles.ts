@@ -1,10 +1,25 @@
 import type { MachineType } from "../data/machines";
+import { GRID_ES_ROLES } from "../grid/catalog";
 import { EN_ROLES } from "../i18n/catalog/en/world/roles";
 import { localizeText } from "../i18n/localize";
+import { PETRO_ROLES } from "../petro/catalog/roles";
 
 const roles: Record<MachineType, string> = localizeText(
   "machineRoles",
   {
+    ...GRID_ES_ROLES,
+    ...PETRO_ROLES,
+    excavator: "Explota la veta profunda indicada al escanear con V.",
+    extractor2: "Extrae 60/min de la veta superficial a pureza normal.",
+    extractor3: "Extrae 120/min de la veta superficial a pureza normal.",
+    crusher: "Tritura caliza para obtener áridos.",
+    rolling_mill: "Lamina lingotes de ferrita para producir chapa.",
+    wire_mill: "Estira cobre y lo enrolla en bobinas.",
+    foundry: "Funde bauxita y níquel con carbón.",
+    mixer: "Mezcla petróleo, azufre y litio para obtener resina.",
+    concrete_plant: "Mezcla áridos con agua por tubería para producir hormigón.",
+    press: "Prensa chapa y aleación ligera para fabricar carcasas.",
+    chip_fab: "Fabrica circuitos avanzados con cuarzo, hilo y resina.",
     beam_receiver: "Entrega a su red la energía que envía la Corona",
     graviton_synth: "Cristaliza materia estabilizada en cristales gravitónicos",
     field_forge: "Ensambla bobinas, estabilizadores, núcleos y motores",

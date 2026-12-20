@@ -16,7 +16,7 @@ test("a blueprint keeps a conduit through its code, its cost, a stamp and the sa
   const back = decodeBlueprint(encodeBlueprint(plan));
   expect(back).toEqual({ ok: true, bp: plan });
   expect(plan.belts.map((b) => b.tier)).toEqual([1, 3]);
-  for (const tier of [0, 4, "3", undefined])
+  for (const tier of [0, 7, "3", undefined])
     expect(isBlueprint({ ...plan, belts: [{ ...plan.belts[1], tier }] })).toBe(false);
   const cost = blueprintCost(plan);
   expect([cost.grav_conduit, cost.belt2]).toEqual([blueprintCost(block).belt2, undefined]);

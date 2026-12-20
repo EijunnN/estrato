@@ -3,7 +3,7 @@
     blender -b -P tools/blender/machines/build_gravity.py -- [--preview <dir>]
 
 Writes assets/machines/gravity.glb: graviton_synth_*, field_forge_*, gravity_field_*, grav_coupler_*, grav_anchor_*,
-grav_lift_*, hover_pad_* (gravity.py, gravity_b.py; each <type>.py declares the ports the game reads), the Hover
+grav_lift_*, hover_pad_* (gravity.py, gravity_b.py, logistics/fields.py; each <type>.py declares the ports the game reads), the Hover
 Explorer's hover_body and hover_pod (hover_model.py) and the anomalies anomaly_rock and anomaly_crystal (anomaly.py).
 Heavy bodies get a <name>_lod1 and the file is packed like machines.glb (compact.py).
 """

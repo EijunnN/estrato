@@ -3,6 +3,7 @@ export const rules = {
   pickOtherMachine: "Elige otra máquina",
   noPower: "{name}: no usa energía",
   wireNeedsSource: "Une la máquina a un poste o a un generador",
+  pipeOccupied: "Boca no disponible · Elige otra libre",
   alreadyLinked: "Ya están conectados",
   maxCables: "{name}: ya tiene {max} {max|cable|cables} (máx.)",
   tooFarSpan: "Demasiado lejos: {m} m (máx. {max} m)",

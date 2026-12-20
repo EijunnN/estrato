@@ -10,6 +10,7 @@ export const questions = [
   "engineering.freightQ",
   "engineering.nuclearQ",
   "engineering.stoppedQ",
+  "engineering.seamQ",
 ] as const;
 export type Example = { items: ItemId[]; steps: string[] };
 export function example(index: number): Example {
@@ -43,6 +44,11 @@ export function example(index: number): Example {
       return {
         items: ["uranium_ore", "refinery", "fuel_rod", "reactor"],
         steps: [t("engineering.refine"), t("engineering.cool")],
+      };
+    case 8:
+      return {
+        items: ["excavator", "crusher", "concrete_plant", "concrete"],
+        steps: [t("engineering.seamStart"), t("engineering.seamConcrete")],
       };
     default:
       return {

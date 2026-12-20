@@ -7,6 +7,7 @@ import { PipeSim } from "../../../src/server/pipes/PipeSim";
 import { QUANTUM_PHASE } from "../../../src/shared/campaign/phases";
 import type { MachineType } from "../../../src/shared/data/machines";
 import { freshTech } from "../../../src/shared/data/tech";
+import { through } from "../../../src/shared/industry/contracts";
 import { efficiency } from "../../../src/shared/physics/cycles";
 import { fluidOf } from "../../../src/shared/refining/fluids";
 import { campaignRig } from "../../support/campaignRig";
@@ -104,7 +105,7 @@ test("phase 5 is optional, begun at a nearby nexus, and requires a cooled accele
   begin();
   expect(campaign.state.phase).toBe(1);
   expect(tech.select("physics")).toBeFalse();
-  build.machines.industry.load({ step: 2 });
+  build.machines.industry.load({ step: through(4) });
   campaign.load({ phase: 4, completed: true });
   p.state.x = 100;
   begin();

@@ -1,4 +1,5 @@
 import type { MachineState } from "../../../shared/net/protocol";
+import { isBurner } from "../../../shared/petro/types";
 import { radiationField } from "../../../shared/refining/radiation";
 import type { CapsuleViews } from "../../capsules/CapsuleViews";
 import type { Alert } from "../../control/Monitor";
@@ -17,6 +18,7 @@ export function tickRate(strength: number, filtered: boolean) {
   return strength <= 0 ? 0 : (1 + 17 * strength) * (filtered ? 0.22 : 1);
 }
 export class Soundscape {
+  private valves = new Map<number, number>();
   private previous = new Map<number, boolean>();
   private alerts = new Set<string>();
   private nextAlert = 0;
@@ -47,13 +49,28 @@ export class Soundscape {
       }
       this.alerts = fresh;
       const current = new Map<number, boolean>();
+      const valves = new Map<number, number>();
+      let starts = 0;
       for (const m of this.machines.footprints()) {
+        if (Math.abs(m.x - p.x) > 26 || Math.abs(m.z - p.z) > 26) continue;
+        if (m.type === "flow_valve" || isBurner(m.type)) {
+          const valve = m.type === "flow_valve";
+          const value = valve ? (m.limit ?? 0) : Number(m.working);
+          valves.set(m.id, value);
+          const old = this.valves.get(m.id);
+          if (old === undefined || old === value || (!valve && !value) || starts++ >= 2) continue;
+          const pos = { x: m.x, z: m.z, y: (m.y ?? this.d.scene.world.height(m.x, m.z)) + 1 };
+          a.burst({ type: "bandpass", freq: valve ? 1640 : 360, dur: valve ? 0.14 : 0.54, gain: 0.19, pos });
+          a.tone(valve ? (value > old ? 256 : 152) : 58, valve ? 0.17 : 0.65, 0.14, "triangle", pos, 0.03);
+          continue;
+        }
         if (!["power_switch", "logic_sensor", "sign_panel"].includes(m.type) || Math.hypot(m.x - p.x, m.z - p.z) > 26)
           continue;
         const on = !!(m.type === "power_switch" ? m.open : m.signal);
         current.set(m.id, on);
         this.logic(m, transition(m.type, this.previous.get(m.id), on));
       }
+      this.valves = valves;
       this.previous = current;
     }
     if (this.hot && now >= this.nextTick) {

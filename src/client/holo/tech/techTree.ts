@@ -41,10 +41,10 @@ const STATE: Record<TechMark, MsgKey> = {
 const at = (t: TechDef) => ({ x: X0 + t.col * DX, y: Y0 + t.row * DY });
 
 /** Dependency lines (behind the nodes): green once done, cyan where the next step is open, grey further on. */
-function links(ui: HoloUI, s: TechState) {
+function links(ui: HoloUI, s: TechState, tree: TechDef["tree"]) {
   const g = ui.ctx;
-  for (const t of TECHS)
-    for (const r of t.requires) {
+  for (const t of TECHS.filter((x) => x.tree === tree))
+    for (const r of t.requires.filter((id) => TECH_BY_ID[id].tree === tree)) {
       const a = at(TECH_BY_ID[r]);
       const b = at(t);
       const [x1, y1, x2, y2] = [a.x + NW, a.y + NH / 2, b.x, b.y + NH / 2];
@@ -87,15 +87,20 @@ function node(ui: HoloUI, s: TechState, t: TechDef, picked: boolean, time: numbe
 
 /** The whole tree with its legend, in the page's left column. */
 export function drawTree(ui: HoloUI, s: TechState, picked: TechId, time: number) {
-  links(ui, s);
-  for (const t of TECHS) node(ui, s, t, t.id === picked, time);
+  // Two pages of one tree: the main one, and the petrochemical industry that hangs from "Refinado y Gases".
+  const tree = TECH_BY_ID[picked].tree;
+  links(ui, s, tree);
+  for (const t of TECHS.filter((x) => x.tree === tree)) node(ui, s, t, t.id === picked, time);
+  const other = tree ? "logistics" : "oil_survey";
+  const turn = tree ? `‹ ${tr("petro.treeMain")}` : `${tr("petro.treePetro")} ›`;
+  ui.button(`node:${other}`, turn, 452, 628, 176, 28, true, tree ? C.cyan : "#ffd24a", 12);
   const legend: Array<[MsgKey, string]> = [
     ["holoGuide.nLegDone", DONE],
     ["holoGuide.nLegActive", C.cyan],
     ["holoGuide.nLegLocked", LOCKED],
   ];
   legend.forEach(([name, color], i) => {
-    const x = 36 + i * 196;
+    const x = 36 + i * 136;
     ui.fill(x, 636, 14, 14, color);
     ui.text(tr(name as never), x + 22, 644, { size: 13, color: C.dim });
   });

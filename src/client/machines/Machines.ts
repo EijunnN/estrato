@@ -16,6 +16,7 @@ import type { Ground } from "../world/streaming/Ground";
 import { hangCable } from "./cableGeometry";
 import { standbyFace } from "./faces/standbyFace";
 import { machineColliders } from "./footprint";
+import { Districts } from "./lod/Districts";
 import { selectLights } from "./lod/localLights";
 import { MachineLod } from "./lod/machineLod";
 import { inScreenRange } from "./MachineScreen";
@@ -30,6 +31,7 @@ interface Hung {
   mesh: THREE.Mesh | null;
   zip?: ZipCable;
   radius?: number;
+  recessed?: boolean;
 }
 const cableMaterial = new THREE.MeshStandardMaterial({ color: "#1b1d22", roughness: 0.7 });
 const _a = new THREE.Vector3(),
@@ -37,6 +39,7 @@ const _a = new THREE.Vector3(),
 export class Machines {
   readonly sites = new CableSites();
   readonly group = new THREE.Group();
+  private districts = new Districts(this.group);
   readonly placed = new Map<number, Placed>();
   readonly cables = new Map<number, Hung>();
   floors: readonly StructureState[] = [];
@@ -58,7 +61,11 @@ export class Machines {
     for (const c of this.cables.values()) yield c.state;
   }
   set(list: MachineState[]) {
-    for (const m of list) (this.placed.get(m.id) ?? this.create(m)).state = m;
+    for (const m of list) {
+      const placed = this.placed.get(m.id) ?? this.create(m);
+      if (placed.state.road?.to !== m.road?.to) this.siteRevision++;
+      placed.state = m;
+    }
     if (this.sites.changed.length) this.refreshSpans([]);
     for (const c of this.cables.values()) if (!c.mesh) this.hang(c);
   }
@@ -66,6 +73,7 @@ export class Machines {
     const p = this.placed.get(id);
     if (!p) return;
     this.group.remove(p.view.group);
+    this.districts.remove(p.view);
     p.lod.dispose();
     p.view.dispose();
     this.colliders.removeOwner(`machine:${id}`);
@@ -113,10 +121,13 @@ export class Machines {
       selectLights(this.placed.values(), eye);
     }
     for (const { state: m, view, lod } of this.placed.values()) {
-      lod.update(lookOf(m, research), dt, eye);
+      const look = lookOf(m, research);
+      lod.update(look, dt, eye);
+      this.districts.update(view, look, eye);
       if (power && inScreenRange(m, eye))
         view.screen?.show(standbyFace(m, screenFace(m, power.get(m.id) ?? 0, research)), m);
     }
+    this.districts.flush(dt);
   }
   port(id: number, out: THREE.Vector3): boolean {
     const p = this.placed.get(id);
@@ -135,6 +146,7 @@ export class Machines {
     for (const { state: m } of this.placed.values()) {
       const def = MACHINES[m.type];
       const r = Math.max(def.radius * 0.8, 0.7);
+      if (Math.abs(o.x - m.x) > bestT + r || Math.abs(o.z - m.z) > bestT + r) continue;
       const y0 = machineGroundY(m, this.ground);
       for (let t = 0; t <= bestT; t += 0.15) {
         const x = o.x + d.x * t - m.x;
@@ -166,9 +178,11 @@ export class Machines {
   }
   private hang(c: Hung) {
     if (!this.port(c.state.a, _a) || !this.port(c.state.b, _b)) return;
-    const towers = [c.state.a, c.state.b].every((id) => this.placed.get(id)?.state.type === "power_tower");
+    const types = [c.state.a, c.state.b].map((id) => this.placed.get(id)?.state.type);
+    const towers = types.every((k) => k === "power_tower" || k === "transformer");
+    c.recessed = types.every((k) => k === "grid_socket");
     c.radius = towers ? 0.07 : 0.03;
-    const { geometry, profile } = hangCable(_a, _b, c.radius, this.ground, this.floors, this.sites);
+    const { geometry, profile } = hangCable(_a, _b, c.radius, this.ground, this.floors, this.sites, c.recessed);
     c.mesh = new THREE.Mesh(geometry, cableMaterial);
     c.zip = { profile, id: c.state.id, a: c.state.a, b: c.state.b, pa: _a.clone(), pb: _b.clone() };
     c.mesh.castShadow = true;

@@ -1,0 +1,33 @@
+import type { PetroType } from "../types";
+
+/** What each machine of G11 is for, in one short line (the Codex's role; its kit says the rest). */
+export const PETRO_ROLES: Record<PetroType, string> = {
+  oil_pump: "Bombea 120 L/min de crudo de un yacimiento en tierra",
+  oil_derrick: "Bombea 480 L/min de crudo de un yacimiento en tierra",
+  oil_platform: "Bombea 1.200 L/min de crudo de un yacimiento marino",
+  distiller: "Separa el crudo en nafta, fuelóleo y gas a la vez",
+  cracker: "Rompe fuelóleo con agua en nafta y gas",
+  fuel_refinery: "Refina nafta en combustible y turbocombustible",
+  polymer_plant: "Hace plástico, caucho, fibra de carbono y resina",
+  chem_plant: "Hace ácido, lubricante, catalizadores y rodamientos",
+  electrolyzer: "Separa agua en hidrógeno y oxígeno",
+  treatment: "Limpia agua residual y recupera azufre",
+  packager: "Envasa el fluido de su tubería en contenedores",
+  unpackager: "Vacía contenedores a su tubería y devuelve el envase",
+  fuel_gen: "Genera 3,6 MW quemando combustibles líquidos",
+  gas_turbine: "Genera 6 MW quemando gas o hidrógeno",
+  combined: "Genera 12 MW con combustible o gas, y agua",
+  tank2: "Guarda 12.000 L de un fluido",
+  tank3: "Guarda 60.000 L de un fluido",
+  tank4: "Guarda 240.000 L de un fluido",
+  booster: "Eleva el fluido 24 m sobre sí misma",
+  booster2: "Eleva el fluido 60 m sobre sí misma",
+  check_valve: "Deja pasar el fluido en un solo sentido",
+  flow_valve: "Limita el caudal de su línea",
+  fluid_splitter: "Reparte una línea en tres por prioridad",
+  pipe_cross: "Cruza dos líneas sin mezclarlas",
+  flow_meter: "Mide el caudal real de su línea",
+  pipe_rack: "Lleva tres líneas en un solo poste",
+  fluid_dock: "Carga y descarga los vagones cisterna",
+  fuel_station: "Reposta el Rover con combustible de su tubería",
+};

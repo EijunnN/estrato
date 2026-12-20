@@ -75,7 +75,7 @@ describe("nothing of the catalog was left outside the translation", () => {
     expect(named.length).toBeGreaterThan(15);
     const alts = ALTS.map((a) => a.id);
     expect(alts.filter((id) => !named.some((l) => l.key === id))).toEqual([]);
-    expect(LOCALIZED.filter((l) => l.domain === "categories").length).toBe(5);
+    expect(LOCALIZED.filter((l) => l.domain === "categories").length).toBe(7);
   });
   test("every phase of the campaign and its expansions, with objectives and hints", () => {
     expect(ALL_PHASES.length).toBe(9);

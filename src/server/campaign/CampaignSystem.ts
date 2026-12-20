@@ -19,8 +19,8 @@ import { announce } from "../presence/Outbox";
 import type { ServerPlayer } from "../state/players";
 import type { CampaignDeps } from "./deps";
 import { deedsSeen, objectiveMet } from "./detect";
+import { FirstCrew } from "./FirstCrew";
 
-/** Seconds between objective checks, and between progress updates while belts deliver. */
 const CHECK = 1;
 const FLUSH = 0.25;
 
@@ -31,13 +31,17 @@ export class CampaignSystem {
   private flushIn = 0;
   private dirty = false;
 
-  constructor(private readonly d: CampaignDeps) {}
+  readonly crew: FirstCrew;
+  constructor(private readonly d: CampaignDeps) {
+    this.crew = new FirstCrew(d);
+  }
 
   handles(msg: ClientMsg): msg is CampaignClientMsg {
     return (CAMPAIGN_KINDS as readonly string[]).includes(msg.t);
   }
 
   handle(p: ServerPlayer, msg: CampaignClientMsg) {
+    if (msg.t === "first_job") return this.crew.cycle(p, this.state);
     if (msg.t === "scanned") return this.note("scan");
     const nexus = this.d.nexusNear(p, msg.nexusId);
     const phase = this.state.phase + 1;
@@ -53,8 +57,8 @@ export class CampaignSystem {
     if (why) this.d.send(p, { t: "built", ok: false, reason: why });
   }
 
-  /** A player joined: the briefing of the phase in play (or the final word), in their language (a hello). */
   greet(p: ServerPlayer) {
+    this.crew.greet(p);
     const { completed, phase } = this.state;
     this.d.send(p, { t: "comms", text: (completed ? LAUNCHED : PHASE_BRIEF)[phase]! });
   }
@@ -117,7 +121,6 @@ export class CampaignSystem {
     if (this.dirty && this.flushIn <= 0) this.publish();
   }
 
-  /** Look at the world now: deeds seen, objectives of the phase in play newly met. */
   check() {
     this.checkIn = CHECK;
     const s = this.state;
@@ -177,7 +180,6 @@ export class CampaignSystem {
     return take;
   }
 
-  /** A transmission from Orbital Control, read by each player in their language. */
   private say(text: () => string) {
     announce(this.d, () => ({ t: "comms", text: text() }));
   }
@@ -188,6 +190,7 @@ export class CampaignSystem {
   }
   private publish() {
     this.syncProject();
+    this.crew.refresh(this.state);
     this.dirty = false;
     this.flushIn = FLUSH;
     this.d.broadcast({ t: "campaign", campaign: this.save() });

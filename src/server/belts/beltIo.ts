@@ -1,7 +1,10 @@
 import type { ItemId } from "../../shared/data/items";
 import { holdOf } from "../../shared/data/ports";
 import { smeltingFor } from "../../shared/data/production/smelting";
+import { drillsOre } from "../../shared/mills/cycles";
 import type { BeltState, Inventory, MachineState } from "../../shared/net/protocol";
+import { plantTakes, unpacking } from "../../shared/petro/process";
+import { isPlant } from "../../shared/petro/types";
 import { fuelsFor } from "../../shared/refining/machines";
 import { BELT } from "../../shared/rules/belts";
 import { isGenerator } from "../../shared/rules/network";
@@ -48,6 +51,7 @@ export function takesKind(m: MachineState, item: ItemId, research?: ResearchSink
     return !!r && (m.recipe === null || m.recipe === r.id || total(m.input) === 0);
   }
   if (MAKERS.has(m.type)) return !!cycleOf(m)?.uses.some(([i]) => i === item);
+  if (isPlant(m.type)) return plantTakes(m, item);
   // A sending port loads its drone's cargo; a sending coupler what it throws to its partner.
   if (m.type === "drone_port" || m.type === "grav_coupler") return m.droneMode !== "receive";
   if (m.type === "train_station") return m.trainMode !== "unload"; // a loading station fills its trains
@@ -61,17 +65,19 @@ export function accept(m: MachineState, item: ItemId, research?: ResearchSink): 
   const into = isGenerator(m) ? m.fuel : makes(m) ? m.input : m.items;
   // Assemblers, manufacturers and two-ingredient refineries count each ingredient on its own: a full one never
   // takes another's room.
-  const apart = perIngredient(m.type) || (m.type === "refinery" && (cycleOf(m)?.uses.length ?? 0) > 1);
+  const apart =
+    perIngredient(m.type) || isPlant(m.type) || (m.type === "refinery" && (cycleOf(m)?.uses.length ?? 0) > 1);
   const held = apart ? (into[item] ?? 0) : total(into);
-  if (held >= holdOf(m)) return false;
+  if (held >= (m.type === "train_station" && m.freight?.hub ? 3600 : holdOf(m))) return false;
   into[item] = (into[item] ?? 0) + 1;
   if (m.type === "smelter") m.recipe = smeltingFor(item)?.id ?? m.recipe;
+  if (m.type === "unpackager") m.recipe = unpacking(item)?.id ?? m.recipe;
   return true;
 }
 
 /** Take one item out of `m` through its output, the first `wanted` agrees to; null if there is none. */
 export function takeOne(m: MachineState, wanted: (item: ItemId) => boolean): ItemId | null {
-  if (m.type === "extractor") {
+  if (drillsOre(m.type)) {
     if (m.stored < 1 || !m.ore || !wanted(m.ore)) return null;
     m.stored -= 1;
     return m.ore;
@@ -88,7 +94,7 @@ export function takeOne(m: MachineState, wanted: (item: ItemId) => boolean): Ite
   return from ? pull(from, wanted) : null;
 }
 
-const makes = (m: MachineState) => MAKERS.has(m.type);
+const makes = (m: MachineState) => MAKERS.has(m.type) || isPlant(m.type);
 
 const unloads = (m: MachineState) => m.type === "train_station" && m.trainMode === "unload";
 

@@ -14,7 +14,7 @@ export type Target =
 
 /** What a click on the ground would place at the end of the span: a tower from a tower (if carried), else a pole. */
 export function poleKind(from: Pick<MachineState, "type">, inv: Inventory): PoleKind | null {
-  if (from.type === "power_tower" && (inv.power_tower ?? 0) > 0) return "power_tower";
+  if ((from.type === "power_tower" || from.type === "transformer") && (inv.power_tower ?? 0) > 0) return "power_tower";
   return (inv.pole ?? 0) > 0 ? "pole" : null;
 }
 

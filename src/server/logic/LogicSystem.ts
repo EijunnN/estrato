@@ -12,6 +12,8 @@ import {
 } from "../../shared/logic/logic";
 import type { LogicClientMsg } from "../../shared/logic/msgs";
 import type { ClientMsg, MachineState } from "../../shared/net/protocol";
+import { tankAlarm } from "../../shared/petro/status";
+import { isBigTank } from "../../shared/petro/types";
 import { isBattery } from "../../shared/rules/network";
 import type { BuildDeps } from "../machines/BuildSystem";
 import type { MachineSim } from "../machines/MachineSim";
@@ -70,7 +72,7 @@ export class LogicSystem {
       if (m.type !== "logic_sensor" || !m.logic) continue;
       const target = this.relink(m);
       const v = measure(m.logic, target, target ? null : this.grid(m));
-      const signal = v !== null && holds(m.logic, v);
+      const signal = m.logic.metric ? !!target && !!tankAlarm(target) : v !== null && holds(m.logic, v);
       this.show(m, signal, v === null ? undefined : Math.round(v * 10) / 10);
       if (signal) on[m.logic.ch] = true;
     }
@@ -109,11 +111,13 @@ export class LogicSystem {
   private relink(m: MachineState): MachineState | undefined {
     const all = this.sim().all;
     const reach = (t: MachineState) => Math.hypot(t.x - m.x, t.z - m.z) - MACHINES[t.type].radius;
+    const eligible = (t: MachineState) =>
+      m.type === "logic_sensor" && m.logic?.metric ? isBigTank(t.type) : readable(t);
     const kept = m.link === undefined ? undefined : all.get(m.link);
-    if (kept && readable(kept) && reach(kept) <= LOGIC.LINK_RADIUS) return kept;
+    if (kept && eligible(kept) && reach(kept) <= LOGIC.LINK_RADIUS) return kept;
     let best: MachineState | undefined;
     for (const t of all.values())
-      if (readable(t) && reach(t) <= LOGIC.LINK_RADIUS && (!best || reach(t) < reach(best))) best = t;
+      if (eligible(t) && reach(t) <= LOGIC.LINK_RADIUS && (!best || reach(t) < reach(best))) best = t;
     if (m.link !== best?.id) {
       if (best) m.link = best.id;
       else delete m.link;
@@ -126,6 +130,9 @@ export class LogicSystem {
   private grid(m: MachineState): GridCharge | null {
     if (!this.sim().cablesOf(m.id).length) return null;
     const cells = this.sim().networkOf(m.id).filter(isBattery);
-    return { stored: cells.reduce((n, b) => n + (b.charge ?? 0), 0), store: cells.length * MACHINES.battery.capacity };
+    return {
+      stored: cells.reduce((n, b) => n + (b.charge ?? 0), 0),
+      store: cells.reduce((n, b) => n + MACHINES[b.type].capacity, 0),
+    };
   }
 }

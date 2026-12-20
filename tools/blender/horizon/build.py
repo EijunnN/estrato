@@ -76,6 +76,22 @@ def main():
             t1 = time.time()
             module = importlib.import_module(name)
             parts.update({o.name: o for o in module.build_all()})
+            if name == "receiver":
+                for key in ("beam_receiver_base","beam_receiver_dish"):
+                    obj=parts[key]
+                    low=obj.copy()
+                    low.name=key+"_lod1"
+                    low.data=obj.data.copy()
+                    bpy.context.collection.objects.link(low)
+                    decimate_to(low,int(tris(obj)*.24),low.name)
+                    # Edge collapse can move thin rim members past the hinge housing.
+                    for axis in range(3):
+                        positions=[v.co[axis] for v in obj.data.vertices]
+                        lo,hi=min(positions),max(positions)
+                        for v in low.data.vertices:
+                            v.co[axis]=min(hi,max(lo,v.co[axis]))
+                    low.data.update()
+                    parts[low.name]=low
             if name in LOD_MODULES:
                 build_lods(module, name, parts)
             print(f"{name}: {time.time() - t1:.1f}s")

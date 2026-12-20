@@ -6,6 +6,7 @@ import { sanitizeCampaign } from "../../../src/shared/campaign/phases";
 import { techDone } from "../../../src/shared/data/tech";
 import { HORIZON_PHASE } from "../../../src/shared/horizon/catalog";
 import { sanitize } from "../../../src/shared/horizon/model";
+import { through } from "../../../src/shared/industry/contracts";
 import { campaignRig } from "../../support/campaignRig";
 import { createRoom } from "../../support/roomHarness";
 
@@ -34,7 +35,7 @@ test("phase 9 opens at a nexus only once G7 is sealed, grants its technology and
   campaign.record("dawn");
   campaign.check();
   expect(campaign.state.completed).toBeFalse();
-  build.machines.industry.load({ step: 5 });
+  build.machines.industry.load({ step: through(9) });
   campaign.check();
   expect(campaign.state.completed).toBeTrue();
   expect(heard.filter((m) => m.t === "comms" && m.text === LAUNCHED[9]!)).toHaveLength(1);
@@ -57,7 +58,8 @@ test("a v24 room that finished G7 keeps its station, observatory and recipes, an
   a.room.save();
   a.room.dispose();
   const old = db.load("g7")!;
-  expect(old.v).toBe(24);
+  expect(old.v).toBe(26);
+  old.v = 24;
   delete old.horizon; // as a server before G8 wrote it
   db.save("g7", old);
   const b = createRoom("g7", db);

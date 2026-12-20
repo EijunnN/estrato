@@ -18,6 +18,10 @@ export interface CylinderCollider {
   full?: boolean;
   /** Floating deck with open ends along local Z. */
   boarding?: boolean;
+  tread?: boolean;
+  /** Angular opening in a circular catwalk for the final flight of stairs. */
+  stairwell?: { end: number; arc: number; inner: number };
+  ladder?: boolean;
   /** Rises from local -Z to +Z. With finite depth the underside follows the slope too. */
   ramp?: { low: number; high: number; depth?: number };
 }

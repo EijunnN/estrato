@@ -1,6 +1,8 @@
+import { GRID_EN } from "../../../../grid/catalog";
 import type { ItemTexts } from "./types";
 
 export const EN_BUILD_ITEMS = {
+  ...GRID_EN,
   manufacturer: {
     name: "Manufacturer",
     short: "Manufact.",

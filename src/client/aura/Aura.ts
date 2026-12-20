@@ -5,9 +5,9 @@ import { PowerCoach } from "../control/engineering/PowerCoach";
 import type { Input } from "../core/Input";
 import type { Session } from "../session/Session";
 import type { WorldScene } from "../world/WorldScene";
-import { discovery, guidance, phaseHint, warning } from "./context";
+import { crewHint, discovery, guidance, phaseHint, training, warning } from "./context";
 import { cycle } from "./controls";
-import { type Hint, tutorial } from "./guide";
+import type { Hint } from "./guide";
 import type { Line } from "./lines";
 import { AuraView } from "./view";
 import { Voice } from "./voice";
@@ -125,15 +125,19 @@ export class Aura {
       }
     }
     if (change || h.target || this.current?.target) {
-      const taken = h.target === "ore" ? new Set([...this.s.machines.footprints()].map((m) => m.node)) : undefined;
+      const taken =
+        typeof h.target === "string" ? new Set([...this.s.machines.footprints()].map((m) => m.node)) : undefined;
       this.view.locate(this.scene, this.s.player.pos, h.target, taken);
     }
     this.last = this.current = h;
   }
   private evaluate(guided: boolean): Hint | undefined {
     const s = this.s;
-    const hit = s.machines.aim(this.camera.position, this.camera.getWorldDirection(this.dir), 5.2);
-    const problem = warning(s, this.scene, hit);
+    const problem = warning(
+      s,
+      this.scene,
+      s.machines.aim(this.camera.position, this.camera.getWorldDirection(this.dir), 5.2),
+    );
     const key = problem?.action ?? "";
     if (this.warning !== key) {
       this.warning = key;
@@ -152,6 +156,8 @@ export class Aura {
       if (age < 11 || this.voice.busy) return { line: this.crew ? "crew" : "intro", action: t("auraDo.walk") };
       this.mark("intro");
     }
+    const job = crewHint(s);
+    if (job) return job;
     const found = discovery(s, this.scene);
     if (this.zone !== (found?.line ?? "")) {
       this.zone = found?.line ?? "";
@@ -169,21 +175,7 @@ export class Aura {
     const established = s.campaign.phase > 1 || s.campaign.done.includes("first_belt");
     if (!done && (!established || (this.crew && !this.flags.has("visit") && ms.length))) {
       ms.sort((a, b) => Math.hypot(a.x - pos.x, a.z - pos.z) - Math.hypot(b.x - pos.x, b.z - pos.z));
-      const hint = tutorial({
-        inv: s.inventory,
-        tech: s.tech,
-        machines: ms,
-        cables: [...s.machines.cableStates()],
-        belts: [...s.belts.states()],
-        queue: s.queue.jobs,
-        moved: this.flags.has("move"),
-        scanned: this.flags.has("scan"),
-        visited: this.flags.has("visit"),
-        crew: this.crew,
-        wiring: s.wire.midSpan,
-        laying: s.laying.midSpan,
-        placing: s.wire.active ? "cable" : s.laying.active ? "belt" : s.build.item,
-      });
+      const hint = training(s, ms, this.flags, this.crew);
       if (hint.line === "success") this.mark("success");
       if (this.current?.line === "stuck" && this.current.action === hint.action && this.time - this.since < 7)
         return this.current;

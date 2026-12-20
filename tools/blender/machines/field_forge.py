@@ -1,4 +1,4 @@
-from gravity import field_forge
+from workshop.fields import field_forge
 
 IN_PORTS = [(-1.6, 0.9, -2.6), (0, 0.9, -2.6), (1.6, 0.9, -2.6)]
 OUT_PORTS = [(0, 0.9, 2.6)]

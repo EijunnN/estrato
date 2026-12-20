@@ -2,11 +2,11 @@ import type * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { MachineType } from "../../shared/data/machines";
 import { LIFT } from "../../shared/data/ports";
-import { MACHINE_ANCHORS, type MachinePart, machineGeometry } from "../machines/machineLibrary";
+import { type MachinePart, machineGeometry } from "../machines/machineLibrary";
 import { pipeHubGeometry } from "../pipes/pipeHub";
 
 /**
- * A lift's model for 1..4 floors (machines.glb has the one-floor tower, tools/blender/machines/lift.py): everything
+ * A lift's model for 1..8 floors (machines.glb has the one-floor tower, tools/blender/machines/lift.py): everything
  * above the middle of its window (the window's top, the upper mouth, the roof, the lamp) goes up 4 m a floor, so the
  * shaft, the window, its frame, rails and corner columns stretch to the full height; the bucket chain behind the
  * window is repeated, a whole number of bucket pitches apart, to fill it.
@@ -45,16 +45,10 @@ function stretch(base: THREE.BufferGeometry, up: number): THREE.BufferGeometry {
 
 /** The chain repeated up the taller window, each copy a whole number of pitches above the last (seamless). */
 function chain(base: THREE.BufferGeometry, up: number): THREE.BufferGeometry {
-  base.computeBoundingBox();
-  const box = base.boundingBox;
-  const pitch = MACHINE_ANCHORS.liftPitch;
-  const tall = box ? box.max.y - box.min.y : 3;
-  const every = Math.max(pitch, Math.floor(tall / pitch) * pitch);
-  const copies: THREE.BufferGeometry[] = [];
-  for (let k = 0; k * every < up; k++) copies.push(base.clone().translate(0, k * every, 0));
-  copies.push(base.clone().translate(0, Math.floor(up / pitch) * pitch, 0));
+  const copies = [base];
+  for (let y = LIFT.FLOOR_M; y <= up; y += LIFT.FLOOR_M) copies.push(base.clone().translate(0, y, 0));
   const g = mergeGeometries(copies) ?? base.clone();
-  for (const c of copies) c.dispose();
+  for (const copy of copies.slice(1)) copy.dispose();
   g.computeBoundingSphere();
   return g;
 }

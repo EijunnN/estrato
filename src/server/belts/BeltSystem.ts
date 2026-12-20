@@ -1,6 +1,6 @@
 import type { ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
-import { BELT_ITEM, BELT_TIERS, type BeltTier, beltTier, portKindOf } from "../../shared/data/ports";
+import { BELT_ITEM, BELT_TIERS, type BeltTier, beltRank, beltTier, portKindOf } from "../../shared/data/ports";
 import { t } from "../../shared/i18n/t";
 import type { BeltState, MachineState } from "../../shared/net/protocol";
 import { type RouteStyle, supportSpot } from "../../shared/routing/route";
@@ -117,7 +117,7 @@ export class BeltSystem {
     if (!b || !ends.some((m) => m && this.near(p, m))) return;
     const [from, to] = [beltTier(b.tier), want === undefined ? 2 : beltTier(want)];
     if (from === 3) return this.fail(p, t("works.alreadyConduit"));
-    if (from >= to) return this.fail(p, from === 2 ? t("works.alreadyMk2") : t("works.pickMk2"));
+    if (beltRank(from) >= beltRank(to)) return this.fail(p, from === 2 ? t("works.alreadyMk2") : t("works.pickMk2"));
     const [pay, old] = [BELT_ITEM[to], BELT_ITEM[from]];
     const have = p.inventory[pay] ?? 0;
     if (have < b.cost) return this.fail(p, lacks(to, b.cost, have));

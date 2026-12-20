@@ -1,4 +1,6 @@
 import type { ItemId } from "../../../../data/items";
+import { EN_MILL_ITEMS } from "../mills";
+import { EN_PETRO_ITEMS } from "../petro";
 import { EN_BUILD_ITEMS } from "./build";
 import { EN_GRAVITY_ITEMS } from "./gravity";
 import { EN_INDUSTRY_ITEMS } from "./industry";
@@ -15,4 +17,6 @@ export const EN_ITEMS: Record<ItemId, ItemText> = {
   ...EN_BUILD_ITEMS,
   ...EN_SPACE_ITEMS,
   ...EN_GRAVITY_ITEMS,
+  ...EN_MILL_ITEMS,
+  ...EN_PETRO_ITEMS,
 };

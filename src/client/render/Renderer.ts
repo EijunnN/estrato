@@ -1,5 +1,4 @@
 import {
-  BloomEffect,
   EffectComposer,
   EffectPass,
   RenderPass,
@@ -11,6 +10,7 @@ import {
 } from "postprocessing";
 import * as THREE from "three";
 import { AoPass } from "./post/aoPass";
+import { createBloom } from "./post/bloom";
 import { aoActive } from "./post/receiveAo";
 import type { QualitySettings } from "./Quality";
 
@@ -57,18 +57,7 @@ export class Renderer {
     this.composer.addPass(new RenderPass(scene, camera));
 
     const effects = [];
-    if (quality.bloom) {
-      effects.push(
-        new BloomEffect({
-          intensity: 1.1,
-          luminanceThreshold: 0.9,
-          luminanceSmoothing: 0.25,
-          mipmapBlur: true,
-          radius: 0.7,
-          levels: 6,
-        }),
-      );
-    }
+    if (quality.bloom) effects.push(createBloom());
     effects.push(new VignetteEffect({ offset: 0.32, darkness: 0.48 }));
     effects.push(new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC }));
     this.composer.addPass(new EffectPass(camera, ...effects));

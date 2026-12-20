@@ -6,6 +6,7 @@ Press **I** while controlling your character. Campaign projects start automatica
 | --- | --- | ---: | ---: | ---: |
 | Steel corridor | Phase 3 | 2 | — | — |
 | Continental terminal | Phase 4 | 3 | 180 | 60 |
+| Petrochemical complex ([G11](PETROCHEMISTRY.md)) | Phase 4 | 3 | — | — |
 | Fusion district | Phase 6 | 4 | 480 | 160 |
 | Permanent shipyard | Phase 8 | 5 | 900 | 300 |
 | Colony beacon | Phase 9 before the final keys | 10 | 1,800 | 600 |

@@ -1,126 +1,114 @@
-"""The R·I·G field tool held in first person: a kinetic pick-drill.
+"""EQ17 kinetic drill and EQ18 survey pick. Distances in mm, strike toward -Z."""
 
-Local frame (three.js space, what src/client/player/viewmodel/rig/toolModel.ts expects): the shaft runs along +Y,
-the drill blade points toward -Z and the counterweight toward +Z. The right hand holds the ergonomic grip (centered
-at GRIP_R, its axis tilted GRIP_TILT about X with the guard on the knuckle side); the left hand holds the foregrip
-around GRIP_L. Edges glow amber and cyan; the accent strips take the player's suit color.
-"""
-
-import math
-
-from kit import M, Part, at, box, cyl, frame, hull, lathe, ribbed
-from mathutils import Matrix, Vector
-
-HEAD_Y = 0.64
-GRIP_TILT = -0.12  # the grip leans back: pommel toward the wrist
-GRIP_TOP = 0.19
+from math import atan2, hypot
+from mathutils import Vector
+from kit import M, hull, at
+from tailor import Gear, S, Q, pose, bone, ink, graph, steel, gold, ice, stripe, rubber
 
 
-def bar(p, a, b, w, t, material, x_axis=(1, 0, 0)):
-    """A flat strip from point a to b (width along `x_axis`, thickness `t`)."""
-    a, b = Vector(a), Vector(b)
-    p.add(box(w, (b - a).length, t, frame((a + b) / 2, x_axis, b - a), bevel=min(w, t) * 0.3, segs=1), material)
+def grip(p, f, length):
+    p.c(rubber, 0, 0, 0, 21, length, f=f)
+    for i in range(-3, 4):
+        p.c(ink, 0, i * length * 0.113, 0, 21.6, 4, f=f, rx=0.33)
+    for s in S:
+        p.c(graph, 0, s * length * 0.49, 0, 23, 9, f=f)
+        p.c(bone, 0, s * (length * 0.5 + 7), 0, 24, 12, f=f, n=12)
+        p.c(steel, 0, s * (length * 0.5 + 15), 0, 22, 5, f=f)
 
 
-def _grip(p):
-    g = at(0, GRIP_TOP, 0) @ at(rx=GRIP_TILT) @ at(0, -GRIP_TOP, 0)
-    prof = [(0.0205 + 0.0035 * math.sin(math.pi * k / 20) ** 2, 0.004 + 0.18 * k / 20) for k in range(21)]
-    p.add(lathe(prof, g, 22), M["rubber"])
-    p.add(lathe(ribbed(0.03, 0.17, 0.0222, 0.0218, pitch=0.012, depth=0.0016), g, 22), M["rubber"])
-    p.add(cyl(0.025, 0.027, 0.024, g @ at(0, -0.006, 0), segs=8, bevel=0.003), M["gunmetal"])  # pommel
-    p.add(cyl(0.0255, 0.0255, 0.004, g @ at(0, -0.014, 0), segs=8, bevel=0.0008), M["amber"])
-    p.add(cyl(0.017, 0.0, 0.008, g @ at(0, -0.022, 0, rx=math.pi), segs=8, bevel=0.001), M["dark"])
-    # Knuckle guard on the -Z side, clear of the curled fingers.
-    pts = [(0, -0.012, -0.022), (0, 0.004, -0.06), (0, 0.06, -0.064), (0, 0.13, -0.064), (0, 0.178, -0.055), (0, 0.2, -0.026)]
-    pts = [g @ Vector(q) for q in pts]
-    for a, b in zip(pts, pts[1:]):
-        bar(p, a, b, 0.016, 0.007, M["gunmetal"])
-    for a, b in zip(pts[1:4], pts[2:5]):
-        bar(p, a + Vector((0, 0, -0.0038)), b + Vector((0, 0, -0.0038)), 0.004, 0.0012, M["accent"])
-
-
-def _shaft(p):
-    p.add(cyl(0.027, 0.025, 0.04, at(0, 0.205, 0), segs=8, bevel=0.003), M["gunmetal"])  # collar
-    p.add(cyl(0.0275, 0.0275, 0.006, at(0, 0.225, 0), segs=24, bevel=0.001), M["steel"])
-    p.add(cyl(0.0175, 0.0175, 0.4, at(0, 0.43, 0), segs=8, bevel=0.002), M["gunmetal"])
-    p.add(lathe(ribbed(0.3, 0.44, 0.0212, 0.0212, pitch=0.01, depth=0.0018), at(), 20), M["rubber"])  # foregrip
-    for y in (0.296, 0.444):
-        p.add(cyl(0.024, 0.024, 0.008, at(0, y, 0), segs=8, bevel=0.0015), M["steel"])
-    # Kinetic coil: copper windings over a cyan core, between two steel rings.
-    p.add(cyl(0.0205, 0.0205, 0.07, at(0, 0.49, 0), segs=20, bevel=0.0), M["cyan"])
-    p.add(lathe(ribbed(0.458, 0.522, 0.0245, 0.0245, pitch=0.0065, depth=0.0035), at(), 22), M["copper"])
-    for y in (0.454, 0.527):
-        p.add(cyl(0.0275, 0.0275, 0.007, at(0, y, 0), segs=8, bevel=0.0015), M["gunmetal"])
-    # Hydraulic piston up the back into the head.
-    p.add(cyl(0.0105, 0.0105, 0.1, at(0, 0.5, 0.041), segs=14, bevel=0.0015), M["housing"])
-    p.add(cyl(0.006, 0.006, 0.07, at(0, 0.575, 0.041), segs=12, bevel=0.0008), M["steel"])
-    for y in (0.452, 0.548):
-        p.add(cyl(0.0125, 0.0125, 0.006, at(0, y, 0.041), segs=14, bevel=0.001), M["steel"])
-        bar(p, (0, y, 0.016), (0, y, 0.032), 0.01, 0.005, M["gunmetal"], (1, 0, 0))
-
-
-def _head(p):
-    h = HEAD_Y
-    prof = [(-0.062, -0.03), (-0.072, 0.0), (-0.06, 0.036), (0.058, 0.04), (0.07, 0.004), (0.06, -0.034)]
-    p.add(hull([Vector((x, h + y, z)) for z, y in prof for x in (-0.029, 0.029)], at(), bevel=0.004), M["housing"])
-    for s in (-1, 1):
-        p.add(box(0.005, 0.05, 0.086, at(s * 0.0305, h + 0.004, 0.0), bevel=0.0018, taper=(1.0, 0.85)), M["plate"])
-        p.add(box(0.0015, 0.0045, 0.07, at(s * 0.0335, h + 0.02, 0.0), bevel=0.0005, segs=1), M["accent"])
-        for k in range(3):
-            p.add(box(0.0012, 0.022, 0.0035, at(s * 0.0335, h - 0.006, -0.018 + k * 0.012), bevel=0.0004, segs=1), M["dark"])
-        for z in (-0.034, 0.034):
-            p.add(cyl(0.0042, 0.0042, 0.004, at(s * 0.0335, h - 0.016, z, rz=math.pi / 2), segs=10, bevel=0.0008), M["steel"])
-    p.add(box(0.03, 0.006, 0.09, at(0, h + 0.041, -0.004), bevel=0.002), M["gunmetal"])  # top spine
-    p.add(box(0.004, 0.0015, 0.07, at(0, h + 0.0445, -0.004), bevel=0.0004, segs=1), M["cyan"])
-
-
-def _section(z, c, w, top, bottom):
-    """Blade cross-section at depth z: a sharp ridge on top, creases at the sides, a narrow keel below."""
-    return [Vector((0, c + top, z)), Vector((w, c + top * 0.18, z)), Vector((-w, c + top * 0.18, z)),
-            Vector((w * 0.55, c - bottom, z)), Vector((-w * 0.55, c - bottom, z))]
-
-
-def _blade(p):
-    h = HEAD_Y
-    sections = [  # (z, center y, half width, ridge height, keel depth)
-        (-0.058, h + 0.004, 0.024, 0.032, 0.03),
-        (-0.15, h - 0.008, 0.016, 0.022, 0.02),
-        (-0.235, h - 0.03, 0.008, 0.012, 0.01),
-        (-0.292, h - 0.05, 0.0015, 0.002, 0.002),
-    ]
-    rings = [_section(*s) for s in sections]
-    for a, b in zip(rings, rings[1:]):
-        p.add(hull(a + b, at(), bevel=0.0012), M["steel"])
-    p.add(cyl(0.03, 0.026, 0.02, at(0, h + 0.003, -0.066, rx=math.pi / 2), segs=8, bevel=0.002), M["gunmetal"])  # socket
-    ridge = [r[0] + Vector((0, 0.0012, 0)) for r in rings]
-    for a, b in zip(ridge, ridge[1:]):
-        bar(p, a, b, 0.0032, 0.0022, M["amber"])
-    for s, i in ((1, 1), (-1, 2)):
-        crease = [r[i] + Vector((s * 0.0012, 0, 0)) for r in rings[:3]]
-        for a, b in zip(crease, crease[1:]):
-            bar(p, a, b, 0.0022, 0.0028, M["cyan"], (0, 1, 0))
-
-
-def _counterweight(p):
-    h = HEAD_Y
-    pts = [Vector((x, h + y, z)) for x in (-0.026, 0.026) for z, y in ((0.06, -0.03), (0.06, 0.036), (0.112, 0.026), (0.118, -0.002), (0.108, -0.026))]
-    p.add(hull(pts, at(), bevel=0.003), M["gunmetal"])
-    for k in range(3):
-        p.add(box(0.054, 0.004, 0.0035, at(0, h - 0.014 + k * 0.014, 0.1145 - k * 0.0006), bevel=0.001, segs=1), M["dark"])
-    p.add(box(0.034, 0.005, 0.003, at(0, h + 0.02, 0.112, rx=-0.35), bevel=0.0008, segs=1), M["amber"])
-    for s in (-1, 1):
-        p.add(box(0.004, 0.05, 0.04, at(s * 0.0275, h + 0.002, 0.086), bevel=0.0015), M["plate"])
+def chassis(p, h, alt):
+    r = pose(0, -6 if alt else 91, 0 if alt else 12, rx=0 if alt else -0.12)
+    grip(p, r, 152)
+    grip(p, pose(0, h - 270, 0), 128)
+    p.c(steel, 0, (h - 270 + (75 if alt else 182)) / 2, 0, 15, h - 270 - (75 if alt else 182) + 10)
+    p.c(ink, 0, -89, 0, 22, 21, n=12, f=r)
+    p.b(gold, 0, -87, -22, 17, 7, 5, 1, r)
+    p.c(stripe, 0, h - 181, 0, 21, 10)
+    p.c(steel, 0, h - 110, 0, 21, 132)
+    p.c(graph, 0, h - 162, 0, 25, 11)
+    p.c(ink, 0, h, 26, 27, 135, rx=Q)
+    p.c(steel, 0, h, 72, 29, 12, rx=Q)
+    p.c(gold, 0, h, 81, 27, 8, rx=Q)
+    p.c(graph, 0, h, 101, 33 if alt else 39, 34, n=8, rx=Q)
+    p.c(ink, 0, h, 89, 34 if alt else 39, 6, n=8, rx=Q)
+    if alt:
+        p.c(steel, 0, h, 124, 33, 12, n=8, rx=Q)
+    w = 29 if alt else 32
+    for s in S:
+        f = pose(s * w, h, 0, ry=s * Q)
+        outline = [
+            (-69, 24),
+            (-48, 47),
+            (60, 50),
+            (88, 24),
+            (82, -36),
+            (41, -44),
+            (20, -78),
+            (-18, -78),
+            (-29, -40),
+            (-62, -32),
+        ]
+        p.panel(graph, f, [(s * x, y) for x, y in outline], w + 1, 4)
+        p.panel(bone, f @ pose(0, 0, 3), [(s * x * 0.94, y * 0.92) for x, y in outline], 9, 3)
+        p.panel(
+            stripe,
+            f @ pose(0, 0, 4),
+            [(s * x, y) for x, y in [(-50, 26), (-40, 37), (51, 39), (66, 27), (24, 24), (16, 16)]],
+            2,
+            0.4,
+        )
+        p.ticks(f @ pose(0, 0, 4), -30 * s, -17, 1.3)
+        for x, y in [(-51, 6), (62, -22), (10, -57)]:
+            p.bolt(f @ pose(0, 0, 4), s * x, y, 3)
+        if not alt:
+            p.face(ink, f @ pose(37 * s, 0, 5), 70, 25, 7, 7)
+            p.b(ice, 25 * s, 0, 6, 32, 8, 2, 1, f)
+    p.c(graph, 0, h, -97, 33 if alt else 36, 59, rx=Q)
+    for i in range(5):
+        p.c(M["copper"], 0, h, -85 - i * 7, 34 if alt else 37, 5, rx=Q)
+    p.c(ink, 0, h, -126, 34 if alt else 39, 17, n=12, rx=Q)
+    p.c(bone, 0, h, -140, 34 if alt else 38, 15, n=12, rx=Q)
 
 
 def fp_tool():
-    p = Part()
-    _grip(p)
-    _shaft(p)
-    _head(p)
-    _blade(p)
-    _counterweight(p)
-    return p.build("fp_tool", 0.03)
+    p = Gear()
+    chassis(p, 640, False)
+    shaft = pose(0, 640, -147, rx=-Q - atan2(50, 145))
+    length = hypot(50, 145)
+    p.c(graph, 0, 12, 0, 31, 40, f=shaft, n=12)
+    for i in range(4):
+        p.c(steel if i % 2 else ink, 0, 36 + i * 19, 0, 27 - i * 4, 25, 21 - i * 4, n=8, f=shaft, ry=i * 0.4)
+    # Exact sharp vertex for the rig's impact effect.
+    p.add(
+        hull(
+            [(0, 0.590, -0.292)] + [shaft @ Vector((x * 0.012, 0.094, z * 0.011)) for x in S for z in S],
+            at(),
+            bevel=0,
+        ),
+        steel,
+    )
+    for s in S:
+        p.b(gold, s * 19, 56, 0, 2, 42, 6, 0.5, shaft, rz=s * 0.19)
+    return p.build("fp_tool", 0.035)
+
+
+def tp_pick():
+    p = Gear()
+    chassis(p, 570, True)
+    sections = [(-143, 570, 29, 26), (-191, 566, 24, 20), (-237, 556, 16, 12), (-288, 531, 0, 0)]
+    for a, b in zip(sections, sections[1:]):
+        p.add(
+            hull(
+                [(s * w * 0.001, (y + t * r) * 0.001, z * 0.001) for z, y, r, w in [a, b] for s in S for t in S],
+                at(),
+                bevel=0,
+            ),
+            graph,
+        )
+    for s in S:
+        p.b(gold, 22 * s, 571, -181, 3, 7, 63, 0.5, ry=-s * 0.14, rx=-0.1)
+    return p.build("tp_pick", 0.03)
 
 
 def build_all():
-    return [fp_tool()]
+    return [fp_tool(), tp_pick()]

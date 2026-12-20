@@ -9,7 +9,14 @@ import { HOTBAR_SIZE, placeMode, type Slots } from "./hotbarSlots";
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
 /** Tier marks for items that come in grades (the icons alone already differ). */
-const TIER: Partial<Record<ItemId, string>> = { belt: "MK1", belt2: "MK2", grav_conduit: "G" };
+const TIER: Partial<Record<ItemId, string>> = {
+  belt: "MK1",
+  belt2: "MK2",
+  belt3: "MK3",
+  belt4: "MK4",
+  belt5: "MK5",
+  grav_conduit: "G",
+};
 
 interface SlotEl {
   root: HTMLElement;

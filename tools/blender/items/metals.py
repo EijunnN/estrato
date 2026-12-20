@@ -127,7 +127,8 @@ def superconducting_pipe():
     return p.build("item_pipe4",.04,rays=12)
 
 
-def belt2():
+def belt2(n=2):
+    trim = [NEON,mat("#ff8033",glow=.85),mat("#36ff99",glow=.85),mat("#ba73ff",glow=1.1)][n-2]
     """A roll of Mk2 belt: dark band between titanium flanges, its loose end run out flat with cyan and violet chevrons."""
     p = Part()
     r = 0.12
@@ -141,9 +142,59 @@ def belt2():
     for i in range(3):
         z = 0.08 + i * 0.07
         for s in (-1, 1):
-            p.add(box(0.12, 0.004, 0.02, at(s * 0.05, 0.016, z, ry=s * 0.6), bevel=0.0), NEON if i % 2 == 0 else VIOLET)
-    return p.build("item_belt2", 0.04, rays=12)
+            p.add(box(0.12, 0.004, 0.02, at(s * 0.05, 0.016, z, ry=s * 0.6), bevel=0.0), trim if i % 2 == 0 else VIOLET)
+    for side in [-1,1]:
+        for i in range(n):
+            angle=math.tau*i/n
+            p.add(box(.018,.035,.075,at(.173*side,r+.086*math.sin(angle),-.06+.086*math.cos(angle),rx=-angle),bevel=.003),trim)
+    return p.build(f"item_belt{n}", 0.04, rays=12)
 
 
 def build_all():
-    return [copper_ore(), copper_ingot(), steel_beam(), circuit(), pipe(), pipe(2), pipe(3), superconducting_pipe(), belt2()]
+    return [copper_ore(), copper_ingot(), steel_beam(), circuit(), pipe(), pipe(2), pipe(3), superconducting_pipe(), *[belt2(i) for i in range(2,6)], freight(True),freight(False)]
+
+
+def freight(truck):
+    p=Part()
+    paint=mat("#ff9824" if truck else "#34b5b4",metal=.45)
+    def b(x,y,z,w,h,d,m):
+        p.add(box(w,h,d,at(x,y,z),bevel=min(.006,w*.2,h*.2,d*.2)),m)
+    b(0,.085,0,.24,.055,.51,BEAM_DARK)
+    if truck:
+        b(0,.17,-.084,.23,.129,.312,BEAM_DARK)
+        for z in [-.213,-.127,-.041,.045]:
+            b(0,.172,z,.244,.145,.017,paint)
+    else:
+        b(0,.16,-.075,.23,.12,.34,paint)
+        b(0,.226,-.075,.24,.017,.35,TITANIUM)
+    for x in [-.125,.125]:
+        if truck:
+            b(x,.185,.092,.03,.127,.03,TITANIUM)
+            for z in [-.18,-.075,.165]:
+                b(x,.119,z,.057,.014,.088,paint)
+        else:
+            for i in range(6):
+                b(x,.16,-.23+.062*i,.013,.145,.013,TITANIUM)
+        for z in [-.18,-.075,.165]:
+            p.add(cyl(.055,.055,.05,at(x,.055,z,rz=math.pi/2),segs=12,bevel=.003),BAND)
+            p.add(cyl(.031,.031,.053,at(x,.055,z,rz=math.pi/2),segs=10,bevel=.003),TITANIUM)
+    if truck:
+        b(0,.15,.18,.26,.115,.15,paint)
+        b(0,.216,.18,.245,.07,.129,CHIP)
+        b(0,.258,.18,.26,.02,.15,TITANIUM)
+        b(0,.145,.258,.098,.045,.013,BEAM_DARK)
+        for x in [-.089,.089]:
+            b(x,.14,.258,.043,.018,.012,NEON)
+        b(0,.276,.18,.065,.021,.045,BEAM_DARK)
+    else:
+        b(0,.16,.173,.23,.12,.15,paint)
+        b(0,.226,.173,.24,.017,.15,TITANIUM)
+        for x in (-.13,.13):
+            for z in (-.177,-.06,.06,.177):
+                p.add(box(.013,.18,.018,at(x,.157,z,rx=math.copysign(.65,z)),bevel=0),TITANIUM)
+            b(x,.115,0,.022,.044,.083,COPPER)
+        for z in (-.249,.249):
+            for x in (-.057,.057):
+                b(x,.16,z,.012,.123,.012,TITANIUM)
+                b(x,.2,z,.046,.011,.015,NEON)
+    return p.build("item_hauler" if truck else "item_boxcar",.04,rays=8)

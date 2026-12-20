@@ -96,7 +96,15 @@ export const PHASES: readonly PhaseDef[] = [
       o("fission", "Fisión operativa", "Un Reactor de 3 MW trabajando refrigerado por agua"),
       o("integrated", "Red integrada", "Una ruta de Drones y una línea de Tren activas a la vez"),
     ],
-    cargo: { orbital_module: 50, propulsion_core: 25, heavy_frame: 60, quantum_cpu: 40 },
+    // The launch itself burns turbofuel and flies on composite: no orbit without a refinery (G11).
+    cargo: {
+      orbital_module: 50,
+      propulsion_core: 25,
+      heavy_frame: 60,
+      quantum_cpu: 40,
+      packed_turbofuel: 40,
+      composite: 40,
+    },
   },
 ];
 

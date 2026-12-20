@@ -4,9 +4,11 @@ import { diagnosis } from "../../shared/control/status";
 import { MACHINES } from "../../shared/data/machines";
 import { RECIPE_BY_ID } from "../../shared/data/recipes";
 import { t } from "../../shared/i18n/t";
+import { assignment, taskHint } from "../campaign/signal/assignment";
+import { fault, lostPower } from "../campaign/signal/line";
 import type { Session } from "../session/Session";
 import type { WorldScene } from "../world/WorldScene";
-import type { Hint, Node } from "./guide";
+import { type Hint, type Node, tutorial } from "./guide";
 import type { Line } from "./lines";
 
 export function phaseHint(s: Session, ms: Node[]): Hint {
@@ -70,7 +72,31 @@ export function guidance(h: Hint, s: Session) {
   return "";
 }
 
-/** Something worth a remark where the player stands: a gravity anomaly, or a field that changes their weight. */
+export function training(s: Session, ms: Node[], flags: ReadonlySet<string>, crew: boolean) {
+  return tutorial({
+    inv: s.inventory,
+    tech: s.tech,
+    machines: ms,
+    cables: [...s.machines.cableStates()],
+    belts: [...s.belts.states()],
+    queue: s.queue.jobs,
+    moved: flags.has("move"),
+    scanned: flags.has("scan"),
+    visited: flags.has("visit"),
+    crew,
+    wiring: s.wire.midSpan,
+    laying: s.laying.midSpan,
+    placing: s.wire.active ? "cable" : s.laying.active ? "belt" : s.build.item,
+  });
+}
+
+export function crewHint(s: Session) {
+  if (s.campaign.phase === 1 && assignment.has(s)) {
+    const item = assignment.get(s);
+    if (item === "ferrite_ingot" && !s.tech.unlocked.includes("logistics")) return;
+    return taskHint(item, s.inventory, [...s.machines.footprints()]);
+  }
+}
 export function discovery(s: Session, scene: WorldScene): Hint | undefined {
   const { x, z } = s.player.pos;
   if (scene.world.anomalies.at(x, z)) return { line: "anomaly", action: t("auraDo.anomaly") };
@@ -85,11 +111,16 @@ export function warning(s: Session, scene: WorldScene, m: Node | null): Hint | u
   const p = s.interaction.prompt;
   if ((s.build.active || s.laying.active || s.wire.active) && p?.key === "✕") return { line: "bad", action: p.label };
   if (m && !m.working && !s.hotbar.placingItem) {
+    if (s.campaign.phase === 1 && !s.tech.sandbox) {
+      const outage = lostPower(m, s.machines.footprints(), s.machines.cableStates());
+      if (outage) return outage;
+    }
     const why = diagnosis(m);
     if (!why || why === t("status.noDemand") || ["logic_sensor", "power_switch", "sign_panel"].includes(m.type)) return;
     const line: Line = why === t("status.noPower") ? "power" : why === t("status.noFuel") ? "fuel" : "idle";
     return { line, action: t("auraDo.check", { name: MACHINES[m.type].name, why }), target: { machine: m } };
   }
+  if (!m && !s.hotbar.placingItem && fault.has(s)) return fault.get(s);
   if (Object.values(s.inventory).some((n) => n >= 999)) return { line: "full", action: t("auraDo.full") };
 }
 

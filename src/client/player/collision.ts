@@ -10,7 +10,15 @@ function over(c: CylinderCollider, x: number, z: number, share: number) {
   const dx = x - c.x;
   const dz = z - c.z;
   const b = c.box;
-  if (!b) return Math.hypot(dx, dz) < c.radius * share;
+  if (!b) {
+    const radius = Math.hypot(dx, dz);
+    const gap = c.stairwell;
+    if (gap && radius > gap.inner) {
+      const theta = gap.end - Math.atan2(dx, dz);
+      if (theta - Math.floor(theta / (2 * Math.PI)) * 2 * Math.PI < gap.arc) return false;
+    }
+    return radius < c.radius * (c.full ? 1 : share);
+  }
   const [hx, hz] = c.full ? [b.hx + 0.02, b.hz + 0.02] : [b.hx * share, b.hz * share];
   return Math.abs(dx * b.cos - dz * b.sin) < hx && Math.abs(dx * b.sin + dz * b.cos) < hz;
 }
@@ -82,7 +90,7 @@ export function accelerate(vel: THREE.Vector3, wish: THREE.Vector3, maxSpeed: nu
 export function standingTop(near: Iterable<CylinderCollider>, pos: THREE.Vector3): number {
   let top = -Infinity;
   for (const c of near) {
-    if (!over(c, pos.x, pos.z, 0.9)) continue;
+    if (c.ladder || !over(c, pos.x, pos.z, 0.9)) continue;
     const t = topAt(c, pos.x, pos.z);
     if (pos.y >= t - 0.45) top = Math.max(top, t);
   }
@@ -103,6 +111,7 @@ export function pushOutOfCylinders(
   const r = PLAYER.RADIUS;
   let boarding = false;
   for (const c of near) {
+    if (c.tread || c.ladder) continue;
     const top = topAt(c, pos.x, pos.z); // up a ramp, only the slope just ahead counts
     const bottom = c.ramp?.depth === undefined ? c.bottom : top - c.ramp.depth;
     if (pos.y >= top - 0.05 || pos.y + height <= bottom) continue;

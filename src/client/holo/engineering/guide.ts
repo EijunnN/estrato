@@ -27,17 +27,18 @@ function flow({ ui, time }: HoloContext, items: ItemId[], left: number, y: numbe
 function electricity(c: HoloContext) {
   const { ui, sel, tech } = c;
   const m = sourceAt(sel.source);
+  const step = Math.floor(550 / sources.length);
   sources.forEach((s, i) => {
-    const y = 104 + i * 61,
+    const y = 104 + i * step,
       active = m === s;
-    const hot = ui.region(`source:${i}`, 342, y, 292, 56);
-    ui.fill(342, y, 292, 56, active ? "#124456" : hot ? "#103443" : "#071d2b");
-    ui.fill(342, y, 3, 56, active ? C.cyan : C.faint);
-    ui.itemIcon(s.item, 352, y + 5, 46);
-    ui.text(s.name, 406, y + 18, { size: 16, bold: true, maxW: 218 });
-    ui.text(power(s.outputKW), 406, y + 40, { size: 15, color: C.ok, bold: true });
+    const hot = ui.region(`source:${i}`, 342, y, 292, step - 2);
+    ui.fill(342, y, 292, step - 2, active ? "#124456" : hot ? "#103443" : "#071d2b");
+    ui.fill(342, y, 3, step - 2, active ? C.cyan : C.faint);
+    ui.itemIcon(s.item, 352, y + 2, step - 6);
+    ui.text(s.name, 398, y + 12, { size: 16, bold: true, maxW: 218 });
+    ui.text(power(s.outputKW), 398, y + 30, { size: 15, color: C.ok, bold: true });
     const lock = planFor(s.item)?.tech;
-    ui.text(lock && !techDone(tech, lock) ? t("holoPages.locked") : t("engineering.available"), 624, y + 40, {
+    ui.text(lock && !techDone(tech, lock) ? t("holoPages.locked") : t("engineering.available"), 624, y + 30, {
       size: 11,
       color: lock && !techDone(tech, lock) ? C.amber : C.dim,
       align: "right",
@@ -83,10 +84,10 @@ export function needs(c: HoloContext, index: number) {
   ui.fill(22, 90, 1236, 572, "rgba(3,16,26,.97)");
   ui.text(t("engineering.questions"), 38, 116, { size: 15, color: C.cyan, bold: true });
   questions.forEach((key, i) => {
-    const y = 140 + i * 50;
-    const hot = ui.region(`need:${i}`, 32, y, 296, 46);
-    ui.fill(32, y, 296, 46, i === index ? "#174559" : hot ? "#133142" : "#081f2d");
-    ui.text(t(key), 44, y + 23, { size: 16, maxW: 272, bold: true, color: i === index ? C.cyan : C.text });
+    const y = 136 + i * 45;
+    const hot = ui.region(`need:${i}`, 32, y, 296, 41);
+    ui.fill(32, y, 296, 41, i === index ? "#174559" : hot ? "#133142" : "#081f2d");
+    ui.text(t(key), 44, y + 21, { size: 16, maxW: 272, bold: true, color: i === index ? C.cyan : C.text });
   });
   ui.button("manual", t("engineering.manual"), 32, 550, 296, 44, true, C.amber, 15);
   ui.button("lookup", t("holoGuide.gLookup"), 32, 604, 296, 44, true, C.cyan, 14);
@@ -113,8 +114,8 @@ export function needs(c: HoloContext, index: number) {
   const link = index === 5 ? "drone_port" : index === 6 ? "pump2" : items.at(-1)!;
   ui.button(`codex:${link}`, `${ITEMS[link].name} ›`, 718, 598, 222, 46, true, C.cyan, 15);
   ui.button(
-    index === 1 ? "codex:pump" : "electricity",
-    index === 1 ? t("engineering.pump") : t("engineering.electricity"),
+    index === 8 ? "codex:extractor3" : index === 1 ? "codex:pump" : "electricity",
+    index === 8 ? ITEMS.extractor3.name : index === 1 ? t("engineering.pump") : t("engineering.electricity"),
     956,
     598,
     248,

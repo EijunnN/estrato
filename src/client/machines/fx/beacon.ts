@@ -64,7 +64,8 @@ export class Beacon {
 
   private constructor(type: MachineType, group: THREE.Group) {
     this.sprite.position.y = MACHINES[type].height + 0.55;
-    this.sprite.scale.setScalar(1.5);
+    if (type === "assembler") this.sprite.position.set(2.43, 3.99, 1.44);
+    this.sprite.scale.setScalar(type === "assembler" ? 0.56 : 1.5);
     this.sprite.renderOrder = 2;
     group.add(this.sprite);
   }

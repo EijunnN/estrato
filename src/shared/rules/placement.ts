@@ -11,54 +11,43 @@ import {
   toLocal,
   toWorld,
 } from "../data/structures";
+import { obstructsRoad, roadHit } from "../freight/corridor";
 import { fitsHydro } from "../hydro/tide";
 import { getLocale } from "../i18n/locale";
 import { t } from "../i18n/t";
+import { oilSpot } from "../petro/fields";
 import { isStackable, snapRise, stacksWith } from "../stacking/stacks";
 import { treeInTheWay } from "../world/vegetation";
 import { depositRadius, TOXIC, type WorldGen } from "../world/worldgen";
 import { machineInPiece } from "./structures";
 
-/** A machine already standing (only what placement needs). */
+/** Existing machine, including the endpoint of any road it owns. */
 export interface Footprint {
   type: MachineType;
   x: number;
   z: number;
   node: number | null;
-  /** Set when it stands on a foundation: the slab's top. */
+  id?: number;
+  road?: { to: number };
   y?: number;
 }
-
-/** `y` is set on a foundation (its top), and `rot` too when the query had one: snapped to 45°. */
 export type Placement =
   | { ok: true; x: number; z: number; node: number | null; y?: number; rot?: number }
   | { ok: false; x: number; z: number; reason: string };
-
 export interface PlacementQuery {
   type: MachineType;
   x: number;
   z: number;
-  /** Builder position (reach check; its height picks the floor when there is no `aimY`). */
   from: { x: number; z: number; y?: number };
   machines: Iterable<Footprint>;
-  /** Foundations, ramps and walls: a machine may stand on a foundation. */
   structures?: Iterable<StructureState>;
-  /** Height of the point aimed at, to pick between floors. */
   aimY?: number;
-  /** The turn a machine is built with: on a foundation it snaps to 45° (and the position to 1 m). */
   rot?: number;
-  /** A belt or pipe support raised this far (m, steps of 2) over its ground or foundation (stacking/stacks.ts). */
   rise?: number;
-  /** Trees cut down (by id) no longer block. */
   felled?: (treeId: number) => boolean;
 }
-
-/** How deep the water must be under a floating machine's center (m). */
 export const WATER_DEPTH = 0.35;
-/** A rail pillar over water stands this far above the sea (its column reaches down to the bed): a railway bridge. */
 export const PILLAR_DECK = 2.5;
-
-/** The height a machine stands at: its foundation's top, the water's surface for floating ones (pumps), else the ground. */
 export function machineGroundY(
   m: Pick<Footprint, "type" | "x" | "z" | "y">,
   ground: { height(x: number, z: number): number },
@@ -67,13 +56,19 @@ export function machineGroundY(
   return MACHINES[m.type].onWater ? WORLD.SEA_LEVEL : ground.height(m.x, m.z);
 }
 
-/**
- * Where a machine may stand: extractors snap onto the center of a free deposit;
- * pumps float on water at least WATER_DEPTH deep; gas collectors only in toxic air; everything else must be on dry land not so steep
- * that the buried skirt shows. All within reach, clear of other machines,
- * deposit crusts and tree trunks. Shared so the build ghost shows exactly what the server will accept.
- */
+/** Check the snapped footprint against the road deck and vehicle clearance. */
 export function checkPlacement(world: WorldGen, q: PlacementQuery): Placement {
+  const machines = [...q.machines];
+  const result = place(world, { ...q, machines });
+  if (!result.ok) return result;
+  const { x, z } = result,
+    def = MACHINES[q.type],
+    y = result.y ?? world.height(x, z);
+  if (obstructsRoad(machines, world, (r) => roadHit(r, result, y, y + def.height, def.radius)))
+    return { ok: false, x, z, reason: t("industry.atlasBlocked") };
+  return result;
+}
+function place(world: WorldGen, q: PlacementQuery): Placement {
   const def = MACHINES[q.type];
   let { x, z } = q;
   let node: number | null = null;
@@ -92,11 +87,20 @@ export function checkPlacement(world: WorldGen, q: PlacementQuery): Placement {
     }
     if (node === null) return fail(t("rules.onDepositOnly"));
   }
+  const oil = def.onOil ? oilSpot(world, def.onOil, x, z) : null;
+  if (typeof oil === "string") return fail(oil);
+  if (oil) [x, z] = [oil.x, oil.z];
   if (Math.hypot(x - q.from.x, z - q.from.z) > BUILD_REACH) return fail(t("rules.tooFar"));
   if (def.onToxic && world.toxicity(x, z) < TOXIC.THRESHOLD) return fail(t("rules.onToxicOnly"));
   const floors = q.structures ? [...q.structures] : [];
   const floor =
     def.onDeposit || def.onWater ? null : floorUnder(floors, x, z, q.aimY ?? q.from.y ?? world.height(x, z));
+  if (
+    q.type === "geothermal" &&
+    (floor || [...q.machines].some((m) => m.type === "geothermal" && Math.hypot(m.x - x, m.z - z) < 80))
+  )
+    return fail(t("industry.geoSite"));
+  if (q.type === "grid_socket" && !floor) return fail(t("rules.needFloor"));
   if (floor) return onFloor(world, q, floor, floors, x, z);
   const wet = q.type === "rail_pillar" && world.height(x, z) < WORLD.SEA_LEVEL + 0.2;
   const rise = isStackable(q.type) ? snapRise(q.rise) : 0;
@@ -139,8 +143,6 @@ export function checkPlacement(world: WorldGen, q: PlacementQuery): Placement {
   if (hi - lo > def.radius * 0.9 || center - lo > SKIRT_DEPTH) return fail(t("rules.slopeTooSteep"));
   return rise > 0 ? { ok: true, x, z, node, y } : { ok: true, x, z, node };
 }
-
-/** "Collides with a <piece>": Spanish takes the article and a lowercase name, English the plain name. */
 function hitsPiece(type: StructureType) {
   const name = STRUCTURES[type].name;
   if (getLocale() !== "es") return t("rules.hitsPieceM", { name });
@@ -149,17 +151,14 @@ function hitsPiece(type: StructureType) {
   });
 }
 
-/** True if machine `m` stands where a new `type` at (x, y, z) would (machines on other floors, stacked supports pass). */
+/** Stacked supports and machines on separate floors can share a footprint. */
 function clash(world: WorldGen, m: Footprint, type: MachineType, x: number, y: number, z: number) {
   const dy = machineGroundY(m, world) - y;
   if (Math.abs(dy) >= 3 || stacksWith(type, m.type, dy)) return false;
   return Math.hypot(m.x - x, m.z - z) < MACHINES[type].radius + MACHINES[m.type].radius;
 }
 
-/**
- * A machine on a foundation: no slope, water or tree checks (the slab is flat and clear), on a 1 m grid square to the
- * slab, turned in 45° steps, and wholly over foundations at the same height (it may span several).
- */
+/** Snap to a level deck and require support around the entire perimeter. */
 function onFloor(
   world: WorldGen,
   q: PlacementQuery,
@@ -171,7 +170,9 @@ function onFloor(
   const def = MACHINES[q.type];
   const [lx, lz] = toLocal(floor, ax, az);
   // A machine built by hand (with a turn) snaps; supports and poles laid along a line stay where they were put.
-  const [x, z] = q.rot === undefined ? [ax, az] : toWorld(floor, Math.round(lx), Math.round(lz));
+  const snap = (n: number) =>
+    q.type === "grid_socket" ? Math.max(-3.5, Math.min(3.5, Math.round(n * 2) / 2)) : Math.round(n);
+  const [x, z] = q.rot === undefined ? [ax, az] : toWorld(floor, snap(lx), snap(lz));
   const rot = q.rot === undefined ? undefined : Math.round(q.rot / (Math.PI / 4)) * (Math.PI / 4);
   const fail = (reason: string): Placement => ({ ok: false, x, z, reason });
   if (floor.type === "ramp") return fail(t("rules.noBuildOnRamp"));

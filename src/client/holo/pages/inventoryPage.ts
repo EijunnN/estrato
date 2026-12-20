@@ -162,7 +162,9 @@ function card({ ui, inventory, gear, sel }: HoloContext, item: ItemId) {
   } else if (tierOf(item)) {
     label(ui, t("holoPagesMore.laying"), 656, 420);
     const tier = tierOf(item) ?? 1;
-    const note = tier === 2 ? t("holoPagesMore.beltNote2") : tier === 3 ? t("holoPagesMore.beltNote3") : "";
+    const rates = ["", "", "", "", "Mk3 · 360/min", "Mk4 · 600/min", "Mk5 · 900/min"];
+    const speed = rates[tier] ?? "";
+    const note = tier === 2 ? t("holoPagesMore.beltNote2") : tier === 3 ? t("holoPagesMore.beltNote3") : speed;
     const text = t("holoPagesMore.beltHelp", { m: BELT.METERS_PER_ITEM, span: BELT.MAX_SPAN, note });
     ui.wrap(text, 658, 454, 580, 26, { size: 17 });
     ui.button("lay", n > 0 ? t("holoPagesMore.layBelt") : t("holoPagesMore.noBelt"), 656, 530, 300, 52, n > 0);

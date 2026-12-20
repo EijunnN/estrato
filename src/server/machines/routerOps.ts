@@ -41,3 +41,15 @@ export function toggleStandby(m: MachineState): true {
   if (!m.standby) delete m.standby;
   return true;
 }
+
+/** `count` from the network: a positive whole number, else "all of it"; never more than `max`. */
+export const amount = (count: unknown, max: number) =>
+  typeof count === "number" && Number.isInteger(count) && count > 0 ? Math.min(count, max) : max;
+/** What a "machine" message may carry besides the op (all of it unchecked, from the network). */
+export interface UseArgs {
+  item?: unknown;
+  count?: unknown;
+  recipe?: unknown;
+  port?: unknown;
+  rule?: unknown;
+}

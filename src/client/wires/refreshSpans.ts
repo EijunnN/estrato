@@ -11,6 +11,7 @@ interface SpanView {
   mesh: Mesh | null;
   zip?: ZipCable;
   radius?: number;
+  recessed?: boolean;
 }
 
 /** Keep the same mesh (selection) and zip object (active riders) on each rebuild. */
@@ -23,17 +24,20 @@ export function refreshSpans(
 ) {
   const slabs = changed.filter((s) => s.type === "foundation" || s.type === "grav_foundation");
   const updates = sites?.changed.splice(0) ?? [];
-  if (!slabs.length && !updates.length) return;
-  for (const { mesh, zip, radius } of cables) {
+  const rebuild = changed.length > 0;
+  if (!rebuild && !updates.length) return;
+  for (const { mesh, zip, radius, recessed } of cables) {
     if (
       !mesh ||
       !zip ||
-      (!slabs.some((s) => nearSpan(zip.pa, zip.pb, s)) && !updates.some((s) => crosses(zip.pa, zip.pb, s)))
+      (!(recessed && rebuild) &&
+        !slabs.some((s) => nearSpan(zip.pa, zip.pb, s)) &&
+        !updates.some((s) => crosses(zip.pa, zip.pb, s)))
     )
       continue;
     const a = new Vector3().copy(zip.pa),
       b = new Vector3().copy(zip.pb);
-    const next = hangCable(a, b, radius ?? 0.03, ground, floors, sites);
+    const next = hangCable(a, b, radius ?? 0.03, ground, floors, sites, recessed);
     zip.profile = next.profile;
     mesh.geometry.dispose();
     mesh.geometry = next.geometry;

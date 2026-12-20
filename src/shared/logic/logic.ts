@@ -2,6 +2,7 @@ import { type ItemId, isItemId } from "../data/items";
 import { MACHINES, type MachineType } from "../data/machines";
 import { t } from "../i18n/t";
 import type { MachineState } from "../net/protocol";
+import { isBigTank } from "../petro/types";
 import { isStore } from "../storage/types";
 import type { Cmp, LogicCfg } from "./fields";
 
@@ -53,7 +54,7 @@ export const sanitizeText = (raw: unknown): string =>
 
 /** Machines a sensor or a sign can read. */
 export const readable = (m: Pick<MachineState, "type">) =>
-  isStore(m.type) || m.type === "fluid_tank" || m.type === "battery";
+  isStore(m.type) || isBigTank(m.type) || m.type === "fluid_tank" || m.type === "battery" || m.type === "battery_bank";
 
 /** The batteries of a power network, together (MJ). */
 export interface GridCharge {
@@ -68,7 +69,7 @@ export function contentOf(m: MachineState, item: ItemId | null): [held: number, 
     const all = Object.values(m.items).reduce((n, v) => n + (v ?? 0), 0);
     return [item ? (m.items[item] ?? 0) : all, def.capacity];
   }
-  if (m.type === "fluid_tank") return [m.water, def.tank];
+  if (isBigTank(m.type) || m.type === "fluid_tank") return [m.water, def.tank];
   return [m.charge ?? 0, def.capacity];
 }
 
@@ -85,10 +86,17 @@ export const holds = (cfg: Pick<LogicCfg, "cmp" | "value">, v: number) =>
 
 /** The unit a reading is in. */
 export const unitOf = (cfg: Pick<LogicCfg, "pct">, target?: Pick<MachineState, "type">) =>
-  cfg.pct ? "%" : target?.type === "fluid_tank" ? "L" : target && isStore(target.type) ? "u" : "MJ";
+  cfg.pct
+    ? "%"
+    : target && (isBigTank(target.type) || target.type === "fluid_tank")
+      ? "L"
+      : target && isStore(target.type)
+        ? "u"
+        : "MJ";
 
 /** "Batería < 30 %", "Red eléctrica > 50 MJ": a sensor's condition in words. */
 export function describe(cfg: LogicCfg, target: Pick<MachineState, "type"> | undefined, itemName?: string): string {
+  if (cfg.metric && target && isBigTank(target.type)) return t("petro.followAlarm");
   const what = target
     ? cfg.item && isStore(target.type)
       ? itemName

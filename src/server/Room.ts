@@ -111,6 +111,7 @@ export class Room {
     this.players.delete(ws.data.playerId);
     this.out.deafen(ws);
     if (!p.joined) return;
+    this.campaign.crew.leave(p.info.id);
     this.orbit.leave(p);
     this.rovers.leave(p);
     if (!isEphemeral(p.ownerKey)) for (const kept of [this.inventories, this.gear, this.spawns]) kept.park(p);
@@ -154,10 +155,8 @@ export class Room {
     const spawn = this.gate.letIn(p, msg, this.parts(), lobby);
     if (spawn === false) return;
     p.joined = true;
-    this.send(
-      p,
-      welcome(p, this.parts(), this.players.values(), this.name, this.seed, this.now(), spawn, this.chat.history()),
-    );
+    const history = this.chat.history();
+    this.send(p, welcome(p, this.parts(), this.players.values(), this.name, this.seed, this.now(), spawn, history));
     this.campaign.greet(p);
     this.broadcast({ t: "join", player: p.info });
     this.out.listen(p); // after the join event: the joining player doesn't get their own

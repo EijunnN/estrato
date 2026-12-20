@@ -190,10 +190,11 @@ def render(directory, parts):
         place(parts[name], at(x, 0, z), mat)
     for z in (16.0, 17.2):
         place(parts["support_body"], at(4.0, 0, z), mat)
-    place(parts["splitter_body"], at(-6.0, 0, 13.0), mat)
+    for name in ("splitter_body", "splitter_rotor"):
+        place(parts[name], at(-6.0, 0, 13.0), mat)
     place(parts["merger_body"], at(-6.0, 0, 18.0), mat)
     ax, az = ASSEMBLER
-    for name in ("assembler_body", "assembler_lamp", "assembler_screen"):
+    for name in (k for k in parts if k.startswith("assembler_") and k not in ("assembler_press", "assembler_glass")):
         place(parts[name], at(ax, 0, az), mat)
     place(parts["assembler_press"], at(ax, -0.15, az), mat)  # mid-strike
     px, pz = PUMP
@@ -207,7 +208,7 @@ def render(directory, parts):
     for x, z in ((-12.5, -11.2), (-12.5, -6.0)):
         place(parts["pipe_support_body"], at(x, 0, z), mat)
     nx, nz = NEXUS
-    for name in ("nexus_body", "nexus_lamp", "nexus_screen"):
+    for name in ("nexus_body", "nexus_lamp", "nexus_screen", "nexus_crystal", "nexus_flux"):
         place(parts[name], at(nx, 0, nz), mat)
     place(parts["nexus_ring"], at(nx, 0, nz, ry=0.3), mat)
     place(parts["smart_splitter_body"], at(14.0, 0, 24.0), mat)

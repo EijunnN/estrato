@@ -28,13 +28,13 @@ export type { RoomParts } from "./roomParts";
  * with players' things keyed by operator key instead of name. v21 adds hall modules to the same structure tuples, v22
  * shared blueprints, v23 rovers, v24 the autonomous frontier: capsules worked on or open (`capsules`), alternative
  * recipes unlocked (`alts`), robot jobs, personal requests and cargo in the air (`robots`), reactors' waste, logic
- * pieces' settings and roboports' bots (machine fields). Older saves still load (missing fields start empty: no belts, pipes, gear or pieces, no research done; plain belts, splitter outputs open to any
+ * pieces' settings and roboports' bots (machine fields), v25 the petrochemical industry (`fluids`, valves, tank locks, wells' `rich`, tank wagons, one more industrial project), v26 continental logistics (roads, station upgrades, extended trains and Atlas). Older saves still load (missing fields start empty: no belts, pipes, gear or pieces, no research done; plain belts, splitter outputs open to any
  * item, lifts going up; the morning, nothing on the back, empty batteries; no drones flying; nothing paused, empty
  * hands; no track, no trains; pipes and tanks work out their fluid on the first tick; every belt and pipe a curve; the campaign
  * at phase 1, its objectives checked against the room on the first tick; every core still in the world, no machine
  * overclocked; supports on the ground or a foundation, every lift one floor high; every player back by the origin; public, no password, things by name until their operator claims them).
  */
-export const SAVE_VERSION = 24;
+export const SAVE_VERSION = 26;
 /** Every version this server reads: 1 to SAVE_VERSION. */
 export const LOADABLE_VERSIONS: readonly number[] = Array.from({ length: SAVE_VERSION }, (_, i) => i + 1);
 /** Where a room keeps its save: SQLite on the server (RoomStore), the browser's storage for a local room. */
@@ -186,7 +186,7 @@ export function restoreRoom(r: RoomParts, s: RoomSave, now: number) {
   r.tech.load(s.tech);
   const campaign = sanitizeCampaign(s.campaign);
   const past = r.tech.state.sandbox ? 0 : campaign.phase - Number(!campaign.completed);
-  r.machines.industry.load(s.industry, past);
+  r.machines.industry.load(s.industry, past, s.v);
   r.campaign.load(s.campaign);
   r.cores.load(s.cores);
   r.structures.load(s.structures ?? [], s.next.structure ?? 1);

@@ -5,6 +5,7 @@ export const rules: Messages<typeof es> = {
   pickOtherMachine: "Pick another machine",
   noPower: "{name}: needs no power",
   wireNeedsSource: "Wire the machine to a pole or a generator",
+  pipeOccupied: "Port unavailable · Choose a free port",
   alreadyLinked: "Already connected",
   maxCables: "{name}: already has {max} {max|cable|cables} (max)",
   tooFarSpan: "Too far: {m} m (max {max} m)",

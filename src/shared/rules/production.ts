@@ -5,6 +5,7 @@ import { manufactureRecipe } from "../data/production/manufacturing";
 import { refineInputs, refineRecipe } from "../data/production/refining";
 import { smeltRecipe } from "../data/production/smelting";
 import { forgeRecipe, SYNTHESIS } from "../gravity/forge";
+import { isMill, milling, millTypes } from "../mills/cycles";
 import type { Inventory, MachineState } from "../net/protocol";
 import { isLab, LABS } from "../physics/catalog";
 import { cycles } from "../physics/cycles";
@@ -31,6 +32,7 @@ type Producer = Pick<MachineState, "type" | "recipe" | "input" | "output" | "wat
 
 /** Machines that run a recipe: what comes in waits in `input`, what they make in `output`. */
 export const MAKERS: ReadonlySet<MachineType> = new Set<MachineType>([
+  ...millTypes,
   ...(Object.keys(LABS) as MachineType[]),
   "smelter",
   "assembler",
@@ -45,6 +47,7 @@ export const perIngredient = (type: MachineType) => MAKERS.has(type) && type !==
 
 /** The cycle of the recipe `m` runs, if it runs one. */
 export function cycleOf(m: Pick<MachineState, "type" | "recipe">): Cycle | undefined {
+  if (isMill(m.type)) return milling[m.type];
   if (isLab(m.type)) return cycles[m.type];
   if (m.type === "graviton_synth") return SYNTHESIS;
   if (m.type === "field_forge") return forgeRecipe(m.recipe);

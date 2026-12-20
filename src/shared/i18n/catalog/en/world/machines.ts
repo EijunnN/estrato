@@ -1,7 +1,22 @@
 import type { MachineType } from "../../../../data/catalog/machineDef";
+import { GRID_NAMES } from "../../../../grid/catalog";
+import { EN_PETRO_MACHINES } from "../petro";
 
 /** Machine names: the same as their kit item's, plus the two stands placed while laying belt and pipe. */
 export const EN_MACHINES: Record<MachineType, { name: string }> = {
+  ...GRID_NAMES,
+  ...EN_PETRO_MACHINES,
+  excavator: { name: "Industrial excavator" },
+  extractor2: { name: "Extractor Mk.2" },
+  extractor3: { name: "Extractor Mk.3" },
+  crusher: { name: "Industrial crusher" },
+  rolling_mill: { name: "Rolling mill" },
+  wire_mill: { name: "Wire mill" },
+  foundry: { name: "Advanced foundry" },
+  mixer: { name: "Industrial mixer" },
+  concrete_plant: { name: "Concrete plant" },
+  press: { name: "Hydraulic press" },
+  chip_fab: { name: "Electronics fab" },
   extractor: { name: "Extractor" },
   generator: { name: "Combustion Generator" },
   pole: { name: "Power Pole" },

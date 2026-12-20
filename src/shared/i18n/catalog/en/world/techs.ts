@@ -1,4 +1,5 @@
 import type { TechId } from "../../../../data/tech";
+import { EN_PETRO_TECHS } from "../petro/techs";
 
 interface TechText {
   name: string;
@@ -8,6 +9,7 @@ interface TechText {
 
 /** Technology names, descriptions and the milestone note of the phase-gate technology. */
 export const EN_TECHS: Record<TechId, TechText> = {
+  ...EN_PETRO_TECHS,
   logistics: {
     name: "Basic Logistics",
     description: "Storage and conveyor belts: ore travels from machine to machine on its own.",

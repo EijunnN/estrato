@@ -102,7 +102,7 @@ test("SQLite · v1–v21 start empty, v22 shares, replaces and deletes", () => {
     r.send(a, { t: "bp_save", bp: block });
     r.room.save();
     r.room.dispose();
-    expect(db.load(name)?.v).toBe(24);
+    expect(db.load(name)?.v).toBe(26);
     const other = createRoom(name, db),
       b = other.join("Leo");
     expect(b.last("welcome")?.blueprints).toEqual([block]);

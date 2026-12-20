@@ -4,6 +4,7 @@ import { portSummary } from "../../../shared/data/ports";
 import { ASSEMBLING } from "../../../shared/data/production/assembling";
 import { SMELTING } from "../../../shared/data/production/smelting";
 import { t } from "../../../shared/i18n/t";
+import { drillsOre } from "../../../shared/mills/cycles";
 
 import { fuelsFor } from "../../../shared/refining/machines";
 import { isStore } from "../../../shared/storage/types";
@@ -15,6 +16,7 @@ export function stats(id: ItemId): Array<[string, string]> {
   if (fuel) return [[t("holoPagesMore.statBurn"), `${fuel} MJ`]];
   if (!type) return [];
   const m = MACHINES[type];
+  if (type === "geothermal") return [[t("holoPagesMore.statPower"), "600–2400 kW"]];
   if (type === "hydro" || type === "solar")
     return [[t("holoPagesMore.statPower"), `${type === "hydro" ? 180 : 0}–${m.outputKW} kW`]];
   if (type === "beam_receiver") return [[t("holoPagesMore.statPower"), `${m.outputKW / 1000} MW`]];
@@ -31,7 +33,7 @@ export function stats(id: ItemId): Array<[string, string]> {
         ? [t("holoPagesMore.statWater"), t("holoPagesMore.waterRate", { n: m.rate * 60 })]
         : [t("holoPagesMore.statTank"), `${m.capacity} u.`],
     ];
-  if (type === "extractor" || type.startsWith("pump")) {
+  if (drillsOre(type) || type.startsWith("pump")) {
     const pump = type.startsWith("pump");
     return [
       [t("holoPagesMore.statDraw"), `${m.drawKW} kW`],

@@ -1,3 +1,4 @@
+import { networkPage } from "../../petro/networkPage";
 import { blueprintPage } from "../blueprints/blueprintPage";
 import { guidePage } from "../guide/guidePage";
 import { mapPage } from "../map/mapPage";
@@ -18,6 +19,7 @@ export const PAGES: Record<PageId, Page> = {
   guide: guidePage,
   blueprints: blueprintPage,
   machine: machinePage,
+  network: networkPage,
 };
 
 /** What the menu shows the first time it opens. */

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { type Grade, limit, pipeItem, pipeRadius } from "../../shared/hydraulics/lines";
+import { type Grade, limit, outlets, pipeItem, pipeRadius } from "../../shared/hydraulics/lines";
 import { t } from "../../shared/i18n/t";
 import type { Inventory, MachineState, PipeState } from "../../shared/net/protocol";
 import { fluidLookup } from "../../shared/refining/fluidNet";
@@ -20,7 +20,8 @@ import { groundAim } from "../world/groundAim";
 import type { Ground } from "../world/streaming/Ground";
 import type { Pipes } from "./Pipes";
 import { pipePrompt, pipeSupportTarget, stacksPipe, startPipePrompt, type PipeTarget as Target } from "./pipeTargets";
-import { upgradeLabel } from "./upgrade";
+import { PortAim } from "./ports/PortAim";
+import { takeUp } from "./ports/takeUp";
 
 const OK = new THREE.Color("#5dc8ff");
 const BAD = new THREE.Color("#ff5040");
@@ -30,6 +31,8 @@ export class PipeMode {
   active = false;
   prompt: InteractPrompt | null = null;
   readonly group = new THREE.Group();
+  private readonly ports = new PortAim();
+  private aSlot?: number;
   private from: number | null = null;
   get midSpan() {
     return this.from !== null;
@@ -57,23 +60,27 @@ export class PipeMode {
   ) {
     this.preview.frustumCulled = false;
     this.preview.visible = false;
-    this.group.add(this.preview);
+    this.group.add(this.preview, this.ports.group);
   }
   grade: Grade = 1;
   start(from: number | null = null, grade: Grade = 1) {
     this.grade = grade;
     this.active = true;
     this.from = from;
+    this.aSlot = undefined;
   }
   stop() {
     this.active = false;
+    this.ports.group.visible = false;
     this.from = null;
     this.prompt = null;
     this.preview.visible = false;
     this.showGhost(false);
   }
   piped(end?: number) {
-    if (this.active && end !== undefined) this.from = end;
+    if (!this.active || end === undefined) return;
+    const m = this.machines.placed.get(end)?.state;
+    this.start(m && outlets(m.type).length > 1 ? null : end, this.grade);
   }
   update(input: Input, dt: number) {
     if (!this.active) return;
@@ -86,46 +93,55 @@ export class PipeMode {
     this.time += dt;
     this.camera.getWorldPosition(this.o);
     this.camera.getWorldDirection(this.d);
-    const aimed = this.machines.aim(this.o, this.d, PICK_REACH);
+    const list = [...this.pipes.states()];
+    this.ports.group.visible = true;
+    const { aimed, slot, busy } = this.ports.update(this.world, this.machines, this.o, this.d, PICK_REACH, list);
     const inv = this.inventory();
     const subtitle = `Mk.${this.grade} · ${limit(this.grade) * 60} L/min`;
     const from = this.from === null ? undefined : this.machines.placed.get(this.from)?.state;
     if (!from) {
       this.from = null;
       this.draw(null, null);
-      if (this.takeUp(input)) return;
+      if (slot === undefined && takeUp(this, input, this.pipes.aim(this.o, this.d, 8), this.net)) return;
+      if (busy) {
+        this.prompt = { key: "✕", label: t("rules.pipeOccupied") };
+        return;
+      }
       const { prompt, ok } = startPipePrompt(aimed, inv[pipeItem(this.grade)] ?? 0);
       this.prompt = { ...prompt, subtitle };
       if (aimed && ok && input.pressed("primary")) {
         this.from = aimed.id;
+        this.aSlot = slot;
         this.audio.ui("click");
       }
       return;
     }
-    const list = [...this.pipes.states()];
+
     let target: Target | null = null;
-    const fluid = this.fluids(list);
     const on = stacksPipe(aimed, from, list, this.height.rise) ? aimed : null;
     if (aimed && aimed.id !== from.id && !on)
       target = {
         kind: "machine",
         id: aimed.id,
-        check: checkPipe(this.world, from, aimed, list, inv, 0, fluid, this.style, this.grade),
+        check: checkPipe(this.world, from, aimed, list, inv, 0, this.fluids(list), this.style, this.grade, {
+          aSlot: this.aSlot,
+          bSlot: slot,
+        }),
       };
     else if (!aimed || on) target = this.supportTarget(from, list, inv, on);
     const ahead = [this.o.x + this.d.x * 5, this.o.z + this.d.z * 5] as const;
-    const loose = target?.check.path ?? pipeTo(from, this.world, ahead[0], ahead[1], this.style);
+    const loose = target?.check.path ?? pipeTo(from, this.world, ahead[0], ahead[1], this.style, this.aSlot);
     this.draw(target, loose);
     this.prompt = pipePrompt(from.type, target, inv[pipeItem(this.grade)] ?? 0, this.style);
     this.prompt.subtitle = subtitle;
     if (!input.pressed("primary") || !target) return;
     this.audio.ui(target.check.ok ? "click" : "error");
     if (!target.check.ok) return;
-    const style = this.style;
-    if (target.kind === "machine") this.net.send({ t: "pipe", a: from.id, b: target.id, grade: this.grade, style });
+    const info = { style: this.style, grade: this.grade, ...target.check.slots };
+    if (target.kind === "machine") this.net.send({ t: "pipe", a: from.id, b: target.id, ...info });
     else {
       const lift = target.on !== undefined ? { on: target.on } : target.rise > 0 ? { rise: target.rise } : {};
-      this.net.send({ t: "pipeSupport", from: from.id, x: target.x, z: target.z, grade: this.grade, style, ...lift });
+      this.net.send({ t: "pipeSupport", from: from.id, x: target.x, z: target.z, ...info, ...lift });
     }
   }
   private fluids(list: Parameters<typeof checkPipe>[3]) {
@@ -137,28 +153,8 @@ export class PipeMode {
     const machines = this.machines.footprints();
     const ctx = { world: this.world, player: this.player.pos, machines, floors, felled: this.felled };
     const lift = { rise: this.height.rise, on };
-    return pipeSupportTarget(
-      from,
-      at,
-      [...list],
-      inv,
-      this.style,
-      { ...ctx, fluid: this.fluids(list) },
-      lift,
-      this.grade,
-    );
-  }
-  private takeUp(input: Input): boolean {
-    const p = this.pipes.aim(this.o, this.d, 8);
-    if (!p) return false;
-    const upgrade = this.grade > (p.grade ?? 1);
-    const label = upgrade
-      ? upgradeLabel(p, this.grade)
-      : `Mk.${p.grade ?? 1} · ${Math.round(p.flow * 60)}/${limit(p.grade) * 60} L/min · ${t("fieldMore.ppRemove", { n: p.cost })}`;
-    this.prompt = { key: upgrade ? t("fieldUi.keyClick") : "E", label };
-    if (upgrade && input.pressed("primary")) this.net.send({ t: "upgradePipe", pipe: p.id, grade: this.grade });
-    if (input.pressed("interact")) this.net.send({ t: "unpipe", pipe: p.id });
-    return true;
+    const ground = { ...ctx, fluid: this.fluids(list) };
+    return pipeSupportTarget(from, at, list, inv, this.style, ground, lift, this.grade, this.aSlot);
   }
   private draw(target: Target | null, path: BeltPath | null) {
     this.material.uniforms.uColor!.value.copy(!target || target.check.ok ? OK : BAD);

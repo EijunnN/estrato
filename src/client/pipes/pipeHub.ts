@@ -13,8 +13,12 @@ let hub: THREE.BufferGeometry | null = null;
  * center, so the thick pipes (pipeGeometry.ts PIPE_R) plug into a drum wider than they are, flange on its face.
  */
 export function pipeHubGeometry(): THREE.BufferGeometry {
-  if (hub) return hub;
-  const g = machineGeometry("pipe_support_body").clone();
+  hub ??= growPipeHub(machineGeometry("pipe_support_body"));
+  return hub;
+}
+
+export function growPipeHub(source: THREE.BufferGeometry): THREE.BufferGeometry {
+  const g = source.clone();
   const pos = g.getAttribute("position");
   for (let i = 0; i < pos.count; i++) {
     const y = pos.getY(i);
@@ -22,8 +26,11 @@ export function pipeHubGeometry(): THREE.BufferGeometry {
     pos.setXYZ(i, pos.getX(i) * GROW, HUB_Y + (y - HUB_Y) * GROW, pos.getZ(i) * GROW);
   }
   pos.needsUpdate = true;
+  // GLB normals are normalized Int8. Accumulating tiny bevel faces into those
+  // bytes rounds them to zero. Let Three allocate a fresh Float32 attribute.
+  g.deleteAttribute("normal");
   g.computeVertexNormals();
   g.computeBoundingSphere();
-  hub = g;
+  g.computeBoundingBox();
   return g;
 }

@@ -2,11 +2,13 @@ import * as THREE from "three";
 import { ITEMS } from "../../shared/data/items";
 import { RESOURCE_NODES, type ResourceNodeType } from "../../shared/data/resources";
 import { t } from "../../shared/i18n/t";
+import { seam, seams } from "../../shared/mills/cycles";
 import type { ResourceNodeSpawn } from "../../shared/world/deposits";
 import type { WorldGen } from "../../shared/world/worldgen";
 import type { Audio } from "../audio/Audio";
 import type { Input } from "../core/Input";
 import { disposeSprite, textSprite } from "../render/textSprite";
+import { columnGeo, type Found, glow, ringGeo, waveGeo } from "./markers";
 
 /** How far the pulse reaches (m), how many deposits it shows and for how long (s). */
 const RANGE = 320;
@@ -16,7 +18,8 @@ const LIFE = 10;
 const SWEEP = 220;
 /** Holding V this long (s) switches the resource instead of pulsing. */
 const HOLD = 0.4;
-const TYPES: ResourceNodeType[] = ["ferrite", "coal", "copper", "titanium", "uranium"];
+type ScanType = ResourceNodeType | (typeof seams)[number];
+const TYPES: ScanType[] = ["ferrite", "coal", "copper", "titanium", "uranium", ...seams];
 export const COLORS: Record<ResourceNodeType, string> = {
   ferrite: "#ff8a3a",
   coal: "#9fc4ff",
@@ -24,36 +27,6 @@ export const COLORS: Record<ResourceNodeType, string> = {
   titanium: "#c4b0ff",
   uranium: "#5cff6a",
 };
-
-interface Found {
-  type: ResourceNodeType;
-  root: THREE.Group;
-  column: THREE.MeshBasicMaterial;
-  ring: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
-  label: THREE.Sprite;
-  /** Distance on the label (m). */
-  shown: number;
-  /** Ring radius around the deposit. */
-  size: number;
-  /** When the sweep reaches it (s after the pulse). */
-  at: number;
-  x: number;
-  z: number;
-}
-
-const columnGeo = new THREE.CylinderGeometry(0.7, 0.7, 70, 12, 1, true).translate(0, 35, 0);
-const ringGeo = new THREE.RingGeometry(0.9, 1, 48).rotateX(-Math.PI / 2);
-const waveGeo = new THREE.RingGeometry(0.985, 1, 128).rotateX(-Math.PI / 2);
-const glow = (color: string, opacity = 0) =>
-  new THREE.MeshBasicMaterial({
-    color,
-    opacity,
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
-    toneMapped: false,
-  });
 
 /**
  * The suit's deposit scanner (V): a pulse sweeps out from the player and marks the nearest deposits of the chosen
@@ -63,7 +36,7 @@ const glow = (color: string, opacity = 0) =>
 export class Scanner {
   readonly group = new THREE.Group();
   /** What V looks for. */
-  type: ResourceNodeType = "ferrite";
+  type: ScanType = "ferrite";
   /** Deposits a sweep found (the map reveals them). */
   onReveal: (ids: number[]) => void = () => {};
   /** The deposits the last sweep marked (each lit once `age` passes its `at`: the HUD compass shows those). */
@@ -114,12 +87,18 @@ export class Scanner {
 
   private switchType() {
     this.type = TYPES[(TYPES.indexOf(this.type) + 1) % TYPES.length]!;
-    this.say(t("prompts.scanType", { name: this.name(this.type) }), COLORS[this.type]);
+    this.say(t("prompts.scanType", { name: this.name(this.type) }), this.color());
     this.audio.ui("click");
   }
 
-  private name(t: ResourceNodeType) {
-    return ITEMS[RESOURCE_NODES[t].item].short;
+  private color() {
+    return this.type in COLORS
+      ? COLORS[this.type as ResourceNodeType]
+      : ITEMS[this.type as (typeof seams)[number]].color;
+  }
+  private name(t: ScanType) {
+    if (!(t in RESOURCE_NODES)) return ITEMS[t as (typeof seams)[number]].short;
+    return ITEMS[RESOURCE_NODES[t as ResourceNodeType].item].short;
   }
 
   /** Sweep the area: mark the closest deposits of the chosen type. */
@@ -128,14 +107,14 @@ export class Scanner {
     const { x, z } = this.pos;
     const hits = this.world
       .depositsNear(x, z, RANGE, this.near)
-      .filter((d) => d.type === this.type)
+      .filter((d) => d.type === this.type || seam(d.id).item === this.type)
       .map((d) => ({ d, dist: Math.hypot(d.x - x, d.z - z) }))
       .filter((h) => h.dist <= RANGE)
       .sort((a, b) => a.dist - b.dist)
       .slice(0, COUNT);
     this.age = 0;
     this.wave.position.set(x, this.pos.y + 0.2, z);
-    this.wave.material.color.set(COLORS[this.type]);
+    this.wave.material.color.set(this.color());
     this.audio.ui("scan");
     const none = t("prompts.scanNone", { name: this.name(this.type).toLowerCase(), range: RANGE });
     if (!hits.length) return this.say(none, "#ff6a50");
@@ -144,7 +123,7 @@ export class Scanner {
   }
 
   private marker(d: ResourceNodeSpawn, dist: number): Found {
-    const color = COLORS[d.type];
+    const color = this.color();
     const column = glow(color);
     const ring = new THREE.Mesh(ringGeo, glow(color));
     ring.position.y = 0.15;
@@ -152,14 +131,30 @@ export class Scanner {
     root.position.set(d.x, d.y, d.z);
     root.add(new THREE.Mesh(columnGeo, column), ring);
     this.group.add(root);
-    const label = this.label(d.type, dist);
+    const vein = seam(d.id),
+      deep = `↓ ${ITEMS[vein.item].short} ×${vein.purity}`;
+    const label = this.label(d.type, dist, deep);
     root.add(label);
     const size = RESOURCE_NODES[d.type].radius * d.scale + 0.8;
-    return { type: d.type, root, column, ring, label, shown: Math.round(dist), size, at: dist / SWEEP, x: d.x, z: d.z };
+    return {
+      type: d.type,
+      root,
+      column,
+      ring,
+      label,
+      deep,
+      deepScan: !(this.type in COLORS),
+      color,
+      shown: Math.round(dist),
+      size,
+      at: dist / SWEEP,
+      x: d.x,
+      z: d.z,
+    };
   }
 
-  private label(t: ResourceNodeType, dist: number) {
-    const s = textSprite(`${this.name(t)} · ${Math.round(dist)} m`, COLORS[t], 0.6);
+  private label(t: ResourceNodeType, dist: number, deep: string) {
+    const s = textSprite(`${this.name(t)} · ${Math.round(dist)} m · ${deep}`, COLORS[t], 0.6);
     s.material.sizeAttenuation = false; // readable however far the deposit is
     s.scale.multiplyScalar(0.06);
     s.position.y = 5;
@@ -179,7 +174,7 @@ export class Scanner {
     if (fade > 0 && Math.abs(dist - f.shown) >= 2) {
       f.root.remove(f.label);
       disposeSprite(f.label);
-      f.label = this.label(f.type, dist);
+      f.label = this.label(f.type, dist, f.deep);
       f.root.add(f.label);
       f.shown = dist;
     }

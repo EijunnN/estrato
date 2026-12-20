@@ -65,7 +65,7 @@ test("phase nine blocks commissioning before the Beacon and preserves existing p
 test("legacy phases are credited without discarding paid cargo or an active minute", () => {
   const i = new Industry();
   i.load(undefined, 8);
-  expect(i.level).toBe(4);
+  expect(i.level).toBe(6);
   expect(i.requireProject(9)).toBe(true);
   i.running = 64;
   i.tick(44, () => {});

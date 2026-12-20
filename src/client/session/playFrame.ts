@@ -140,7 +140,7 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
   s.drones.update(dt, _o);
   s.railway.update(dt, _o);
   s.belts.update(dt);
-  s.pipes.update(dt);
+  s.pipes.update(dt, _o);
   s.structures.update(s.player.pos);
   s.ghosts.update(dt);
   s.felling.update(dt);

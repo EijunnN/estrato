@@ -24,10 +24,15 @@ import type { ScrollList } from "./scroll/scrollList";
 
 export type { HoloAction, HoloPointer, Page, PointerResult } from "../pageTypes";
 
-export type PageId = "craft" | "inventory" | "gear" | "map" | "tech" | "guide" | "blueprints" | "machine";
+export type PageId = "craft" | "inventory" | "gear" | "map" | "tech" | "guide" | "blueprints" | "machine" | "network";
 
 /** What the player has selected in the wrist menu (survives closing it). */
 export interface Selection {
+  gridPage?: number;
+  wirePage?: number;
+  atlas?: number;
+  fleet?: number;
+  petroBelts?: number;
   page: PageId;
   category: RecipeCategory;
   recipe: string;
@@ -96,6 +101,7 @@ export function inventoryItem(sel: Selection, inv: Inventory): ItemId | null {
 export function previewItem(sel: Selection, c: Pick<HoloContext, "machineById" | "inventory">): ItemId | null {
   if (sel.page === "guide" && sel.need === 0) return sourceAt(sel.source).item;
   if (sel.page === "blueprints" || sel.page === "gear" || sel.page === "map" || sel.page === "guide") return null;
+  if (sel.page === "network") return null;
   if (sel.page === "machine" && (sel.machine ?? 0) < 0) return null;
   if (sel.page === "tech") return techUnlocks(sel.tech)[0]?.output ?? null;
   if (sel.page === "inventory") return inventoryItem(sel, c.inventory);

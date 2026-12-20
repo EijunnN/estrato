@@ -5,7 +5,9 @@ import { isGravity } from "../../../shared/gravity/catalog";
 import { grade } from "../../../shared/hydraulics/lines";
 import { t } from "../../../shared/i18n/t";
 import { LOGIC_TYPES } from "../../../shared/logic/logic";
+import { drillsOre, isMill } from "../../../shared/mills/cycles";
 import { OVERCLOCKABLE } from "../../../shared/overclock/overclock";
+import { isPetro } from "../../../shared/petro/types";
 import { isLab } from "../../../shared/physics/catalog";
 import { isPlant } from "../../../shared/physics/energy";
 import { beltStock } from "../../../shared/rules/belts";
@@ -16,15 +18,17 @@ import { logicClick, logicPanel } from "../../frontier/logicPanel";
 import { roboportClick, roboportPanel } from "../../frontier/roboportPanel";
 import { gravityClick } from "../../gravity/ui/gravityControls";
 import { gravityPanel } from "../../gravity/ui/gravityPanel";
+import { electrical, gridClick, gridPanel } from "../../grid/panel";
 import { manufacturerPanel } from "../../manufacturing/manufacturerPanel";
 import { overclockClick, overclockPanel } from "../../overclock/overclockPanel";
 import { labPanel } from "../../physics/labPanel";
 import { plantPanel } from "../../physics/plantPanel";
-import { collectorPanel, tankPanel } from "../../refining/fluidPanels";
+import { fluidPanel, pipeRows } from "../../refining/fluidPanels";
 import { reactorPanel, refineryPanel } from "../../refining/refineryPanels";
 import { pillarPanel, stationClick, stationPanel } from "../../trains/ui/stationPanel";
 import { utilityPanel } from "../../utility/utilityPanel";
 import { roverClick, roverPanel } from "../../vehicles/roverPanel";
+import { millPanel } from "../engineering/millPanel";
 import { C } from "../HoloUI";
 import type { HoloAction } from "../pageTypes";
 import { outletClick, routes, storagePointer } from "../storage/routes";
@@ -42,30 +46,23 @@ import { pipeBlock, pipeSupportPanel, pumpPanel, turbinePanel } from "./machine/
 import { controlClick, machineControls } from "./tools/machineControls";
 import { batchBar, batchClick, batchCount } from "./tools/transferBatch";
 
-/** Ops that carry an item, and whether the player must have some of it. */
 const ITEM_OPS = { fuel: true, load: true, store: true, withdraw: false } as const;
 const isItemOp = (op: string): op is keyof typeof ITEM_OPS => Object.hasOwn(ITEM_OPS, op);
 const PIPE_Y: Partial<Record<MachineType, number>> = {
-  ...{
-    pump: 434,
-    pump2: 434,
-    pump3: 434,
-    pump4: 434,
-    thermal: 560,
-    fusion: 544,
-    annihilator: 544,
-    turbine: 544,
-    fluid_tank: 434,
-    gas_collector: 434,
-    refinery: 560,
-    reactor: 566,
-  },
+  concrete_plant: 560,
+  pump: 434,
+  pump2: 434,
+  pump3: 434,
+  pump4: 434,
+  thermal: 560,
+  fusion: 544,
+  annihilator: 544,
+  turbine: 544,
+  fluid_tank: 434,
+  gas_collector: 434,
+  refinery: 560,
+  reactor: 566,
 };
-
-/**
- * Máquina: live status of the machine the player opened with E (one panel per
- * type, in ./machine), its power network, its cables and its belts.
- */
 export const machinePage: Page = {
   pointer: storagePointer,
   draw(c) {
@@ -79,9 +76,11 @@ export const machinePage: Page = {
     header(c, m, net);
     machineControls(c, m);
     batchBar(c, m);
-    if (isLab(m.type)) labPanel(c, m, m.type);
+    if (electrical(m)) gridPanel(c, m);
+    else if (isMill(m.type)) millPanel(c, m, net);
+    else if (isLab(m.type)) labPanel(c, m, m.type);
     else if (isGravity(m.type)) gravityPanel(c, m, net);
-    else if (m.type === "extractor") extractorPanel(c, m, net);
+    else if (drillsOre(m.type)) extractorPanel(c, m, net);
     else if (m.type === "generator") generatorPanel(c, m, net);
     else if (m.type === "smelter") smelterPanel(c, m, net);
     else if (isStore(m.type)) storagePanel(c, m);
@@ -96,12 +95,11 @@ export const machinePage: Page = {
     else if (m.type === "pipe_support") pipeSupportPanel(c, m);
     else if (m.type === "nexus") nexusPanel(c);
     else if (m.type === "hydro" || m.type === "solar") renewablePanel(c, m, net);
-    else if (m.type === "battery") batteryPanel(c, m, net);
+    else if (m.type === "battery" || m.type === "battery_bank") batteryPanel(c, m, net);
     else if (m.type === "drone_port") dronePanel(c, m);
     else if (m.type === "train_station") stationPanel(c, m);
     else if (m.type === "rail_pillar") pillarPanel(c);
-    else if (m.type === "fluid_tank") tankPanel(c, m);
-    else if (m.type === "gas_collector") collectorPanel(c, m, net);
+    else if (m.type === "fluid_tank" || m.type === "gas_collector" || isPetro(m.type)) fluidPanel(c, m, net);
     else if (m.type === "refinery") refineryPanel(c, m, net);
     else if (m.type === "reactor") reactorPanel(c, m, net);
     else if (m.type === "manufacturer") manufacturerPanel(c, m, net);
@@ -119,6 +117,7 @@ export const machinePage: Page = {
     cables(c, m);
     // Three or more mouths in compact rows: under the preview if the right column holds cables, else there.
     if (
+      isMill(m.type) ||
       isLab(m.type) ||
       m.type === "thermal" ||
       m.type === "assembler" ||
@@ -128,6 +127,7 @@ export const machinePage: Page = {
       (isGravity(m.type) && MACHINES[m.type].ports.length > 2)
     )
       portRows(c, m, 652, 434, 250);
+    else if (isPetro(m.type)) return pipeRows(c, m);
     else if (MACHINES[m.type].ports.length > 2) portRows(c, m, 922, 448, 322);
     else beltPorts(c, m);
     const pipeY = PIPE_Y[m.type];
@@ -157,12 +157,13 @@ export const machinePage: Page = {
     }
     if (id.startsWith("drone:")) return droneClick(id, m);
     if (id.startsWith("phase:")) return cargoClick(id, m);
-    if (id.startsWith("train:")) return stationClick(id, m);
+    if (id.startsWith("grid:")) return gridClick(id, m, c);
+    if (id.startsWith("train:")) return stationClick(id, m, c);
     if (id.startsWith("oc:")) return overclockClick(id, c.machineById(m), c.inventory.overclock_core ?? 0);
     const extra = logicClick(id, c.machineById(m)) ?? roboportClick(id, m) ?? gravityClick(id, c.machineById(m));
     if (extra !== undefined) return extra;
     if (batchClick(id)) return null;
-    const control = controlClick(id, m);
+    const control = controlClick(id, m, c);
     if (control) return control;
     if (!id.startsWith("op:")) return null;
     const [, op = "", item, rule] = id.split(":");
@@ -185,8 +186,6 @@ export const machinePage: Page = {
     return lot(c, m, op, item);
   },
 };
-
-/** A transfer with the lot picked (no `count`: all that fits); nothing when the lot would move none. */
 function lot(c: HoloContext, id: number, op: "take" | keyof typeof ITEM_OPS, item: ItemId | null): HoloAction | null {
   const m = c.machineById(id);
   const count = m ? batchCount(op, m, item, c.inventory) : undefined;

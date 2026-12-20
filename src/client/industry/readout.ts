@@ -1,6 +1,16 @@
 import { ITEMS, type ItemId } from "../../shared/data/items";
+import { FLUIDS, type FluidKind } from "../../shared/fluids/kinds";
 import { t } from "../../shared/i18n/t";
-import { contract, distance, MIN_SUPPLY, PARALLEL_SECONDS } from "../../shared/industry/contracts";
+import {
+  CLOG_SECONDS,
+  type Contract,
+  contract,
+  distance,
+  MIN_SUPPLY,
+  type Minute,
+  minuteMet,
+  PARALLEL_SECONDS,
+} from "../../shared/industry/contracts";
 import { lines } from "../../shared/industry/lines";
 import type { Report } from "../../shared/industry/state";
 import type { Inventory, MachineState } from "../../shared/net/protocol";
@@ -14,6 +24,15 @@ function list(bill: Inventory, got: Inventory) {
     .map(([id, n]) => row(ITEMS[id].name, got[id] ?? 0, n))
     .join("");
 }
+/** What a petrochemical project measures besides parts: litres of each fluid, power from its fuels, clogged time. */
+function wet(c: Contract, m: Minute, done: boolean) {
+  const fluids = Object.entries(c.wet ?? {}).map(([kind, n]) =>
+    row(`${FLUIDS[kind as FluidKind].name} (L)`, done ? n : Math.floor(m.wet?.[kind as FluidKind] ?? 0), n),
+  );
+  const kw = c.burnKW ? row(t("petro.indPower"), done ? c.burnKW : Math.floor((m.burned ?? 0) / 60), c.burnKW) : "";
+  const clog = c.clean ? row(t("petro.indClog"), Math.floor(m.blocked ?? 0), CLOG_SECONDS) : "";
+  return fluids.join("") + kw + clog;
+}
 export function order(r: Report) {
   const c = contract(r.step);
   const rate = r.certified ? c.rate : r.batch;
@@ -21,20 +40,22 @@ export function order(r: Report) {
   const misses = entries(c.rate)
     .filter(([id, n]) => (r.last?.[id] ?? 0) < n)
     .map(([id, n]) => `${ITEMS[id].short} −${n - (r.last?.[id] ?? 0)}`);
+  if (r.last && r.lastMinute && !minuteMet(c, r.lastMinute)) misses.push(t("petro.indMissed"));
   if (r.lastParallel < PARALLEL_SECONDS - 1e-8)
     misses.push(`${t("industry.parallel")} −${Math.ceil(PARALLEL_SECONDS - r.lastParallel)} s`);
   const warning =
     r.last && misses.length ? `<p><strong>${t("industry.shortfall")} · ${misses.join(" / ")}</strong></p>` : "";
   const rail = c.rail
     ? row(`${t("industry.train")} ≥ ${distance.rail} m`, r.rail, c.rail) +
-      row(`${t("industry.drone")} ≥ ${distance.drone} m`, r.drone, c.drone)
+      row(`${t("industry.drone")} ≥ ${distance.drone} m`, r.drone, c.drone) +
+      (c.road ? row(`${t("industry.truck")} ≥ ${distance.road} m`, r.road, c.road) : "")
     : "";
   const orbit = entries(c.orbit).length
     ? `<h3>${t("industry.reserve")} · ${r.supply}/${c.minutes} min</h3>
  ${list(c.orbit, r.orbit)}<p>${t("industry.orbitHelp")}</p>`
     : "";
   return `<section><h3>${t("industry.output")} / min · ${pace}</h3>
- ${list(c.rate, rate)}
+ ${list(c.rate, rate)}${wet(c, r, r.certified)}
  ${r.certified ? "" : row(t("industry.runningMachines"), r.running, c.machines) + row(`${t("industry.parallel")} (s)`, Math.min(PARALLEL_SECONDS, Math.floor(r.parallel + 1e-8)), PARALLEL_SECONDS)}
  <p>${t("industry.parallelHint", { n: c.machines, s: PARALLEL_SECONDS, p: Math.round(MIN_SUPPLY * 100) })}</p>
  <h3>${t("industry.streak")} · ${r.streak}/${c.minutes}</h3>

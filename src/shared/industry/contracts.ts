@@ -1,11 +1,12 @@
+import type { FluidKind } from "../fluids/kinds";
 import type { Inventory } from "../net/protocol";
 
 export const PARALLEL_SECONDS = 45;
 export const MIN_SUPPLY = 0.9;
-export type Transport = "rail" | "drone";
-export const distance = { rail: 120, drone: 60 };
+export type Transport = "rail" | "drone" | "road";
+export const distance = { rail: 120, drone: 60, road: 80 };
 export interface Contract {
-  name: "industry.corridor" | "industry.terminal" | "industry.fusion" | "industry.shipyard" | "industry.beacon";
+  name: `industry.${"corridor" | "terminal" | "petro" | "freight" | "fusion" | "shipyard" | "beacon"}`;
   phase: number;
   machines: number;
   minutes: number;
@@ -14,7 +15,18 @@ export interface Contract {
   orbit: Inventory;
   rail: number;
   drone: number;
+  road?: number;
+  /** Fluids its wells and plants must make every minute (L/min), measured as they are made. */
+  wet?: Partial<Record<FluidKind, number>>;
+  /** Power its generators fed by pipe must give all through the minute (kW). */
+  burnKW?: number;
+  /** By-products handled without anyone's help: no plant may stand with an outlet full for more than CLOG_SECONDS. */
+  clean?: boolean;
 }
+/** How long plants may stand blocked by a full outlet in a minute that still counts. */
+export const CLOG_SECONDS = 5;
+/** The project that came with the petrochemical industry (v25): saves older than it never had it in their list. */
+export const PETRO_STEP = 2;
 
 export const projects: Contract[] = [
   {
@@ -40,6 +52,20 @@ export const projects: Contract[] = [
     drone: 60,
   },
   {
+    name: "industry.petro",
+    phase: 4,
+    machines: 20,
+    minutes: 3,
+    rate: { polymer: 120, rubber: 60, motor: 30 },
+    wet: { crude: 600, fuel: 120 },
+    burnKW: 3000,
+    clean: true,
+    cargo: { packed_fuel: 60, composite: 40, motor: 40 },
+    orbit: {},
+    rail: 0,
+    drone: 0,
+  },
+  {
     name: "industry.fusion",
     phase: 6,
     machines: 32,
@@ -49,6 +75,18 @@ export const projects: Contract[] = [
     orbit: {},
     rail: 480,
     drone: 160,
+  },
+  {
+    name: "industry.freight",
+    phase: 7,
+    machines: 38,
+    minutes: 4,
+    rate: { motor: 30, steel_beam: 72, circuit: 48, rubber: 60 },
+    cargo: { motor: 100, composite: 80, heavy_frame: 60 },
+    orbit: {},
+    rail: 1200,
+    drone: 180,
+    road: 540,
   },
   {
     name: "industry.shipyard",
@@ -73,12 +111,14 @@ export const projects: Contract[] = [
     drone: 600,
   },
 ];
+/** How many projects the list holds up to `phase`: the step of a colony that has certified them all. */
+export const through = (phase: number) => projects.filter((c) => c.phase <= phase).length;
 export function contract(step: number): Contract {
   const fixed = projects[step];
   if (fixed) return fixed;
   const n = step - projects.length + 1;
   return {
-    ...projects[4]!,
+    ...projects[projects.length - 1]!,
 
     minutes: 5,
     cargo: { heavy_frame: 120 + 40 * n, quantum_cpu: 100 + 20 * n, orbital_module: 50 + 10 * n },
@@ -92,3 +132,17 @@ export const unlocked = (step: number, phase: number, completed: boolean, sandbo
 /** Production lines speed up with each project, with diminishing returns towards +50%. */
 export const bonus = (step: number) => (0.5 * step) / (step + 9);
 export const capacity = (step: number) => 1 + bonus(step);
+
+/** What a minute of a petrochemical project made besides its parts: litres by fluid, energy burned, seconds clogged. */
+export interface Minute {
+  wet?: Partial<Record<FluidKind, number>>;
+  burned?: number;
+  blocked?: number;
+}
+/** True if the minute met the contract's fluids, power and by-product handling (contracts without them: always). */
+export function minuteMet(c: Contract, m: Minute): boolean {
+  for (const [kind, litres] of Object.entries(c.wet ?? {}))
+    if ((m.wet?.[kind as FluidKind] ?? 0) < litres - 1e-6) return false;
+  if (c.burnKW && (m.burned ?? 0) < c.burnKW * 60 - 1e-6) return false;
+  return !c.clean || (m.blocked ?? 0) <= CLOG_SECONDS;
+}

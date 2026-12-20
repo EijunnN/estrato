@@ -3,13 +3,15 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { MachineType } from "../../shared/data/machines";
 import { FRONTIER_CABLE_PORTS, type FRONTIER_EXTRA, FRONTIER_PARTS } from "../frontier/frontierModels";
 import { type ANOMALY_PARTS, type HOVER_PARTS, LATE_CABLES, LATE_PARTS, LATE_URLS } from "../gravity/parts";
+import { GRID_PARTS, GRID_PORTS } from "../grid/parts";
 import { MANUFACTURING_CABLE_PORTS, MANUFACTURING_PARTS } from "../manufacturing/manufacturingModels";
+import { PETRO_CABLE_PORTS, PETRO_PARTS } from "../petro/petroModels";
 import { REFINING_CABLE_PORTS, REFINING_PARTS } from "../refining/refiningModels";
 import { UTILITY_CABLE_PORTS, UTILITY_PARTS } from "../utility/utilityModels";
+import { ASSEMBLER_PARTS } from "./shape/assembler";
+import { MILL_PARTS, MILL_PORTS } from "./shape/mills";
 import { HYDRAULIC_PARTS, HYDRAULIC_PORTS } from "./shape/models";
 
-/** Served by the game server (server/http/assets.ts: gzipped, revalidated by ETag). */
-const machinesUrl = "/assets/machines/machines.glb";
 /** Machine parts authored in Blender. UV screens use MachineScreen. */
 export const MACHINE_PARTS = {
   extractor: [
@@ -24,15 +26,17 @@ export const MACHINE_PARTS = {
   storage4: ["storage4_body", "storage4_fill", "storage4_screen", "storage4_rotor"],
   storage: ["storage_body", "storage_fill", "storage_screen"],
   support: ["support_body"],
-  splitter: ["splitter_body"],
+  splitter: ["splitter_body", "splitter_rotor", "splitter_glass"],
   merger: ["merger_body"],
-  assembler: ["assembler_body", "assembler_press", "assembler_lamp", "assembler_screen"],
+  assembler: ASSEMBLER_PARTS,
   hydro: ["hydro_body", "hydro_rotor", "hydro_screen"],
+  ...MILL_PARTS,
+  ...GRID_PARTS,
   ...HYDRAULIC_PARTS,
   pump: ["pump_body", "pump_rotor", "pump_lamp", "pump_screen"],
   turbine: ["turbine_body", "turbine_rotor", "turbine_lamp", "turbine_screen"],
   pipe_support: ["pipe_support_body"],
-  nexus: ["nexus_body", "nexus_ring", "nexus_lamp", "nexus_screen"],
+  nexus: ["nexus_body", "nexus_ring", "nexus_crystal", "nexus_flux", "nexus_glass", "nexus_lamp", "nexus_screen"],
   smart_splitter: ["smart_splitter_body"],
   lift: ["lift_body", "lift_belt", "lift_lamp"],
   solar: ["solar_body", "solar_panel", "solar_lamp", "solar_screen"],
@@ -54,6 +58,7 @@ export const MACHINE_PARTS = {
   containment: ["containment_body", "containment_rotor", "containment_screen"],
   quantum_fab: ["quantum_fab_body", "quantum_fab_rotor", "quantum_fab_screen"],
   ...LATE_PARTS,
+  ...PETRO_PARTS,
 } as const satisfies Record<MachineType, readonly string[]>;
 /** The cargo drone's meshes (tools/blender/drone_model.py), put together by client/drones/DroneView. */
 export const DRONE_PARTS = ["drone_body", "drone_rotor", "drone_pod", "drone_lights"] as const;
@@ -94,20 +99,14 @@ export const MACHINE_ANCHORS = {
   smelterPort: at("smelter", 0.35, 2.52, 0.32),
   smelterFan: at("smelter", -0.2, 2.2, 0.1),
   storageFillY: 0.66 * SCALE.storage[1],
-  /** PORT in assembler.py: FLOOR (0.38) + wall (2.7) + roof (0.46) + insulator (0.42). */
   assemblerPort: at("assembler", -1.7, 3.96, -1.2),
-  /** How far the press head drops onto the die. */
   assemblerStroke: 0.15,
-  // Where machine effects come from (fx/MachineSmoke): read from the Blender scripts, times their SCALE.
-  /** generator.py CHIMNEY, just above the pipe's lip (under the rain cap). */
-  generatorSmoke: at("generator", 0.3, 3.0, -0.28),
-  /** smelter.py: the exhaust stack's lip (stack at (0.3, -0.2), top at TOP + 1.245). */
+  // Particle emitters in game metres. The new generator stack is authored at full scale.
+  generatorSmoke: new THREE.Vector3(-0.91, 5.27, -0.22),
   smelterSmoke: at("smelter", 0.3, 3.42, -0.2),
-  /** extractor.py: the collar where the auger goes through the base, and the rim of its concrete pad. */
   extractorDust: at("extractor", 0, 0.34, 0),
   extractorRim: 1.95 * SCALE.extractor[0],
-  /** assembler.py: the die under the press (ROOF + 0.17). */
-  assemblerDie: at("assembler", 0, 3.71, 0),
+  assemblerDie: at("assembler", 0, 1.65, 0.84),
   /** pump.py PORT and ROTOR (the impeller fan on the motor, spins around Y). */
   pumpPort: at("pump", -1.2, 3.05, -0.9),
   pumpRotor: at("pump", 0, 2.62, -0.45),
@@ -116,11 +115,11 @@ export const MACHINE_ANCHORS = {
   turbineRotor: at("turbine", 1.25, 1.55, 0.6),
   turbineSteam: at("turbine", -1.2, 7.15, -1.55),
   /** lift.py BELT_PITCH: the bucket chain slides by up to one pitch, then wraps (seamless). */
-  liftPitch: 0.3,
+  liftPitch: 1,
   /** solar.py PIVOT (the array tilts around X there) and PORT (its insulator). */
   solarPanel: at("solar", 0, 1.75, 0),
   solarPort: at("solar", -1.0, 2.6, -1.15),
-  /** battery.py FILL_Y (the charge gauge, 1 m tall, scaled by the charge) and PORT. */
+  /** energy/works.py: charge gauge base and cable terminal. */
   batteryFillY: 0.55,
   batteryPort: at("battery", 0.55, 2.68, -0.45),
   /** drone_port.py PORT (the tower's roof insulator). */
@@ -130,10 +129,10 @@ export const MACHINE_ANCHORS = {
   /** train_station.py PORT (on the roof, over the platform). */
   stationPort: at("train_station", 3.7, 6.0, -5.6),
 };
-
 /** Where cables land on each machine (storage and the belt pieces take none). */
 export const CABLE_PORTS: Record<MachineType, THREE.Vector3 | null> = {
   ...LATE_CABLES,
+  ...PETRO_CABLE_PORTS,
   extractor: MACHINE_ANCHORS.extractorPort,
   generator: MACHINE_ANCHORS.generatorPort,
   pole: MACHINE_ANCHORS.polePort,
@@ -144,6 +143,8 @@ export const CABLE_PORTS: Record<MachineType, THREE.Vector3 | null> = {
   splitter: null,
   merger: null,
   assembler: MACHINE_ANCHORS.assemblerPort,
+  ...MILL_PORTS,
+  ...GRID_PORTS,
   ...HYDRAULIC_PORTS,
   hydro: new THREE.Vector3(4.36, 7.34, 0.67),
   pump: MACHINE_ANCHORS.pumpPort,
@@ -173,12 +174,13 @@ export const CABLE_PORTS: Record<MachineType, THREE.Vector3 | null> = {
 };
 let loading: Promise<void> | null = null;
 const parts = new Map<string, THREE.BufferGeometry>();
-
 export function loadMachines(): Promise<void> {
   loading ??= Promise.all(
     [
-      machinesUrl,
-      ...["hydraulics", "storage", "hydro"].map((name) => `/assets/machines/${name}.glb`),
+      ...["machines", "mills", "hydraulics", "storage", "hydro", "petro", "grid", "assembler", "splitter", "nexus"].map(
+        (n) => `/assets/machines/${n}.glb`,
+      ),
+      "/assets/machines/utility.glb",
       ...LATE_URLS,
     ].map((u) => new GLTFLoader().loadAsync(u)),
   ).then((all) => {
@@ -189,11 +191,9 @@ export function loadMachines(): Promise<void> {
   });
   return loading;
 }
-
 export function machineGeometry(name: MachinePart): THREE.BufferGeometry {
   const geo = parts.get(name);
   if (!geo) throw new Error(`machines.glb is missing "${name}" (rebuild with tools/blender/machines/build.py)`);
   return geo;
 }
-
 export const machineLodGeometry = (part: MachinePart) => parts.get(`${part}_lod1`);

@@ -1,4 +1,4 @@
-from gravity_b import grav_coupler
+from logistics.fields import grav_coupler
 
 IN_PORTS = [(0, 0.9, -1.5)]
 OUT_PORTS = [(0, 0.9, 1.5)]

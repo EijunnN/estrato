@@ -16,6 +16,9 @@ export const TRAIN = {
   LINES: 4,
 };
 
+/** A tank wagon: litres of one fluid, litres per second a liquid station moves, how near its train station it works. */
+export const TANKER = { CAPACITY: 3000, RATE: 40, RANGE: 18 };
+
 /** Top speed reached on a trip of `length` m that starts and ends at rest. */
 const peak = (length: number) => Math.min(TRAIN.SPEED, Math.sqrt(Math.max(0, length) * TRAIN.ACCEL));
 

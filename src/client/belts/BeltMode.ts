@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { nextTier } from "../../shared/build/families";
-import { BELT_ITEM, BELT_TIERS, type BeltTier, beltTier } from "../../shared/data/ports";
+import { BELT_ITEM, BELT_TIERS, type BeltTier, beltRank, beltTier } from "../../shared/data/ports";
 import type { BeltState, Inventory, MachineState } from "../../shared/net/protocol";
 import type { RouteStyle } from "../../shared/routing/route";
 import type { BeltPath } from "../../shared/rules/beltCurve";
@@ -180,7 +180,7 @@ export class BeltMode {
     const inv = this.inventory();
     this.prompt = takeUpPrompt(b, this.tier, inv);
     if (input.pressed("interact")) this.net.send({ t: "unbelt", belt: b.id });
-    else if (input.pressed("primary") && this.tier > beltTier(b.tier)) {
+    else if (input.pressed("primary") && beltRank(this.tier) > beltRank(beltTier(b.tier))) {
       const ok = (inv[BELT_ITEM[this.tier]] ?? 0) >= b.cost;
       this.audio.ui(ok ? "click" : "error");
       if (ok) this.net.send({ t: "upgradeBelt", belt: b.id, tier: this.tier });

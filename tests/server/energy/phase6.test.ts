@@ -6,6 +6,7 @@ import { LAUNCHED } from "../../../src/shared/campaign/comms";
 import { ENERGY_PHASE, sanitizeCampaign } from "../../../src/shared/campaign/phases";
 import type { MachineType } from "../../../src/shared/data/machines";
 import { freshTech, techAvailable, techDone } from "../../../src/shared/data/tech";
+import { through } from "../../../src/shared/industry/contracts";
 import { campaignRig } from "../../support/campaignRig";
 import { createRoom } from "../../support/roomHarness";
 
@@ -77,7 +78,7 @@ test("objectives read real generation: a star grid needs both plants and a runni
   campaign.handle(p, { t: "phase_deliver", nexusId: nexus.id });
   expect(campaign.state.cargo).toEqual(ENERGY_PHASE.cargo);
   expect(campaign.launch(p, nexus)).toContain("[I]");
-  build.machines.industry.load({ step: 3 });
+  build.machines.industry.load({ step: through(6) });
   expect(campaign.launch(p, nexus)).toBeNull();
   expect(heard).toContainEqual({ t: "phaseLaunched", phase: 6, nexusId: nexus.id, by: "P1" });
   expect(heard).toContainEqual({ t: "comms", text: LAUNCHED[6]! });

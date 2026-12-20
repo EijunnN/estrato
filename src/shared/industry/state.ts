@@ -1,13 +1,14 @@
 import type { Inventory } from "../net/protocol";
-import type { Transport } from "./contracts";
+import type { Minute, Transport } from "./contracts";
 
-export interface Progress {
+export interface Progress extends Minute {
   step: number;
   revision: number;
   active: boolean;
   cargo: Inventory;
   orbit: Inventory;
   rail: number;
+  road: number;
   drone: number;
   supply: number;
   streak: number;
@@ -23,6 +24,7 @@ export const fresh = (): Progress => ({
   cargo: {},
   orbit: {},
   rail: 0,
+  road: 0,
   drone: 0,
   supply: 0,
   streak: 0,
@@ -32,13 +34,15 @@ export const fresh = (): Progress => ({
   batch: {},
 });
 export type Sample = { made: Inventory; sent: Inventory } & Record<Transport, number>;
-export const sample = (): Sample => ({ made: {}, sent: {}, rail: 0, drone: 0 });
+export const sample = (): Sample => ({ made: {}, sent: {}, rail: 0, road: 0, drone: 0 });
 export interface Report extends Progress {
   running: number;
   lastParallel: number;
   recent: Sample;
   history: Inventory[];
   last: Inventory | null;
+  /** The last minute's fluids, power and clog time (petrochemical projects). */
+  lastMinute?: Minute | null;
 }
 export type Order = { t: "industry"; revision: number; active: boolean };
 export type Update = { t: "industry"; report: Report };

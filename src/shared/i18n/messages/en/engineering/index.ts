@@ -13,6 +13,11 @@ export const engineering = {
   addGenerator: "Wire another fueled generator to this grid. Research steam with K.",
   addThermal: "Add thermal plants. Supply coal by belt and water by pipe.",
   addSteam: "Wire in a steam turbine. It needs a water pump, pipes and fuel.",
+  seamQ: "How do I mine deep seams?",
+  seamStart:
+    "Hold V to select limestone, then tap V to scan. The ↓ arrow shows the deep seam. Place an excavator on an unoccupied deposit.",
+  seamConcrete:
+    "Send limestone to the crusher. Feed aggregate and piped water to the concrete plant. Use concrete to craft foundations in batches of eight.",
   powerQ: "How do I generate power?",
   waterQ: "How do I supply water?",
   storageQ: "How do I automate storage?",

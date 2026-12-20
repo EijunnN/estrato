@@ -2,6 +2,8 @@ import { boardingLadders } from "../../client/world/physics/pump";
 import type { MachineType } from "../../shared/data/machines";
 import { heightOf } from "../../shared/data/ports";
 import type { MachineState } from "../../shared/net/protocol";
+import { controlRoom } from "../grid/room";
+import { decks } from "../petro/access/decks";
 import type { CylinderCollider } from "../world/physics/Colliders";
 import { hydroColliders, pumpColliders } from "../world/physics/pump";
 import { MACHINE_PARTS, machineGeometry } from "./machineLibrary";
@@ -52,6 +54,7 @@ export function footprint(type: MachineType): Footprint {
 }
 
 export function machineColliders(m: MachineState, y: number, body?: ReturnType<typeof bodyOf>) {
+  if (m.type === "control_room") return controlRoom(m, y);
   if (m.type === "hydro") return hydroColliders(m, y);
   if (m.type === "pump") return pumpColliders(m, y);
   if (!WALK_ON[m.type] && body?.patches.length) {
@@ -67,7 +70,10 @@ export function machineColliders(m: MachineState, y: number, body?: ReturnType<t
         bottom: y - 1,
         top: y + heightOf(m),
         parts() {
-          parts ??= walkable(body, { x, z, rot }, y);
+          if (!parts) {
+            parts = decks(m, y);
+            if (!parts.length) parts = walkable(body, { x, z, rot }, y);
+          }
           return parts;
         },
       },

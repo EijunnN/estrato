@@ -11,19 +11,28 @@ export const CABLE = {
   MAX_SPAN: 30,
   /** Longest span between two high-voltage towers (m). */
   TOWER_SPAN: 120,
+  TRANSFORMER_SPAN: 240,
 };
 
 /** The longest cable that may join these two (two towers reach TOWER_SPAN, anything else MAX_SPAN). */
 export const maxSpan = (a: Pick<MachineState, "type">, b: Pick<MachineState, "type">) =>
-  a.type === "power_tower" && b.type === "power_tower" ? CABLE.TOWER_SPAN : CABLE.MAX_SPAN;
+  a.type === "transformer" && b.type === "transformer"
+    ? CABLE.TRANSFORMER_SPAN
+    : (a.type === "transformer" && b.type === "substation") || (b.type === "transformer" && a.type === "substation")
+      ? 60
+      : [a, b].every((m) => m.type === "power_tower" || m.type === "transformer")
+        ? CABLE.TOWER_SPAN
+        : CABLE.MAX_SPAN;
 
-type End = Pick<MachineState, "id" | "type" | "x" | "z">;
+type End = Pick<MachineState, "id" | "type" | "x" | "z"> & { y?: number };
 
 export type WireCheck =
   | { ok: true; meters: number; cost: number }
   | { ok: false; meters: number; cost: number; reason: string };
 
-export const spanMeters = (a: Pick<End, "x" | "z">, b: Pick<End, "x" | "z">) => Math.hypot(a.x - b.x, a.z - b.z);
+type Point = Pick<End, "x" | "z" | "y"> & Partial<Pick<End, "type">>;
+export const spanMeters = (a: Point, b: Point) =>
+  Math.hypot(a.x - b.x, a.z - b.z, a.type === "grid_socket" && b.type === "grid_socket" ? (a.y ?? 0) - (b.y ?? 0) : 0);
 export const cableCost = (meters: number) => Math.max(1, Math.ceil(meters / CABLE.METERS_PER_ITEM));
 
 /** Cables ending on machine `id`. */

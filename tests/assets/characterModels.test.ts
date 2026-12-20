@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { CHARACTER_PARTS } from "../../src/client/character/characterLibrary";
+import { Mesh, Raycaster, Vector3 } from "three";
+import { CHARACTER_PARTS, characterGeometry, loadCharacter } from "../../src/client/character/characterLibrary";
 import { TOOL } from "../../src/client/player/viewmodel/rig/toolModel";
 import { attributesOf, boundsOf, readGlb } from "../support/glb";
 
@@ -31,4 +32,48 @@ test("the field tool is laid out as the first-person rig holds it", async () => 
   expect(z0).toBeCloseTo(TOOL.TIP.z, 2);
   expect(z1).toBeGreaterThan(0.08);
   expect(z1).toBeLessThan(0.14);
+});
+
+async function rig() {
+  await loadCharacter(await Bun.file(PATH).arrayBuffer());
+}
+
+test("RIG glass stays in front of the housing across the curved display", async () => {
+  await rig();
+  const glass = new Mesh(characterGeometry("fp_screen"));
+  const housing = new Mesh(characterGeometry("fp_device"));
+  for (const x of [-0.0259, -0.019, 0, 0.019, 0.0259]) {
+    for (const y of [0.1221, 0.145, 0.167, 0.196, 0.2119]) {
+      const ray = new Raycaster(new Vector3(x, y, 0.15), new Vector3(0, 0, -1));
+      const hit = ray.intersectObject(glass)[0];
+      expect(hit?.point.z).toBeCloseTo(0.0878 - (x * x) / 0.24, 4);
+      expect(hit?.uv?.x).toBeCloseTo(0.5 + x / 0.052, 4);
+      expect(hit?.uv?.y).toBeCloseTo(0.5 - (y - 0.167) / 0.09, 4);
+      expect(ray.intersectObject(housing)[0]?.distance).toBeGreaterThan(hit.distance);
+    }
+  }
+});
+
+test("operator stripes retain player tint alongside fixed enamel", async () => {
+  await rig();
+  for (const id of ["tp_head", "tp_torso", "tp_jetpack", "fp_fore", "fp_hand", "fp_tool", "tp_pick"] as const) {
+    const tint = characterGeometry(id).getAttribute("_tint");
+    const values = new Set(tint.array);
+    expect(values.has(0)).toBe(true);
+    expect(values.has(1)).toBe(true);
+  }
+});
+
+test("the kinetic drill ends exactly at the strike point and both engines retain their outlets", async () => {
+  await rig();
+  const pos = characterGeometry("fp_tool").getAttribute("position");
+  let best = Infinity;
+  for (let i = 0; i < pos.count; i++)
+    best = Math.min(best, new Vector3().fromBufferAttribute(pos, i).distanceTo(TOOL.TIP));
+  expect(best).toBeLessThan(0.0001);
+  const pack = new Mesh(characterGeometry("tp_jetpack"));
+  for (const x of [-0.12, 0.12]) {
+    const ray = new Raycaster(new Vector3(x, 0.01, 0.33), new Vector3(0, 1, 0));
+    expect(ray.intersectObject(pack)[0]?.point.y).toBeCloseTo(0.1, 2);
+  }
 });

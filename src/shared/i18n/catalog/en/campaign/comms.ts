@@ -8,7 +8,7 @@ export const EN_COMMS = {
 };
 
 export const EN_PHASE_BRIEF: Record<number, string> = {
-  1: "Telemetry link stable. Begin ferrite extraction and base power deployment.",
+  1: "…Estrato here. Signal received. We need ferrite and copper to build the first orbital docks.",
   2: "Phase 2 authorized. Expand the plant: assembly, pressurized steam and extraction in a toxic atmosphere.",
   3: "Phase 3 authorized. Establish long-range logistics and heavy-duty power.",
   6: "Phase 6 · Energy Revolution. Assemble fusion cells and antimatter capsules. The station needs reserves.",

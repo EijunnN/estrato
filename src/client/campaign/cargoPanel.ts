@@ -8,6 +8,7 @@ import { C } from "../holo/HoloUI";
 import { label } from "../holo/pages/chrome";
 import type { HoloAction, HoloContext } from "../holo/pages/context";
 import { cargoPct, completeLine, objectiveCount } from "./campaignText";
+import { docks } from "./signal/projection";
 
 /**
  * One material of a delivery in a compact chip (half the panel wide): icon, name, what the player carries, delivered
@@ -80,7 +81,10 @@ export function cargoPanel(c: HoloContext, top: number) {
     );
     return;
   }
-  label(ui, t("hud.cargoTitle", { n: s.phase, name: phaseDef(s).name.toUpperCase() }), 36, top);
+  if (s.phase === 1 && !c.tech.sandbox) {
+    label(ui, t("hud.relay"), 36, top);
+    docks(c, 567, top);
+  } else label(ui, t("hud.cargoTitle", { n: s.phase, name: phaseDef(s).name.toUpperCase() }), 36, top);
   const met = phaseDef(s).objectives.every((o) => s.done.includes(o.id));
   ui.text(t("hud.cargoObjectives", { count: objectiveCount(s) }), 36, top + 30, {
     size: 15,

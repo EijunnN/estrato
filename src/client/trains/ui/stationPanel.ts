@@ -1,9 +1,11 @@
 import { ITEMS, type ItemId } from "../../../shared/data/items";
-import { MACHINES } from "../../../shared/data/machines";
+import { actions, storeSize } from "../../../shared/freight/config";
 import { t } from "../../../shared/i18n/t";
 import type { MachineState } from "../../../shared/net/protocol";
 import type { TrainClientMsg } from "../../../shared/net/trainMsgs";
 import { TRAIN } from "../../../shared/trains/motion";
+import { dispatchPanel } from "../../freight/panel";
+import { fleetPanel } from "../../heavy/panel";
 import { C } from "../../holo/HoloUI";
 import { label } from "../../holo/pages/chrome";
 import type { HoloContext } from "../../holo/pages/context";
@@ -23,6 +25,8 @@ const STOPPED = new Set(["loading", "unloading", "departing", "idle", "no_power"
  */
 export function stationPanel(c: HoloContext, m: MachineState) {
   const { ui } = c;
+  ui.button("train:atlas", m.red ? "● ATLAS" : "ATLAS ›", 423, 230, 202, 31, true, m.red ? C.bad : C.cyan, 15);
+  if (c.sel.atlas === m.id) return c.sel.fleet === m.id ? fleetPanel(c, m) : dispatchPanel(c, m);
   label(ui, t("fieldUi.dpMode"), 36, 250);
   for (const [k, [mode, text]] of MODES.entries()) {
     const on = (m.trainMode ?? "load") === mode;
@@ -59,9 +63,10 @@ export function stationPanel(c: HoloContext, m: MachineState) {
       : status === "moving" || status === "inbound"
         ? t("fieldUi.spHintRetire")
         : t("fieldUi.spHintCap", { n: TRAIN.CAPACITY });
-  ui.text(hint, 36, 490, { size: 14, color: C.dim });
+  ui.text(hint, 36, 490, { size: 14, color: C.dim, maxW: 350 });
+  if (STOPPED.has(status)) ui.button("train:tanker", t("petro.uiTanker"), 400, 484, 232, 26, true, "#7fd0ff", 12);
 
-  const cap = MACHINES.train_station.capacity;
+  const cap = storeSize(m);
   const items = (Object.entries(m.items) as Array<[ItemId, number]>).filter(([, n]) => n > 0);
   const used = items.reduce((s, [, n]) => s + n, 0);
   label(ui, t("fieldUi.spStore", { used, cap }), 36, 522);
@@ -81,11 +86,26 @@ export function pillarPanel(c: HoloContext) {
 }
 
 /** A click on the panel as the message for the server, or null. */
-export function stationClick(id: string, station: number): Extract<TrainClientMsg, { t: "train" }> | null {
+export function stationClick(
+  id: string,
+  station: number,
+  c?: HoloContext,
+): Extract<TrainClientMsg, { t: "train" }> | null {
   const [, op, value] = id.split(":");
+  if (op === "fleet" && c) {
+    c.sel.fleet = c.sel.fleet === station ? undefined : station;
+    return null;
+  }
+  if (op === "atlas" && c) {
+    c.sel.fleet = undefined;
+    c.sel.atlas = c.sel.atlas === station ? undefined : station;
+    return null;
+  }
+  const action = actions.find((a) => a === op);
+  if (action) return { t: "train", id: station, op: action };
   if (op === "mode" && (value === "load" || value === "unload")) return { t: "train", id: station, op, mode: value };
   if (op === "line") return { t: "train", id: station, op, line: Number(value) };
-  if (op === "deploy" || op === "retire") return { t: "train", id: station, op };
+  if (op === "deploy" || op === "retire" || op === "tanker") return { t: "train", id: station, op };
   return null;
 }
 

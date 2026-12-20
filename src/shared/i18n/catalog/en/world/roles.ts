@@ -1,7 +1,22 @@
 import type { MachineType } from "../../../../data/catalog/machineDef";
+import { GRID_EN_ROLES } from "../../../../grid/catalog";
+import { EN_PETRO_ROLES } from "../petro";
 
 /** One-line machine roles (the Codex). */
 export const EN_ROLES: Record<MachineType, string> = {
+  ...GRID_EN_ROLES,
+  ...EN_PETRO_ROLES,
+  excavator: "Mines the deep seam identified by scanning with V.",
+  extractor2: "Mines 60/min from a standard surface seam.",
+  extractor3: "Mines 120/min from a standard surface seam.",
+  crusher: "Crushes limestone into aggregate.",
+  rolling_mill: "Rolls ferrite ingots into sheets.",
+  wire_mill: "Draws copper into wire coils.",
+  foundry: "Smelts bauxite and nickel with coal for light alloy.",
+  mixer: "Blends oil drums, sulfur and lithium into resin.",
+  concrete_plant: "Mixes aggregate with piped water to produce concrete.",
+  press: "Presses sheet and alloy into reinforced housings.",
+  chip_fab: "Turns quartz, copper wire and resin into advanced circuits.",
   beam_receiver: "Feeds its grid with the energy the Crown sends",
   graviton_synth: "Crystallizes stabilized matter into graviton crystals",
   field_forge: "Assembles coils, stabilizers, cores and drives",

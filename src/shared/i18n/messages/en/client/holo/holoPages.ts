@@ -44,6 +44,7 @@ export const holoPages: Messages<typeof es> = {
   kSearch: "Search and calculate · Tab close · ↵ open entry",
   kSearchingKey: "SEARCHING",
   kSearching: "Shift ↵ recipe · Alt ↵ craft ×1 · Ctrl ↵ build",
+  kFirstJob: "Phase 1 · Cycle shared task / release",
   kAura: "AURA · Repeat tip / change assistance",
   kHorizon: "Horizon Project / Clear tasks",
   kTechOrbit: "Technologies / Orbital Control (Phase 8)",

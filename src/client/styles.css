@@ -22,6 +22,7 @@
 @import "./ui/hud/suit.css";
 @import "./ui/hud/tech.css";
 @import "./campaign/campaign.css";
+@import "./campaign/signal/signal.css";
 @import "./campaign/finale/finale.css";
 @import "./ui/compass/compass.css";
 @import "./ui/hotbar/hotbar.css";

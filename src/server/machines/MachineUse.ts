@@ -2,7 +2,9 @@ import { ITEMS, type ItemId, isItemId } from "../../shared/data/items";
 import { MACHINES, STANDBY_TYPES } from "../../shared/data/machines";
 import { smeltingFor } from "../../shared/data/production/smelting";
 import { t } from "../../shared/i18n/t";
+import { drillsOre } from "../../shared/mills/cycles";
 import type { Inventory, MachineState } from "../../shared/net/protocol";
+import { isPetro } from "../../shared/petro/types";
 import { fluidAround } from "../../shared/refining/fluidNet";
 import { fuelsFor } from "../../shared/refining/machines";
 import { isGenerator } from "../../shared/rules/network";
@@ -11,29 +13,20 @@ import { isStore } from "../../shared/storage/types";
 import type { BeltSystem } from "../belts/BeltSystem";
 import { setSmelt } from "../build/setSmelt";
 import { bulk } from "../control/bulk";
+import { configure } from "../grid/dispatch";
 import { manufacturerRecipe } from "../manufacturing/manufacturerOps";
+import { type PetroCtx, petroUse } from "../petro/ops";
 import type { PipeRemoval, PipeSystem } from "../pipes/PipeSystem";
 import { assemblerRecipe, drainTank, type RecipeCtx, recipeInputs, refineryRecipe } from "../refining/recipeOps";
 import type { ServerPlayer } from "../state/players";
 import type { BuildDeps } from "./BuildSystem";
 import { contents, total } from "./consumers";
 import type { MachineSim } from "./MachineSim";
-import { routerOp, toggleStandby } from "./routerOps";
+import { amount, routerOp, toggleStandby, type UseArgs } from "./routerOps";
 import type { WireSystem } from "./WireSystem";
 
 /** Players use machines from this far beyond the footprint. */
 const USE_REACH = 4.5;
-/** `count` from the network: a positive whole number, else "all of it"; never more than `max`. */
-const amount = (count: unknown, max: number) =>
-  typeof count === "number" && Number.isInteger(count) && count > 0 ? Math.min(count, max) : max;
-/** What a "machine" message may carry besides the op (all of it unchecked, from the network). */
-interface UseArgs {
-  item?: unknown;
-  count?: unknown;
-  recipe?: unknown;
-  port?: unknown;
-  rule?: unknown;
-}
 export class MachineUse {
   constructor(
     private readonly machines: MachineSim,
@@ -41,18 +34,19 @@ export class MachineUse {
     private readonly belts: BeltSystem,
     private readonly pipes: PipeSystem,
     private readonly d: BuildDeps,
-    /** Why a machine cannot be dismantled right now (a drone port whose drone flies), if so. */
     private readonly busy: (id: number) => string | null = () => null,
-    /** Taking up the rails of a station or pillar being dismantled (railway: trains/Railway.ts). */
     private readonly detach: (id: number) => PipeRemoval = () => ({ back: [], apply: () => {} }),
   ) {}
 
   use(p: ServerPlayer, id: number, op: string, { item, count, recipe, port, rule }: UseArgs) {
     const m = this.machines.all.get(id);
     if (!m || Math.hypot(p.state.x - m.x, p.state.z - m.z) > MACHINES[m.type].radius + USE_REACH) return;
+    if (op === "gridPriority") return configure(this.machines, m, port, count);
     if (op === "dismantle") return this.dismantle(p, m);
     const it = isItemId(item) ? item : null;
-    let changed = false;
+    let changed = isPetro(m.type) && petroUse(m, op, { item: it, count, recipe, port }, this.ctx(p, m));
+    if (changed !== undefined && isPetro(m.type)) return changed && this.machines.touch(m.id);
+    changed = false;
     if ((op === "same" || op === "collect") && isStore(m.type)) {
       changed = bulk(p.inventory, m.items, MACHINES[m.type].capacity, op);
       if (changed) this.d.syncInventory(p);
@@ -74,9 +68,8 @@ export class MachineUse {
     if (changed) this.machines.touch(m.id);
   }
 
-  /** Extractor ore, smelter ingots or assembled parts into the player's inventory (up to `count`, as much as fits). */
   private take(p: ServerPlayer, m: MachineState, count: unknown): boolean {
-    if (m.type === "extractor") {
+    if (drillsOre(m.type)) {
       if (!m.ore) return false;
       const n = this.d.give(p, m.ore, amount(count, Math.floor(m.stored)));
       m.stored -= n;
@@ -91,7 +84,6 @@ export class MachineUse {
     return this.move(p, m.fuel, item, amount(count, MACHINES[m.type].capacity - this.machines.fuelCount(m))) > 0;
   }
 
-  /** Ore into a smelter; what is loaded picks the recipe (one ore at a time). */
   private load(p: ServerPlayer, m: MachineState, item: ItemId, count: unknown): boolean {
     const r = smeltingFor(item);
     if (m.type !== "smelter" || !r) return false;
@@ -109,19 +101,25 @@ export class MachineUse {
     return this.move(p, m.input, item, amount(count, MACHINES[m.type].capacity - (m.input[item] ?? 0))) > 0;
   }
 
-  /** A smelter's, assembler's, manufacturer's or refinery's recipe (refining/recipeOps.ts): the old ingredients go back to the
-   * player, what it made stays; a refinery's must be allowed by the research and match the fluid its pipes carry. */
-  private recipe(p: ServerPlayer, m: MachineState, id: unknown): boolean {
-    const ctx: RecipeCtx = {
+  /** What changing a recipe or using a G11 machine needs of the room and the player (recipeOps.ts, petro/ops.ts). */
+  private ctx(p: ServerPlayer, m: MachineState): RecipeCtx & PetroCtx {
+    return {
       ...{ tech: this.d.research?.state, alts: this.d.alts },
-      around: () => fluidAround(m.id, this.machines.all.values(), this.pipes.sim.all.values()),
+      around: (lane = 0) => fluidAround(m.id, this.machines.all.values(), this.pipes.sim.all.values(), lane),
       giveBack: (items) => {
         if (!this.d.fits(p, items)) return false;
         for (const [item, n] of items) this.d.give(p, item, n);
         return true;
       },
+      move: (into, item, max) => this.move(p, into, item, max),
+      take: (from, count) => this.drain(p, from, count),
       fail: (reason) => this.fail(p, reason),
     };
+  }
+
+  /** A recipe: the old ingredients go back to the player, what it made stays; a refinery's must match its pipe's fluid. */
+  private recipe(p: ServerPlayer, m: MachineState, id: unknown): boolean {
+    const ctx = this.ctx(p, m);
     if (m.type === "smelter") return setSmelt(m, id, ctx);
     if (m.type === "manufacturer") return manufacturerRecipe(m, id, ctx);
     return m.type === "refinery" ? refineryRecipe(m, id, ctx) : assemblerRecipe(m, id, ctx);

@@ -1,96 +1,144 @@
-"""Third-person limbs, hand and wrist device.
+"""External suit modules. Right limb meshes mirror across X; only the terminal is left-specific."""
 
-Limbs hang along -Y from their pivots (shoulder, elbow, hip, knee) and are authored
-for the RIGHT side (outer side +X, forward -Z); the game mirrors them for the left.
-The fist is in elbow space around the tool's grip (along Z at y = -0.33; the tool itself is fp_tool, tool.py); the
-device sits on the outer side of the LEFT forearm (-X) and is not mirrored.
-"""
-
-import math
-
-from kit import M, Part, at, box, cyl, lathe, rad, ribbed, shell, sphere, surf
-
-
-def _dome(radius, center):
-    return lambda y: math.sqrt(max(radius * radius - (y - center) ** 2, 1e-6))
+from math import pi
+from kit import M, at, sphere
+from tailor import Gear, Q, dome, pose, bone, trim, ink, graph, cloth, steel, gold, ice, stripe, rubber
 
 
 def tp_upperarm():
-    p = Part()
-    p.add(lathe(ribbed(-0.3, 0.0, 0.058, 0.064, pitch=0.014, depth=0.003), at(), 18), M["fabric"])
-    p.add(shell(_dome(0.1, -0.01), -0.075, 0.07, rad(-10), rad(190), 0.01, at(), 20, 6, 0.004), M["plate"])
-    p.add(shell(_dome(0.088, -0.07), -0.14, -0.06, rad(15), rad(165), 0.009, at(), 16, 3, 0.003), M["plate"])
-    p.add(shell(_dome(0.1035, -0.01), -0.01, 0.0, rad(30), rad(150), 0.003, at(), 16, 1, 0.001), M["accent"])
-    p.add(cyl(0.066, 0.066, 0.018, at(0, -0.21, 0), segs=20, bevel=0.002), M["rubber"])
-    return p.build("tp_upperarm", 0.07)
+    p = Gear()
+    p.spin(cloth, [(53, -300), (62, -267), (58, -232), (66, -169), (63, -94), (65, 0)])
+    p.add(sphere(0.071, at(), 18, 10), cloth)
+    p.wrap(ink, dome(101, -15), -109, 180, -6, 186, 15, 2)
+    p.wrap(bone, dome(104, -15), -101, 171, 0, 180, 13, 3)
+    p.ticks(pose(70, -48, -72, ry=2.37), 0, 0, 1.3)
+    p.bolt(pose(78, 20, -59, ry=2.23), 0, 0, 3)
+    p.wrap(stripe, dome(106, -15), -69, 38, 1, 179, 4, 1)
+    p.c(ink, 0, -213, 0, 66, 29)
+    f = pose(68, -153, 0, ry=Q)
+    p.face(graph, f, 56, 120, 23, 10)
+    p.face(bone, f @ pose(0, 0, 3), 37, 97, 11, 7)
+    p.bolt(f @ pose(0, 0, 4), 0, 29, 4)
+    p.b(gold, 70, -212, 0, 9, 23, 19)
+    p.disk(pose(76, -68, -62, ry=2.24), 16)
+    for i in range(3):
+        p.c(graph, 0, -252 - 13 * i, 0, 60 - i, 6)
+    return p.build("tp_upperarm", 0.052, rays=8)
 
 
 def tp_forearm():
-    p = Part()
-    r = lambda y: 0.062 + 0.03 * y  # noqa: E731 - wider at the elbow (y = 0)
-    p.add(lathe(ribbed(-0.28, 0.0, 0.046, 0.056, pitch=0.012, depth=0.0025), at(), 18), M["fabric"])
-    p.add(sphere(0.06, at(0, -0.005, 0), 18, 10), M["rubber"])
-    p.add(shell(r, -0.25, -0.045, rad(25), rad(215), 0.008, at(), 18, 4, 0.003), M["plate"])
-    p.add(box(0.005, 0.17, 0.003, surf(rad(120), -0.145, r(-0.145) + 0.0005), bevel=0.001, segs=1), M["accent"])
-    p.add(cyl(0.05, 0.05, 0.012, at(0, -0.255, 0), segs=20, bevel=0.0015), M["steel"])
-    p.add(lathe(ribbed(-0.29, -0.262, 0.046, 0.048, pitch=0.008, depth=0.002), at(), 18), M["rubber"])
-    return p.build("tp_forearm", 0.06)
+    p = Gear()
+    p.spin(cloth, [(43, -290), (50, -233), (56, -111), (54, 0)])
+    p.add(sphere(0.057, at(), 20, 12), rubber)
+    r = lambda y: 0.064 + 0.034 * y
+    p.wrap(bone, r, -244, 198, 28, 217, 9, 2)
+    p.wrap(ink, lambda y: r(y) + 0.001, -235, 177, 49, 121, 6, 1)
+    for h in [-90, -195]:
+        p.bolt(pose(56 + h * 0.034, h, -31, ry=2.08), 0, 0, 3)
+    p.wrap(graph, lambda y: r(y) + 0.002, -215, 142, 58, 118, 5, 1.2)
+    p.wrap(stripe, lambda y: r(y) + 0.002, -219, 155, 128, 138, 3, 0.4)
+    p.ticks(pose(35, -67, -54, ry=2.57), 0, 0, 1.3)
+    p.disk(pose(53, -12, 0, ry=Q), 42)
+    for y, m in [(-248, steel), (-261, ink), (-274, steel), (-285, rubber)]:
+        p.c(m, 0, y, 0, 51, 11)
+    p.b(gold, 44, -238, -26, 9, 12, 16, 2, ry=0.57)
+    return p.build("tp_forearm", 0.044, rays=8)
 
 
 def tp_device():
-    p = Part()
-    p.add(box(0.022, 0.105, 0.058, at(-0.058, -0.17, 0.0), bevel=0.006, segs=2), M["housing"])
-    p.add(box(0.004, 0.075, 0.042, at(-0.0695, -0.17, 0.0), bevel=0.0012, segs=1), M["cyan"])
-    p.add(cyl(0.011, 0.009, 0.016, at(-0.058, -0.228, -0.012), segs=14, bevel=0.0015), M["gunmetal"])
-    p.add(cyl(0.007, 0.007, 0.004, at(-0.058, -0.237, -0.012), segs=14), M["lens"])
-    return p.build("tp_device", 0.04)
+    p = Gear()
+    f = pose(-72, -170, 0, ry=-Q)
+    p.face(graph, f, 61, 125, 24, 9, 2)
+    p.face(bone, f @ pose(0, 0, 0.2), 58, 119, 12, 8)
+    p.face(ink, f @ pose(0, 0, 0.7), 53, 90, 4, 4, 0.4)
+    p.face(M["visor"], f @ pose(0, 0, 0.9), 47, 83, 2, 4, 0.3)
+    p.b(ice, 0, 52, 1, 19, 3, 2, 0.4, f)
+    p.c(steel, 30, 38, -9, 10, 7, f=f, rz=Q)
+    p.c(gold, 34, 38, -9, 7, 2, f=f, rz=Q)
+    for y in [-16, 2, 20]:
+        p.b(ink, -30, y, -8, 6, 14, 10, 2, f)
+    p.ticks(f @ pose(0, -53, 0.6), -10, 0, 0.72)
+    return p.build("tp_device", 0.024, rays=8)
 
 
 def tp_hand():
-    p = Part()
-    p.add(box(0.07, 0.085, 0.09, at(0.008, -0.305, 0.0), bevel=0.022, segs=3), M["glove"])
+    p = Gear()
+    p.c(rubber, 0, -263, 0, 47, 37)
+    p.c(graph, 0, -256, 0, 49, 11)
+    p.b(cloth, 9, -302, 0, 66, 59, 86, 17)
+    f = pose(46, -307, 0, ry=Q)
+    p.face(bone, f, 88, 74, 14, 13, 3)
+    p.b(stripe, 0, 9, 1, 77, 11, 3, 1, f)
+    p.ticks(f @ pose(0, 9, 3), -21, 0, 0.82)
     for k in range(4):
-        z = -0.034 + k * 0.0225
-        p.add(box(0.036, 0.03, 0.02, at(-0.028, -0.343, z), bevel=0.009, segs=2), M["glove"])
-        p.add(box(0.012, 0.022, 0.018, at(0.04, -0.33, z), bevel=0.004), M["gunmetal"])
-    p.add(box(0.012, 0.075, 0.075, at(0.045, -0.3, 0.0), bevel=0.005, taper=(1.0, 0.85)), M["plate"])
-    p.add(box(0.03, 0.026, 0.05, at(-0.02, -0.31, -0.05, rx=0.4), bevel=0.011, segs=2), M["glove"])
-    p.add(lathe(ribbed(-0.27, -0.24, 0.046, 0.05, pitch=0.008, depth=0.002), at(), 18), M["rubber"])
-    return p.build("tp_hand", 0.04)
+        z = -33 + 22 * k
+        p.b(rubber, 26, -336, z, 32, 55, 21, 8)
+        p.b(cloth, 0, -359, z, 62, 21, 20, 7)
+        p.b(rubber, -29, -337, z, 22, 46, 19, 7)
+        p.b(graph, 44, -335, z, 11, 22, 16, 3)
+        p.b(bone, 3, -369, z, 24, 4, 16, 1)
+    p.b(cloth, -23, -307, -39, 31, 37, 59, 12, rx=0.45)
+    p.b(ink, -38, -332, -35, 21, 52, 21, 8, rx=-0.51)
+    for y in [-22, 22]:
+        p.bolt(f @ pose(0, 0, 1), 30, y, 2.5)
+    p.b(gold, 47, -267, -4, 7, 12, 22)
+    return p.build("tp_hand", 0.032, rays=8)
 
 
 def tp_thigh():
-    p = Part()
-    p.add(lathe(ribbed(-0.45, 0.0, 0.074, 0.09, pitch=0.016, depth=0.003), at(), 20), M["fabric"])
-    p.add(shell(lambda y: 0.095 + 0.03 * y, -0.36, -0.07, rad(125), rad(235), 0.011, at(), 14, 5, 0.004), M["plate"])
-    p.add(box(0.045, 0.13, 0.095, at(0.095, -0.2, 0.0), bevel=0.014, segs=2), M["olive"])
-    p.add(box(0.05, 0.035, 0.1, at(0.097, -0.13, 0.0), bevel=0.008), M["olive"])
-    p.add(cyl(0.006, 0.006, 0.004, at(0.122, -0.135, 0.0, rz=-math.pi / 2), segs=10), M["steel"])
-    p.add(cyl(0.088, 0.088, 0.018, at(0, -0.27, 0), segs=22, bevel=0.002), M["rubber"])
-    p.add(shell(0.091, -0.39, -0.1, rad(-32), rad(32), 0.008, at(), 8, 5, 0.003), M["gunmetal"])
-    return p.build("tp_thigh", 0.08)
+    p = Gear()
+    p.spin(cloth, [(66, -450), (79, -380), (88, -246), (91, -131), (89, 0)])
+    p.c(rubber, 0, -264, 0, 90, 33)
+    p.wrap(graph, 97, -282, 34, 26, 125, 9, 1)
+    p.b(gold, 98, -265, 0, 5, 21, 13)
+    p.wrap(bone, lambda y: 0.105 + 0.045 * y, -415, 327, 65, 215, 13, 2.4)
+    p.wrap(stripe, lambda y: 0.107 + 0.045 * y, -147, 28, 68, 146, 4, 0.6)
+    f = pose(111, -194, -8, ry=Q)
+    p.face(ink, f, 104, 121, 34, 21, 3)
+    p.face(bone, f @ pose(0, 0, 4), 95, 112, 17, 19, 3)
+    p.ticks(f @ pose(0, 0, 5), 18, -25, 1.46)
+    for y in [-38, 38]:
+        p.bolt(f @ pose(0, 0, 5), -22, y, 4)
+    p.b(graph, -36, -294, -79, 31, 96, 23, 7, ry=0.39)
+    p.b(gold, -39, -294, -88, 15, 62, 12, 3, ry=0.39)
+    p.wrap(graph, 79, -430, 33, 12, 332, 7, 2)
+    return p.build("tp_thigh", 0.059, rays=8)
 
 
 def tp_shin():
-    p = Part()
-    p.add(sphere(0.07, at(0, 0.0, 0), 18, 10), M["rubber"])
-    p.add(shell(_dome(0.088, 0.0), -0.06, 0.055, rad(135), rad(225), 0.012, at(), 12, 5, 0.004), M["plate"])
-    p.add(cyl(0.022, 0.022, 0.012, at(0, 0.0, -0.093, rx=math.pi / 2), segs=18, bevel=0.002), M["gunmetal"])
-    p.add(lathe(ribbed(-0.41, 0.0, 0.058, 0.07, pitch=0.014, depth=0.0025), at(), 18), M["fabric"])
-    p.add(shell(lambda y: 0.075 + 0.025 * y, -0.37, -0.09, rad(122), rad(238), 0.01, at(), 14, 5, 0.004), M["plate"])
-    p.add(box(0.005, 0.22, 0.003, surf(rad(180), -0.23, 0.0755 - 0.025 * 0.23), bevel=0.001, segs=1), M["accent"])
-    p.add(shell(lambda y: 0.071 + 0.02 * y, -0.33, -0.07, rad(-38), rad(38), 0.008, at(), 8, 5, 0.003), M["gunmetal"])
-    # boot
-    p.add(box(0.135, 0.03, 0.285, at(0, -0.508, -0.045), bevel=0.01, segs=2), M["rubber"])
-    for k in range(6):
-        p.add(box(0.12, 0.012, 0.022, at(0, -0.527, 0.07 - k * 0.045), bevel=0.003), M["rubber"])
-    p.add(box(0.122, 0.095, 0.25, at(0, -0.45, -0.035), bevel=0.035, segs=3, taper=(0.95, 0.9)), M["gunmetal"])
-    p.add(box(0.118, 0.065, 0.085, at(0, -0.47, -0.145), bevel=0.025, segs=3), M["plate"])
-    p.add(lathe(ribbed(-0.43, -0.37, 0.066, 0.064, pitch=0.012, depth=0.003), at(), 20), M["rubber"])
-    p.add(box(0.05, 0.012, 0.004, at(0, -0.46, 0.0845), bevel=0.0012, segs=1), M["accent"])
-    for k in range(2):
-        p.add(box(0.126, 0.012, 0.03, at(0, -0.43 + k * 0.03, -0.06), bevel=0.003), M["steel"])
-    return p.build("tp_shin", 0.08)
+    p = Gear()
+    p.add(sphere(0.069, at(), 18, 12), rubber)
+    p.spin(cloth, [(56, -441), (59, -357), (68, -212), (65, -90), (59, -5)])
+    p.wrap(bone, lambda y: 0.086 + 0.062 * y, -353, 267, 57, 237, 11, 2)
+    f = pose(0, -201, -79, rx=0.071, ry=pi)
+    p.panel(bone, f, [(-48, 99), (-28, 122), (31, 122), (47, 94), (33, -104), (7, -138), (-24, -114)], 23, 3)
+    p.b(graph, 0, 2, 0, 15, 166, 6, 2, f)
+    p.b(stripe, 0, 11, 3, 8, 135, 2, 0.6, f)
+    k = pose(0, 0, -87, ry=pi)
+    p.face(ink, k, 126, 133, 44, 28, 5)
+    p.face(bone, k @ pose(0, 0, 7), 119, 122, 23, 26, 4)
+    p.face(graph, k @ pose(0, 0, 13), 94, 98, 19, 19, 4)
+    p.ticks(k @ pose(0, 0, 14), -19, -26, 1.33)
+    p.wrap(stripe, lambda y: 0.088 + 0.062 * y, -288, 162, 121, 129, 5, 0.5)
+    for y in [-308, -112]:
+        p.bolt(pose(42, y, -51 + 0.04 * y, ry=2.49), 0, 0, 4)
+    p.disk(pose(62, -5, -11, ry=Q), 32)
+    for i in range(4):
+        p.c(rubber, 0, -352 - i * 14, 0, 63, 12)
+    p.b(rubber, 0, -497, -45, 136, 35, 284, 10)
+    p.b(trim, 0, -479, -45, 136, 8, 279, 3)
+    for i in range(6):
+        p.b(ink, 0, -513, 69 - i * 45, 124, 15, 26, 3)
+    p.b(cloth, 0, -447, -39, 125, 98, 254, 31)
+    p.b(bone, 0, -459, -129, 131, 64, 111, 21)
+    p.b(graph, 0, -467, -167, 117, 43, 43, 13)
+    p.b(graph, 0, -407, -59, 121, 25, 66, 6, rx=0.41)
+    p.b(steel, 0, -410, -94, 65, 21, 12, 4)
+    p.b(ink, 0, -410, -99, 48, 13, 7, 2)
+    p.b(gold, 48, -404, -83, 19, 25, 31, 3)
+    p.b(graph, 0, -452, 70, 126, 54, 40, 9)
+    p.b(gold, 0, -449, 91, 61, 7, 4)
+    return p.build("tp_shin", 0.058, rays=8)
 
 
 def build_all():

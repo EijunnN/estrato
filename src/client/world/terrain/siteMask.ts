@@ -19,7 +19,7 @@ export const siteUniforms = {
   uSiteBounds: { value: new Vector4() },
 };
 
-type Machine = Pick<MachineState, "x" | "z" | "y" | "type">;
+type Machine = Pick<MachineState, "x" | "z" | "y" | "type"> & Partial<Pick<MachineState, "id" | "road">>;
 type Site = { x: number; z: number; radius: number; square: boolean; distance: number };
 
 /** Negative signed distance inside a footprint. Floor pieces only rotate by quarter turns. */
@@ -41,6 +41,7 @@ float siteDistance(vec2 p) {
 
 // All builds, including elevated modules and distant sites outside the GPU shortlist.
 // Index the footprint once per building revision, then query only overlapping cells.
+const roads: { x: number; z: number }[] = [];
 const cells = new Map<number, Omit<Site, "distance">[]>();
 const cell = (x: number) => Math.floor(x / 32);
 const key = (x: number, z: number) => x * 1048576 + z;
@@ -57,7 +58,26 @@ export function indexSites(machines: Iterable<Machine>, structures: Iterable<Str
         else cells.set(id, [site]);
       }
   }
-  for (const m of machines) add(m.x, m.z, MACHINES[m.type].radius, false);
+  const stations = new Map<number, Machine>();
+  for (const m of machines) {
+    add(m.x, m.z, MACHINES[m.type].radius, false);
+    if (m.type === "train_station" && m.id !== undefined) stations.set(m.id, m);
+  }
+  // Rebuild the road footprint together with the stations.
+  roads.length = 0;
+  for (const a of stations.values()) {
+    const b = a.road && stations.get(a.road.to);
+    if (!b) continue;
+    const dx = b.x - a.x,
+      dz = b.z - a.z;
+    const steps = Math.ceil(Math.min(480, Math.hypot(dx, dz)) / 3);
+    for (let i = 1; i < steps; i++) {
+      const x = a.x + (dx * i) / steps,
+        z = a.z + (dz * i) / steps;
+      add(x, z, 2.95, false);
+      roads.push({ x, z });
+    }
+  }
   for (const s of structures) add(s.x, s.z, s.type === "pillar" ? STRUCTURE.PILLAR / 2 : STRUCTURE.GRID / 2, true);
 }
 
@@ -119,6 +139,10 @@ export function nearestSites(
   for (const m of machines) {
     const def = MACHINES[m.type];
     if (!def.onWater) add(m, def.radius, false, 0.45);
+  }
+  for (const p of roads) {
+    const distance = (p.x - x) ** 2 + (p.z - z) ** 2;
+    if (distance < 40 ** 2) sites.push({ ...p, radius: 3.1, square: false, distance });
   }
   sites.sort((a, b) => a.distance - b.distance);
   const { uSites, uSiteCount, uSiteBounds } = siteUniforms;

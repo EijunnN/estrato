@@ -132,7 +132,7 @@ test("SQLite: an opened capsule, its pick and the colony's recipes survive a res
   r2.room.save();
   r2.room.dispose();
   expect(db.load("wreck")).toMatchObject({
-    v: 24,
+    v: 26,
     alts: [offer[1]],
     capsules: [{ id: site.id, open: true, pick: offer[1] }],
   });

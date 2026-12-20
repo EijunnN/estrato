@@ -15,8 +15,8 @@ export interface RecipeCtx {
   tech?: TechState;
   /** May the colony use this recipe? (Alternative recipes come from capsules; none: everything allowed.) */
   alts?(recipe: string): boolean;
-  /** The fluid the rest of its pipe network carries (null: none, or no pipe). */
-  around(): FluidKind | null;
+  /** The fluid the rest of its pipe network carries on flange `lane` (null: none, or no pipe). */
+  around(lane?: number): FluidKind | null;
   /** Give these back to the player: true if they all fitted (else nothing moves). */
   giveBack(items: Array<[ItemId, number]>): boolean;
   fail(reason: string): false;

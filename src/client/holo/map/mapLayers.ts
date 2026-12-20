@@ -1,5 +1,8 @@
+import { ITEMS } from "../../../shared/data/items";
 import { MACHINES } from "../../../shared/data/machines";
 import type { ResourceNodeType } from "../../../shared/data/resources";
+import { FLUIDS, type FluidKind } from "../../../shared/fluids/kinds";
+import { seam } from "../../../shared/mills/cycles";
 import type { MachineState, PlayerInfo } from "../../../shared/net/protocol";
 import { depositRadius } from "../../../shared/world/worldgen";
 import { lookOf } from "../../machines/machineStatus";
@@ -8,6 +11,9 @@ import type { MapSource } from "./MapSource";
 import type { MapView, Point } from "./mapView";
 
 export const NET_COLORS = { cable: "#ffc04a", belt: "#ff8f4a", water: "#4fe0ff", gas: "#b6ff3a", dry: "#8a949e" };
+/** A pipe on the map: cyan water and green gas as ever, every other fluid in its own color, grey when dry. */
+export const pipeColor = (fluid?: FluidKind | null) =>
+  !fluid ? NET_COLORS.dry : fluid === "water" || fluid === "gas" ? NET_COLORS[fluid] : FLUIDS[fluid].color;
 export const ORE_COLORS: Record<ResourceNodeType, string> = {
   ferrite: "#ff8a3a",
   coal: "#3c4046",
@@ -55,7 +61,7 @@ export function drawNets(g: G, v: MapView, src: MapSource, byId: Map<number, Mac
   };
   for (const c of src.feeds.cables()) line(c.a, c.b, NET_COLORS.cable, 1.5, [5, 3]);
   for (const b of src.feeds.belts()) line(b.from, b.to, NET_COLORS.belt, 3, []);
-  for (const p of src.feeds.pipes()) line(p.a, p.b, NET_COLORS[p.fluid ?? "dry"], 3, []);
+  for (const p of src.feeds.pipes()) line(p.a, p.b, pipeColor(p.fluid), 3, []);
   g.setLineDash([]);
 }
 
@@ -109,6 +115,20 @@ export function drawDeposits(g: G, v: MapView, src: MapSource) {
     g.closePath();
     g.fill();
     g.stroke();
+    if (v.scale >= 4) {
+      const vein = seam(d.id);
+      g.save();
+      g.font = "bold 12px sans-serif";
+      g.textAlign = "center";
+      const text = `↓ ${ITEMS[vein.item].short} ×${vein.purity}`;
+      const w = g.measureText(text).width + 14;
+      g.fillStyle = "#04111ce8";
+      g.fillRect(p.x - w / 2, p.y + r + 2, w, 19);
+      g.fillStyle = "#c7f6ff";
+      g.textBaseline = "middle";
+      g.fillText(text, p.x, p.y + r + 12);
+      g.restore();
+    }
   }
 }
 

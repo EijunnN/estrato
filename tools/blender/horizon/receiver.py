@@ -48,18 +48,18 @@ def base():
         blk(p, (.6, .5, .5), f @ at(0, 4.5, .95), TITAN, .05)
         navlight(p, f @ V(0, .82, 4.55), NAV_RED, .12)
     # power cabinet with its conduits
-    c = surf(pi / 2 + pi / 3, 0, 3.6)
-    blk(p, (1.9, 1.9, 1.1), c @ at(0, 1.25, 0), GRAPHITE, .06)
-    blk(p, (2.0, .12, 1.2), c @ at(0, 2.22, 0), TITAN, 0)
-    blk(p, (.8, 1.5, .08), c @ at(-.45, 1.25, .56), ARMOR, 0)
+    c = surf(-3*pi/4, 0, 3.86)
+    blk(p, (1.9, 1.39, 1.1), c @ at(0, 1.01, 0), GRAPHITE, .06)
+    blk(p, (2.0, .12, 1.2), c @ at(0, 1.73, 0), TITAN, 0)
+    blk(p, (.8, 1.5, .08), c @ at(-.45, .96, .56), ARMOR, 0)
     for j in range(5):
-        blk(p, (.7, .07, .08), c @ at(.48, .8 + j * .2, .56), STEEL, 0)
-    blk(p, (.5, .1, .06), c @ at(.48, 1.95, .57), CYAN, 0)
-    blk(p, (.14, .14, .06), c @ at(-.45, 1.8, .6), AMBER, 0)
+        blk(p, (.7, .07, .08), c @ at(.48, .54 + j * .2, .56), STEEL, 0)
+    blk(p, (.5, .1, .06), c @ at(.48, 1.53, .57), CYAN, 0)
+    blk(p, (.14, .14, .06), c @ at(-.45, 1.44, .6), AMBER, 0)
     for s in (-1, 1):
         sweep(p, [c @ V(s * .5, 1.6, -.55), c @ V(s * .5, 1.2, -1.2), c @ V(s * .3, .62, -1.6), c @ V(s * .2, .62, -2.2)], .09, COPPER, 5)
-    p.add(cyl(.2, .2, .9, c @ at(.7, 2.7, 0), segs=6, bevel=0), CERAM)
-    p.add(sphere(.16, c @ at(.7, 3.2, 0), u=6, v=4), GOLD)
+    p.add(cyl(.2, .2, .9, at(-2.9, 1.65, -2.9), segs=6, bevel=0), CERAM)
+    p.add(sphere(.16, at(-2.9, 2.2, -2.9), u=6, v=4), GOLD)
     # ladder up the column
     lf = surf(pi, 0, 0)
     for s in (-1, 1):
@@ -68,6 +68,11 @@ def base():
         t = j / 11
         stick(p, lf @ V(-.25, .8 + t * 4.9, 1.7 - t * .6), lf @ V(.25, .8 + t * 4.9, 1.7 - t * .6), .028, TITAN, 3)
     handrail(p, [(-1.7, 6.24, .6), (0, 6.24, .6), (1.7, 6.24, .6)], (0, 1, 0), TITAN, .6, .03, False)
+    for i in range(6):
+        f = surf(tau*i/6,0,0)
+        blk(p,(1.6,.24,.68),f @ at(0,.52,3.54),ARMOR,.057)
+        blk(p,(.64,.056,.07),f @ at(0,.52,3.913),CYAN,0)
+        blk(p,(.263,.72,.3),f @ at(0,1.411,1.57),GRAPHITE,.045)
     return p.build("beam_receiver_base", .6, rays=8)
 
 
@@ -78,11 +83,11 @@ def dish_part():
     p.add(cyl(.34, .34, 3.1, at(px, py, pz, rz=pi / 2), segs=8, bevel=0), STEEL)
     p.add(cyl(.55, .75, .5, at(0, py + .55, 0), segs=10, bevel=0), SLATE)
     d = at(0, DISH_Y, 0)
-    dish(p, d, DISH_R, DISH_D, SLATE, CELL, 16, 3, thick=.09, sharp=0.0)
-    band(p, DISH_R + .09, .14, .1, d @ at(0, DISH_D - .02, 0), TITAN, 16)
-    for k, rr in enumerate((1.5, 3.0)):  # rectenna grid
+    dish(p, d, DISH_R, DISH_D, TITAN, mat("#98a1ae",rough=.38,metal=.55), 32, 5, thick=.09, sharp=0.0)
+    band(p, DISH_R + .09, .14, .1, d @ at(0, DISH_D - .02, 0), GRAPHITE, 32)
+    for k, rr in enumerate((1.04, 2.19, 3.33, 4.12)):  # rectenna grid
         y = DISH_D * (rr / DISH_R) ** 2
-        p.add(rev([(rr - .05, y + .02), (rr + .05, y + .07), (rr + .1, y + .06)], d, 16, sharp=None, flip=True), GOLD)
+        p.add(rev([(rr - .05, y + .02), (rr + .05, y + .07), (rr + .1, y + .06)], d, 32, sharp=None, flip=True), GOLD)
     for i in range(16):
         a = i * tau / 16
         if i % 2 == 0:
@@ -92,6 +97,12 @@ def dish_part():
             stick(p, d @ V(.8 * sin(a), -.3, .8 * cos(a)), d @ V(2.6 * sin(a), DISH_D * .33 - .13, 2.6 * cos(a)), .06, STEEL, 3)
     sweep(p, [d @ V(2.55 * sin(i * tau / 8), .14, 2.55 * cos(i * tau / 8)) for i in range(9)], .07, TITAN, 4)
     p.add(cyl(.7, .5, .2, d @ at(0, .06, 0), segs=10, bevel=0), TITAN)
+    for i in range(16):
+        a = i * tau / 16
+        blk(p, (.37, .22, .21), surf(a, DISH_Y + DISH_D, 4.49), HAZARD if i % 2 == 0 else ARMOR, .027)
+        stick(p, d @ V(2.55*sin(a),.14,2.55*cos(a)),d @ V(4.44*sin(a+.393),1.25,4.44*cos(a+.393)),.055,TITAN,4)
+    for h in (.28,.4,.52):
+        band(p, .93, .047, .092, d @ at(0,h,0), GOLD, 24)
     for i in range(3):
         a = i * tau / 3 + .2
         stick(p, d @ V(4.1 * sin(a), DISH_D * .83, 4.1 * cos(a)), d @ V(.34 * sin(a), 2.85, .34 * cos(a)), .06, TITAN, 4)

@@ -34,7 +34,7 @@ export const BELT = {
 type End = Pick<MachineState, "id" | "type" | "x" | "z" | "rot" | "y"> & PortOwner;
 
 /** How fast items ride a belt of `tier` (m/s): 1.5 on a plain one, 3 on a Mk2, 6 in a powered conduit. */
-export const beltSpeed = (tier: BeltTier = 1) => BELT.SPEED * (tier === 3 ? 4 : tier);
+export const beltSpeed = (tier: BeltTier = 1) => BELT.SPEED * [0, 1, 2, 4, 3, 5, 7.5][tier]!;
 
 /** How fast belt `b` runs now: a conduit with no powered gravity anchor in range (`slow`) crawls like a plain belt. */
 export const flowSpeed = (b: Pick<BeltState, "tier" | "slow">) =>
@@ -43,11 +43,13 @@ export const flowSpeed = (b: Pick<BeltState, "tier" | "slow">) =>
 /** How each tier reads after a count ("12 cintas Mk2"), and the refusal when `have` of them is not enough. */
 export const BELT_WORD: Record<BeltTier, string> = localizeText(
   "beltWord",
-  { 1: "cintas", 2: "cintas Mk2", 3: "conductos" },
+  { 1: "cintas", 2: "cintas Mk2", 3: "conductos", 4: "cintas Mk3", 5: "cintas Mk4", 6: "cintas Mk5" },
   { en: EN_BELT_WORD },
 );
 export const lacks = (tier: BeltTier, need: number, have: number) =>
-  t(tier === 1 ? "rules.lacksBelts" : tier === 2 ? "rules.lacksBelts2" : "rules.lacksConduits", { need, have });
+  tier >= 4
+    ? `${BELT_WORD[tier]} · ${have}/${need}`
+    : t(tier === 1 ? "rules.lacksBelts" : tier === 2 ? "rules.lacksBelts2" : "rules.lacksConduits", { need, have });
 /** Belt items of every tier in `inv`. */
 export const beltStock = (inv: Inventory) => BELT_TIERS.reduce((n, t) => n + (inv[BELT_ITEM[t]] ?? 0), 0);
 

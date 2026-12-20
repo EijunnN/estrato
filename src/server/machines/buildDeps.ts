@@ -26,6 +26,8 @@ export interface BuildDeps {
     conduitDelivered?(): void;
   };
   /** The top of the foundation a support at (x, z) would stand on (picked by the builder's height), if any. */
+  roadSites?: () => Iterable<import("../../shared/data/structures").StructureState>;
+  felledTree?: (id: number) => boolean;
   floorY?(x: number, z: number, level: number): number | undefined;
   /** Sunlight on the solar panels now, 0..1 (none: always full sun). */
   sun?(): number;

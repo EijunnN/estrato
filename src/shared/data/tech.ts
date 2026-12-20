@@ -1,7 +1,8 @@
 import { contractPhase } from "../campaign/expansions";
 import { EN_TECHS } from "../i18n/catalog/en/world/techs";
 import { localize } from "../i18n/localize";
-import { TECHS } from "./catalog/techs";
+import { PETRO_TECHS, type PetroTech } from "../petro/catalog/techs";
+import { TECHS as BASE } from "./catalog/techs";
 import type { ItemId } from "./items";
 import { type Cost, RECIPES, type Recipe } from "./recipes";
 
@@ -34,7 +35,8 @@ export type TechId =
   | "orbit"
   | "horizon"
   | "gravity"
-  | "physics";
+  | "physics"
+  | PetroTech;
 
 export interface TechDef {
   id: TechId;
@@ -47,9 +49,11 @@ export interface TechDef {
   row: number;
   /** A milestone unlocks no recipe: this says what it opens instead. */
   milestone?: string;
+  /** The page of the tree it is drawn on (left out: the main one). */
+  tree?: "petro";
 }
 
-export { TECHS };
+export const TECHS: TechDef[] = [...BASE, ...PETRO_TECHS];
 
 export const TECH_BY_ID = localize(
   "techs",

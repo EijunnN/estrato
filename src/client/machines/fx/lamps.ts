@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { MachineType } from "../../../shared/data/machines";
+import { GAUGE } from "../../../shared/petro/layout";
 import { MACHINE_ANCHORS, MACHINE_PARTS, type MachinePart } from "../machineLibrary";
 
 /** Status lamp colors: working, powered but idle, off. */
@@ -16,7 +17,7 @@ export const LAMPS = new Set<string>(
     .filter((p) => p.endsWith("_lamp") || LIT.includes(p)),
 );
 /** Parts lit by the fire / melt glow. */
-export const GLOWS = new Set<MachinePart>(["generator_fire", "smelter_core"]);
+export const GLOWS = new Set<MachinePart>(["generator_fire", "smelter_core", "nexus_flux"]);
 /** Level gauges: [part, height it sits at]. */
 export const GAUGES: Partial<Record<MachinePart, number>> = {
   extractor_fill: MACHINE_ANCHORS.extractorFillY,
@@ -25,6 +26,8 @@ export const GAUGES: Partial<Record<MachinePart, number>> = {
   storage4_fill: 0.38,
   storage_fill: MACHINE_ANCHORS.storageFillY,
   battery_fill: MACHINE_ANCHORS.batteryFillY,
+  // A tank's sight glass: its strip starts at the foot of the glass and grows with the level (petro/petroDrive.ts).
+  ...Object.fromEntries(Object.entries(GAUGE).map(([type, [y]]) => [`${type}_level`, y])),
 };
 export const GAUGE_COLOR: Partial<Record<MachineType, string>> = {
   storage2: "#ffad21",

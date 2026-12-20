@@ -68,14 +68,17 @@ function usesOf(id: ItemId) {
     for (const m of OVERCLOCKABLE) role(MACHINES[m].name, t("codex.roleOverclock"), MACHINES[m].item);
   if (id === "drone") role(t("codex.roleDrone"), t("codex.tagTransport"), "drone_port");
   if (id === "constructor_bot") role(t("codex.roleBot"), t("codex.tagRobotics"), "roboport");
+  if (id === "boxcar" || id === "hauler") role(ITEMS[id].description, t("codex.tagTransport"), "train_station");
   if (id === "train") role(t("codex.roleTrain"), t("codex.tagTransport"), "train_station");
+  if (id === "tank_wagon") role(t("petro.roleTanker"), t("codex.tagTransport"), "fluid_dock");
   for (const m of Object.values(MACHINES)) if (m.item === id && m.type !== type) role(machineRole(m.type), m.name);
   if (id === "coolant") role(t("codex.roleCoolant"), t("codex.tagTower"), "cooling_tower");
   if (id === "rover") role(t("codex.roleRover"), t("codex.tagTransport"));
   if (id !== "fusion_cell" && id !== "antimatter" && (ITEMS[id].fuelMJ || id === "power_cell"))
     role(t("codex.roleRefuel"), t("codex.tagTransport"), "rover");
   if (id === "hover") role(t("codex.roleHover"), t("codex.tagTransport"), "hover_pad");
-  if (id === "belt2" || id === "grav_conduit") role(t("codex.roleUpgrade"), t("codex.tagLaying"));
+  if (id === "belt2" || id === "belt3" || id === "belt4" || id === "belt5" || id === "grav_conduit")
+    role(t("codex.roleUpgrade"), t("codex.tagLaying"));
   if (id === "cable") role(t("codex.roleCable"), t("codex.tagPower"), "generator");
   for (const { output, source } of production) {
     const input = source.ingredients.find((i) => i.item === id);

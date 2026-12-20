@@ -1,6 +1,7 @@
 import type { ItemId } from "../../../../shared/data/items";
 import { MACHINES, type MachineType } from "../../../../shared/data/machines";
 import { t } from "../../../../shared/i18n/t";
+import { drillsOre, millTypes } from "../../../../shared/mills/cycles";
 import type { Inventory, MachineState } from "../../../../shared/net/protocol";
 import { LABS } from "../../../../shared/physics/catalog";
 import { fuelsFor } from "../../../../shared/refining/machines";
@@ -25,6 +26,10 @@ export const batch: { mode: BatchMode } = { mode: "all" };
 export const BATCH_TYPES: ReadonlySet<MachineType> = new Set<MachineType>([
   ...(Object.keys(LABS) as MachineType[]),
   "extractor",
+  "excavator",
+  "extractor2",
+  "extractor3",
+  ...millTypes,
   "generator",
   "smelter",
   "storage",
@@ -54,7 +59,7 @@ export function batchAmount(mode: BatchMode, available: number, space = Infinity
 /** What `op` could move on this machine, as the page sees it: [what there is to move, room for it]. */
 export function transferRoom(op: string, m: MachineState, item: ItemId | null, inv: Inventory): [number, number] {
   const cap = MACHINES[m.type].capacity;
-  if (op === "take") return [m.type === "extractor" ? Math.floor(m.stored) : units(m.output), Infinity];
+  if (op === "take") return [drillsOre(m.type) ? Math.floor(m.stored) : units(m.output), Infinity];
   if (op === "withdraw") return [item ? (m.items[item] ?? 0) : 0, Infinity];
   const have = item ? (inv[item] ?? 0) : 0;
   if (op === "fuel") return [have, cap - fuelsFor(m.type).reduce((n, f) => n + (m.fuel[f] ?? 0), 0)];

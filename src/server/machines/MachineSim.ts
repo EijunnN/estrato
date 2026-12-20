@@ -1,9 +1,12 @@
 import type { ItemId } from "../../shared/data/items";
 import type { MachineType } from "../../shared/data/machines";
 import type { CableState, MachineState } from "../../shared/net/protocol";
+import { isBurner } from "../../shared/petro/types";
 import { fuelsFor } from "../../shared/refining/machines";
 import { liveCables, networks } from "../../shared/rules/network";
+import { sectors } from "../grid/dispatch";
 import { Industry } from "../industry/Industry";
+import { clogged } from "../petro/process";
 import { blankMachine, newMachine, type SavedMachine } from "./consumers";
 import { type PowerOut, runNetwork } from "./power";
 
@@ -23,6 +26,8 @@ export class MachineSim {
   private readonly dirty = new Set<number>();
   private groups: number[][] | null = null;
   private nextId = 1;
+  /** Bumped whenever a machine comes or goes: what the pipe circuits watch. */
+  rev = 0;
   private nextCable = 1;
   private flushIn = 0;
   /** Power asked of a machine's network from outside the machines, by machine id (kW): a capsule's socket. */
@@ -45,6 +50,8 @@ export class MachineSim {
       produced?.(item);
     };
     this.out.speed = () => this.industry.speed;
+    this.out.gave = (kind, litres) => this.industry.flow(kind, litres);
+    this.out.burned = (g, kJ) => isBurner(g.type) && this.industry.burn(kJ);
   }
 
   add(
@@ -60,6 +67,7 @@ export class MachineSim {
     this.all.set(m.id, m);
     this.dirty.add(m.id);
     this.groups = null;
+    this.rev++;
     return m;
   }
 
@@ -68,6 +76,7 @@ export class MachineSim {
     this.all.delete(id);
     this.dirty.delete(id);
     this.groups = null;
+    this.rev++;
   }
 
   addCable(a: number, b: number, cost: number): CableState {
@@ -105,6 +114,7 @@ export class MachineSim {
     this.nextId = Math.max(s.next.machine, top(this.all.keys()));
     this.nextCable = Math.max(s.next.cable, top(this.cables.keys()));
     this.groups = null;
+    this.rev++;
   }
 
   touch(id: number) {
@@ -122,8 +132,14 @@ export class MachineSim {
   }
 
   /** The machines of the power network `id` is on (itself alone when it has no cable). */
+  private topology() {
+    const live = liveCables(this.all, this.cables.values());
+    const groups = networks(this.all.keys(), live);
+    sectors(this, groups, live);
+    return groups;
+  }
   networkOf(id: number): MachineState[] {
-    this.groups ??= networks(this.all.keys(), liveCables(this.all, this.cables.values()));
+    this.groups ??= this.topology();
     const ids = this.groups.find((g) => g.includes(id)) ?? [];
     return ids.map((k) => this.all.get(k)).filter((m): m is MachineState => !!m);
   }
@@ -135,7 +151,7 @@ export class MachineSim {
   /** Advance the simulation; returns machines to broadcast (batched). */
   tick(dt: number): MachineState[] {
     this.out.running = 0;
-    this.groups ??= networks(this.all.keys(), liveCables(this.all, this.cables.values()));
+    this.groups ??= this.topology();
     const sun = this.sun();
     for (const ids of this.groups) {
       const members = ids.map((id) => this.all.get(id)).filter((m) => !!m);
@@ -146,6 +162,7 @@ export class MachineSim {
       if (extra > 0) for (const id of ids) if (this.loads.has(id) || this.portLoad === id) this.cover.set(id, share);
     }
     this.industry.running = this.out.running;
+    if (this.industry.watching && clogged(this.all.values())) this.industry.clog(dt);
     this.flushIn -= dt;
     if (this.flushIn > 0 || !this.dirty.size) return [];
     this.flushIn = 0.4;

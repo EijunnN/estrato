@@ -1,4 +1,5 @@
 import type { Mesh } from "three";
+import { isBigTank } from "../../../shared/petro/types";
 import type { Heightfield } from "../../../shared/rules/beltCurve";
 import { AO_LAYER } from "../../render/post/receiveAo";
 import type { MachineLook, MachineView } from "../MachineView";
@@ -85,6 +86,6 @@ export class MachineLod {
     }
     this.view.struck = false;
     const elapsed = this.clock.step(dt, d2, look);
-    if (elapsed > 0) this.view.apply(look, elapsed);
+    if (elapsed > 0 || isBigTank(this.view.type)) this.view.apply(look, elapsed);
   }
 }

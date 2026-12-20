@@ -10,6 +10,7 @@ src/client/utility/utilityModels.ts. No item ports.
 """
 
 import math
+import utility_detail
 
 from extractor import beam, hazard_band, rod
 from kit import M, Part, at, box, cyl, lathe
@@ -81,10 +82,11 @@ def crossbar(p):
 
 
 def body():
-    p = Part()
+    p = utility_detail.Cell()
     base(p)
     mast(p)
     crossbar(p)
+    utility_detail.lighting(p, HEADS, TILT, LENSES)
     return p.build("floodlight_body", 0.3, rays=10, scale=SCALE)
 
 

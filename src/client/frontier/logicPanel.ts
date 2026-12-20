@@ -4,6 +4,7 @@ import { t } from "../../shared/i18n/t";
 import type { LogicCfg } from "../../shared/logic/fields";
 import { defaultLogic, describe, LOGIC, unitOf } from "../../shared/logic/logic";
 import type { MachineState } from "../../shared/net/protocol";
+import { isBigTank } from "../../shared/petro/types";
 import { isStore } from "../../shared/storage/types";
 import { C, type HoloUI } from "../holo/HoloUI";
 import { label } from "../holo/pages/chrome";
@@ -91,15 +92,33 @@ export function logicPanel(c: HoloContext, m: MachineState) {
     });
     ui.text(line, 36, 304, { size: 15, color: target || m.reading !== undefined ? C.dim : C.amber });
     channel(ui, cfg, t("plantMore.chEmits"), "—", 326);
-    ui.text(t("plantMore.metWhen"), 36, 390, { size: 16, color: C.dim });
-    (["<", ">", "="] as const).forEach((cmp, i) => {
-      choice(ui, `lg:cmp:${["lt", "gt", "eq"][i]}`, cmp, 440 + i * 66, 372, 60, cfg.cmp === cmp);
-    });
-    stepper(ui, "val", t("plantMore.threshold"), `${cfg.value}${cfg.pct ? " %" : ""}`, 418, [-10, -1, 1, 10]);
-    ui.text(t("plantMore.measures"), 36, 482, { size: 16, color: C.dim });
-    choice(ui, "lg:pct:1", t("plantMore.pctTotal"), 310, 464, 158, cfg.pct);
-    choice(ui, "lg:pct:0", t("plantMore.amount"), 474, 464, 158, !cfg.pct);
-    if (target && isStore(target.type)) {
+    if (!cfg.metric) {
+      ui.text(t("plantMore.metWhen"), 36, 390, { size: 16, color: C.dim });
+      (["<", ">", "="] as const).forEach((cmp, i) => {
+        choice(ui, `lg:cmp:${["lt", "gt", "eq"][i]}`, cmp, 440 + i * 66, 372, 60, cfg.cmp === cmp);
+      });
+      stepper(ui, "val", t("plantMore.threshold"), `${cfg.value}${cfg.pct ? " %" : ""}`, 418, [-10, -1, 1, 10]);
+      ui.text(t("plantMore.measures"), 36, 482, { size: 16, color: C.dim });
+      choice(ui, "lg:pct:1", t("plantMore.pctTotal"), 310, 464, 158, cfg.pct);
+      choice(ui, "lg:pct:0", t("plantMore.amount"), 474, 464, 158, !cfg.pct);
+    } else ui.wrap(t("petro.alarmHint"), 36, 402, 596, 24, { size: 17, color: C.dim });
+    if (
+      cfg.metric ||
+      Array.from(c.machines()).some(
+        (t) => isBigTank(t.type) && Math.hypot(t.x - m.x, t.z - m.z) <= LOGIC.LINK_RADIUS + MACHINES[t.type].radius,
+      )
+    )
+      ui.button(
+        "lg:metric",
+        `${t("petro.followAlarm")} · ${cfg.metric ? "✓" : "○"}`,
+        36,
+        546,
+        596,
+        34,
+        true,
+        cfg.metric ? C.ok : C.cyan,
+      );
+    if (!cfg.metric && target && isStore(target.type)) {
       ui.text(t("plantMore.itemRow"), 36, 528, { size: 16, color: C.dim });
       const held = (Object.keys(target.items) as ItemId[]).filter((k) => (target.items[k] ?? 0) > 0).slice(0, 4);
       const options: Array<ItemId | null> = [null, ...new Set([...(cfg.item ? [cfg.item] : []), ...held])].slice(0, 5);
@@ -115,7 +134,7 @@ export function logicPanel(c: HoloContext, m: MachineState) {
         );
       });
     }
-    ui.wrap(t("plantMore.sensorNote"), 36, 580, 596, 22, { size: 15, color: C.dim });
+    ui.wrap(t("plantMore.sensorNote"), 36, 596, 596, 22, { size: 15, color: C.dim });
     return;
   }
   if (m.type === "power_switch") {

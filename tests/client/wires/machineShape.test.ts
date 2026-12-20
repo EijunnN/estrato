@@ -13,6 +13,7 @@ import { cablePoint } from "../../../src/shared/cables/catenary";
 
 const scene = (await new GLTFLoader().parseAsync(await Bun.file("assets/machines/machines.glb").arrayBuffer(), ""))
   .scene;
+scene.add((await new GLTFLoader().parseAsync(await Bun.file("assets/machines/assembler.glb").arrayBuffer(), "")).scene);
 function model(type: string) {
   const mesh = scene.getObjectByName(`${type}_body`);
   if (!(mesh instanceof Mesh)) throw new Error(type);

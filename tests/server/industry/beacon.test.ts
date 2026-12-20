@@ -1,11 +1,12 @@
 import { expect, test } from "bun:test";
+import { through } from "../../../src/shared/industry/contracts";
 import { cycleOf } from "../../../src/shared/rules/production";
 import { campaignRig } from "../../support/campaignRig";
 
 test("the Beacon sustains all five production quotas for ten minutes with 64 powered makers", () => {
   const { campaign, build } = campaignRig();
   const sim = build.machines;
-  sim.industry.load({ step: 4 });
+  sim.industry.load({ step: through(8) });
   campaign.load({ phase: 9 });
   // Isolate plant throughput. Supply inputs and collect outputs outside the transport simulation.
   const plant = Array.from({ length: 64 }, (_, i) => {

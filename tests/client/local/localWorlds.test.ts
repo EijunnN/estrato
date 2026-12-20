@@ -119,7 +119,7 @@ test("export and import carry a local world to another device", async () => {
   await Bun.sleep(30);
   await a.leave();
   const text = await here.exportJson("colonia");
-  expect(JSON.parse(text)).toMatchObject({ format: SAVE_FILE, room: "colonia", exportedAt: 5000, save: { v: 24 } });
+  expect(JSON.parse(text)).toMatchObject({ format: SAVE_FILE, room: "colonia", exportedAt: 5000, save: { v: 26 } });
   await expect(here.exportJson("otra")).rejects.toThrow("No hay ninguna sala local");
 
   const there = new LocalWorlds(memoryDb());

@@ -13,6 +13,7 @@ export interface RideBelt {
   path: BeltPath;
   tier?: BeltTier;
   slow?: boolean;
+  stopped?: boolean;
 }
 
 /** The belt under the feet: its top there and the way it carries (m/s, horizontal). */
@@ -107,7 +108,7 @@ export function beltUnder(
       let tz = ta.z + (tb.z - ta.z) * t;
       let l = Math.hypot(tx, tz);
       if (l < 1e-6) [tx, tz, l] = [ex, ez, Math.sqrt(len2) || 1];
-      const speed = flowSpeed(belt);
+      const speed = belt.stopped ? 0 : flowSpeed(belt);
       out.top = top;
       out.vx = (tx / l) * speed;
       out.vz = (tz / l) * speed;

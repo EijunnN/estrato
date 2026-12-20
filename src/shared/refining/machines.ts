@@ -1,5 +1,6 @@
 import { HALF_PI, type MachineDef, type MachineType, machine } from "../data/catalog/machineDef";
 import type { ItemId } from "../data/items";
+import { isBurner } from "../petro/types";
 
 /**
  * The fluid industry's machines (machines.ts spreads them into MACHINES). Pipe flanges and belt mouths match the
@@ -52,12 +53,14 @@ export const wasteFull = (m: { type: MachineType; output: Partial<Record<ItemId,
 
 /** What a power machine burns (the generator's fuels for everything but the reactor). */
 export const fuelsFor = (type: MachineType): ItemId[] =>
-  type === "thermal"
-    ? ["coal"]
-    : type === "fusion"
-      ? ["fusion_cell"]
-      : type === "annihilator"
-        ? ["antimatter"]
-        : type === "reactor"
-          ? REACTOR_FUELS
-          : FUELS;
+  isBurner(type)
+    ? []
+    : type === "thermal"
+      ? ["coal"]
+      : type === "fusion"
+        ? ["fusion_cell"]
+        : type === "annihilator"
+          ? ["antimatter"]
+          : type === "reactor"
+            ? REACTOR_FUELS
+            : FUELS;

@@ -1,4 +1,4 @@
-from gravity_b import gravity_field
+from logistics.fields import gravity_field
 
 PORT = (-1.5, 1.9, -0.9)
 

@@ -1,6 +1,7 @@
 import type { MachineType } from "../../../shared/data/machines";
 import { type Gravity, isGravity } from "../../../shared/gravity/catalog";
 import { isLab } from "../../../shared/physics/catalog";
+import { petroTimbre } from "../../petro/petroSound";
 
 /** Drone pitch (Hz) of each G6 machine: the heavier its field, the lower it sings. */
 const GRAVITY_TONES: Record<Gravity, number> = {
@@ -87,6 +88,12 @@ export function timbreOf(type: MachineType, load: number): Timbre | null {
     const base = 50 + 25 * load;
     return { ...ENGINE, base, cutoff: 170 + 220 * load, hum: base * 2, noiseGain: 0.05 + 0.06 * load, pulse: base / 4 };
   }
+  if (type === "excavator" || type === "extractor2" || type === "extractor3" || type === "crusher")
+    return { ...DRILL, base: type === "excavator" ? 38 : 72 };
+  if (type === "foundry") return FURNACE;
+  if (type === "mixer" || type === "concrete_plant") return REFINERY;
+  if (type === "press" || type === "rolling_mill") return HEAVY_SERVO;
+  if (type === "wire_mill" || type === "chip_fab") return SERVO;
   if (type === "extractor") return DRILL;
   if (type === "smelter") return FURNACE;
   if (type === "assembler") return SERVO;
@@ -107,7 +114,7 @@ export function timbreOf(type: MachineType, load: number): Timbre | null {
     const base = 96 + 60 * load;
     return { ...STEAM, base, cutoff: 420 + 500 * load, hum: base * 3, noiseGain: 0.05 + 0.07 * load };
   }
-  return null;
+  return petroTimbre(type, load);
 }
 
 /** Electric motor and the water rushing through the impeller. */

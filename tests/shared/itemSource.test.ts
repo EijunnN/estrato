@@ -30,7 +30,7 @@ test("item sources name the machine (and a refinery's ingredients)", () => {
 });
 
 test("producers and products are two views of the same recipes", () => {
-  expect(producersOf("polymer")).toEqual(["refinery"]);
+  expect(producersOf("polymer")).toEqual(["refinery", "polymer_plant"]);
   expect(producersOf("ferrite_ingot")).toEqual(["smelter", "refinery"]); // smelted, or washed in water
   expect(productsOf("manufacturer")).toEqual(["heavy_frame", "quantum_cpu", "orbital_module", "propulsion_core"]);
   expect(productsOf("storage")).toEqual([]);

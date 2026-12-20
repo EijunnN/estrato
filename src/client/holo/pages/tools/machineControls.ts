@@ -2,10 +2,12 @@ import { ITEMS, type ItemId } from "../../../../shared/data/items";
 import { MACHINES, STANDBY_TYPES } from "../../../../shared/data/machines";
 import { SMELTING, smeltRecipe } from "../../../../shared/data/production/smelting";
 import { t } from "../../../../shared/i18n/t";
+import { drillsOre, richness } from "../../../../shared/mills/cycles";
 import type { MachineState } from "../../../../shared/net/protocol";
 import { speedMult } from "../../../../shared/overclock/overclock";
 import { coverage, type NetworkStats } from "../../../../shared/rules/network";
 import { cycleOf } from "../../../../shared/rules/production";
+import { petroClick } from "../../../petro/networkPage";
 import { CONFIGURABLE, configClipboard } from "../../../quick/machineConfig";
 import { C, type HoloUI } from "../../HoloUI";
 import type { HoloAction } from "../../pageTypes";
@@ -42,7 +44,9 @@ export function machineControls(c: HoloContext, m: MachineState) {
 }
 
 /** A click on one of the quick controls, as a wrist-menu action (undefined: not one of them). */
-export function controlClick(id: string, m: number): HoloAction | undefined {
+export function controlClick(id: string, m: number, c?: HoloContext): HoloAction | undefined {
+  const petro = petroClick(id, m, c);
+  if (petro !== undefined) return petro;
   if (id === "cfg:copy") return { t: "copyConfig", id: m };
   if (id === "cfg:paste") return { t: "pasteConfig", id: m };
   return undefined;
@@ -58,7 +62,8 @@ const list = (rows: Array<[ItemId, number]>) => rows.map(([item, n]) => `${n} ${
 export function rateLine(m: MachineState, net: NetworkStats): string | null {
   let rows: { ins: Array<[ItemId, number]>; out: [ItemId, number] } | null = null;
   const speed = speedMult(m); // cores (overclock)
-  if (m.type === "extractor") rows = { ins: [], out: [m.ore ?? "ferrite_ore", MACHINES.extractor.rate * 60 * speed] };
+  if (drillsOre(m.type))
+    rows = { ins: [], out: [m.ore ?? "ferrite_ore", MACHINES[m.type].rate * richness(m.type, m.node) * 60 * speed] };
   else if (m.type === "smelter") {
     const r = smeltRecipe(m.recipe) ?? SMELTING[0];
     if (r)

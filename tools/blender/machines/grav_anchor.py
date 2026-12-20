@@ -1,4 +1,4 @@
-from gravity_b import grav_anchor
+from logistics.fields import grav_anchor
 
 PORT = (-1.05, 1.7, 0)
 

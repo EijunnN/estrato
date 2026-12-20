@@ -43,5 +43,8 @@ test("belts into a nexus feed the research first and then the phase cargo", () =
 test("the cargo of every phase is made of items, and each phase lists its objectives", () => {
   expect(PHASES.map((ph) => ph.objectives.length)).toEqual([4, 3, 2, 2]);
   expect(PHASES[0]!.cargo).toEqual({ ferrite_ingot: 60, copper_ingot: 40 });
-  expect(PHASES[3]!.cargo).toEqual({ orbital_module: 50, propulsion_core: 25, heavy_frame: 60, quantum_cpu: 40 });
+  expect(PHASES[3]!.cargo).toEqual({
+    ...{ orbital_module: 50, propulsion_core: 25, heavy_frame: 60, quantum_cpu: 40 },
+    ...{ packed_turbofuel: 40, composite: 40 }, // G11: the launch needs a refinery behind it
+  });
 });

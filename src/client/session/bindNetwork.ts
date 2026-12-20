@@ -77,6 +77,7 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio, rev
     s.tech = tech;
   });
   net.on("techUnlocked", ({ tech, by }) => {
+    for (const { view } of s.machines.placed.values()) view.scan?.complete();
     unlocked(tech, by);
     audio.ui("unlock");
     s.menu.say(t("prompts.techDone", { name: TECH_BY_ID[tech].name }), "#c9a6ff");
@@ -112,7 +113,14 @@ export function bindSessionNetwork({ session: s, scene, remotes, hud, audio, rev
     if (ok) s.wire.connected(end);
     else hud.toast(reason ?? t("prompts.failWire"), "#ff6a50");
   });
-  net.on("belts", ({ list }) => s.belts.set(list));
+  net.on("belts", ({ list }) => {
+    for (const belt of list) {
+      const sorter = s.machines.placed.get(belt.from)?.view.sorter;
+      const previous = sorter && s.belts.laid.get(belt.id)?.state;
+      if (previous) sorter.dispatch(previous.items, belt.items);
+    }
+    s.belts.set(list);
+  });
   net.on("unbelt", ({ ids }) => s.belts.remove(ids));
   net.on("belted", ({ ok, reason, end }) => {
     if (ok) audio.gear("link");

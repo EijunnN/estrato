@@ -87,7 +87,7 @@ test("SQLite v23 restores vehicle and stores without restoring a driver, v1–22
   send(a, { t: "rover_lights", id: 1, on: true });
   room.save();
   room.dispose();
-  expect(db.load(name)?.v).toBe(24);
+  expect(db.load(name)?.v).toBe(26);
   const next = createRoom(name, db);
   expect(next.join("Ana").last("welcome")?.rovers?.[0]).toMatchObject({
     driver: null,

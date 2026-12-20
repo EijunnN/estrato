@@ -36,7 +36,7 @@ export class MachineScreen {
   private readonly texture: THREE.CanvasTexture;
   private key = "";
 
-  constructor() {
+  constructor(private readonly type: MachineState["type"]) {
     const canvas = document.createElement("canvas");
     canvas.width = W;
     canvas.height = H;
@@ -56,7 +56,7 @@ export class MachineScreen {
     const key = face ? `${faceKey(face)}|${clock ? `${Math.round(clock.kw)}${clock.tag}` : ""}` : "";
     if (!face || key === this.key) return false;
     this.key = key;
-    if (m?.type === "sign_panel") this.led(face);
+    if (this.type === "sign_panel") this.led(face);
     else this.draw(face, clock);
     this.texture.needsUpdate = true;
     return true;
@@ -69,23 +69,43 @@ export class MachineScreen {
 
   private draw(f: ScreenFace, clock?: ScreenClock) {
     const c = this.ctx;
-    const tone = TONE[f.tone];
-    c.fillStyle = "#03121a";
+    const tone = this.type === "nexus" && f.tone === "ok" ? "#76edff" : TONE[f.tone];
+    c.fillStyle = this.type === "nexus" ? "#100b29" : "#03121a";
     c.fillRect(0, 0, W, H);
     c.fillStyle = "rgba(120,220,255,0.05)";
     for (let y = 32; y < H; y += 4) c.fillRect(0, y, W, 1);
     // Status band.
-    c.fillStyle = tone;
+    c.fillStyle = this.type === "nexus" ? "#211941" : tone;
     c.fillRect(0, 0, W, 32);
     c.textBaseline = "middle";
     const corner = clock ? this.clock(clock) + 8 : 0;
-    this.text(f.status, PAD, 17, 25, "#071016", W - 2 * PAD - corner);
+    if (this.type === "nexus") {
+      c.save();
+      c.translate(21, 16);
+      c.strokeStyle = "#b691ff";
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(0, -13);
+      c.lineTo(9, 0);
+      c.lineTo(0, 13);
+      c.lineTo(-9, 0);
+      c.closePath();
+      c.moveTo(-9, 0);
+      c.lineTo(9, 0);
+      c.moveTo(0, -13);
+      c.lineTo(3, 0);
+      c.lineTo(0, 13);
+      c.stroke();
+      c.restore();
+    }
+    const start = this.type === "nexus" ? 39 : PAD;
+    this.text(f.status, start, 17, 25, this.type === "nexus" ? tone : "#071016", W - start - PAD - corner);
     // Figures and bar.
     const side = f.side ? this.text(f.side, W - PAD, 59, 22, tone, 90, "right") : 0;
     this.text(f.big, PAD, 58, 38, TEXT, W - 2 * PAD - (side ? side + 8 : 0));
     c.fillStyle = "rgba(255,255,255,0.13)";
     c.fillRect(PAD, 80, W - 2 * PAD, 12);
-    c.fillStyle = tone;
+    c.fillStyle = this.type === "nexus" ? "#aa74ff" : tone;
     c.fillRect(PAD, 80, (W - 2 * PAD) * Math.max(0, Math.min(1, f.bar)), 12);
     // Bottom: mini bars (two columns), a note, or storage's top items in two columns.
     if (f.bars?.length) {

@@ -3,6 +3,7 @@ import type { Inventory, MachineState } from "../../shared/net/protocol";
 import { TRAIN } from "../../shared/trains/motion";
 import type { RailState } from "../../shared/trains/rails";
 import type { TrainLeg, TrainState } from "../../shared/trains/trainState";
+import { cleanTank } from "./tankers";
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
@@ -10,6 +11,7 @@ const r2 = (v: number) => Math.round(v * 100) / 100;
 export const trainView = (t: TrainState): TrainState => ({
   ...t,
   cargo: { ...t.cargo },
+  ...(t.tank ? { tank: { fluid: t.tank.fluid, litres: Math.round(t.tank.litres) } } : {}),
   wait: r2(t.wait),
   leg: t.leg && {
     ...t.leg,
@@ -19,9 +21,9 @@ export const trainView = (t: TrainState): TrainState => ({
 });
 
 /** Only real items in whole positive amounts, at most a full wagon. */
-function cleanCargo(raw: unknown): Inventory {
+function cleanCargo(raw: unknown, cars: number): Inventory {
   const out: Inventory = {};
-  let room = TRAIN.CAPACITY;
+  let room = TRAIN.CAPACITY * (1 + cars);
   for (const [item, n] of Object.entries(raw && typeof raw === "object" ? raw : {})) {
     const k = Math.min(room, Math.floor(Number(n)));
     if (!isItemId(item) || !(k > 0)) continue;
@@ -61,6 +63,7 @@ export function savedTrains(
     const at = leg ? null : station(t.at) ? (t.at as number) : home;
     const line = Number.isInteger(t.line) ? (t.line as number) : 1;
     const head = t.head === 1 ? 1 : 0;
+    const cars = t.cars === 1 || t.cars === 2 ? t.cars : 0;
     out.push({
       id: t.id,
       home,
@@ -69,9 +72,12 @@ export function savedTrains(
       head,
       leg,
       ...(station(t.origin) ? { origin: t.origin } : {}),
-      cargo: cleanCargo(t.cargo),
+      cargo: cleanCargo(t.cargo, cars),
+      ...(cars ? { cars } : {}),
+      ...(t.twin === true ? { twin: true } : {}),
+      ...(t.tank ? { tank: cleanTank(t.tank) } : {}),
       status: leg ? "moving" : "idle",
-      wait: 0,
+      wait: typeof t.wait === "number" && Number.isFinite(t.wait) ? Math.max(0, Math.min(30, t.wait)) : 0,
     });
   }
   // Two trains stopped at one station: the later one goes home (or is kept where it is if that is home).

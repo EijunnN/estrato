@@ -3,6 +3,7 @@ import { RoomStore } from "../../../src/server/persist/RoomStore";
 import { freshSector } from "../../../src/shared/horizon/corona";
 import { DAWN, requirements } from "../../../src/shared/horizon/dawn";
 import { freshUmbra } from "../../../src/shared/horizon/deep";
+import { through } from "../../../src/shared/industry/contracts";
 import { horizonRig } from "./rig";
 
 /** Six finished sectors, anchors, a supply lane, and nine gravity fields (21.6 MW) on a ground receiver. */
@@ -16,7 +17,7 @@ function colony(name: string, db: RoomStore | null = null) {
   h.base.push({ kind: "anchor", x: 16, z: 0 }, { kind: "anchor", x: -16, z: 0 }, { kind: "anchor", x: 0, z: 16 });
   h.lanes.push({ item: "fusion_cell", out: true, priority: 2 });
   const sim = a.orbit.factory.machines;
-  sim.industry.load({ step: 5 });
+  sim.industry.load({ step: through(9) });
   const rx = sim.add("beam_receiver", 200, 0, 0, 0, null);
   let last = rx.id;
   for (let i = 0; i < 9; i++) {

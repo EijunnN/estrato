@@ -4,6 +4,7 @@ import type { MachineState } from "../../shared/net/protocol";
 import type { RailState } from "../../shared/trains/rails";
 import type { TrainState } from "../../shared/trains/trainState";
 import type { Audio } from "../audio/Audio";
+import { FreightView } from "../freight/FreightView";
 import type { Machines } from "../machines/Machines";
 import type { NetClient } from "../net/NetClient";
 import type { PlayerController } from "../player/PlayerController";
@@ -34,6 +35,7 @@ export class Railway {
   readonly track: RailTrack;
   readonly trains: Trains;
   readonly mode: RailMode;
+  private freight: FreightView;
   readonly ride: Boarding;
 
   constructor(d: RailwayDeps) {
@@ -41,6 +43,8 @@ export class Railway {
     const machine = (id: number) => machines.placed.get(id)?.state;
     const ofType = (type: MachineState["type"]) => () =>
       [...machines.placed.values()].map((p) => p.state).filter((m) => m.type === type);
+    this.freight = new FreightView(machines, scene);
+    this.group.add(this.freight.group);
     this.track = new RailTrack(scene.world, scene.ground, machine, ofType("rail_pillar"));
     this.trains = new Trains(machine, this.track, scene.world, d.audio, () => scene.day.night);
     const view = [d.camera, scene.world, scene.ground, machines, this.track, d.player] as const;
@@ -62,7 +66,8 @@ export class Railway {
     net.on("railed", ({ ok, reason, end }) => {
       if (ok) audio.gear("link");
       else audio.ui("error");
-      if (ok) this.mode.laid(end);
+      if (ok && reason) toast(reason, "#65eac9");
+      else if (ok) this.mode.laid(end);
       else toast(reason ?? t("fieldUi.trNoLay"), "#ff6a50");
     });
     net.on("trains", ({ list }) => this.trains.set(list));
@@ -70,6 +75,7 @@ export class Railway {
   }
 
   update(dt: number, eye: THREE.Vector3) {
+    this.freight.update(dt);
     this.track.update(dt);
     this.trains.update(eye);
   }

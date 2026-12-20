@@ -6,11 +6,13 @@ import { codex } from "./codex";
 import { engineering } from "./engineering";
 import { guide } from "./guide";
 import { horizon } from "./horizon";
+import { petro } from "./petro";
 import { rules } from "./rules";
 import { SERVER } from "./server";
 import { status } from "./status";
 
 export const EN: Translated = {
+  petro,
   engineering,
   build,
   campaign,

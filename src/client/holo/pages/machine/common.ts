@@ -3,8 +3,10 @@ import { ITEMS } from "../../../../shared/data/items";
 import { MACHINES } from "../../../../shared/data/machines";
 import { isGravity } from "../../../../shared/gravity/catalog";
 import { t } from "../../../../shared/i18n/t";
+import { drillsOre, isMill } from "../../../../shared/mills/cycles";
 import type { Inventory, MachineState } from "../../../../shared/net/protocol";
 import { drawOf } from "../../../../shared/overclock/overclock";
+import { isPetro } from "../../../../shared/petro/types";
 import { isLab } from "../../../../shared/physics/catalog";
 import { coverage, isGenerator, isPole, type NetworkStats } from "../../../../shared/rules/network";
 import { cycleOf, missing } from "../../../../shared/rules/production";
@@ -22,7 +24,6 @@ import { label } from "../chrome";
 import type { HoloContext } from "../context";
 import { gridColor, gridWarning } from "../tools/gridRows";
 
-/** Units in an inventory, all items together. */
 export const units = (inv: Inventory) => Object.values(inv).reduce((n, v) => n + (v ?? 0), 0);
 
 export const netLine = (net: NetworkStats) =>
@@ -48,14 +49,14 @@ const VERBS: Partial<Record<MachineState["type"], () => string>> = {
   pump: () => t("holoMachine.vPump"),
 };
 
-/** Headline status of a consumer (extractor, smelter, assembler, pump): what it does or what stops it. */
 function consumerStatus(m: MachineState, net: NetworkStats, wired: boolean): [string, string] {
-  const verb = (VERBS[m.type] ?? (() => t("holoMachine.vDrill")))();
+  const verb = isMill(m.type) ? t("holoMachine.vMake") : (VERBS[m.type] ?? (() => t("holoMachine.vDrill")))();
   if (m.working) return coverage(net) < 1 ? [t("holoMachine.lowPower", { verb }), C.amber] : [verb, C.ok];
   if (!m.powered) return [t(wired ? "holoMachine.gridDown" : "holoMachine.noCable"), C.bad];
-  if (m.type === "extractor") return [t("holoMachine.storeFull"), C.amber];
+  if (drillsOre(m.type)) return [t("holoMachine.storeFull"), C.amber];
   if (m.type.startsWith("pump")) return [t("holoMachine.tankFull"), C.amber];
   const c = cycleOf(m);
+  if (isMill(m.type)) return [diagnosis(m) ?? t("holoMachine.outFull"), C.amber];
   const picks = m.type === "assembler" || m.type === "manufacturer";
   if (!c) return [t(picks ? "holoMachine.pickRecipe" : "holoMachine.noOre"), C.amber];
   const lack = missing(m, c);
@@ -70,12 +71,13 @@ function status(m: MachineState, net: NetworkStats, wired: boolean, flowing: boo
     const warning = gridWarning(net);
     if (warning) return warning;
   }
+  if (m.shed) return [t("industry.gridCut"), C.bad];
   if (isLab(m.type))
     return [
       (diagnosis(m) ?? t(m.working ? "holoMachine.running" : "holoMachine.standby")).toUpperCase(),
       m.tripped ? C.bad : m.working ? C.ok : C.amber,
     ];
-  if (REFINING_TYPES.has(m.type)) return refiningHeader(m, net, wired);
+  if (REFINING_TYPES.has(m.type) || isPetro(m.type)) return refiningHeader(m, net, wired);
   if (FRONTIER_TYPES.has(m.type)) return frontierHeader(m);
   if (isGravity(m.type)) return gravityHeader(m);
   if (isGenerator(m)) {
@@ -112,16 +114,17 @@ function status(m: MachineState, net: NetworkStats, wired: boolean, flowing: boo
       : [t("holoMachine.sharedStore"), C.ok];
   if (m.type === "drone_port") return droneHeader(m);
   if (m.type === "train_station") return stationHeader(m);
-  if (m.type === "hydro") return m.working ? [t("holoMachine.generating"), C.ok] : [t("holoMachine.genIdle"), C.amber];
+  if (m.type === "hydro" || m.type === "geothermal")
+    return m.working ? [t("holoMachine.generating"), C.ok] : [t("holoMachine.genIdle"), C.amber];
   if (m.type === "solar")
     return (m.flow ?? 0) > 0 ? [t("holoMachine.solarOn"), C.ok] : [t("holoMachine.solarNight"), C.amber];
-  if (m.type === "battery") {
+  if (m.type === "battery" || m.type === "battery_bank") {
     const flow = m.flow ?? 0;
     if (flow !== 0)
       return flow > 0
         ? [t("holoMachine.charging", { kw: flow }), C.ok]
         : [t("holoMachine.discharging", { kw: flow }), C.amber];
-    return (m.charge ?? 0) >= MACHINES.battery.capacity
+    return (m.charge ?? 0) >= MACHINES[m.type].capacity
       ? [t("holoMachine.batFull"), C.ok]
       : m.powered
         ? [t("holoMachine.standby"), C.ok]
@@ -175,24 +178,4 @@ export function powerBlock(c: HoloContext, m: MachineState, net: NetworkStats, y
   ui.text(kw, 36, y + 58, { size: 16, color: gridColor(net) });
 }
 
-/** Right column: this machine's cables (each can be removed) and the button to run a new one. */
-export function cables(c: HoloContext, m: MachineState) {
-  const { ui } = c;
-  const list = c.cablesOf(m.id);
-  const max = MACHINES[m.type].maxLinks;
-  if (max === 0) return;
-  label(ui, t("holoMachine.cablesLabel", { n: list.length, max }), 922, 432);
-  const step = max > 4 ? 24 : 34; // a tower's six cables in tighter rows
-  list.forEach((cb, i) => {
-    const y = 448 + i * step;
-    const other = c.machineById(cb.a === m.id ? cb.b : cb.a);
-    const name = other ? `${MACHINES[other.type].name.split(" ")[0]} #${other.id}` : "—";
-    const meters = other ? Math.hypot(other.x - m.x, other.z - m.z).toFixed(0) : "?";
-    ui.text(`→ ${name} · ${meters} m`, 922, y + step / 2 + 3, { size: 15 });
-    ui.button(`unwire:${cb.id}`, t("holoMachine.remove", { n: cb.cost }), 1140, y + 2, 104, step - 6, true, C.amber);
-  });
-  const have = c.inventory.cable ?? 0;
-  const free = list.length < max;
-  const text = free ? t("holoMachine.layCable", { n: have }) : t("holoMachine.noLinks");
-  ui.button("wire", text, 922, 596, 322, 44, free && have > 0, ITEMS.cable.color);
-}
+export { cables } from "../../../grid/links";

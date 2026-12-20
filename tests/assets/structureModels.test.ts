@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { glassMaterial, SKYLIGHT_GLASS, STRUCTURE_MESHES } from "../../src/client/structures/structureLibrary";
 import { STRUCTURE } from "../../src/shared/data/structures";
 import { attributesOf, boundsOf, readGlb } from "../support/glb";
@@ -83,4 +84,27 @@ test("hall modules match the grid, share a glass mesh and have emissive roof str
   const sides = new Set<number>();
   for (let i = 0; i < gltf.accessors![roof.attributes._GLOW!]!.count; i++) if (glow(i) > 0) sides.add(Math.sign(x(i)));
   expect(sides).toEqual(new Set([-1, 1]));
+});
+
+test("ramp follows its collision plane and both service ports remain open through the wall", async () => {
+  const { scene } = await new GLTFLoader().parseAsync(await Bun.file(PATH).arrayBuffer(), "");
+  scene.updateMatrixWorld(true);
+  const ramp = scene.getObjectByName(STRUCTURE_MESHES.ramp) as THREE.Mesh;
+  const pos = ramp.geometry.getAttribute("position");
+  let peak = -Infinity;
+  for (let i = 0; i < pos.count; i++) {
+    const v = new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(ramp.matrixWorld);
+    peak = Math.max(peak, v.y - STRUCTURE.RISE * (0.5 + v.z / STRUCTURE.GRID));
+  }
+  expect(peak).toBeLessThan(0.03);
+  for (const [name, y] of [
+    ["belt_wall", 0.9],
+    ["pipe_wall", 1.2],
+  ] as const) {
+    const wall = scene.getObjectByName(STRUCTURE_MESHES[name])!;
+    for (const x of [-2, 0, 2]) {
+      const ray = new THREE.Raycaster(new THREE.Vector3(x, y, 1), new THREE.Vector3(0, 0, -1));
+      expect(ray.intersectObject(wall).length > 0).toBe(x === 0);
+    }
+  }
 });

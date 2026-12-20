@@ -71,6 +71,7 @@ export const mapPage: Page = {
     const map = c.map;
     if (id === "map:center") recenter(c);
     else if (id === "map:colony") map.frameColony(c.player);
+    else if (id === "map:panel:atlas") map.panel = "atlas";
     else if (id === "map:panel:layers" || id === "map:panel:colony")
       map.panel = id === "map:panel:layers" ? "layers" : "colony";
     else if (id.startsWith("map:layer:")) {

@@ -2,6 +2,7 @@ import type { BeltState } from "../build/beltState";
 import type { ItemId } from "../data/items";
 import type { MachineType } from "../data/machines";
 import type { BeltTier, FilterRule, LiftFloors } from "../data/ports";
+import type { PetroFields } from "../fluids/state";
 import type { GravityFields } from "../gravity/fields";
 import type { BeamFields } from "../horizon/receiver";
 import type { FrontierFields } from "../logic/fields";
@@ -16,9 +17,14 @@ export type { BeltItem, BeltState } from "../build/beltState";
 
 import type { Inventory } from "./protocol";
 
-export interface MachineState extends FrontierFields, ThermalFields, GravityFields, BeamFields {
+export interface MachineState extends FrontierFields, ThermalFields, GravityFields, BeamFields, PetroFields {
   id: number;
   type: MachineType;
+  gridPriority?: number;
+  sector?: number;
+  shed?: boolean;
+  cutKW?: number;
+  meter?: import("../grid/electric").Meter;
   x: number;
   z: number;
   rot: number; // yaw (radians)
@@ -83,6 +89,11 @@ export interface MachineState extends FrontierFields, ThermalFields, GravityFiel
   /** Train station: fills (load) or empties (unload) the trains of its line (1..4); what its train is doing. */
   trainMode?: TrainMode;
   trainLine?: number;
+  freight?: import("../freight/config").Freight;
+  road?: import("../freight/config").Road;
+  receivingTruck?: boolean;
+  red?: boolean;
+  consist?: string;
   trainStatus?: StationStatus;
   overclock?: 0 | 1 | 2; // Stratic Cores inside (overclock/overclock.ts): 150 % with one, 200 % with two
 }
@@ -106,8 +117,8 @@ export interface CableState {
  */
 export const MACHINE_OPS = [
   ...["take", "fuel", "load", "recipe", "store", "withdraw", "same", "collect"],
-  ...["dismantle", "contribute", "filter", "outlet", "priority", "reverse"],
-  ...["toggle_standby", "drain"],
+  ...["dismantle", "contribute", "filter", "outlet", "gridPriority", "priority", "reverse"],
+  ...["toggle_standby", "drain", "limit", "lock", "alarm"],
 ] as const;
 export type MachineOp = (typeof MACHINE_OPS)[number];
 

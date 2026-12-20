@@ -3,6 +3,7 @@ import { ITEMS, type ItemId } from "../data/items";
 import { MACHINE_FOR_ITEM, MACHINES, type MachineType } from "../data/machines";
 import { RECIPES } from "../data/recipes";
 import { type TechState, techDone } from "../data/tech";
+import { FLUIDS } from "../fluids/kinds";
 import { gradeOf, isPipeItem, limit } from "../hydraulics/lines";
 import { t } from "../i18n/t";
 import { fuelsFor } from "../refining/machines";
@@ -26,13 +27,13 @@ export function pumpStats(id: Pump) {
   };
 }
 export function supply(type: MachineType) {
+  if (type === "geothermal") return machineRole(type);
   if (type === "solar") return t("engineering.sun");
   if (type === "hydro") return t("engineering.tide");
   if (type === "beam_receiver") return t("engineering.beam");
   const m = MACHINES[type];
-  const fuel = fuelsFor(type)
-    .map((i) => ITEMS[i].short)
-    .join(" / ");
+  const piped = m.fluidPorts?.[0]?.accepts?.map((k) => FLUIDS[k].name);
+  const fuel = (piped ?? fuelsFor(type).map((i) => ITEMS[i].short)).join(" / ");
   return m.rate ? `${fuel} + ${m.rate * 60}${t("engineering.waterRate")}` : fuel;
 }
 export function badge(id: ItemId) {
@@ -47,7 +48,7 @@ export function badge(id: ItemId) {
       tone: "ok",
     } as const;
   if (isPump(id)) return { text: `${t("engineering.pumps")} · −${power(m.drawKW)}`, tone: "cyan" } as const;
-  if (type === "battery") return { text: t("engineering.stores"), tone: "amber" } as const;
+  if (type === "battery" || type === "battery_bank") return { text: t("engineering.stores"), tone: "amber" } as const;
   if (type === "pole" || type === "power_tower") return { text: t("engineering.distributes"), tone: "amber" } as const;
   if (m.drawKW) return { text: t("engineering.draws") + power(m.drawKW), tone: "cyan" } as const;
   return { text: machineRole(type), tone: "cyan" } as const;

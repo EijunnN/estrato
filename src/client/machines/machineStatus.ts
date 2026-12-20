@@ -3,6 +3,7 @@ import { MACHINES } from "../../shared/data/machines";
 import { SMELTING, smeltRecipe } from "../../shared/data/production/smelting";
 import type { TechState } from "../../shared/data/tech";
 import { t } from "../../shared/i18n/t";
+import { drillsOre, richness } from "../../shared/mills/cycles";
 import type { CableState, Inventory, MachineState } from "../../shared/net/protocol";
 import { speedMult } from "../../shared/overclock/overclock";
 import { isLab } from "../../shared/physics/catalog";
@@ -56,7 +57,7 @@ export function lookOf(m: MachineState, research?: TechState): MachineLook {
   if (special) return special;
   const cap = MACHINES[m.type].capacity;
   const held =
-    m.type === "extractor" || m.type.startsWith("pump")
+    drillsOre(m.type) || m.type.startsWith("pump")
       ? m.type.startsWith("pump")
         ? m.water
         : m.stored
@@ -97,7 +98,7 @@ export function screenFace(m: MachineState, grid: number | NetworkStats, researc
     ...rest,
   });
   if (isLab(m.type)) return labFace(m, power);
-  if (m.type === "extractor") {
+  if (drillsOre(m.type)) {
     const stored = Math.floor(m.stored); // the hopper fills continuously: show whole units
     const state: [Tone, string] =
       stored >= def.capacity
@@ -107,7 +108,7 @@ export function screenFace(m: MachineState, grid: number | NetworkStats, researc
           : m.working
             ? running(t("fieldUi.faceActive"))
             : ["warn", t("fieldUi.faceWait")];
-    const rate = m.working ? Math.round(def.rate * 60 * power * speedMult(m)) : 0;
+    const rate = m.working ? Math.round(def.rate * richness(m.type, m.node) * 60 * power * speedMult(m)) : 0;
     const note = low
       ? t("fieldUi.facePowerAt", { pct: pct(power) })
       : t("fieldUi.faceInHopper", { ore: ITEMS[m.ore ?? "ferrite_ore"].short });
@@ -167,7 +168,7 @@ export function screenFace(m: MachineState, grid: number | NetworkStats, researc
       : m.working
         ? running(t("fieldUi.facePumping"))
         : ["warn", t("fieldUi.faceFull")];
-    const rate = m.working ? Math.round(def.rate * 60 * power * speedMult(m)) : 0;
+    const rate = m.working ? Math.round(def.rate * richness(m.type, m.node) * 60 * power * speedMult(m)) : 0;
     const note = low
       ? t("fieldUi.facePowerAt", { pct: pct(power) })
       : t("fieldUi.faceTank", { n: Math.floor(m.water), cap: def.capacity });

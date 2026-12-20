@@ -20,7 +20,7 @@ test("a lift of 1 to 4 floors has its top mouth at 0.9 + 4 × floors (4.9, 8.9, 
     expect(ports.map((q) => q.y)).toEqual([0.9, 0.9 + 4 * floors]);
     expect(holdOf({ type: "lift", floors })).toBe(2 * floors);
   }
-  expect(machinePorts({ type: "lift", floors: 9 })[1]?.y).toBe(16.9); // never more than 4
+  expect(machinePorts({ type: "lift", floors: 9 })[1]?.y).toBe(32.9); // never more than 8
   expect(machinePorts({ type: "lift" })[1]?.y).toBe(4.9); // saved before v17
   const { build, p, sent } = buildRig({ lift: 3 });
   p.state.y = H;
@@ -29,8 +29,8 @@ test("a lift of 1 to 4 floors has its top mouth at 0.9 + 4 × floors (4.9, 8.9, 
     build.handle(p, { t: "build", item: "lift", x: -3 + i * 3, z: 0, rot: 0, y: H, floors });
   expect(why(sent)).toEqual(["ok", "ok", "ok"]);
   const lifts = [...build.machines.all.values()];
-  expect(lifts.map((m) => m.floors)).toEqual([undefined, 3, 4]);
-  expect(lifts.map((m) => (portEnd(m, 1, world)?.y ?? 0) - H)).toEqual([4.9, 12.9, 16.9]);
+  expect(lifts.map((m) => m.floors)).toEqual([undefined, 3, 7]);
+  expect(lifts.map((m) => (portEnd(m, 1, world)?.y ?? 0) - H)).toEqual([4.9, 12.9, 28.9]);
 });
 
 /** A storage on the ground floor (z -10) belted into a lift of `floors` at the origin, up to a storage on a slab level with its top mouth. */

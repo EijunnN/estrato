@@ -1,5 +1,9 @@
+import { FLUIDS, type FluidKind } from "../../fluids/kinds";
 import { FORGING, SYNTHESIS } from "../../gravity/forge";
 import { t } from "../../i18n/t";
+import { milling, millTypes, seams } from "../../mills/cycles";
+import { PROCESSES } from "../../petro/recipes";
+import { PLANTS, type Plant } from "../../petro/types";
 import type { Science } from "../../physics/catalog";
 import { cycles } from "../../physics/cycles";
 import { ITEMS, type ItemId } from "../items";
@@ -10,6 +14,9 @@ import { SMELTING } from "./smelting";
 
 /** The machines that turn materials into products (each is also its kit's item id). */
 export type Producer =
+  | Plant
+  | keyof typeof milling
+  | "excavator"
   | Science
   | "smelter"
   | "assembler"
@@ -18,7 +25,9 @@ export type Producer =
   | "graviton_synth"
   | "field_forge";
 
-const fluidShort = (fluid: "water" | "gas") => t(fluid === "water" ? "codex.fluidWater" : "codex.fluidGas");
+const byPlant = <V>(f: (type: Plant) => V) => Object.fromEntries(PLANTS.map((p) => [p, f(p)])) as Record<Plant, V>;
+const fluidShort = (fluid: FluidKind) =>
+  fluid === "water" ? t("codex.fluidWater") : fluid === "gas" ? t("codex.fluidGas") : FLUIDS[fluid].name;
 
 /**
  * What each producer makes, in the order a player meets the machines (the first one is an item's usual source). A
@@ -31,12 +40,21 @@ const OUTPUTS: Record<Producer, readonly { output: ItemId; via?: () => string }[
       id === "cooling_tower" ? [] : [{ output: c.makes[0] }, ...(c.extra ? [{ output: c.extra[0] }] : [])],
     ]),
   ) as Record<Science, { output: ItemId }[]>),
+  ...(Object.fromEntries(millTypes.map((k) => [k, [{ output: milling[k].makes[0] }]])) as Record<
+    keyof typeof milling,
+    { output: ItemId }[]
+  >),
+  excavator: seams.map((output) => ({ output })),
   smelter: SMELTING,
   assembler: ASSEMBLING,
   refinery: REFINING.map((r) => ({ output: r.output, via: () => `${ITEMS[r.input].short} + ${fluidShort(r.fluid)}` })),
   manufacturer: MANUFACTURING,
   graviton_synth: [{ output: SYNTHESIS.makes[0] }],
   field_forge: FORGING.map((f) => ({ output: f.makes[0] })),
+  // Last: a plant is a second way to what an older machine already made (polymer, resin, sulfur).
+  ...byPlant((type) =>
+    PROCESSES.filter((r) => r.machine === type).flatMap((r) => r.makes.map(([output]) => ({ output }))),
+  ),
 };
 const PRODUCERS = Object.keys(OUTPUTS) as Producer[];
 

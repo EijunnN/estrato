@@ -16,6 +16,7 @@ export const CHARACTER_PARTS = [
   "fp_screen",
   "fp_hand",
   "fp_tool",
+  "tp_pick",
   "tp_pelvis",
   "tp_torso",
   "tp_head",

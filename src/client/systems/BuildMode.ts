@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { ITEMS, type ItemId } from "../../shared/data/items";
 import { MACHINE_FOR_ITEM, type MachineType } from "../../shared/data/machines";
 import { LIFT, type LiftFloors } from "../../shared/data/ports";
+import { geothermalKW } from "../../shared/grid/electric";
 import { t } from "../../shared/i18n/t";
 import type { Inventory } from "../../shared/net/protocol";
 import { machineGroundY } from "../../shared/rules/placement";
@@ -17,6 +18,7 @@ import type { Machines } from "../machines/Machines";
 import { MachineView } from "../machines/MachineView";
 import type { NetClient } from "../net/NetClient";
 import type { PlayerController } from "../player/PlayerController";
+import { drillHint } from "../scanner/markers";
 import { groundAim } from "../world/groundAim";
 import type { Ground } from "../world/streaming/Ground";
 import type { Vegetation } from "../world/vegetation/Vegetation";
@@ -25,7 +27,6 @@ import { PortMarkers } from "./PortMarkers";
 
 const OK = new THREE.Color("#5dffa8");
 const BAD = new THREE.Color("#ff5040");
-
 export class BuildMode {
   item: ItemId | null = null;
   prompt: InteractPrompt | null = null;
@@ -44,7 +45,6 @@ export class BuildMode {
   private time = 0;
   private readonly o = new THREE.Vector3();
   private readonly d = new THREE.Vector3();
-
   constructor(
     private readonly camera: THREE.Camera,
     private readonly world: WorldGen,
@@ -57,11 +57,9 @@ export class BuildMode {
     private readonly belts: Belts,
     private readonly inventory: () => Inventory,
   ) {}
-
   get active() {
     return this.item !== null;
   }
-
   start(item: ItemId) {
     const type = MACHINE_FOR_ITEM[item];
     if (!type) return;
@@ -72,7 +70,6 @@ export class BuildMode {
     this.hologram(type);
     this.sendIn = 0;
   }
-
   stop() {
     if (!this.item) return;
     this.nudge.reset();
@@ -88,7 +85,6 @@ export class BuildMode {
     this.ports = null;
     this.net.send({ t: "ghost", item: null, x: 0, z: 0, rot: 0, ok: false });
   }
-
   update(input: Input, dt: number) {
     const next = this.item && this.nudge.variant(input, this.item, this.inventory());
     if (next && MACHINE_FOR_ITEM[next]) {
@@ -147,7 +143,9 @@ export class BuildMode {
       ? { key: t("prompts.keyClick"), label: t("prompts.buildPlace", { name, turn }) }
       : { key: "✕", label: t("prompts.buildFail", { reason: p.reason ?? "" }) };
     if (inline && p.ok) this.prompt.label = t("prompts.buildInline", { name });
-    this.prompt.subtitle = this.nudge.hint;
+    this.prompt.subtitle =
+      (p.ok && "node" in p && !this.nudge.locked ? drillHint(this.world, type, p.node) : "") + this.nudge.hint;
+    if (type === "geothermal" && p.ok) this.prompt.subtitle = `${geothermalKW(p.x, p.z)} kW  ${this.nudge.hint}`;
     if (input.pressed("primary")) {
       const reversed = type === "lift" && this.reversed ? true : undefined;
       const floors = type === "lift" && this.floors > 1 ? this.floors : undefined;
@@ -163,12 +161,10 @@ export class BuildMode {
       this.net.send({ t: "ghost", item, x: p.x, z: p.z, rot, ok: p.ok, y });
     }
   }
-
   /** T on a lift is its height, not a ping. */
   get usesT() {
     return this.item === "lift";
   }
-
   /** The hologram of `type` (a lift as tall as its floors), with its mouths marked. */
   private hologram(type: MachineType) {
     if (this.view) {
@@ -181,7 +177,6 @@ export class BuildMode {
     this.markPorts(type);
     this.group.add(this.view.group);
   }
-
   /** Arrows and labels on the hologram's mouths, as they will work (a reversed lift's swapped, a tall one's top raised). */
   private markPorts(type: MachineType) {
     this.ports?.dispose();
@@ -189,7 +184,6 @@ export class BuildMode {
     this.ports = new PortMarkers(type, this.reversed, this.floors);
     this.view?.group.add(this.ports.group);
   }
-
   private aim(): { x: number; y: number; z: number } {
     return groundAim(this.camera, this.ground, this.player.pos, this.machines.floors, this.o, this.d);
   }

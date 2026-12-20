@@ -13,12 +13,15 @@ import { badge, planFor, pumpStats, pumps, sources, supply } from "../../../src/
 import { withLocale } from "../../../src/shared/i18n/locale";
 
 test("power comparison covers the surface fleet and distinguishes incoming energy", () => {
-  expect(sources.map((m) => m.outputKW)).toEqual([120, 240, 360, 720, 1800, 3000, 12000, 36000, 50000]);
+  expect(sources.map((m) => m.outputKW)).toEqual([
+    120, 240, 360, 720, 1800, 2400, 3000, 3600, 6000, 12000, 12000, 36000, 50000,
+  ]);
   for (const m of sources) expect(planFor(m.item)?.output).toBe(m.item);
   expect(badge("beam_receiver")?.text).toContain("RECIBE");
   expect(badge("generator")?.text).toContain("+240 kW");
   expect(badge("extractor")?.text).toContain("90 kW");
   expect(badge("battery")?.tone).toBe("amber");
+  expect(supply("geothermal")).toContain("2400");
   expect(supply("thermal")).toContain("150 L/min");
   expect(stats("thermal")[1]?.[1]).toBe("Carbón");
   expect(stats("reactor")[1]?.[1]).toContain("Plutonio");

@@ -3,6 +3,7 @@ import { MACHINES } from "../../shared/data/machines";
 import { t } from "../../shared/i18n/t";
 import type { MachineState } from "../../shared/net/protocol";
 import { speedMult } from "../../shared/overclock/overclock";
+import { isPetro } from "../../shared/petro/types";
 import { FLUIDS } from "../../shared/refining/fluids";
 import { wasteFull } from "../../shared/refining/machines";
 import { coverage, type NetworkStats } from "../../shared/rules/network";
@@ -11,6 +12,11 @@ import { C } from "../holo/HoloUI";
 import { label } from "../holo/pages/chrome";
 import type { HoloContext } from "../holo/pages/context";
 import { powerBlock, rows } from "../holo/pages/machine/common";
+import { petroHeader, petroPanel } from "../petro/fluidPanels";
+import { pipeRows } from "../petro/networkPage";
+
+export { pipeRows };
+
 import { rate } from "./refiningFaces";
 
 const NONE = "#7d868f";
@@ -19,6 +25,7 @@ const pipeFlow = (c: HoloContext, m: MachineState) => Math.max(0, ...c.pipesOf(m
 
 /** The holo page's headline for a refining machine: what it does or what stops it. */
 export function refiningHeader(m: MachineState, net: NetworkStats, wired: boolean): [string, string] {
+  if (isPetro(m.type)) return petroHeader(m, net, wired);
   if (m.type === "fluid_tank") {
     if (!m.fluid || m.water < 0.05) return [t("plantUi.tankEmpty"), C.amber];
     const flow = m.flow ?? 0;
@@ -45,6 +52,13 @@ export function refiningHeader(m: MachineState, net: NetworkStats, wired: boolea
   if (lack) return [t("plantUi.lacksItem", { what: ITEMS[lack].short.toUpperCase() }), C.amber];
   if (fluidShort(m, c) && c.fluid) return [t("plantUi.lacksPipe", { fluid: FLUIDS[c.fluid[0]].upper }), C.amber];
   return extraFull(m, c) ? [t("plantUi.extraFullHead"), C.amber] : [t("plantUi.outFullHead"), C.amber];
+}
+
+/** The left column of anything that holds or moves a fluid: the first tank, the gas collector, every G11 machine. */
+export function fluidPanel(c: HoloContext, m: MachineState, net: NetworkStats) {
+  if (m.type === "fluid_tank") tankPanel(c, m);
+  else if (m.type === "gas_collector") collectorPanel(c, m, net);
+  else petroPanel(c, m, net);
 }
 
 /** Fluid tank: what it holds and how fast it fills or empties, and the button that pours it out. */

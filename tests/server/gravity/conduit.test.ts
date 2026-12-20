@@ -134,7 +134,7 @@ test("a powered conduit carries 8 items a second, twice a Mk2; a slow one 2, lik
 });
 
 test("old saves and unknown tiers: 1 and 2 load unchanged, 3 is kept, anything else is a plain belt", () => {
-  expect([undefined, null, 0, 1, 2, 3, 4, "3", 2.5].map(beltTier)).toEqual([1, 1, 1, 1, 2, 3, 1, 1, 1]);
+  expect([undefined, null, 0, 1, 2, 3, 7, "3", 2.5].map(beltTier)).toEqual([1, 1, 1, 1, 2, 3, 1, 1, 1]);
   const belts = new BeltSim(new MachineSim());
   const saved = [undefined, 1, 2, 3, 7, "3"].map((tier, i) => ({
     ...{ id: i + 1, from: 1, fromPort: 1, to: 2, toPort: 0, length: 8, cost: 4 },

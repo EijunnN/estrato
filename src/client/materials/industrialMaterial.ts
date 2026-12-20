@@ -25,7 +25,7 @@ indP = instanceMatrix * indP;
 indN = mat3(instanceMatrix) * indN;
 #endif
 vIndPos = indP.xyz;
-vIndNrm = normalize(indN);`;
+vIndNrm = indN * inversesqrt(max(dot(indN,indN), 1e-16));`;
 const FRAG_HEAD = /* glsl */ `
 varying vec3 vIndPos;
 varying vec3 vIndNrm;
@@ -46,13 +46,18 @@ float indNoise(vec3 x) {
     f.z);
 }
 vec3 indBump(vec3 surfPos, vec3 surfNorm, vec2 dHdxy, float faceDir) {
-  vec3 sx = normalize(dFdx(surfPos));
-  vec3 sy = normalize(dFdy(surfPos));
+  vec3 sx = dFdx(surfPos);
+  vec3 sy = dFdy(surfPos);
+  sx *= inversesqrt(max(dot(sx,sx), 1e-16));
+  sy *= inversesqrt(max(dot(sy,sy), 1e-16));
   vec3 r1 = cross(sy, surfNorm);
   vec3 r2 = cross(surfNorm, sx);
   float det = dot(sx, r1) * faceDir;
   vec3 grad = sign(det) * (dHdxy.x * r1 + dHdxy.y * r2);
-  return normalize(abs(det) * surfNorm - grad);
+  // At grazing angles a collapsed derivative can leave a zero bump vector.
+  vec3 bumped = abs(det) * surfNorm - grad;
+  float len2 = dot(bumped, bumped);
+  return len2 > 1e-12 && len2 < 1e20 ? bumped * inversesqrt(len2) : surfNorm;
 }`;
 const FRAG_BODY = /* glsl */ `
 {
@@ -108,7 +113,7 @@ export function applyIndustrial<T extends THREE.MeshStandardMaterial>(m: T, pane
       .replace("#include <common>", `#include <common>${FRAG_HEAD}`)
       .replace("#include <lights_physical_fragment>", FRAG_BODY);
   };
-  m.customProgramCacheKey = () => `${key()}-industrial2`;
+  m.customProgramCacheKey = () => `${key()}-industrial3`;
   return m;
 }
 

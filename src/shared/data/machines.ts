@@ -1,9 +1,13 @@
 import { STELLAR_MACHINES } from "../gravity/catalog";
+import { GRID_MACHINES } from "../grid/catalog";
 import { INDUSTRIAL } from "../hydraulics/catalog";
 import { EN_MACHINES } from "../i18n/catalog/en/world/machines";
 import { localize } from "../i18n/localize";
 import { LOGIC_MACHINES } from "../logic/catalog";
 import { MANUFACTURING_MACHINES } from "../manufacturing/catalog";
+import { MILLS } from "../mills/catalog";
+import { PETRO_MACHINES } from "../petro/machines";
+import { PLANTS, WELLS } from "../petro/types";
 import { LABS } from "../physics/catalog";
 import { REFINING_MACHINES } from "../refining/machines";
 import { ROBOT_MACHINES } from "../robots/catalog";
@@ -155,18 +159,22 @@ const DEFS: Record<MachineType, MachineDef> = {
     ],
   }),
   ...INDUSTRIAL,
+  ...MILLS,
   ...REFINING_MACHINES,
   ...MANUFACTURING_MACHINES,
   ...UTILITY_MACHINES,
+  ...GRID_MACHINES,
   ...LOGIC_MACHINES,
   ...LABS,
   ...STELLAR_MACHINES,
   ...ROBOT_MACHINES,
+  ...PETRO_MACHINES,
 };
 export const MACHINES = localize("machines", DEFS, { en: EN_MACHINES }, ["name"]);
-/** Powered machines a player may pause (EN ESPERA): they then ask for no power, make nothing and send no drone. */
 export const STANDBY_TYPES: ReadonlySet<MachineType> = new Set<MachineType>([
   ...(Object.keys(LABS) as MachineType[]),
+  ...(Object.keys(MILLS) as MachineType[]),
+  ...[...WELLS, ...PLANTS, "booster", "booster2", "fluid_dock", "fuel_station"],
   "extractor",
   "smelter",
   "assembler",
@@ -179,21 +187,11 @@ export const STANDBY_TYPES: ReadonlySet<MachineType> = new Set<MachineType>([
   "radar_tower",
   "roboport",
 ] as const);
-
-/** Machine placed by each machine kit: the one of the same id (belt and pipe supports are placed while laying). */
 export const MACHINE_FOR_ITEM: Partial<Record<ItemId, MachineType>> = Object.fromEntries(
   Object.values(MACHINES)
     .filter((d) => d.item === d.type)
     .map((d) => [d.item, d.type]),
 );
-
-/** The machine an item places, if any (safe for untrusted strings). */
 export const machineFor = (item: unknown): MachineType | undefined =>
   typeof item === "string" && Object.hasOwn(MACHINE_FOR_ITEM, item) ? MACHINE_FOR_ITEM[item as ItemId] : undefined;
-
-/** Max distance from the player to where they build. */
-export const BUILD_REACH = 20;
-/** Every machine's footing goes this far below its ground point (m): no edge may stand higher above the ground. */
-export const SKIRT_DEPTH = 0.8;
-/** An extractor snaps to a deposit whose center is within this distance of the aim point. */
-export const DEPOSIT_SNAP = 2.5;
+export const [BUILD_REACH, SKIRT_DEPTH, DEPOSIT_SNAP] = [20, 0.8, 2.5];

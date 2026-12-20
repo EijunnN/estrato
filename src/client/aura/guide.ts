@@ -5,7 +5,7 @@ import { CATEGORIES, RECIPE_BY_ID } from "../../shared/data/recipes";
 import { TECH_BY_ID, type TechState, techDone } from "../../shared/data/tech";
 import { t } from "../../shared/i18n/t";
 import type { BeltState, CableState, Inventory, MachineState } from "../../shared/net/protocol";
-import { networks } from "../../shared/rules/network";
+import { liveCables, networks } from "../../shared/rules/network";
 import { isStore } from "../../shared/storage/types";
 import type { Line } from "./lines";
 
@@ -25,7 +25,7 @@ export interface Facts {
   laying: boolean;
   placing: ItemId | null;
 }
-export type Target = "ore" | "branches" | { machine: Node; port?: "in" | "out" };
+export type Target = "copper" | "ore" | "branches" | { machine: Node; port?: "in" | "out" };
 export interface Hint {
   headline?: string;
   silent?: boolean;
@@ -84,7 +84,7 @@ export function tutorial(f: Facts): Hint {
   if (!gen && !drill.powered) return kit("generator", "generator", t("auraDo.generator"), aim(drill));
   const grid = networks(
     ms.map((m) => m.id),
-    f.cables,
+    liveCables(new Map(ms.map((m) => [m.id, m])), f.cables),
   );
   function power(m: Node): Hint | undefined {
     if (m.standby) return tip("idle", t("auraDo.unpause", { name: MACHINES[m.type].name }), aim(m));

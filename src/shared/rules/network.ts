@@ -1,5 +1,5 @@
-import { POWER } from "../data/constants";
 import { MACHINES } from "../data/machines";
+import { dischargeRate } from "../grid/electric";
 import type { CableState, MachineState } from "../net/protocol";
 import { drawOf } from "../overclock/overclock";
 
@@ -38,12 +38,20 @@ export function liveCables(machines: ReadonlyMap<number, Pick<MachineState, "ope
 /** Machines that draw power (each its own `drawKW`): extractors, smelters… */
 export const isConsumer = (m: Pick<MachineState, "type">) => MACHINES[m.type].drawKW > 0;
 /** Fuel-free supply available before dispatching thermal generators. */
-export const isRenewable = (m: Pick<MachineState, "type">) => m.type === "hydro" || isSolar(m);
+export const isRenewable = (m: Pick<MachineState, "type">) =>
+  m.type === "geothermal" || m.type === "hydro" || isSolar(m);
 export const isSolar = (m: Pick<MachineState, "type">) => m.type === "solar";
 /** Poles and high-voltage towers: they only carry the line (and show whether it has power). */
-export const isPole = (m: Pick<MachineState, "type">) => m.type === "pole" || m.type === "power_tower";
+export const isPole = (m: Pick<MachineState, "type">) =>
+  m.type === "pole" ||
+  m.type === "power_tower" ||
+  m.type === "substation" ||
+  m.type === "breaker" ||
+  m.type === "transformer" ||
+  m.type === "grid_socket" ||
+  m.type === "control_room";
 /** Batteries: store what the network has to spare and give it back when it falls short. */
-export const isBattery = (m: Pick<MachineState, "type">) => m.type === "battery";
+export const isBattery = (m: Pick<MachineState, "type">) => m.type === "battery" || m.type === "battery_bank";
 /** Machines that burn fuel for power (each its own `outputKW`): generators and steam turbines. */
 export const isGenerator = (m: Pick<MachineState, "type">) =>
   MACHINES[m.type].outputKW > 0 && !isRenewable(m) && !isBeam(m);
@@ -63,14 +71,17 @@ export interface NetworkStats {
   usedKW: number;
   /** Power the running machines ask for (kW): above `capacityKW` they all slow down. */
   demandKW: number;
+  dispatchedKW?: number;
   /** Energy in the batteries, and what they can hold (MJ). */
   storedMJ: number;
   storeMJ: number;
 }
 
 /** Share of the demand the network covers (1 = everyone at full speed). */
-export const coverage = (s: Pick<NetworkStats, "capacityKW" | "demandKW">) =>
-  s.demandKW > 0 ? Math.min(1, s.capacityKW / s.demandKW) : 1;
+export function coverage(s: Pick<NetworkStats, "capacityKW" | "demandKW" | "dispatchedKW">) {
+  const live = s.dispatchedKW ?? s.demandKW;
+  return live > 0 ? Math.min(1, s.capacityKW / live) : 1;
+}
 
 export function networkStats(members: MachineState[]): NetworkStats {
   const s: NetworkStats = {
@@ -88,7 +99,7 @@ export function networkStats(members: MachineState[]): NetworkStats {
       s.batteries++;
       s.storedMJ += m.charge ?? 0;
       s.storeMJ += def.capacity;
-      if (!m.adrift && (m.charge ?? 0) > 0) s.capacityKW += POWER.DISCHARGE_KW;
+      if (!m.adrift && (m.charge ?? 0) > 0) s.capacityKW += dischargeRate(m);
       s.usedKW += Math.max(0, -(m.flow ?? 0)); // what it gives (charging is drawn from the others' output)
     } else if (isBeam(m)) {
       s.generators++;
@@ -103,6 +114,11 @@ export function networkStats(members: MachineState[]): NetworkStats {
       s.consumers++;
       if (m.working) s.demandKW += drawOf(m); // cores included
     }
+  }
+  const cut = members.reduce((kw, m) => kw + (m.cutKW ?? 0), 0);
+  if (cut) {
+    s.dispatchedKW = s.demandKW;
+    s.demandKW += cut;
   }
   return s;
 }

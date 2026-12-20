@@ -1,9 +1,11 @@
 import type { ItemId } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
+import { obstructsRoad } from "../../shared/freight/corridor";
 import { t } from "../../shared/i18n/t";
 import type { MachineState } from "../../shared/net/protocol";
 import { RAIL } from "../../shared/trains/railCurve";
 import { checkRail, pillarProbe, type RailState } from "../../shared/trains/rails";
+import { crossesTrack } from "../freight/road";
 import type { BuildDeps } from "../machines/BuildSystem";
 import type { MachineSim } from "../machines/MachineSim";
 import type { ServerPlayer } from "../state/players";
@@ -42,6 +44,8 @@ export class RailSystem {
     if (!this.near(p, ma) || !this.near(p, mb)) return this.fail(p, t("fleet.getCloser"));
     const c = checkRail(this.d.world, ma, mb, this.net.all.values(), p.inventory);
     if (!c.ok) return this.fail(p, c.reason);
+    if (obstructsRoad(this.machines.all.values(), this.d.world, (r) => crossesTrack(r, c.path)))
+      return this.fail(p, t("industry.atlasBlocked"));
     this.lay(p, ma.id, c.aPort, mb.id, c.bPort, c.path.length, c.cost);
     this.d.send(p, { t: "railed", ok: true, end: mb.type === "rail_pillar" ? mb.id : ma.id });
   }
@@ -54,6 +58,8 @@ export class RailSystem {
     const probe = pillarProbe(this.d.world, mf, x, z, this.d.floorY?.(x, z, p.state.y));
     const c = checkRail(this.d.world, mf, probe, this.net.all.values(), p.inventory, 1);
     if (!c.ok) return this.fail(p, c.reason);
+    if (obstructsRoad(this.machines.all.values(), this.d.world, (r) => crossesTrack(r, c.path)))
+      return this.fail(p, t("industry.atlasBlocked"));
     const s = this.place(p, x, z, probe.rot);
     if (typeof s === "string") return this.fail(p, s);
     // Pillars never snap, so the rail checked against the probe is the one to lay.

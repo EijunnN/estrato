@@ -49,11 +49,30 @@ test("a paused drone port sends no drone (EN ESPERA); resumed, its load takes of
 });
 
 test("only powered production machines and the utility towers can be paused", () => {
-  expect([...STANDBY_TYPES].sort() as string[]).toEqual([
-    ...["accelerator", "assembler", "containment", "cooling_tower", "cryostat", "deep_drill"],
-    ...["drone_port", "extractor", "floodlight", "gas_collector", "manufacturer", "pump", "quantum_fab"],
-    ...["radar_tower", "refinery", "roboport", "smelter"],
-  ]);
+  expect([...STANDBY_TYPES].sort() as string[]).toEqual(
+    [
+      ...[
+        "excavator",
+        "extractor2",
+        "extractor3",
+        "foundry",
+        "mixer",
+        "press",
+        "crusher",
+        "concrete_plant",
+        "chip_fab",
+        "rolling_mill",
+        "wire_mill",
+      ],
+      ...["accelerator", "assembler", "containment", "cooling_tower", "cryostat", "deep_drill"],
+      ...["drone_port", "extractor", "floodlight", "gas_collector", "manufacturer", "pump", "quantum_fab"],
+      ...["radar_tower", "refinery", "roboport", "smelter"],
+      // G11: wells, plants, pressure pumps and the two stations that draw power.
+      ...["oil_pump", "oil_derrick", "oil_platform", "distiller", "cracker", "fuel_refinery", "polymer_plant"],
+      ...["chem_plant", "electrolyzer", "treatment", "packager", "unpackager", "booster", "booster2"],
+      ...["fluid_dock", "fuel_station"],
+    ].sort(),
+  );
   const { build, say } = droneRig();
   const store = build.machines.add("storage", 6, 0, 0, 0, null);
   say({ t: "machine", id: store.id, op: "toggle_standby" });

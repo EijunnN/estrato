@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><title>Estrato · Model Studio</title>
+<link rel="stylesheet" href="./studio.css"><link rel="stylesheet" href="./viewer.css"></head>
+<body>
+<header><strong><i>◈</i> ESTRATO</strong> <b>MODEL STUDIO</b><span id="progress"></span><button type="button" id="refresh">↻ Recargar modelos</button><button type="button" id="link">Copiar vista</button></header>
+<aside>
+<input type="search" id="search" placeholder="Buscar por nombre o ID…" aria-label="Buscar modelo">
+<select id="category" aria-label="Categoría"><option value="">Todas las categorías</option></select>
+<div class="row"><select id="block" aria-label="Bloque"><option value="">Bloques</option></select><select id="filter" aria-label="Revisión"><option value="">Estados</option></select></div>
+<small id="count"></small><nav></nav>
+</aside>
+<main>
+<div id="top"><small id="kind">PREPARANDO CATÁLOGO</small><h1 id="title">Cargando…</h1></div>
+<div id="viewport"><canvas id="scene"></canvas><img id="before" alt="Versión anterior" hidden><input id="split" type="range" min="0" max="100" value="50" hidden aria-label="División antes y después"></div>
+<div id="tools">
+<div class="row"><select id="light" aria-label="Iluminación"><option>Estudio</option><option>Oscuro</option><option>Pradera</option><option>Desierto</option><option>Atardecer</option><option>Noche</option><option>Espacio</option></select>
+<button type="button" id="center">Centrar</button><button type="button" id="spin">Girar</button><button type="button" id="shot">↓ PNG</button></div>
+<small>Arrastra para girar · Rueda para acercar · Botón derecho para desplazar</small></div>
+<output id="message">Cargando bibliotecas 3D…</output>
+</main>
+<section>
+<h2>Inspección <span id="fps"></span></h2>
+<div id="stats"></div>
+<div class="row"><select id="state" aria-label="Simulación"><option>En marcha</option><option>Apagada</option><option>Sobrecarga</option></select><select id="lod" aria-label="Detalle"><option>LOD 0</option><option>LOD 1</option></select></div>
+<label>Color del operador<input type="range" id="hue" min="0" max="359" step="5" value="195"></label>
+<div id="options"><label><input id="wire" type="checkbox"> Malla</label><label><input id="human" type="checkbox"> Operador</label><label><input id="ports" type="checkbox"> Puertos</label><label><input id="collision" type="checkbox"> Colisiones</label></div>
+<small id="legend" hidden>Amarillo · energía / Azul · fluidos / Verde · entrada / Naranja · salida</small>
+<h2>Comparar a escala</h2>
+<div class="row"><button type="button" id="pin">+ Fijar modelo</button><button type="button" id="clear">Limpiar</button></div>
+<div id="pins"></div>
+<label>Prueba de instancias<select id="copies"><option>1</option><option>10</option><option>100</option><option>500</option><option>1000</option></select></label>
+<h2>Revisión</h2>
+<select id="status" aria-label="Estado de revisión"></select>
+<textarea id="notes" aria-label="Notas del modelo" rows="3" placeholder="Cambios que quieres en este modelo…"></textarea>
+<label id="drop">＋ Añadir o soltar referencia<input type="file" id="file" accept="image/*" hidden></label>
+<img id="ref" hidden alt="Referencia artística"><button type="button" id="overlay" hidden>Superponer referencia</button><button type="button" id="remove" hidden>Quitar referencia</button>
+<div class="row"><button type="button" id="save">Fijar antes</button><button type="button" id="compare" disabled>Ver A/B</button></div>
+<button type="button" class="primary" id="request">Copiar solicitud de remodelación</button>
+<button type="button" id="export">Exportar revisión con imágenes</button>
+<small id="path"></small>
+<small>Notas e imágenes guardadas en este navegador. Exporta la revisión para compartirlas.</small>
+</section>
+<dialog id="largeDialog"><img id="large" alt="Referencia ampliada"><button type="button" id="close">Cerrar</button></dialog>
+<script type="module" src="./main.ts"></script></body></html>

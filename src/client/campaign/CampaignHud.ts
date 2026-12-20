@@ -5,10 +5,12 @@ import { itemSource } from "../../shared/data/production/itemSource";
 import { getLocale } from "../../shared/i18n/locale";
 import { t } from "../../shared/i18n/t";
 import { contract } from "../../shared/industry/contracts";
+import type { FirstJob } from "../../shared/net/campaignMsgs";
 import type { Session } from "../session/Session";
 import { escapeHtml } from "../ui/hud/HUD";
 import { showCard } from "../ui/hud/TechHud";
 import { cargoPct, completeLine, objectiveCount, phaseTag } from "./campaignText";
+import { assigned, projection } from "./signal/projection";
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
@@ -26,7 +28,7 @@ export class CampaignHud {
   private readonly cargo = $("#campaign-cargo");
   private last = "";
 
-  set(room: Session) {
+  set(room: Session, jobs: FirstJob[] = []) {
     const { campaign: s, tech, gear, inventory } = room;
     const sandbox = tech.sandbox;
     const hint =
@@ -51,7 +53,7 @@ export class CampaignHud {
         : "";
     const key = sandbox
       ? ""
-      : JSON.stringify([s.phase, s.done, s.industryPending, s.cargo, s.completed, hint, industry, getLocale()]);
+      : JSON.stringify([s.phase, s.done, s.industryPending, s.cargo, s.completed, hint, industry, jobs, getLocale()]);
     if (key === this.last) return;
     this.last = key;
     this.card.hidden = sandbox;
@@ -61,7 +63,8 @@ export class CampaignHud {
     this.count.textContent = s.completed ? "" : objectiveCount(s);
     this.name.textContent = s.completed ? t("hud.projectName") : phaseDef(s).name;
     this.goals.innerHTML = s.completed ? "" : goalRows(s, hint);
-    this.cargo.innerHTML = cargoRows(s) + (industry ? `<div class="industry-hint">${industry}</div>` : "");
+    this.cargo.innerHTML =
+      cargoRows(s, jobs, room.self.id) + (industry ? `<div class="industry-hint">${industry}</div>` : "");
   }
 }
 
@@ -79,17 +82,17 @@ function goalRows(s: CampaignState, step: string): string {
   return hinted ? rows : `${rows}<li><small>${escapeHtml(step)}</small></li>`;
 }
 
-function cargoRows(s: CampaignState): string {
+function cargoRows(s: CampaignState, jobs: FirstJob[], self: number): string {
   if (s.completed) return `<div class="badge">★ ${completeLine()}</div>`;
   if (phaseReady(s)) return `<div class="ready">${t("hud.readyLaunch")}</div>`;
   const rows = cargoNeeds(s).map(([item, need, got]) => {
     const done = got >= need ? ' class="done"' : "";
     const from = got < need ? itemSource(item) : null; // where a missing material is made
     const hint = from ? `<small>${escapeHtml(from)}</small>` : "";
-    return `<div${done}><span>${escapeHtml(ITEMS[item].short)}${hint}</span><b>${got}/${need}</b></div>`;
+    return `<div${done}><span>${escapeHtml(ITEMS[item].short)}${s.phase === 1 ? assigned(jobs, item, self) : hint}</span><b>${got}/${need}</b></div>`;
   });
   const share = cargoNeeds(s).reduce((a, [, n, g]) => a + Math.min(n, g), 0);
   const total = cargoNeeds(s).reduce((a, [, n]) => a + n, 0);
   const bar = `<div class="cargo-bar"><i style="transform: scaleX(${total ? share / total : 1})"></i></div>`;
-  return `<div class="cargo-head"><span>${t("hud.cargoHead")}</span><span>${cargoPct(s)}</span></div>${rows.join("")}${bar}`;
+  return `${s.phase === 1 ? projection(s) : ""}<div class="cargo-head"><span>${t("hud.cargoHead")}</span><span>${cargoPct(s)}</span></div>${rows.join("")}${bar}`;
 }

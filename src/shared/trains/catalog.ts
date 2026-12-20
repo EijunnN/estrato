@@ -34,6 +34,23 @@ export const TRAIN_ITEMS = {
 
 /** Their blueprints (Fabricar › Logística), unlocked by "trains". */
 export const TRAIN_RECIPES: Recipe[] = [
+  ...(
+    [
+      ["belt3", "trains", 4, { steel_beam: 2, copper_ingot: 4, circuit: 1 }],
+      ["belt4", "polymers", 4, { rubber: 4, alloy: 2, motor: 1 }],
+      ["belt5", "electrochem", 4, { composite: 3, advanced_circuit: 2, motor: 2 }],
+      ["boxcar", "trains", 1, { steel_beam: 12, titanium_ingot: 8, circuit: 4 }],
+      ["hauler", "fuels", 1, { rubber: 12, motor: 6, steel_beam: 16, power_cell: 4 }],
+    ] as const
+  ).map(([id, tech, count, inputs]) => ({
+    id,
+    output: id,
+    tech,
+    count,
+    inputs,
+    seconds: 4,
+    category: "logistics" as const,
+  })),
   {
     ...{ id: "rail", tech: "trains", category: "logistics", output: "rail", count: 4, seconds: 2 },
     inputs: { steel_beam: 2, ferrite_ingot: 2 },

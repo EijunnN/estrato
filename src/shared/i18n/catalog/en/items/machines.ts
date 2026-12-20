@@ -113,6 +113,15 @@ export const EN_MACHINE_ITEMS = {
     short: "Rover",
     description: "Place on the ground to drive and haul up to 600 units. E to drive, F to load and refuel.",
   },
+  belt3: { name: "Conveyor Mk3", short: "Conveyor Mk3", description: "Reinforced copper · 360/min" },
+  belt4: { name: "Conveyor Mk4", short: "Conveyor Mk4", description: "Hybrid traction · 600/min" },
+  belt5: { name: "Conveyor Mk5", short: "Conveyor Mk5", description: "Linear induction · 900/min" },
+  boxcar: { name: "Atlas wagon", short: "Atlas wagon", description: "Couple at a station for 300 additional units." },
+  hauler: {
+    name: "Titan truck",
+    short: "Titan truck",
+    description: "Connect two stations by road from the loading panel.",
+  },
   belt2: {
     name: "Belt Mk2",
     short: "Belt Mk2",

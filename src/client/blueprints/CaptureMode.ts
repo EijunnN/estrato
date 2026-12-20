@@ -50,6 +50,9 @@ export function capture(s: Session, world: WorldGen, a: Vec3, b: Vec3): Blueprin
         recipe: recipe ?? undefined,
         filters,
         outlets: m.outlets,
+        limit: m.limit,
+        lock: m.lock ?? undefined,
+        alarm: m.alarm,
         standby,
         reversed,
         floors,
@@ -81,6 +84,8 @@ export function capture(s: Session, world: WorldGen, a: Vec3, b: Vec3): Blueprin
       to = ids.get(l.b);
     if (from !== undefined && to !== undefined)
       bp.pipes.push({
+        aSlot: l.aSlot,
+        bSlot: l.bSlot,
         ...(l.grade ? { grade: l.grade } : {}),
         from,
         to,

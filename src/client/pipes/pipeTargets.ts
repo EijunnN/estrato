@@ -40,9 +40,10 @@ export function pipeSupportTarget(
   at: PipeSupportAt,
   lift: { rise: number; on: MachineState | null },
   grade: Grade = 1,
+  aSlot?: number,
 ): PipeTarget {
   const machines = [...at.machines];
-  const free = { ...pipeSupportSpot(from, at.world, aim.x, aim.z, style), rot: 0 };
+  const free = { ...pipeSupportSpot(from, at.world, aim.x, aim.z, style, aSlot), rot: 0 };
   const floorY = (x: number, z: number, l: number) => floorTop(at.floors ?? [], x, z, l);
   const spot = pickSupportSpot(
     "pipe_support",
@@ -64,7 +65,7 @@ export function pipeSupportTarget(
     ...{ machines, felled: at.felled, structures: at.floors, rise },
   });
   const probe = { id: -1, type: "pipe_support" as const, x, z, rot: 0, y };
-  const check = checkPipe(at.world, from, probe, list, inv, 1, at.fluid, style, grade);
+  const check = checkPipe(at.world, from, probe, list, inv, 1, at.fluid, style, grade, { aSlot });
   const blocked: PipeCheck = place.ok || !check.ok ? check : { ...check, ok: false, reason: place.reason };
   return { kind: "support", x, y: y ?? at.world.height(x, z), z, rise, on: lift.on?.id, check: blocked };
 }

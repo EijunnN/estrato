@@ -1,4 +1,5 @@
-import { contract } from "../../shared/industry/contracts";
+import type { FluidKind } from "../../shared/fluids/kinds";
+import { type Contract, contract, PETRO_STEP } from "../../shared/industry/contracts";
 import { fresh, type Progress } from "../../shared/industry/state";
 import type { Inventory } from "../../shared/net/protocol";
 import { entries } from "../../shared/vehicles/rover";
@@ -14,10 +15,29 @@ function clean(raw: Inventory | undefined, bill: Inventory, cap = true) {
   }
   return bag;
 }
-export function restore(raw: unknown): Progress {
+/** The litres, energy and clog time of the minute under way (petrochemical projects), as saved. */
+function minute(r: Partial<Progress>, c: Contract): Partial<Progress> {
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0);
+  const wet: NonNullable<Progress["wet"]> = {};
+  for (const kind of Object.keys(c.wet ?? {}) as FluidKind[]) if (num(r.wet?.[kind])) wet[kind] = num(r.wet?.[kind]);
+  return {
+    ...(Object.keys(wet).length ? { wet } : {}),
+    ...(c.burnKW && num(r.burned) ? { burned: num(r.burned) } : {}),
+    ...(c.clean && num(r.blocked) ? { blocked: Math.min(60, num(r.blocked)) } : {}),
+  };
+}
+/** `version`: the save's; before v25 the list had no petrochemical project, so later steps move one place on. */
+export function restore(raw: unknown, version = 26): Progress {
   if (!raw || typeof raw !== "object") return fresh();
   const r = raw as Partial<Progress>;
-  const step = count(r.step, 1e9),
+  const saved = count(r.step, 1e9);
+  const petro = version < 25 && saved >= PETRO_STEP ? saved + 1 : saved;
+  const step =
+      version < 26 &&
+      (petro > 4 ||
+        (petro === 4 && (r.active || r.certified || r.rail || r.drone || Object.keys(r.cargo ?? {}).length)))
+        ? petro + 1
+        : petro,
     c = contract(step);
   const active = r.active === true;
   const certified = r.certified === true && r.streak === c.minutes;
@@ -34,10 +54,12 @@ export function restore(raw: unknown): Progress {
         ? r.parallel
         : 0,
     elapsed: active && typeof r.elapsed === "number" && r.elapsed >= 0 && r.elapsed < 60 ? r.elapsed : 0,
+    road: count(r.road, c.road ?? 0),
     rail: count(r.rail, c.rail),
     drone: count(r.drone, c.drone),
     cargo: clean(r.cargo, c.cargo),
     orbit: clean(r.orbit, c.orbit),
     batch: measuring ? clean(r.batch, c.rate, false) : {},
+    ...(measuring ? minute(r, c) : {}),
   };
 }

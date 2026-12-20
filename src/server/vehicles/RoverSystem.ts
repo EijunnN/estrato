@@ -7,7 +7,7 @@ import { parked, type RoverState, type SavedRover } from "../../shared/vehicles/
 import { exitPoint, height, type Road } from "../../shared/vehicles/roverPhysics";
 import type { BuildDeps, BuildSystem } from "../machines/BuildSystem";
 import type { ServerPlayer } from "../state/players";
-import { foot, ground, limits, recharge, steer } from "./hoverOps";
+import { foot, ground, limits, service, steer } from "./hoverOps";
 import { NO_FUEL, transfer, unload } from "./operations";
 
 export class RoverSystem {
@@ -65,12 +65,7 @@ export class RoverSystem {
     this.publish(r);
   }
   tick() {
-    recharge(
-      this.build.machines.all.values(),
-      this.list(),
-      (id) => this.build.machines.touch(id),
-      (r) => this.publish(r),
-    );
+    service(this.build.machines, this.list(), (r) => this.publish(r));
     for (const r of this.seats.values())
       if (r.speed && this.d.now() - this.last.get(r.id)! > 750) {
         r.speed = 0;

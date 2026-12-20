@@ -8,6 +8,7 @@ import { RECIPES } from "../data/recipes";
 import { STRUCTURE } from "../data/structures";
 import type { TechId } from "../data/tech";
 import type { BeltState, CableState, Inventory, PipeState } from "../net/protocol";
+import { processOf } from "../petro/process";
 import { fluidLookup } from "../refining/fluidNet";
 import { type Obstructed, overlap } from "../routing/beltCollision";
 import type { BeltPath, Heightfield, Vec3 } from "../rules/beltCurve";
@@ -32,6 +33,9 @@ export type Layout = ReturnType<typeof rotateBlueprint>;
 const stock = {
   belt: Infinity,
   belt2: Infinity,
+  belt3: Infinity,
+  belt4: Infinity,
+  belt5: Infinity,
   grav_conduit: Infinity,
   cable: Infinity,
   pipe: Infinity,
@@ -64,8 +68,8 @@ export function connections(bp: Blueprint, ms: Layout["machines"], world: Height
     belts.push({ ...l, id: belts.length, items: [], length: c.path.length, cost: c.cost });
     add(BELT_ITEM[l.tier], c.cost);
   }
-  for (const { from: a, to: b, style, grade } of bp.pipes) {
-    const c = checkPipe(world, ms[a]!, ms[b]!, pipes, stock, 0, fluidLookup(ms, pipes), style, grade);
+  for (const { from: a, to: b, style, grade, aSlot, bSlot } of bp.pipes) {
+    const c = checkPipe(world, ms[a]!, ms[b]!, pipes, stock, 0, fluidLookup(ms, pipes), style, grade, { aSlot, bSlot });
     if (!c.ok) reason ??= c.reason;
     if (!c.path) continue;
     paths.push(c.path.points);
@@ -94,10 +98,13 @@ export function connections(bp: Blueprint, ms: Layout["machines"], world: Height
 export function blueprintCost(bp: Blueprint) {
   return connections(bp, rotateBlueprint(bp, 0, 64, 0, 0).machines, flat).cost;
 }
+const primary = RECIPES.filter((r, i) => RECIPES.findIndex((v) => v.output === r.output) === i);
 export function blueprintTechs(bp: Blueprint, cost = blueprintCost(bp)) {
   const techs = new Set<TechId>();
-  for (const r of RECIPES) if (r.tech && cost[r.output]) techs.add(r.tech);
+  for (const r of primary) if (r.tech && cost[r.output]) techs.add(r.tech);
   for (const m of bp.machines) {
+    const petro = processOf({ type: m.type, recipe: m.recipe ?? null });
+    if (petro?.tech) techs.add(petro.tech);
     if (m.type === "assembler" && (m.recipe === "antimatter" || m.recipe === "fusion_cell")) techs.add("energy");
     if (m.type === "assembler" && m.recipe === "superconductor") techs.add("physics");
     const r =

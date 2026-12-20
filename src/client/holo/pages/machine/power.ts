@@ -1,7 +1,8 @@
-import { POWER } from "../../../../shared/data/constants";
 import { ITEMS } from "../../../../shared/data/items";
 import { MACHINES } from "../../../../shared/data/machines";
+import { chargeRate, dischargeRate } from "../../../../shared/grid/electric";
 import { t } from "../../../../shared/i18n/t";
+import { richness } from "../../../../shared/mills/cycles";
 import type { MachineState } from "../../../../shared/net/protocol";
 import { speedMult } from "../../../../shared/overclock/overclock";
 import { fuelsFor } from "../../../../shared/refining/machines";
@@ -51,13 +52,13 @@ export function fuelButtons(c: HoloContext, m: MachineState, capacity: number) {
 /** Extractor: its hopper, how fast it drills with the power it gets, and the button to empty it. */
 export function extractorPanel(c: HoloContext, m: MachineState, net: NetworkStats) {
   const { ui } = c;
-  const def = MACHINES.extractor;
+  const def = MACHINES[m.type];
   const n = Math.floor(m.stored);
   const ore = ITEMS[m.ore ?? "ferrite_ore"];
   label(ui, t("holoMachineMore.intStore", { ore: ore.name.toUpperCase() }), 36, 250);
   ui.bar(36, 278, 596, 26, m.stored / def.capacity, n >= def.capacity ? C.amber : ore.color);
   ui.text(`${n} / ${def.capacity}  ${ore.name}`, 36, 326, { size: 20, bold: true });
-  const rate = m.working ? Math.round(def.rate * 60 * coverage(net) * speedMult(m)) : 0;
+  const rate = m.working ? Math.round(def.rate * richness(m.type, m.node) * 60 * coverage(net) * speedMult(m)) : 0;
   ui.text(t("holoMachineMore.perMin", { rate }), 632, 326, { size: 18, align: "right", color: C.dim });
   ui.text(rateLine(m, net) ?? "", 36, 350, { size: 15, color: C.dim });
   powerBlock(c, m, net, 374);
@@ -150,11 +151,11 @@ export function renewablePanel(c: HoloContext, m: MachineState, net: NetworkStat
 /** Battery: its charge, what goes in or out now and for how long, and the network it backs up. */
 export function batteryPanel(c: HoloContext, m: MachineState, net: NetworkStats) {
   const { ui } = c;
-  const def = MACHINES.battery;
+  const def = MACHINES[m.type];
   const charge = m.charge ?? 0;
   const flow = m.flow ?? 0;
   label(ui, t("holoMachineMore.charge"), 36, 250);
-  ui.bar(36, 276, 596, 22, charge / def.capacity, ITEMS.battery.color);
+  ui.bar(36, 276, 596, 22, charge / def.capacity, ITEMS[def.item].color);
   ui.text(`${pct(charge / def.capacity)} · ${charge.toFixed(1)} / ${def.capacity} MJ`, 36, 330, {
     size: 24,
     bold: true,
@@ -186,7 +187,7 @@ export function batteryPanel(c: HoloContext, m: MachineState, net: NetworkStats)
         ),
       ],
       [t("holoMachineMore.rTime"), time],
-      [t("holoMachineMore.rLimits"), t("holoMachineMore.limits", { c: POWER.CHARGE_KW, d: POWER.DISCHARGE_KW })],
+      [t("holoMachineMore.rLimits"), t("holoMachineMore.limits", { c: chargeRate(m), d: dischargeRate(m) })],
       gridRow(net),
     ],
     380,

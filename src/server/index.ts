@@ -1,8 +1,10 @@
 import index from "../client/index.html";
+import studio from "../studio/index.html";
 import { apiRoutes } from "./http/api";
 import { serveAsset } from "./http/assets";
 import { RoomStore } from "./persist/RoomStore";
 import { RoomManager } from "./RoomManager";
+import { manifest } from "./studio/manifest";
 import type { SocketData } from "./types";
 
 const isDev = process.env.NODE_ENV !== "production";
@@ -29,6 +31,8 @@ const server = Bun.serve({
   development: isDev ? { hmr: true, console: true } : false,
   routes: {
     "/": index,
+    "/studio": isDev ? studio : false,
+    "/studio/catalog": isDev ? manifest : false,
     ...apiRoutes(rooms, store),
   },
   fetch(req, srv) {

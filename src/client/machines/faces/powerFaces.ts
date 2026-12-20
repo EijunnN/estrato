@@ -13,7 +13,10 @@ const pct = (share: number) => `${Math.round(Math.max(0, Math.min(1, share)) * 1
 /** Solar panel and battery on their models: the array tilts with the sun it gets, the gauge shows the charge. */
 export function powerLook(m: MachineState): MachineLook {
   const def = MACHINES[m.type];
-  const fill = m.type === "battery" ? (m.charge ?? 0) / def.capacity : (m.flow ?? 0) / Math.max(1, def.outputKW);
+  const fill =
+    m.type === "battery" || m.type === "battery_bank"
+      ? (m.charge ?? 0) / def.capacity
+      : (m.flow ?? 0) / Math.max(1, def.outputKW);
   return { working: m.working, powered: m.powered, fill, load: m.load };
 }
 
@@ -59,14 +62,14 @@ export function generatorFace(m: MachineState, net?: NetworkStats): ScreenFace {
 export function powerFace(m: MachineState): ScreenFace {
   const def = MACHINES[m.type];
   const flow = m.flow ?? 0;
-  if (m.type === "hydro")
+  if (m.type === "hydro" || m.type === "geothermal")
     return {
       tone: m.working ? "ok" : "warn",
       status: t(m.working ? "fieldUi.faceGenerating" : "fieldUi.faceWait"),
       big: powerText(Math.round(m.load * def.outputKW), flow),
       side: pct(flow / def.outputKW),
       bar: flow / def.outputKW,
-      note: t("holoMachineMore.hydroOut"),
+      note: m.type === "geothermal" ? def.name : t("holoMachineMore.hydroOut"),
       rows: [],
     };
   if (m.type === "solar") {

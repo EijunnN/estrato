@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { altDef } from "../../shared/capsules/alts";
+/** What a frame needs from the session. */
+import { type TechState, techDone } from "../../shared/data/tech";
 import { t } from "../../shared/i18n/t";
 import type { Inventory, MachineState } from "../../shared/net/protocol";
 import { Soundscape } from "../audio/feel/soundscape";
@@ -9,6 +11,7 @@ import { chooseAlt } from "../capsules/offer";
 import { AnomalyField } from "../gravity/AnomalyField";
 import { type GravityFrame, GravityWorld } from "../gravity/GravityWorld";
 import type { Machines } from "../machines/Machines";
+import { OilFields } from "../petro/OilFields";
 import { BotSwarm } from "../robots/BotSwarm";
 import { JobGhosts } from "../robots/JobGhosts";
 import { zoneRing } from "../robots/zoneRing";
@@ -17,7 +20,6 @@ import type { InteractPrompt } from "../systems/Interaction";
 import { FRONTIER_ANCHORS } from "./frontierModels";
 import { frontier } from "./frontierState";
 
-/** What a frame needs from the session. */
 interface Frame {
   map: { monitor: { alerts: import("../control/Monitor").Alert[] } };
   gear: import("../../shared/net/protocol").GearState;
@@ -36,6 +38,7 @@ export class Frontier {
   readonly ghosts = new JobGhosts();
   readonly gravity: GravityWorld;
   readonly anomalies: AnomalyField;
+  readonly oil: OilFields;
   private readonly ring = zoneRing();
   private sounds: Soundscape;
   private choosing = false;
@@ -62,6 +65,7 @@ export class Frontier {
     this.swarm = new BotSwarm(dock, (at, up) => scene.particles.zipSparks(at, up, true));
     this.ghosts.set(frontier.jobs);
     this.anomalies = new AnomalyField(scene.world, taken, scanner);
+    this.oil = new OilFields(scene.world, scanner);
     this.gravity = new GravityWorld(machines, (x, z) => scene.ground.height(x, z));
     this.group.add(
       this.capsules.group,
@@ -70,6 +74,7 @@ export class Frontier {
       this.ring,
       this.gravity.group,
       this.anomalies.group,
+      this.oil.group,
     );
     net.on("capsules", ({ list }) => {
       for (const c of list) {
@@ -146,10 +151,11 @@ export class Frontier {
     return o.prompt;
   }
 
-  update(dt: number, s: Frame & GravityFrame) {
+  update(dt: number, s: Frame & GravityFrame & { tech: TechState }) {
     this.capsules.update(dt, s.player.pos);
     this.gravity.update(dt, s);
     this.anomalies.update(dt, s.player.pos);
+    this.oil.update(dt, s.player.pos, techDone(s.tech, "oil_survey"));
     this.swarm.update(dt);
     this.sounds.update(this.capsules, this.swarm, s.map.monitor.alerts, !!s.gear.face);
     this.ghosts.update(dt);

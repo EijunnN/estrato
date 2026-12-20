@@ -15,6 +15,8 @@ type End = Pick<MachineState, "id" | "x" | "z" | "rot" | "type">;
 export function outlets(type: End["type"]) {
   const port = MACHINES[type].pipePort;
   if (!port) return [];
+  const flanges = MACHINES[type].fluidPorts;
+  if (flanges) return flanges;
   if (type === "pump4")
     return Array.from({ length: 6 }, (_, i) => {
       const yaw = (i - 2.5) * 0.39;
@@ -30,10 +32,18 @@ export function outlets(type: End["type"]) {
           : null;
   return xs ? xs.map((x) => ({ ...port, x })) : [port];
 }
+export function slotTaken(id: number, slot: number, list: readonly PipeState[]) {
+  return list.some((p) => (p.a === id && (p.aSlot ?? 0) === slot) || (p.b === id && (p.bSlot ?? 0) === slot));
+}
+export function available(m: End, slot: number | undefined, list: readonly PipeState[]) {
+  if (slot === undefined) return true;
+  const count = outlets(m.type).length;
+  return count > 1 && Number.isInteger(slot) && slot >= 0 && slot < count && !slotTaken(m.id, slot, list);
+}
 export function freeSlot(m: End, b: Pick<End, "x" | "z">, list: readonly PipeState[]) {
   const ports = outlets(m.type);
   if (ports.length <= 1) return undefined;
-  const taken = new Set(list.map((p) => (p.a === m.id ? p.aSlot : p.b === m.id ? p.bSlot : undefined)));
+
   const x = b.x - m.x,
     z = b.z - m.z,
     c = Math.cos(m.rot),
@@ -42,7 +52,7 @@ export function freeSlot(m: End, b: Pick<End, "x" | "z">, list: readonly PipeSta
     index = 0;
   ports.forEach((p, i) => {
     const distance = Math.hypot(x * c - z * s - p.x, x * s + z * c - p.z);
-    if (!taken.has(i) && distance < best) {
+    if (!slotTaken(m.id, i, list) && distance < best) {
       best = distance;
       index = i;
     }

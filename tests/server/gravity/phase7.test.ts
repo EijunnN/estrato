@@ -8,6 +8,7 @@ import { contractHint, contractPhase, GRAVITY_PHASE, LAST_EXPANSION } from "../.
 import { sanitizeCampaign } from "../../../src/shared/campaign/phases";
 import type { MachineType } from "../../../src/shared/data/machines";
 import { freshTech, techAvailable, techDone } from "../../../src/shared/data/tech";
+import { through } from "../../../src/shared/industry/contracts";
 import { campaignRig } from "../../support/campaignRig";
 import { createRoom } from "../../support/roomHarness";
 
@@ -27,7 +28,7 @@ test("phase 7 opens only after phase 6 is launched, at a nearby nexus, and unloc
   expect([campaign.state.phase, techDone(tech.state, "gravity")]).toEqual([6, false]); // one expansion at a time
   begin();
   expect(campaign.state.phase).toBe(6); // phase 6 still in play
-  build.machines.industry.load({ step: 3 });
+  build.machines.industry.load({ step: through(7) });
   campaign.load({ phase: 6, completed: true });
   p.state.x = 100;
   begin();
@@ -50,7 +51,7 @@ test("the five objectives read the real world, and the transit cargo closes the 
   const { campaign, p, build, heard } = campaignRig();
   const add = (type: MachineType, x: number, z = 0) => build.machines.add(type, x, z, 0, 0, null);
   const nexus = add("nexus", 3);
-  build.machines.industry.load({ step: 3 });
+  build.machines.industry.load({ step: through(7) });
   campaign.load({ phase: 6, completed: true });
   campaign.handle(p, { t: "phase_begin", nexusId: nexus.id });
   const check = () => {
@@ -132,7 +133,7 @@ test("SQLite keeps phase 7, the gravity tech, each machine's settings and the fl
   db.save("ingravida", save);
   const loaded = createRoom("ingravida", db, { sandbox: false });
   const welcome = loaded.join("Ana").last("welcome")!;
-  expect(welcome.campaign).toEqual(save.campaign);
+  expect(welcome.campaign).toEqual({ ...save.campaign, industryPending: true });
   expect(welcome.tech.unlocked).toEqual(expect.arrayContaining(["gravity"]));
   expect(welcome.machines.map((m) => [m.type, m.field, m.reach, m.droneMode, m.channel, m.stored, m.recipe])).toEqual([
     ["gravity_field", 2, 24, undefined, undefined, 0, null],

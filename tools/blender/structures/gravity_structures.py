@@ -4,20 +4,22 @@ structure_grav_foundation is an 8 x 8 m deck, top at y 0 and 1 m deep, with no f
 grid, four antigravity emitter discs and a light band all round, what a player sees from below at night.
 structure_energy_rail runs 8 m along X on y 0, 1.1 m tall: slim posts every 2 m joined by two bands of energy.
 """
+import architecture as a
 import os
 import sys
 from math import pi, tau
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "machines"))
 
-from gravity import BLUE, COPPER, GOLD, GRAPHITE, SLATE, TITAN, VIOLET, blk, ring, tube  # noqa: E402
+from gravity import BLUE, COPPER, GOLD, GRAPHITE, SLATE, TITAN, blk, ring, tube  # noqa: E402
 from kit import M, Part, at, box, cyl, mat, surf  # noqa: E402
 
 G, H = 8.0, 4.0
 DECK = mat("#8f98a3", rough=.7, metal=.35)
 JOINT = mat("#4a4d52", rough=.7, metal=.3)
-CYAN = mat("#5fe4ff", glow=1.7, rough=.25)
-BAND = mat("#5fe4ff", glow=1.9, rough=.2)
+VIOLET = mat("#760cff",glow=.67,metal=.72)
+CYAN = mat("#0094c7",glow=.86,metal=.75)
+BAND = mat("#008bbd",glow=.87,metal=.81)
 
 
 def grav_foundation():
@@ -62,8 +64,25 @@ def grav_foundation():
     ring(p, .4, .06, .012, at(0, -.805, 0), CYAN, 12)
     p.add(cyl(.14, .14, .03, at(0, -.81, 0), segs=10, bevel=0), VIOLET)
     for i in range(4):
-        a = (i + .5) * tau / 4
-        blk(p, (.1, .08, 1.3), surf(a, -.66, 1.15), COPPER)
+        angle = (i + .5) * tau / 4
+        blk(p, (.1, .08, 1.3), surf(angle, -.66, 1.15), COPPER)
+    for f in a.sides():
+        for side in (-1,1):
+            a.bar(p,a.gold,f,side*3.662,-.488,3.98,.644,.524,.043)
+            a.bar(p,a.iron,f,side*1.871,-.504,3.999,2.185,.238,.012)
+            a.bar(p,VIOLET,f,side*1.871,-.48,4.007,2.045,.039,.008)
+        a.bar(p,a.ivory,f,0,-.496,3.983,1.31,.362,.048)
+        a.stripes(p,f,0,-.489,4.012)
+        for side in [-1,1]:
+            a.bar(p,CYAN,f,side*1.798,-.723,3.906,3.269,.014,.047)
+        c=f@at(2,0,2)
+        ring(p,.446,.09,.024,c@at(y=-.94),VIOLET,20)
+        ring(p,.745,.148,.037,c@at(y=-.89),TITAN,24)
+        for i in range(12):
+            blk(p,(.09,.038,.112),c@surf(i*tau/12,-.918,.698),GRAPHITE)
+            blk(p,(.063,.043,.039),c@surf(i*tau/12,-.96,.417),CYAN)
+        for side in [-1,1]:
+            blk(p,(.046,.06,1.37),f@surf(pi/4,-.746,1.147)@at(x=.123*side),COPPER)
     return p.build("structure_grav_foundation", .5, rays=12)
 
 
@@ -81,4 +100,18 @@ def energy_rail():
     for y in (.55, .98):
         blk(p, (G - .1, .034, .016), at(0, y, 0), BAND)
     blk(p, (G - .1, .02, .03), at(0, .06, 0), SLATE)
+    for x in [-3.88,-2,0,2,3.88]:
+        p.add(box(.231,.161,.196,at(x,.091,0),taper=(.69,.67),bevel=.012,segs=1),GRAPHITE)
+        a.block(p,a.gold,(x,.209,0),(.137,.063,.133))
+        a.block(p,a.ivory,(x,.603,0),(.096,.71,.089))
+        for y in [.55,.98]:
+            a.block(p,a.iron,(x,y,0),(.131,.137,.129),b=.011)
+            a.block(p,CYAN,(x,y,0),(.152,.028,.049))
+        for s in [-1,1]:
+            a.block(p,a.black,(x,.761,s*.046),(.029,.265,.008))
+    a.block(p,a.trim,(0,.054,0),(7.81,.108,.085))
+    for f in (at(),at(ry=pi)):
+        for x in [-3,-1,1,3]:
+            a.bar(p,a.black,f,x,.052,.044,.791,.049,.008)
+            a.stripes(p,f,x+.601,.059,.044,.045)
     return p.build("structure_energy_rail", .2, rays=8)

@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { PLAYER, WORLD } from "../../shared/data/constants";
 import { clamp } from "../../shared/util/math";
 import type { Input } from "../core/Input";
+import { climb } from "../petro/access/ladder";
 import type { Colliders, CylinderCollider } from "../world/physics/Colliders";
 import type { Ground } from "../world/streaming/Ground";
 import { BELT_RIDE, type BeltFloor } from "./beltRide";
@@ -94,7 +95,8 @@ export class PlayerController {
       return;
     }
 
-    // --- Intent ---
+    this.colliders.query(this.pos.x, this.pos.z, PLAYER.RADIUS + 4, this.near);
+    if (climb(this, this.near, input, dt)) return;
     const fwd = (input.down("forward") ? 1 : 0) - (input.down("back") ? 1 : 0);
     const strafe = (input.down("right") ? 1 : 0) - (input.down("left") ? 1 : 0);
     this.crouching = input.down("crouch");
@@ -116,7 +118,6 @@ export class PlayerController {
     else this.jumpBuffer = Math.max(0, this.jumpBuffer - dt);
     this.coyote = this.grounded ? PLAYER.COYOTE_TIME : Math.max(0, this.coyote - dt);
 
-    // --- Horizontal acceleration ---
     if (this.grounded) {
       const speed = this.horizontalSpeed;
       if (speed > 0) {
@@ -139,7 +140,6 @@ export class PlayerController {
 
     this.boost?.(dt, this, input);
 
-    // --- Integrate ---
     this.vel.y -= PLAYER.GRAVITY * this.gravity * dt;
     const x0 = this.pos.x,
       z0 = this.pos.z;
@@ -147,10 +147,8 @@ export class PlayerController {
     if (this.grounded && this.ride.on)
       this.pos.set(this.pos.x + this.ride.vx * dt, this.pos.y, this.pos.z + this.ride.vz * dt);
 
-    this.colliders.query(this.pos.x, this.pos.z, PLAYER.RADIUS + 4, this.near);
     const boarding = pushOutOfCylinders(this.near, this.pos, this.vel, this.height, dt);
 
-    // --- Ground ---
     const wasGrounded = this.grounded;
     const fallSpeed = -this.vel.y;
     const terrain = this.grid.height(this.pos.x, this.pos.z);

@@ -1,4 +1,5 @@
 import { type Camera, Vector3 } from "three";
+import { ITEMS } from "../../shared/data/items";
 import { MACHINES } from "../../shared/data/machines";
 import { getLocale } from "../../shared/i18n/locale";
 import { t } from "../../shared/i18n/t";
@@ -54,21 +55,27 @@ export class AuraView {
           scene.world,
         );
       const pos = end || { x: m.x, y: (m.y ?? scene.world.height(m.x, m.z)) + def.height, z: m.z };
-      this.marker = { ...pos, name: port ? (port === "in" ? "ENTRADA" : "SALIDA") : def.name };
+      this.marker = { ...pos, name: port ? (port === "in" ? t("hud.inputPort") : t("hud.outputPort")) : def.name };
       return;
     }
-    const ore = target === "ore";
+    const ore = target !== "branches";
+    const type = target === "copper" ? "copper" : "ferrite";
     const list = ore
       ? scene.world
           .depositsNear(p.x, p.z, 320)
-          .filter((n) => n.type === "ferrite" && !taken?.has(n.id) && (scene.nodes.amounts.get(n.id) ?? 1) >= 1)
+          .filter((n) => n.type === type && !taken?.has(n.id) && (scene.nodes.amounts.get(n.id) ?? 1) >= 1)
       : scene.vegetation.nearbyBranches;
     let best = Infinity;
     for (const n of list) {
       const dist = p.distanceToSquared(n);
       if (dist >= best) continue;
       best = dist;
-      this.marker = { x: n.x, z: n.z, y: n.y + (ore ? 1.2 : 0.15), name: ore ? "FERRITA" : "RAMAS" };
+      this.marker = {
+        x: n.x,
+        z: n.z,
+        y: n.y + (ore ? 1.2 : 0.15),
+        name: ITEMS[ore ? (type === "copper" ? "copper_ore" : "ferrite_ore") : "branches"].short.toUpperCase(),
+      };
     }
   }
   project(camera: Camera) {

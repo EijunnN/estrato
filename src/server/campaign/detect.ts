@@ -3,7 +3,7 @@ import type { StructureType } from "../../shared/data/structures";
 import { type TechState, techDone } from "../../shared/data/tech";
 import { levitating, weightless } from "../../shared/gravity/deeds";
 import type { BeltState, CableState, GearState, Inventory, MachineState, PipeState } from "../../shared/net/protocol";
-import { liveCables, networks } from "../../shared/rules/network";
+import { isBattery, liveCables, networks } from "../../shared/rules/network";
 import { isStore } from "../../shared/storage/types";
 import type { TrainState } from "../../shared/trains/trainState";
 
@@ -157,7 +157,7 @@ export function objectiveMet(id: ObjectiveId, w: CampaignWorld): boolean {
       return droneRoute(w) || trainLine(w);
     case "high_power": {
       const reactor = has(w, working("reactor"));
-      return has(w, is("manufacturer")) && (reactor || together(w, cableGroups(w), is("solar"), is("battery")));
+      return has(w, is("manufacturer")) && (reactor || together(w, cableGroups(w), is("solar"), isBattery));
     }
     case "fission":
       return has(w, (m) => m.type === "reactor" && m.working && m.water > 0);

@@ -46,7 +46,7 @@ test("the lot is picked from the bar, kept across machines, and shown on the but
   batchClick("batch:all");
   expect([batchTake(37), batchCount("take", smelter, null, inv)]).toEqual([37, undefined]);
   expect(BATCH_TYPES.has("thermal")).toBe(true);
-  expect(BATCH_TYPES.size).toBe(21);
+  expect(BATCH_TYPES.size).toBe(32);
   expect([...BATCH_TYPES]).toEqual(
     expect.arrayContaining([
       "storage2",

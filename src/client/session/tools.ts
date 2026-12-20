@@ -106,7 +106,7 @@ export function createTools(d: ToolDeps): Tools {
   const belts = new Belts(scene.world, (id) => machines.placed.get(id)?.state);
   const build = new BuildMode(...eye, machines, scene.vegetation, d.player, net, audio, belts, d.inventory);
   const laying = new BeltMode(...eye, machines, belts, d.player, net, audio, d.inventory, felled);
-  const pipes = new Pipes(scene.world, (id) => machines.placed.get(id)?.state);
+  const pipes = new Pipes(scene.world, (id) => machines.placed.get(id)?.state, d.player.pos);
   const piping = new PipeMode(...eye, machines, pipes, d.player, net, audio, d.inventory, felled);
   const railway = new Railway({ ...d, machines, felled });
   const marks = new Marks(d.camera, scene.ground, net, audio);

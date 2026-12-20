@@ -1,3 +1,4 @@
+import { cargoFraction, cargoNeeds } from "../../../shared/campaign/phases";
 import { ITEMS } from "../../../shared/data/items";
 import { TECH_BY_ID, TECHS, type TechId, type TechState, techFraction, techNeeds } from "../../../shared/data/tech";
 import { t } from "../../../shared/i18n/t";
@@ -52,6 +53,15 @@ export function nexusFace(s: TechState): ScreenFace {
     };
   }
   if (s.sandbox) return face("ok", t("holoMap.xFree"), t("holoMap.xAllOpen"), t("holoMap.xSandbox"));
+  const first = campaignNow.state;
+  if (!s.active && first?.phase === 1) {
+    const share = cargoFraction(first);
+    return {
+      ...face("ok", t("hud.dock"), pct(share), t("holoMap.xPickK")),
+      bar: share,
+      rows: cargoNeeds(first).map(([item, need, got]) => [ITEMS[item].short, `${got}/${need}`]),
+    };
+  }
   if (!s.active)
     return s.unlocked.length >= TECHS.length
       ? face("ok", t("holoMap.xComplete"), t("holoMap.xLinked"), doneLine(s))

@@ -113,11 +113,8 @@ export function pipeGeometry(
     }
   }
   if (grade > 1 && !bands.length) bands.push(collar(ahead(first, t0, 0.23), t0, PIPE_R + 0.05, 0.08));
-  const parts = [
-    mergeGeometries(steel.map((g) => g.toNonIndexed())),
-    mergeGeometries(blue.map((g) => g.toNonIndexed())),
-    ...(bands.length ? [mergeGeometries(bands.map((g) => g.toNonIndexed()))] : []),
-  ];
+  // Tubes and collars are indexed: merged as they are, a pipe keeps a third of the vertices it would unrolled.
+  const parts = [mergeGeometries(steel), mergeGeometries(blue), ...(bands.length ? [mergeGeometries(bands)] : [])];
   for (const g of [...steel, ...blue, ...bands]) g.dispose();
   const out = mergeGeometries(
     parts.filter((g): g is THREE.BufferGeometry => !!g),

@@ -2,6 +2,7 @@ import type { ItemId } from "../../shared/data/items";
 import { MACHINES, type MachineType } from "../../shared/data/machines";
 import { DEFAULT_FILTERS, type FilterRule } from "../../shared/data/ports";
 import type { BeltState, MachineState } from "../../shared/net/protocol";
+import { beltSpeed } from "../../shared/rules/belts";
 import { total } from "../machines/consumers";
 import { backedUp, roomAtStart } from "./beltIo";
 
@@ -74,7 +75,14 @@ export class Routers {
     const ranked: FilterRule[] = [held, "any", "overflow"];
     for (const [rank, rule] of ranked.entries()) {
       const ports = outs.filter((_, i) => rules[i] === rule);
-      if (this.inTurn(`${m.id}:${rank}`, ports, send)) return true;
+      // Balance equal filter ranks by line capacity when high-speed belts are connected.
+      const fast = ports.some((port) => (this.belts.at(m.id, port)?.tier ?? 1) >= 4);
+      const schedule = fast
+        ? ports.flatMap((port) =>
+            Array<number>(Math.round(beltSpeed(this.belts.at(m.id, port)?.tier) / 0.75)).fill(port),
+          )
+        : ports;
+      if (this.inTurn(`${m.id}:${rank}`, schedule, send)) return true;
       // A belt of this rank only busy for a moment (not backed up): wait for it, never spill to a lower rank.
       if (ports.some((port) => this.belts.at(m.id, port) && !backedUp(this.belts.at(m.id, port)!))) return false;
     }

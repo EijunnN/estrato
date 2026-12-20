@@ -1,4 +1,4 @@
-from gravity import graviton_synth
+from workshop.fields import graviton_synth
 
 IN_PORTS = [(-0.8, 0.9, -2.6), (0.8, 0.9, -2.6)]
 OUT_PORTS = [(0, 0.9, 2.6)]

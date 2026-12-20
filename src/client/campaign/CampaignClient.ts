@@ -16,6 +16,7 @@ import { ColonySummary } from "./finale/ColonySummary";
 import { FinaleSequence } from "./finale/FinaleSequence";
 import { OrbitalStation, stationStage } from "./finale/OrbitalStation";
 import { OrbitalLaunch } from "./OrbitalLaunch";
+import { FirstSignal } from "./signal/FirstSignal";
 
 /**
  * The co-op campaign on this client: keeps the room's campaign current (Session.campaign), shows it on the HUD card,
@@ -23,6 +24,7 @@ import { OrbitalLaunch } from "./OrbitalLaunch";
  * server when the player runs a scanner pulse (the reconnaissance objective).
  */
 export class CampaignClient {
+  private readonly signal: FirstSignal;
   private readonly beacon = new Beacon();
   private readonly hud = new CampaignHud();
   private readonly comms: CommsBand;
@@ -46,6 +48,7 @@ export class CampaignClient {
   ) {
     this.comms = new CommsBand(audio);
     this.station = new OrbitalStation(stage, scene.sky.giantDir);
+    this.signal = new FirstSignal(s, input, scene.world.seed, this.station, (text) => this.comms.say(text));
     this.summary = new ColonySummary(() => {
       input.requestLock();
     });
@@ -73,12 +76,13 @@ export class CampaignClient {
 
   update(dt: number) {
     const s = this.s;
+    this.signal.update(dt);
     this.beacon.update(s, dt);
     this.comms.muted = s.tech.sandbox;
     this.hintIn -= dt;
     if (this.hintIn <= 0) {
       this.hintIn = 0.2;
-      this.hud.set(s);
+      this.hud.set(s, this.signal.jobs);
     }
     if (!this.finale.approaching) this.comms.update(dt);
     const level = s.tech.sandbox ? 4 : stationStage(s.campaign);
@@ -97,6 +101,7 @@ export class CampaignClient {
   }
 
   private set(c: CampaignState) {
+    this.signal.changed(c);
     this.s.campaign = c;
     campaignNow.state = c;
   }

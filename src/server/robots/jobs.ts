@@ -4,11 +4,14 @@ import type { Target } from "../../shared/build/dismantle";
 import { MACHINES, type MachineType } from "../../shared/data/machines";
 import { BELT_ITEM, type BeltTier, beltTier } from "../../shared/data/ports";
 import { floorTop, type StructureType } from "../../shared/data/structures";
+import { type Grade, pipeItem, type Slots } from "../../shared/hydraulics/lines";
 import { sanitizeLogic, sanitizeText } from "../../shared/logic/logic";
 import type { Inventory } from "../../shared/net/protocol";
+import { fluidLookup } from "../../shared/refining/fluidNet";
 import type { JobPiece, RobotJob } from "../../shared/robots/robots";
 import type { RouteStyle } from "../../shared/routing/route";
 import { checkBelt } from "../../shared/rules/belts";
+import { checkPipe } from "../../shared/rules/pipes";
 import { checkPlacement } from "../../shared/rules/placement";
 import { snapStructure } from "../../shared/rules/structures";
 import { linksOf } from "../../shared/rules/wiring";
@@ -23,7 +26,7 @@ export type Spec = { rank: number } & (
   | ({ k: "s"; type: StructureType } & At)
   | ({ k: "m"; i: number; type: MachineType; cfg: Record<string, unknown> } & At)
   | ({ k: "b"; length: number; cost: number; tier: BeltTier; style?: RouteStyle } & Ends)
-  | { k: "p"; a: number; b: number; length: number; cost: number; style?: RouteStyle }
+  | ({ k: "p"; a: number; b: number; length: number; cost: number; style?: RouteStyle; grade?: Grade } & Slots)
   | { k: "c"; a: number; b: number; cost: number }
   | { k: "x"; target: Target }
 );
@@ -92,11 +95,7 @@ export function buildJob(
     );
   }
   for (const l of plan.pipes)
-    add(
-      { k: "p", rank: LINK_RANK, a: l.a, b: l.b, length: l.length, cost: l.cost, style: l.style },
-      { k: "p", type: "pipe", ...mid(l.a, l.b) },
-      { pipe: l.cost },
-    );
+    add({ k: "p", rank: LINK_RANK, ...l }, { k: "p", type: "pipe", ...mid(l.a, l.b) }, { [pipeItem(l.grade)]: l.cost });
   for (const l of plan.cables)
     add(
       { k: "c", rank: LINK_RANK, a: l.a, b: l.b, cost: l.cost },
@@ -161,7 +160,7 @@ export function place(b: BuildSystem, d: BuildDeps, job: ServerJob, i: number): 
       (x.from === from?.id && x.fromPort === spec.fromPort) || (x.to === to?.id && x.toPort === spec.toPort);
     if (!from || !to || [...belts.all.values()].some(used)) return false;
     const blocked = obstructions(d.world, machines.all, belts.all);
-    const stock = { belt: Infinity, belt2: Infinity, grav_conduit: Infinity };
+    const stock = { [BELT_ITEM[spec.tier]]: Infinity };
     if (!checkBelt(d.world, from, spec.fromPort, to, spec.toPort, [], stock, 0, spec.tier, spec.style, blocked).ok)
       return false;
     const ends = { from: from.id, to: to.id, fromPort: spec.fromPort, toPort: spec.toPort };
@@ -169,8 +168,26 @@ export function place(b: BuildSystem, d: BuildDeps, job: ServerJob, i: number): 
   } else {
     const [a, z] = [real(spec.a), real(spec.b)];
     if (!a || !z) return false;
-    if (spec.k === "p") d.broadcast({ t: "pipes", list: [pipes.add(a.id, z.id, spec.length, spec.cost, spec.style)] });
-    else {
+    if (spec.k === "p") {
+      const fluid = fluidLookup(machines.all.values(), pipes.all.values());
+      const c = checkPipe(
+        d.world,
+        a,
+        z,
+        pipes.all.values(),
+        { [pipeItem(spec.grade)]: spec.cost },
+        0,
+        fluid,
+        spec.style,
+        spec.grade,
+        spec,
+      );
+      if (!c.ok || c.cost !== spec.cost) return false;
+      d.broadcast({
+        t: "pipes",
+        list: [pipes.add(a.id, z.id, c.path.length, c.cost, spec.style, spec.grade, c.slots)],
+      });
+    } else {
       if ([a, z].some((m) => linksOf(m.id, machines.cables.values()) >= MACHINES[m.type].maxLinks)) return false;
       d.broadcast({ t: "cables", list: [machines.addCable(a.id, z.id, spec.cost)] });
     }

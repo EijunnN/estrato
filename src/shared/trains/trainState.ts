@@ -64,6 +64,10 @@ export interface TrainState {
   head: number;
   leg: TrainLeg | null;
   cargo: Inventory;
+  cars?: number;
+  twin?: boolean;
+  /** Its tank wagon, if one is coupled: up to TANKER.CAPACITY litres of one fluid (null: empty). */
+  tank?: { fluid: import("../fluids/kinds").FluidKind | null; litres: number };
   status: TrainStatus;
   /** Seconds before it leaves the station it stands at (DWELL after the last item moved). */
   wait: number;

@@ -6,6 +6,7 @@ import { type RouteStyle, routePath } from "../../shared/routing/route";
 import { type BeltPath, beltPath, type Heightfield, type PortEnd } from "../../shared/rules/beltCurve";
 import { flowSpeed, portEnd } from "../../shared/rules/belts";
 import { BeltLooks } from "../gravity/conduit/beltLooks";
+import { queued, switchBand } from "../gravity/conduit/beltMotion";
 import { CONDUIT, conduitGeometry } from "../gravity/conduit/conduitGeometry";
 import { AO_LAYER } from "../render/post/receiveAo";
 import { BeltItems } from "./BeltItems";
@@ -17,9 +18,13 @@ interface Laid {
   /** The state's tier and whether it crawls, kept beside the path so the player can ride it (beltRide). */
   tier: BeltTier;
   slow?: boolean;
+  stopped: boolean;
+  delay: number;
   mesh: THREE.Mesh;
 }
 
+// Allow one 300 ms server batch plus jitter. Saturated lines may look packed for one tick.
+const STOP_DELAY = 0.48;
 const _closest = { x: 0, y: 0, z: 0 };
 
 /**
@@ -100,6 +105,15 @@ export class Belts {
   update(dt: number) {
     this.hangWaiting();
     this.looks.update(dt);
+    for (const b of this.laid.values()) {
+      if (b.delay <= 0) continue;
+      b.delay = Math.max(0, b.delay - dt);
+      if (!b.delay) {
+        b.stopped = true;
+        switchBand(b.mesh.geometry, this.looks.materials(b.state)[0] as THREE.MeshStandardMaterial, true);
+        b.mesh.material = this.looks.materials(b.state, true);
+      }
+    }
     this.items.update(dt, (id) => {
       const b = this.laid.get(id);
       const lift = b?.tier === 3 ? CONDUIT.FLOAT : 0;
@@ -134,7 +148,15 @@ export class Belts {
       b.mesh.geometry.dispose();
       b.mesh.geometry = (tier === 3 ? conduitGeometry : beltGeometry)(b.path, this.world);
     }
-    if (b.tier !== tier || !b.slow !== !s.slow) b.mesh.material = this.looks.materials(s);
+    const full = queued(s);
+    const stopped = b.stopped && full && b.state.items[0]?.id === s.items[0]?.id;
+    b.delay = full && !stopped ? STOP_DELAY : 0;
+    if (b.stopped !== stopped && tier !== 3) {
+      switchBand(b.mesh.geometry, this.looks.materials(s)[0] as THREE.MeshStandardMaterial, stopped);
+    }
+    if (b.tier !== tier || !b.slow !== !s.slow || b.stopped !== stopped)
+      b.mesh.material = this.looks.materials(s, stopped);
+    b.stopped = stopped;
     Object.assign(b, { state: s, tier, slow: s.slow });
   }
 
@@ -145,14 +167,15 @@ export class Belts {
       const path = a && b ? this.pathBetween(a, s.fromPort, b, s.toPort, s.style) : null;
       if (!path) continue;
       const tier = beltTier(s.tier);
+      const stopped = false;
       const mesh = new THREE.Mesh(
         (tier === 3 ? conduitGeometry : beltGeometry)(path, this.world),
-        this.looks.materials(s),
+        this.looks.materials(s, stopped),
       );
       mesh.castShadow = mesh.receiveShadow = true;
       mesh.layers.enable(AO_LAYER);
       this.group.add(mesh);
-      this.laid.set(id, { state: s, path, tier, slow: s.slow, mesh });
+      this.laid.set(id, { state: s, path, tier, slow: s.slow, mesh, stopped, delay: queued(s) ? STOP_DELAY : 0 });
       this.waiting.delete(id);
     }
   }

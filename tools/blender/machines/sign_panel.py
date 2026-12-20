@@ -7,6 +7,7 @@ display (UV 0..1, v up): the game draws the programmed text on it. SCREEN is the
 no cable attachment of its own.
 """
 
+import utility_detail
 from extractor import beam, rod
 from kit import M, Part, at, box, cyl, flat, flat_screen
 from smelter import skirt
@@ -31,8 +32,7 @@ def legs(p):
             p.add(flat(box(0.154, 0.06, 0.154, at(x, y, LEG_Z), bevel=0.0)), M["dark"])
         beam(p, (x, 0.2, -0.22), (x, 1.45, LEG_Z - 0.05), 0.06, 0.06, M["steel"], 0.0)  # back strut
     p.add(flat(box(2 * LEG_X, 0.08, 0.08, at(0, 1.2, LEG_Z), bevel=0.0)), M["gunmetal"])
-    rod(p, (-LEG_X, 0.3, LEG_Z), (LEG_X, 1.16, LEG_Z), 0.022, M["steel"], 6)
-    rod(p, (LEG_X, 0.3, LEG_Z), (-LEG_X, 1.16, LEG_Z), 0.022, M["steel"], 6)
+
 
 
 def frame(p):
@@ -65,7 +65,8 @@ def service_box(p):
 
 
 def body():
-    p = Part()
+    p = utility_detail.Cell()
+    utility_detail.sign(p)
     legs(p)
     frame(p)
     service_box(p)

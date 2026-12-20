@@ -39,7 +39,14 @@ export function splitPlan(site: Site, b: BeltState, type: Router, at: number) {
   if (!spot.ok) return spot.reason;
   const mid = { id: -1, type, x, z: pz, y: spot.y, rot };
   const tier = beltTier(b.tier);
-  const unlimited = { belt: Infinity, belt2: Infinity, grav_conduit: Infinity };
+  const unlimited = {
+    belt: Infinity,
+    belt2: Infinity,
+    belt3: Infinity,
+    belt4: Infinity,
+    belt5: Infinity,
+    grav_conduit: Infinity,
+  };
   const first = checkBelt(world, a, b.fromPort, mid, 0, [], unlimited, 0, tier, b.style, site.blocked);
   if (!first.ok) return first.reason;
   const last = checkBelt(

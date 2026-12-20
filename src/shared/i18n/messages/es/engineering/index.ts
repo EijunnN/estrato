@@ -13,6 +13,11 @@ export const engineering = {
   addGenerator: "Añade un generador con combustible y conéctalo a la misma red. Investiga vapor en K.",
   addThermal: "Amplía la red con centrales termoeléctricas. Lleva carbón por cinta y agua por tubería.",
   addSteam: "Conecta una turbina de vapor a la red. Necesita una bomba de agua, tuberías y combustible.",
+  seamQ: "¿Cómo exploto las vetas profundas?",
+  seamStart:
+    "Mantén V para elegir caliza y pulsa V para buscar. La flecha ↓ indica la veta profunda. Coloca una excavadora en un yacimiento libre.",
+  seamConcrete:
+    "Lleva la caliza a la trituradora y conecta los áridos y una tubería de agua a la planta. El hormigón permite fabricar cimientos en lotes de ocho.",
   powerQ: "¿Cómo genero electricidad?",
   waterQ: "¿Cómo consigo y distribuyo agua?",
   storageQ: "¿Cómo automatizo el almacenamiento?",

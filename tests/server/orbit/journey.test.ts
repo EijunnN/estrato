@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { move } from "../../../src/server/orbit/motion";
 import { RoomStore } from "../../../src/server/persist/RoomStore";
+import { through } from "../../../src/shared/industry/contracts";
 import { orbitalPhase } from "../../../src/shared/orbit/catalog";
 import { FLIGHT, flightPosition, initial, pilot, rocks } from "../../../src/shared/orbit/model";
 import { campaignRig } from "../../support/campaignRig";
@@ -86,7 +87,7 @@ test("After G6 the Nexus unlocks orbit and seals the seven deeds and exclusive c
   expect(campaign.state.done).toHaveLength(7);
   Object.assign(campaign.state.cargo, orbitalPhase.cargo);
   expect(campaign.launch(p, n)).toContain("[I]");
-  build.machines.industry.load({ step: 4 });
+  build.machines.industry.load({ step: through(8) });
   expect(campaign.launch(p, n)).toBeNull();
   expect(campaign.state.completed).toBeTrue();
 });

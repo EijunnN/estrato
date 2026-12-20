@@ -1,4 +1,4 @@
-from science import build
+from extraction.line import lab
 
 IN_PORTS = []
 OUT_PORTS = [(0, 0.9, 2.6)]
@@ -7,4 +7,4 @@ PORT = (-1.91, 2.24, -1.78)
 
 
 def build_all():
-    return build("deep_drill", 6.6, IN_PORTS, OUT_PORTS, PIPE_PORT, PORT)
+    return lab("deep_drill", IN_PORTS, OUT_PORTS, PIPE_PORT, PORT)

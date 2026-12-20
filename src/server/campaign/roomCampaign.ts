@@ -39,6 +39,7 @@ export function roomCampaign(
 ): CampaignSystem {
   return new CampaignSystem({
     ...d,
+    sandbox: () => tech.state.sandbox,
     pending: (s) => !s.completed && !tech.state.sandbox && build().machines.industry.requireProject(s.phase),
     grantExpansion: (id) => tech.grantExpansion(id),
     nexusNear(p, id) {

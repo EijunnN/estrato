@@ -1,3 +1,4 @@
+import { fraction, sample, units } from "../../../shared/freight/fleet";
 import type { MachineState } from "../../../shared/net/protocol";
 import type { Vec3 } from "../../../shared/rules/beltCurve";
 import type { MapView, Point } from "../../holo/map/mapView";
@@ -40,9 +41,56 @@ export function drawTrains(g: G, v: MapView, feeds: RailFeeds, byId: Map<number,
   g.textAlign = "left";
   g.textBaseline = "middle";
   for (const m of byId.values()) {
+    if (m.red) {
+      const p = v.toScreen(m.x, m.z, _a);
+      g.fillStyle = "#ff4934";
+      g.fillRect(p.x - 3, p.y - 3, 6, 6);
+    }
     if (m.type !== "train_station") continue;
+    const s = m.freight?.service;
+    if (s) {
+      g.save();
+      g.setLineDash([6, 4]);
+      g.strokeStyle = g.fillStyle = s.kind === "dig" ? "#ffc151" : "#6ae7fc";
+      g.lineWidth = 2;
+      g.beginPath();
+      for (const node of s.path) {
+        const p = v.toScreen(node.x, node.z, _a);
+        g.lineTo(p.x, p.y);
+      }
+      g.stroke();
+      const pos = sample(s.path, s.length * fraction(s)),
+        p = v.toScreen(pos.x, pos.z, _a);
+      g.fillRect(p.x - 5, p.y - 5, 10, 10);
+      g.fillText(`${units[s.kind].name} · Σ ${s.delivered}`, p.x + 8, p.y - 6);
+      g.restore();
+    }
+    const r = m.road,
+      b = byId.get(r?.to ?? -1);
+    if (r && b) {
+      const a = v.toScreen(m.x, m.z, { x: 0, y: 0 }),
+        end = v.toScreen(b.x, b.z, _a);
+      g.lineWidth = 3;
+      g.strokeStyle = "#ff942d";
+      g.beginPath();
+      g.moveTo(a.x, a.y);
+      g.lineTo(end.x, end.y);
+      g.stroke();
+      const f = r.returning ? 1 - r.progress : r.progress;
+      const x = a.x + (end.x - a.x) * f,
+        y = a.y + (end.y - a.y) * f;
+      g.fillStyle = r.progress === 1 && !r.returning ? "#ff4838" : "#ffd570";
+      g.fillRect(x - 5, y - 4, 10, 8);
+      g.fillText(`TITAN · Σ ${Math.floor(r.delivered)}${r.tank ? " L" : ""}`, x + 6, y + 14);
+    }
     const p = v.toScreen(m.x, m.z, _a);
-    g.fillStyle = lineColor(m.trainLine ?? 1);
+    g.fillStyle = m.red ? "#ff7055" : lineColor(m.trainLine ?? 1);
+    if (m.freight?.hub || m.red || m.road)
+      g.fillText(
+        `#${m.id} · ${Object.values(m.items).reduce((a, b) => a + b, 0)}/${m.freight?.hub ? 3600 : 600}`,
+        p.x + 11,
+        p.y + 5,
+      );
     g.fillText(`${m.trainMode === "unload" ? "▼" : "▲"} L${m.trainLine ?? 1}`, p.x + 11, p.y - 12);
   }
   for (const t of feeds.trains()) {

@@ -35,12 +35,23 @@ export class PipeSystem {
     private readonly place: SupportPlacer,
   ) {}
 
-  pipe(p: ServerPlayer, a: number, b: number, style?: RouteStyle, grade: Grade = 1) {
+  pipe(p: ServerPlayer, a: number, b: number, style?: RouteStyle, grade: Grade = 1, slots: Slots = {}) {
     const ma = this.machines.all.get(a);
     const mb = this.machines.all.get(b);
     if (!ma || !mb) return this.fail(p, t("works.machineGone"));
     if (!this.near(p, ma) || !this.near(p, mb)) return this.fail(p, t("works.nearMachines"));
-    const c = checkPipe(this.d.world, ma, mb, this.sim.all.values(), p.inventory, 0, this.fluids(), style, grade);
+    const c = checkPipe(
+      this.d.world,
+      ma,
+      mb,
+      this.sim.all.values(),
+      p.inventory,
+      0,
+      this.fluids(),
+      style,
+      grade,
+      slots,
+    );
     if (!c.ok) return this.fail(p, c.reason);
     this.lay(p, ma.id, mb.id, c.path.length, c.cost, style, grade, c.slots);
     // A line goes on from a support; after a pump or turbine it starts again where it came from (to branch).
@@ -51,12 +62,20 @@ export class PipeSystem {
    * Place a support at (x, z) (squared up with `from` for a 90° pipe), raised `at.rise` or stacked on support
    * `at.on`'s column (stacking/stacks.ts), and lay a pipe to it from `from`: both or neither.
    */
-  support(p: ServerPlayer, from: number, aimX: number, aimZ: number, at: SupportAt = {}, grade: Grade = 1) {
+  support(
+    p: ServerPlayer,
+    from: number,
+    aimX: number,
+    aimZ: number,
+    at: SupportAt = {},
+    grade: Grade = 1,
+    aSlot?: number,
+  ) {
     const { style } = at;
     const mf = this.machines.all.get(from);
     if (!mf) return this.fail(p, t("works.machineGone"));
     if (!this.near(p, mf)) return this.fail(p, t("works.nearMachine"));
-    const free = { ...pipeSupportSpot(mf, this.d.world, aimX, aimZ, style), rot: 0 };
+    const free = { ...pipeSupportSpot(mf, this.d.world, aimX, aimZ, style, aSlot), rot: 0 };
     const all = this.machines.all;
     const floorY = (x: number, z: number, l: number) => this.d.floorY?.(x, z, l);
     const spot = pickSupportSpot("pipe_support", free, at, all.get(at.on ?? -1), all.values(), this.d.world, floorY);
@@ -64,7 +83,9 @@ export class PipeSystem {
     const { x, z, rise, level } = spot;
     const y = supportY(this.d.world, x, z, rise, floorY(x, z, level ?? p.state.y));
     const probe = { id: -1, type: "pipe_support" as const, x, z, rot: 0, y };
-    const c = checkPipe(this.d.world, mf, probe, this.sim.all.values(), p.inventory, 1, this.fluids(), style, grade);
+    const c = checkPipe(this.d.world, mf, probe, this.sim.all.values(), p.inventory, 1, this.fluids(), style, grade, {
+      aSlot,
+    });
     if (!c.ok) return this.fail(p, c.reason);
     const s = this.place(p, x, z, 0, { rise, level });
     if (typeof s === "string") return this.fail(p, s);

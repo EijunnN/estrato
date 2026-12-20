@@ -9,6 +9,7 @@ PORT is the cable attachment, as in src/client/utility/utilityModels.ts. No item
 """
 
 import math
+import utility_detail
 
 from extractor import beam, hazard_band, rod
 from kit import M, Part, at, box, cyl, lathe, sphere
@@ -101,11 +102,12 @@ def cabin(p):
 
 
 def body():
-    p = Part()
+    p = utility_detail.Cell()
     pad(p)
     lattice(p)
     platform(p)
     cabin(p)
+    utility_detail.radar(p,LEVELS,corners,DECK,half)
     return p.build("radar_tower_body", 0.35, rays=10, scale=SCALE)
 
 
@@ -121,7 +123,7 @@ def dish():
     r, depth = 1.35, 0.42
     prof = [(r * k / 6, depth * (k / 6) ** 2) for k in range(7)]
     back = [(r * 1.01, depth - 0.05)] + [(r * k / 6, depth * (k / 6) ** 2 - 0.06) for k in range(5, -1, -1)]
-    p.add(lathe(prof + back, f, 28, cap=False), M["steel"])
+    p.add(lathe(prof + back, f, 28, cap=False), utility_detail.ivory)
     p.add(lathe([(r, depth - 0.02), (r + 0.05, depth + 0.01), (r + 0.05, depth - 0.07), (r, depth - 0.07)], f, 28), M["gunmetal"])
     for k in range(6):  # back frame ribs
         a = k / 6 * math.tau
@@ -134,6 +136,7 @@ def dish():
     p.add(cyl(0.1, 0.06, 0.22, f @ at(0, 1.05, 0), segs=10, bevel=0.01), M["housing"])
     p.add(cyl(0.07, 0.07, 0.02, f @ at(0, 0.94, 0), segs=10, bevel=0.0), M["cyan"])
     p.add(box(0.5, 0.36, 0.3, at(0, 0.62, -0.62), bevel=0.03), M["gunmetal"])  # counterweight
+    utility_detail.receiver(p,f)
     return p.build("radar_tower_dish", 0.12, rays=8, scale=SCALE)
 
 

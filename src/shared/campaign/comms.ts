@@ -22,7 +22,7 @@ export const COMMS = localizeText(
 export const PHASE_BRIEF: Record<number, string> = localizeText(
   "phaseBrief",
   {
-    1: "Enlace de telemetría estable. Inicia extracción de ferrita y despliegue de energía base.",
+    1: "…Aquí Estrato. Recibimos tu señal. Necesitamos ferrita y cobre para montar los primeros puertos orbitales.",
     2: "Fase 2 autorizada. Expande la planta: ensamblaje, vapor presurizado y extracción en atmósfera tóxica.",
     3: "Fase 3 autorizada. Establece logística de largo alcance y potencia de alto calibre.",
     6: "Fase 6 · Revolución energética. Ensambla celdas de fusión y cápsulas de antimateria. La estación necesita reservas.",

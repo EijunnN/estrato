@@ -1,28 +1,11 @@
 import type { MachineType } from "../data/machines";
 import { refineRecipe } from "../data/production/refining";
-import { EN_FLUIDS } from "../i18n/catalog/en/fluids";
-import { localize } from "../i18n/localize";
+import type { FluidKind } from "../fluids/kinds";
 import { t } from "../i18n/t";
+import { isBigTank, isWell } from "../petro/types";
 import { isLab } from "../physics/catalog";
 
-/**
- * Typed fluids: every pipe network carries one fluid, water or gas, never both. Water comes from pumps on a lake and
- * goes to turbine boilers, reactors and the refinery's washing recipes; stratum gas comes from gas collectors in toxic
- * zones and goes to the refinery's polymer and fuel-rod recipes. Tanks hold either, whichever fills them first.
- */
-export type FluidKind = "water" | "gas";
-
-export const FLUIDS: Record<FluidKind, { name: string; upper: string; color: string }> = localize(
-  "fluids",
-  {
-    water: { name: "Agua", upper: "AGUA", color: "#38c8ff" },
-    gas: { name: "Gas estrático", upper: "GAS", color: "#a0ff2e" },
-  },
-  { en: EN_FLUIDS },
-  ["name", "upper"],
-);
-
-export const isFluid = (v: unknown): v is FluidKind => v === "water" || v === "gas";
+export { FLUIDS, type FluidKind, isFluid } from "../fluids/kinds";
 
 /** Why a pipe may not join two networks of different fluids. */
 export const MIX_REASON = () => t("build.fluidMix");
@@ -35,6 +18,7 @@ const ROLES: Partial<Record<MachineType, FluidRole>> = {
   pump2: "source",
   pump3: "source",
   pump4: "source",
+  concrete_plant: "sink",
   thermal: "sink",
   gas_collector: "source",
   turbine: "sink",
@@ -45,13 +29,15 @@ const ROLES: Partial<Record<MachineType, FluidRole>> = {
   fluid_tank: "buffer",
 };
 
-export const fluidRole = (type: MachineType): FluidRole => (isLab(type) ? "sink" : (ROLES[type] ?? "none"));
+export const fluidRole = (type: MachineType): FluidRole =>
+  isLab(type) ? "sink" : isWell(type) ? "source" : isBigTank(type) ? "buffer" : (ROLES[type] ?? "none");
 
 /** What a machine needs to know its fluid: a refinery's recipe, a tank's adopted fluid. */
 export interface FluidHolder {
   type: MachineType;
   recipe?: string | null;
   fluid?: FluidKind | null;
+  lock?: FluidKind | null;
 }
 
 /**
@@ -62,6 +48,7 @@ export function fluidOf(m: FluidHolder): FluidKind | null {
   if (isLab(m.type)) return m.type === "cryostat" ? "gas" : "water";
   if (
     m.type.startsWith("pump") ||
+    m.type === "concrete_plant" ||
     m.type === "thermal" ||
     m.type === "turbine" ||
     m.type === "fusion" ||
@@ -70,6 +57,8 @@ export function fluidOf(m: FluidHolder): FluidKind | null {
   )
     return "water";
   if (m.type === "gas_collector") return "gas";
+  if (isWell(m.type)) return "crude";
+  if (isBigTank(m.type) || m.type === "fluid_dock") return m.fluid ?? m.lock ?? null;
   if (m.type === "refinery") return refineRecipe(m.recipe)?.fluid ?? null;
   if (m.type === "fluid_tank") return m.fluid ?? null;
   return null;

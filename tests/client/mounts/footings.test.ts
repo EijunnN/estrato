@@ -8,6 +8,7 @@ async function load(file: string) {
   return (await new GLTFLoader().parseAsync(data, "")).scene;
 }
 const scene = await load("machines");
+scene.add(await load("assembler"));
 test("production models get bolted steel seats without changing the source or moving upper parts", () => {
   const floor = {
     height: () => {

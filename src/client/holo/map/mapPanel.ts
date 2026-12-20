@@ -1,5 +1,6 @@
 import { t } from "../../../shared/i18n/t";
 import { BIOME_NAMES, TOXIC } from "../../../shared/world/worldgen";
+import { atlasPanel } from "../../freight/atlas";
 import { C, type HoloUI } from "../HoloUI";
 import { label } from "../pages/chrome";
 import type { HoloContext } from "../pages/context";
@@ -22,15 +23,23 @@ export function drawMapPanel(c: HoloContext) {
   for (const [i, id, name] of [
     [0, "layers", "holoMap.tabLayers"],
     [1, "colony", "holoMap.tabColony"],
+    [2, "atlas", "industry.freight"],
   ] as const) {
-    const x = X + i * 150;
+    const x = X + i * 100;
     const on = map.panel === id;
-    const hot = ui.region(`map:panel:${id}`, x, 96, 146, 34);
-    ui.fill(x, 96, 146, 34, on ? "rgba(79,224,255,0.22)" : hot ? "rgba(79,224,255,0.1)" : "rgba(79,224,255,0.03)");
-    ui.stroke(x, 96, 146, 34, on ? C.cyan : C.faint, on ? 2 : 1);
-    ui.text(t(name), x + 73, 114, { size: 15, bold: true, align: "center", color: on ? C.text : C.dim });
+    const hot = ui.region(`map:panel:${id}`, x, 96, 96, 34);
+    ui.fill(x, 96, 96, 34, on ? "rgba(79,224,255,0.22)" : hot ? "rgba(79,224,255,0.1)" : "rgba(79,224,255,0.03)");
+    ui.stroke(x, 96, 96, 34, on ? C.cyan : C.faint, on ? 2 : 1);
+    ui.text(id === "atlas" ? "ATLAS" : t(name), x + 48, 114, {
+      size: 14,
+      maxW: 90,
+      bold: true,
+      align: "center",
+      color: on ? C.text : C.dim,
+    });
   }
   if (map.panel === "colony") drawColonyPanel(c, X, RIGHT, 152);
+  else if (map.panel === "atlas") atlasPanel(c, X);
   else layers(c);
   const half = (RIGHT - X - 8) / 2;
   ui.button(

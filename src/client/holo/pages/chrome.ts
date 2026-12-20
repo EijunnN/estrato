@@ -113,6 +113,20 @@ export function glyph(ui: HoloUI, cat: RecipeCategory, x: number, y: number, col
       g.lineTo(x + 12, y + dy);
       g.lineTo(x + 6, y + dy - 5);
     }
+  } else if (cat === "petro") {
+    // A distillation column with its side draws.
+    g.rect(x - 4, y - 14, 8, 28);
+    for (const dy of [-8, 0, 8]) {
+      g.moveTo(x + 4, y + dy);
+      g.lineTo(x + 12, y + dy);
+    }
+    g.moveTo(x - 4, y + 10);
+    g.lineTo(x - 12, y + 10);
+  } else if (cat === "fluids") {
+    // A drop.
+    g.moveTo(x, y - 14);
+    g.quadraticCurveTo(x + 12, y + 2, x, y + 13);
+    g.quadraticCurveTo(x - 12, y + 2, x, y - 14);
   } else if (cat === "gear") {
     // A respirator: the mask, a filter on each side and the visor.
     g.moveTo(x - 9, y - 6);

@@ -36,8 +36,8 @@ const old = (v: number) => ({
 });
 
 test("every save from v1 to v23 loads clean into v24: the factory as it was, the frontier untouched", () => {
-  expect(SAVE_VERSION).toBe(24);
-  expect(LOADABLE_VERSIONS).toEqual(Array.from({ length: 24 }, (_, i) => i + 1));
+  expect(SAVE_VERSION).toBe(26);
+  expect(LOADABLE_VERSIONS).toEqual(Array.from({ length: 26 }, (_, i) => i + 1));
   const db = new RoomStore(":memory:");
   for (let v = 1; v <= 23; v++) {
     const name = `viejo-${v}`;
@@ -63,7 +63,7 @@ test("every save from v1 to v23 loads clean into v24: the factory as it was, the
     r.room.save();
     r.room.dispose();
     const saved = db.load(name);
-    expect(saved).toMatchObject({ v: 24, capsules: [], alts: [], robots: { jobs: [], requests: {}, transit: [] } });
+    expect(saved).toMatchObject({ v: 26, capsules: [], alts: [], robots: { jobs: [], requests: {}, transit: [] } });
     expect(saved?.machines.length).toBe(6);
     const again = createRoom(name, db, { sandbox: false }); // and what v24 wrote loads again
     expect(again.join("Ana").last("welcome")?.machines.length).toBe(6);

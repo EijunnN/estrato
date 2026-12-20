@@ -119,7 +119,7 @@ export function nextStep(s: StepState): string {
         return `1/3 · ${techDone(tech, "manufacturing") ? place("manufacturer") : research("manufacturing")}`;
       if (find("reactor")) return `2/3 · ${t("guide.reactorStart")}`;
       if (!find("solar")) return `2/3 · ${techDone(tech, "solar_power") ? place("solar") : research("solar_power")}`;
-      return `3/3 · ${find("battery") ? t("guide.solarBattery") : place("battery")}`;
+      return `3/3 · ${find("battery") || find("battery_bank") ? t("guide.solarBattery") : place("battery")}`;
     case "fission":
       if (!find("reactor")) return `1/3 · ${techDone(tech, "nuclear") ? place("reactor") : research("nuclear")}`;
       return find("reactor")?.water ? `3/3 · ${t("guide.reactorFuel")}` : `2/3 · ${t("guide.reactorCool")}`;

@@ -1,9 +1,12 @@
 import { GRAVITY_ITEMS } from "../gravity/catalog";
+import { GRID_ITEMS } from "../grid/catalog";
 import { HORIZON_ITEMS } from "../horizon/catalog";
 import { INDUSTRIAL_ITEMS } from "../hydraulics/catalog";
 import { EN_ITEMS } from "../i18n/catalog/en/items";
 import { localize } from "../i18n/localize";
+import { MILL_ITEMS } from "../mills/items";
 import { goods } from "../orbit/catalog";
+import { PETRO_ITEMS } from "../petro/items";
 import { SCIENCE_ITEMS } from "../physics/catalog";
 import { ENERGY_ITEMS } from "../physics/energy";
 /** Item & resource registry. Data-driven so future ores/parts are just entries (machine kits in catalog/kits.ts). */
@@ -161,6 +164,7 @@ const DEFS = {
   ...OVERCLOCK_ITEMS,
   ...STRUCTURE_ITEMS,
   ...UTILITY_ITEMS,
+  ...GRID_ITEMS,
   ...LOGIC_ITEMS,
   ...goods,
   ...HORIZON_ITEMS,
@@ -168,6 +172,8 @@ const DEFS = {
   ...ENERGY_ITEMS,
   ...GRAVITY_ITEMS,
   ...ROBOT_ITEMS,
+  ...MILL_ITEMS,
+  ...PETRO_ITEMS,
 } satisfies Record<string, ItemBody>;
 
 export type ItemId = keyof typeof DEFS;

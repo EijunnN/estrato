@@ -74,7 +74,7 @@ function views(locale: Locale): Record<string, string[]> {
     manual: draw(guidePage, { page: "guide", need: undefined }),
     water: draw(guidePage, { page: "guide", need: 1 }),
   };
-  for (let need = 2; need < 8; need++) out[`topic${need}`] = draw(guidePage, { page: "guide", need });
+  for (let need = 2; need < 9; need++) out[`topic${need}`] = draw(guidePage, { page: "guide", need });
   for (const type of MACHINES) {
     const m = blankMachine({ id: 7, type, x: 0, z: 0, rot: 0, hue: 0, node: null, recipe: null });
     out[type] = draw(

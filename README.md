@@ -30,7 +30,8 @@ There is nothing to install. Open the link, pick a name and you are in the world
 ## Features
 
 - **Co-op from the first minute.** Up to 8 players share a room. The server is authoritative, rooms save themselves, and a room can be private with a password.
-- **A real factory game.** 52 machines, 129 items and 22 technologies: belts and lifts, splitters and filters, pipes and fluids, power grids with tidal plants, batteries and high voltage, trains, cargo drones, construction bots and blueprints you can stamp and share.
+- **A real factory game.** 67 surface machines, 162 items and 22 technologies: belts and lifts, splitters and filters, pipes and fluids, power grids with tidal plants, batteries and high voltage, trains, cargo drones, construction bots and blueprints you can stamp and share.
+- **[Industrial Revolution](docs/g10-machines.webp).** Hold V to select a resource, then tap V to scan. An industrial excavator mines the deep seam marked ↓. Mk.2 and Mk.3 extractors tap the surface ore. Turn limestone into concrete, roll sheet metal, draw copper wire and build advanced circuits.
 - **Nine campaign phases.** Launch the orbital station, master fusion and gravity, then travel to the station and harness the singularity in Project Event Horizon.
 - **Megafactories that have to work.** Starting in phase 3, industrial projects test sustained output and long-distance freight. The final project needs 64 machines running together for at least 45 seconds of every minute, ten minutes in a row. Press **I** to find bottlenecks.
 - **AURA, a voiced guide.** The suit assistant walks new players through their first automated line with spoken lines, subtitles and markers in the visor. Switch it to tips only, or off.
@@ -107,6 +108,8 @@ bun run check        # strict TypeScript + Biome + the whole test suite
 |---|---|
 | [Gameplay reference](docs/GAMEPLAY.md) | Controls, the campaign and what follows it, every mechanic, the world |
 | [Industrial Revolution](docs/INDUSTRY.md) | Required factory milestones and repeatable research |
+| [Continental logistics](docs/LOGISTICS.md) | Modular trains, automatic truck routes, stations, signals and high-speed belts |
+| [Petrochemistry and fluids](docs/PETROCHEMISTRY.md) | Oil deposits, refineries, pressure and valves, liquid logistics, benchmarks |
 | [Development](docs/DEVELOPMENT.md) | Conventions, architecture, the two-language system, models, performance |
 | [Deployment](docs/DEPLOYMENT.md) | Docker or systemd, how deploys reach connected players, player reports |
 | [Contributing](CONTRIBUTING.md) | How to send a change |

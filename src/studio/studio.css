@@ -1,0 +1,171 @@
+@import "@fontsource-variable/inter";
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  --edge: #28343d;
+  --ice: #73e7dc;
+  --bg: #10171d;
+}
+body {
+  margin: 0;
+  background: #0a1015;
+  color: #edf4fa;
+  font:
+    13px "Inter Variable",
+    sans-serif;
+  display: grid;
+  height: 100dvh;
+  grid-template-columns: clamp(210px, 20vw, 320px) minmax(0, 1fr) clamp(268px, 22vw, 340px);
+  grid-template-rows: 58px minmax(0, 1fr);
+}
+header,
+.row,
+label,
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+header {
+  grid-column: 1 / -1;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--edge);
+  gap: 14px;
+}
+strong,
+b,
+h2,
+#kind {
+  letter-spacing: 0.13em;
+}
+strong {
+  font-size: 17px;
+}
+i,
+#kind,
+#fps {
+  color: var(--ice);
+  font-style: normal;
+}
+b,
+h2 {
+  font-size: 11px;
+  color: #99aec1;
+}
+#progress {
+  margin-right: auto;
+  color: #9daeba;
+}
+aside,
+section {
+  background: var(--bg);
+  padding: 16px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+aside {
+  border-right: 1px solid var(--edge);
+}
+section {
+  border-left: 1px solid var(--edge);
+  overflow: auto;
+  display: block;
+}
+section > * {
+  margin-bottom: 10px;
+}
+h2 {
+  border-top: 1px solid var(--edge);
+  padding-top: 16px;
+  text-transform: uppercase;
+  justify-content: space-between;
+}
+h2:first-child {
+  margin-top: 0;
+  border: 0;
+  padding: 0;
+}
+input,
+select,
+textarea,
+button,
+#drop {
+  font: inherit;
+  color: inherit;
+  background: #18232c;
+  border: 1px solid #30404c;
+  border-radius: 6px;
+  padding: 9px;
+  min-width: 0;
+  accent-color: var(--ice);
+}
+button,
+select,
+#drop,
+#ref {
+  cursor: pointer;
+}
+textarea,
+section > button,
+section > select,
+#ref {
+  width: 100%;
+}
+textarea {
+  resize: vertical;
+}
+.row > * {
+  flex: 1;
+}
+button:hover,
+button.active,
+#drop:hover {
+  background: #183535;
+  border-color: var(--ice);
+  color: var(--ice);
+}
+button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.primary {
+  background: var(--ice);
+  color: #082126;
+  font-weight: 700;
+}
+small {
+  display: block;
+  color: #9bacbc;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+nav {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+nav button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border-color: transparent;
+  padding: 5px;
+  gap: 9px;
+}
+nav img {
+  width: 49px;
+  height: 49px;
+  background: #1a252e;
+  border-radius: 5px;
+}
+nav span {
+  flex: 1;
+}
+nav em {
+  font-size: 18px;
+}

@@ -1,5 +1,5 @@
 import { ITEMS, type ItemId } from "../../../shared/data/items";
-import { MACHINES } from "../../../shared/data/machines";
+import { storeSize } from "../../../shared/freight/config";
 import { type MsgKey, t } from "../../../shared/i18n/t";
 import type { MachineState } from "../../../shared/net/protocol";
 import type { StationStatus } from "../../../shared/trains/trainState";
@@ -38,12 +38,12 @@ const held = (m: MachineState) => Object.values(m.items).reduce((n, v) => n + (v
 export function stationLook(m: MachineState): MachineLook {
   const s = stationStatus(m);
   const working = s === "loading" || s === "unloading" || s === "inbound" || s === "departing";
-  return { working, powered: m.powered, fill: held(m) / MACHINES.train_station.capacity, load: 0 };
+  return { working, powered: m.powered, fill: held(m) / storeSize(m), load: 0 };
 }
 
 /** A station's display: load or unload and its line, its train's status, how full its store is and with what. */
 export function stationFace(m: MachineState): ScreenFace {
-  const cap = MACHINES.train_station.capacity;
+  const cap = storeSize(m);
   const n = held(m);
   const [tone, status] = stationStatusText(stationStatus(m));
   const rows = (Object.entries(m.items) as Array<[ItemId, number]>)
