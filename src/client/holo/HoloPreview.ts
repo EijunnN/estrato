@@ -57,7 +57,10 @@ export class HoloPreview {
     this.turntable.clear();
     if (!id) return;
     const model = buildItemModel(id, this.material);
-    if (!model) return;
+    if (!model) {
+      this.current = null;
+      return;
+    }
     this.machine = model.machine;
     fitModel(model.object, this.size);
     model.object.position.y += this.size * 0.02;

@@ -1,5 +1,5 @@
 import type { FluidKind } from "../../shared/fluids/kinds";
-import { type Contract, contract, PETRO_STEP } from "../../shared/industry/contracts";
+import { type Contract, contract, PETRO_STEP, projects } from "../../shared/industry/contracts";
 import { fresh, type Progress } from "../../shared/industry/state";
 import type { Inventory } from "../../shared/net/protocol";
 import { entries } from "../../shared/vehicles/rover";
@@ -38,13 +38,37 @@ export function restore(raw: unknown, version = 26): Progress {
         (petro === 4 && (r.active || r.certified || r.rail || r.drone || Object.keys(r.cargo ?? {}).length)))
         ? petro + 1
         : petro,
-    c = contract(step);
+    classic =
+      step >= projects.length &&
+      r.integrated === undefined &&
+      !!(
+        r.classic ||
+        r.active ||
+        r.certified ||
+        r.supply ||
+        r.rail ||
+        r.drone ||
+        Object.keys(r.cargo ?? {}).length ||
+        Object.keys(r.orbit ?? {}).length
+      ),
+    c = contract(step, classic);
   const active = r.active === true;
   const certified = r.certified === true && r.streak === c.minutes;
   const measuring = active && !certified;
   return {
     step,
     active,
+    ...(classic ? { classic: true } : {}),
+    ...(typeof r.integrated === "boolean" ? { integrated: r.integrated } : {}),
+    ...(r.opened === true ? { opened: true } : {}),
+    ...(measuring &&
+    c.specialty &&
+    typeof r.service === "number" &&
+    r.service > 0 &&
+    r.service < 60 &&
+    r.service <= (r.elapsed ?? 0)
+      ? { service: r.service }
+      : {}),
     certified,
     supply: count(r.supply, c.minutes),
     revision: count(r.revision, Number.MAX_SAFE_INTEGER - 1),

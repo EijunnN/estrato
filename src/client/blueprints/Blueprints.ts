@@ -3,6 +3,7 @@ import { decodeBlueprint, encodeBlueprint, MAX_CODE_LENGTH } from "../../shared/
 import { t } from "../../shared/i18n/t";
 import { cue } from "../audio/feel/cues";
 import type { Input } from "../core/Input";
+import { previewReady } from "../machines/machineLibrary";
 import type { Session } from "../session/Session";
 import type { ToolDeps } from "../session/tools";
 import { groundAim } from "../world/groundAim";
@@ -58,6 +59,8 @@ export class Blueprints {
   }
   start(blueprint?: Blueprint) {
     this.stop();
+    if (blueprint?.machines.some((m) => !previewReady(m.type)))
+      return this.d.toast(t("lobbyMore.loadAssets"), "#81ffed");
     this.mode = blueprint
       ? new StampMode(blueprint)
       : new CaptureMode(async (bp) => {

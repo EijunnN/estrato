@@ -1,6 +1,8 @@
 import * as THREE from "three";
+import { MACHINES } from "../../../shared/data/machines";
 import { outlets, slotTaken } from "../../../shared/hydraulics/lines";
 import type { MachineState, PipeState } from "../../../shared/net/protocol";
+import { fluidRole } from "../../../shared/refining/fluids";
 import type { Heightfield } from "../../../shared/rules/beltCurve";
 import { pipeEnd } from "../../../shared/rules/pipes";
 import type { Machines } from "../../machines/Machines";
@@ -57,15 +59,24 @@ export class PortAim {
     const count = aimed ? outlets(aimed.type).length : 0;
     this.rings.forEach((ring, i) => {
       ring.visible = false;
-      if (!aimed || count < 2 || i >= count) return;
+      if (!aimed || i >= count) return;
       const used = slotTaken(aimed.id, i, list);
-      if (!used && slot !== i) return;
+
       if (aimed.type === "pipe_rack" && used && slot !== i && !slotTaken(aimed.id, i ^ 1, list)) return;
       const p = pipeEnd(aimed, world, aimed, i)!;
       ring.visible = true;
       ring.position.set(p.x, p.y, p.z);
       ring.rotation.y = aimed.type === "pipe_rack" ? Math.atan2(o.x - p.x, o.z - p.z) : Math.atan2(p.dx, p.dz);
-      ring.material.color.set(used ? 0xff3935 : 0x30ffff);
+      const dir = MACHINES[aimed.type].fluidPorts?.[i]?.flow ?? fluidRole(aimed.type);
+      ring.material.color.set(
+        used && count > 1
+          ? 0xff3935
+          : dir === "in" || dir === "sink"
+            ? 0x499bff
+            : dir === "out" || dir === "source"
+              ? 0x58ffd1
+              : 0x30ffff,
+      );
       ring.material.opacity = slot === i ? 1 : 0.6;
     });
     return { aimed, slot, busy: !!pick && slotTaken(pick.machine.id, pick.slot, list) };

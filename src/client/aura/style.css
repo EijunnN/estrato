@@ -13,6 +13,9 @@
   background: #69ffe50d;
 }
 .aura-mode .segmented button {
+  min-width: 0;
+  padding-inline: 3px;
+  font-size: clamp(10px, 1vw, 13px);
   cursor: pointer;
 }
 .aura-mode .segmented button:hover:not(.on) {

@@ -1,11 +1,10 @@
 import type { ItemId } from "../../shared/data/items";
 import type { FluidKind } from "../../shared/fluids/kinds";
+import { receiptCap, serviceOnline } from "../../shared/industry/continuity";
 import {
   capacity,
   contract,
   distance,
-  minuteMet,
-  PARALLEL_SECONDS,
   projects,
   type Transport,
   through,
@@ -14,24 +13,43 @@ import {
 import { fresh, type Order, type Progress, type Report, sample } from "../../shared/industry/state";
 import type { Inventory, MachineState, ServerMsg } from "../../shared/net/protocol";
 import { entries } from "../../shared/vehicles/rover";
+import { contributor } from "./contribution";
+import { advance, type Log } from "./minute";
 import { restore } from "./restore";
 
 const add = (bag: Inventory, item: ItemId, n: number) => {
   bag[item] = (bag[item] ?? 0) + n;
 };
-const filled = (bill: Inventory, got: Inventory) => entries(bill).every(([item, n]) => (got[item] ?? 0) >= n);
 type Site = Pick<MachineState, "x" | "z">;
 
 /** One shared work order. Only actual outputs, accepted belt items and unloaded freight enter the ledger. */
 export class Industry {
   running = 0;
-  private lastParallel = 0;
+  received = false;
+  private log: Log = { last: null, lastParallel: 0 };
+  private cached?: ReturnType<typeof contract>;
+  private current?: Progress;
+  private match?: ReturnType<typeof contributor>;
+  get eligible() {
+    if (!this.measuring || !this.p.integrated) return undefined;
+    const target = this.target;
+    this.match ??= contributor(target);
+    return this.match;
+  }
+  service(ms: Iterable<MachineState>, dt: number) {
+    if (!this.measuring || !this.p.integrated) return;
+    const kind = this.target.specialty;
+    if (!kind) return;
+    for (const m of ms)
+      if (serviceOnline(m, kind)) {
+        this.p.service = (this.p.service ?? 0) + dt;
+        break;
+      }
+  }
   private p = fresh();
   private seconds = 0;
   private recent = sample();
   private history: Inventory[] = [];
-  private last: Inventory | null = null;
-  private lastMinute: Report["lastMinute"] = null;
   private inSync = 0;
   private previous = "";
   get level() {
@@ -43,6 +61,7 @@ export class Industry {
     if (p.step >= projects.length || this.target.phase > phase) return false;
     if (!p.active) {
       p.active = true;
+      p.integrated = true;
       p.revision++;
       this.inSync = 0;
     }
@@ -52,13 +71,19 @@ export class Industry {
     return capacity(this.p.step);
   }
   get target() {
-    return contract(this.p.step);
+    if (this.current !== this.p || !this.cached || this.current.step !== this.p.step) {
+      this.current = this.p;
+      this.match = undefined;
+      this.cached = contract(this.p.step, this.p.classic);
+    }
+    return this.cached;
   }
   save(): Progress {
     return structuredClone(this.p);
   }
   load(raw: unknown, clearedPhase = 0, version = 26) {
     this.p = restore(raw, version);
+    this.log = { last: null, lastParallel: 0 };
     const p = this.p;
     // Pre-G9 worlds and untouched optional contracts inherit milestones already passed.
     if (!p.active && !p.certified && !p.rail && !p.drone && !entries(p.cargo).length && !entries(p.orbit).length)
@@ -68,11 +93,10 @@ export class Industry {
     return structuredClone({
       ...this.p,
       running: this.running,
-      lastParallel: this.lastParallel,
+      received: this.received,
+      ...this.log,
       recent: this.recent,
       history: this.history,
-      last: this.last,
-      lastMinute: this.lastMinute,
       elapsed: Math.floor(this.p.elapsed),
     });
   }
@@ -82,13 +106,19 @@ export class Industry {
     if (!m.active && !sandbox && p.step < projects.length) return false;
     if (m.active && !unlocked(p.step, phase, completed, sandbox)) return false;
     p.active = m.active;
+    if (m.active && sandbox && p.step >= projects.length && !p.integrated) p.integrated = false;
+    if (m.active && !sandbox && !p.classic) p.integrated = true;
     p.revision++;
     if (!p.certified) {
       p.batch = {};
+      delete p.service;
+      delete p.wet;
+      delete p.burned;
+      delete p.blocked;
       p.streak = 0;
       p.parallel = 0;
       p.elapsed = 0;
-      this.last = null;
+      this.log = { last: null, lastParallel: 0 };
     }
     this.inSync = 0;
     return true;
@@ -105,7 +135,8 @@ export class Industry {
   burn(kJ: number) {
     if (this.measuring && this.target.burnKW) this.p.burned = (this.p.burned ?? 0) + kJ;
   }
-  clog(seconds: number) {
+  clog(seconds: number, id?: number) {
+    this.log.blockedBy = id;
     if (this.measuring && this.target.clean) this.p.blocked = (this.p.blocked ?? 0) + seconds;
   }
   /** A project that watches its plants' outlets is being measured now. */
@@ -127,14 +158,17 @@ export class Industry {
   /** Offload only the contracted amount. All excess stays in orbital storage. */
   orbit(item: ItemId, n: number) {
     const p = this.p;
-    const take = p.active ? Math.min(n, (this.target.orbit[item] ?? 0) - (p.orbit[item] ?? 0)) : 0;
+    const take = p.active
+      ? Math.min(n, Math.max(0, receiptCap(p, this.target.orbit[item] ?? 0) - (p.orbit[item] ?? 0)))
+      : 0;
     if (take > 0) add(p.orbit, item, take);
     return take;
   }
   haul(mode: Transport, from: Site | undefined, to: Site, n: number) {
     if (!from || Math.hypot(from.x - to.x, from.z - to.z) < distance[mode]) return;
     this.recent[mode] += n;
-    if (this.p.active) this.p[mode] = Math.min(this.target[mode] ?? 0, this.p[mode] + n);
+    if (this.p.active)
+      this.p[mode] = Math.max(this.p[mode], Math.min(receiptCap(this.p, this.target[mode] ?? 0), this.p[mode] + n));
   }
   tick(dt: number, send: (msg: ServerMsg) => void) {
     this.seconds += dt;
@@ -146,39 +180,9 @@ export class Industry {
     const p = this.p,
       c = this.target;
     if (p.active) {
-      const orbital = entries(c.orbit);
-      const pending = orbital.length > 0 && p.supply < c.minutes;
-      if (!p.certified || pending) {
-        if (!p.certified && this.running >= c.machines) p.parallel += dt;
-        p.elapsed += dt;
-        if (p.elapsed >= 60 - 1e-8) {
-          if (pending && orbital.every(([id, n]) => (p.orbit[id] ?? 0) >= Math.ceil((n * (p.supply + 1)) / c.minutes)))
-            p.supply++;
-          if (!p.certified) {
-            this.last = p.batch;
-            this.lastMinute = { wet: p.wet, burned: p.burned, blocked: p.blocked };
-            this.lastParallel = p.parallel;
-            const met = p.parallel >= PARALLEL_SECONDS - 1e-8 && filled(c.rate, p.batch) && minuteMet(c, p);
-            p.streak = met ? p.streak + 1 : 0;
-            p.certified = p.streak >= c.minutes;
-          }
-          Object.assign(p, { wet: undefined, burned: undefined, blocked: undefined });
-          p.batch = {};
-          p.parallel = 0;
-          p.elapsed = Math.max(0, p.elapsed - 60);
-        }
-      }
-      if (
-        (!orbital.length || p.supply >= c.minutes) &&
-        p.certified &&
-        p.road >= (c.road ?? 0) &&
-        p.rail >= c.rail &&
-        p.drone >= c.drone &&
-        filled(c.orbit, p.orbit) &&
-        filled(c.cargo, p.cargo)
-      ) {
+      if (advance(p, c, this.log, this.running, dt)) {
         this.p = { ...fresh(), revision: p.revision + 1, step: p.step + 1 };
-        this.last = null;
+        this.log = { last: null, lastParallel: 0 };
         this.inSync = 0;
       }
     }

@@ -52,7 +52,7 @@ function drawCraft(recipe: string): Drawn[] {
   });
   const c = {
     ui,
-    sel: { ...FIRST_SELECTION, recipe },
+    sel: { ...FIRST_SELECTION, allPlans: true, recipe },
     inventory: {},
     queue: { jobs: [], elapsed: 0 },
     tech: freshTech(),

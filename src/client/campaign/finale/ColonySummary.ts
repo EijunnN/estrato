@@ -4,6 +4,7 @@ import type { MachineState } from "../../../shared/net/protocol";
 import { isBattery, networkStats } from "../../../shared/rules/network";
 import { translateDom } from "../../i18n/dom";
 import type { Session } from "../../session/Session";
+import { guidance } from "../campaignText";
 
 export function colonyMetrics(
   machines: MachineState[],
@@ -39,8 +40,8 @@ export class ColonySummary {
     const d = this.dialog;
     d.id = "colony-summary";
     d.setAttribute("aria-labelledby", "colony-title");
-    d.innerHTML = `<header data-t="hud.colonyHeader"></header>
- <h1 id="colony-title"><span data-t="hud.colonyTitleA"></span> <strong data-t="hud.colonyTitleB"></strong></h1>
+    d.innerHTML = `<header data-t="operator.chapter"></header>
+ <h1 id="colony-title"><span data-t="operator.orbital"></span> <strong data-t="operator.online"></strong></h1>
  <p></p><dl></dl><button type="button" data-t="hud.colonyKeep"></button>`;
     const close = () => {
       d.close();
@@ -85,7 +86,9 @@ export class ColonySummary {
         operators,
       });
       const credit = replay ? t("hud.colonyReplay") : t("hud.colonyLaunchedBy");
-      d.querySelector("p")!.textContent = t("hud.colonyLine", { credit, by });
+      d.querySelector("p")!.textContent = [t("hud.colonyLine", { credit, by }), guidance(s.campaign)]
+        .filter(Boolean)
+        .join(" · ");
       d.querySelector("dl")!.innerHTML = metrics
         .map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`)
         .join("");

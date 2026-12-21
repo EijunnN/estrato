@@ -17,7 +17,6 @@ import { runConsumer, wantsPower } from "./consumers";
 
 export { FUELS } from "../../shared/refining/machines";
 export { MIN_WATER }; // a turbine's boiler or a reactor's cooling loop runs with at least this much water (L)
-
 /** How the simulation tells what changed (to broadcast it) and sets the flags players see. */
 export interface PowerOut {
   produced?(item: ItemId, n: number): void;
@@ -25,12 +24,12 @@ export interface PowerOut {
   speed?(): number;
   burned?(g: MachineState, kJ: number): unknown; // a generator gave `kJ` (kW × s) this tick
   running?: number;
+  eligible?: (m: MachineState) => boolean;
   dirty(id: number): void;
   set<K extends "powered" | "working" | "load">(m: MachineState, key: K, value: MachineState[K]): void;
 }
 
 const sum = <T>(list: T[], f: (x: T) => number) => list.reduce((n, x) => n + f(x), 0);
-
 /**
  * Serve demand from tides and sunlight, then beam receivers, then fueled generators.
  * Charge batteries with the surplus or discharge them to cover a deficit before slowing consumers.
@@ -131,7 +130,7 @@ export function runNetwork(
     const working = share > 0 && active.has(m);
     out.set(m, "powered", share >= 0);
     out.set(m, "working", working);
-    if (working && factor >= MIN_SUPPLY && (MAKERS.has(m.type) || isPlant(m.type)))
+    if (working && factor >= MIN_SUPPLY && (out.eligible ? out.eligible(m) : MAKERS.has(m.type) || isPlant(m.type)))
       out.running = (out.running ?? 0) + 1;
     const speed = m.type === "manufacturer" ? (out.speed?.() ?? 1) : 1;
     if (working && runConsumer(m, factor, dt * speed, out.produced, out.gave)) out.dirty(m.id);
@@ -173,7 +172,6 @@ function burn(
     out.set(g, "working", part > 0);
   }
 }
-
 /** A panel's or battery's power now, sent when it changes by a kW or more. */
 function flow(m: MachineState, kw: number, out: PowerOut) {
   if (m.flow === kw) return;

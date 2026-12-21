@@ -89,6 +89,8 @@ function destination(u: Use, item: ItemId) {
   if (ITEMS[item].slot) return "wear-go";
   return `kit:${item}`;
 }
+
+import { t as op } from "../../../shared/i18n/t";
 export function codexView(c: HoloContext, item: ItemId, list: ScrollList) {
   const { ui } = c;
   const def = ITEMS[item],
@@ -102,6 +104,7 @@ export function codexView(c: HoloContext, item: ItemId, list: ScrollList) {
     align: "right",
   });
   label(ui, t("holo.cxHow"), 36, 220);
+  ui.button(`plan:${item}`, op("operator.plan"), 532, 198, 226, 36, true, C.cyan, 16);
   chain(ui, entry.steps, item);
   for (const [i, s] of entry.sources.entries()) sourceCard(c, s, 318 + i * 173);
   if (isPump(item)) pumpCard(ui, item);

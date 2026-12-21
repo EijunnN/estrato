@@ -6,6 +6,8 @@ export function menuFrame(s: Session, dt: number, day: number, players: number) 
   menu.update(dt, {
     ...{ inventory: s.inventory, queue: s.queue, gear: s.gear, health: s.health, map: s.map, tech: s.tech },
     campaign: s.campaign,
+    project: s.industry?.step,
+    classic: s.industry?.classic,
     blueprints: s.blueprints,
     day,
     player: { ...s.self, room: s.room, players, x: p.pos.x, z: p.pos.z, yaw: p.yaw },

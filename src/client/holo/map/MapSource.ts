@@ -74,6 +74,7 @@ export class MapSource {
   /** The side panel shows the legend and layers, or the colony summary (power and production). */
   panel: "layers" | "colony" | "atlas" = "layers";
   /** The view stays on the player until the map is dragged; CENTRAR (or Space / C) brings it back. */
+  targetId?: number;
   follow = true;
   drag: { moved: number } | null = null;
   /** Canvas pixel of the cursor while over the map (null elsewhere). */

@@ -8,6 +8,7 @@ import { createSuitMaterial } from "../../character/suitMaterial";
 import { fitModel } from "../../holo/itemModel";
 import { itemGeometry, itemMaterial } from "../../items/itemLibrary";
 import { MachineView } from "../../machines/MachineView";
+import { previewReady } from "../../machines/machineLibrary";
 import { structureGeometry } from "../../structures/structureLibrary";
 
 const SIZE = 112;
@@ -61,6 +62,7 @@ export class HotbarIcons {
   private model(id: ItemId): { object: THREE.Object3D; view: MachineView | null } | null {
     const type = MACHINE_FOR_ITEM[id];
     if (type) {
+      if (!previewReady(type)) return null;
       const view = new MachineView(type, this.body);
       view.apply({ working: false, powered: true, fill: 0.6, load: 0.5 }, 1);
       view.group.traverse((o) => {

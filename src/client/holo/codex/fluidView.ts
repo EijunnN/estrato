@@ -33,7 +33,9 @@ export function fluidRoutes(kind: FluidKind) {
   return rows.sort((a, b) => Number(b.source) - Number(a.source));
 }
 
+import { t as op } from "../../../shared/i18n/t";
 export function fluidView({ ui }: HoloContext, list: ScrollList, kind: FluidKind) {
+  ui.button(`plan:${kind}`, op("operator.plan"), 940, 108, 282, 50, true, C.cyan, 17);
   const f = FLUIDS[kind];
   ui.text(t("petro.fluidIndex"), 218, 134, { size: 21, bold: true, color: C.cyan });
   FLUID_KINDS.forEach(

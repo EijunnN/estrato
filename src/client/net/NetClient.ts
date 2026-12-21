@@ -42,6 +42,8 @@ export class NetClient extends Emitter<NetEvents> {
   private stopLang: () => void = () => {};
   rtt = 0;
   selfId = 0;
+  afterWelcome?: (message: ServerMsg, send: () => void) => void;
+  closed = false;
   /** Which run of the server this is connected to (none on a room hosted in this page). */
   boot?: string;
 
@@ -80,6 +82,7 @@ export class NetClient extends Emitter<NetEvents> {
         open: () => this.send({ t: "hello", name, hue, ...access, lang: getLocale() }),
         error: () => reject(new Error(t("room.connectFailed"))),
         close: (code, reason) => {
+          this.closed = true;
           this.stopPings();
           this.stopLang();
           reject(new Error(refused ?? (reason || t("room.closed"))));
@@ -159,6 +162,8 @@ export class NetClient extends Emitter<NetEvents> {
         this.rtt = this.rtt ? this.rtt * 0.8 + r * 0.2 : r;
       }
     }
-    this.emit(msg.t, msg as never);
+    const send = () => this.emit(msg.t, msg as never);
+    if (this.afterWelcome && this.selfId && msg.t !== "welcome" && msg.t !== "pong") this.afterWelcome(msg, send);
+    else send();
   }
 }

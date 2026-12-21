@@ -41,6 +41,16 @@ export const mapPage: Page = {
     if (on("machines")) drawStructures(g, map.view, map);
     if (on("nets")) drawNets(g, map.view, map, byId);
     if (on("machines")) drawMachines(g, map.view, byId);
+    const target = map.targetId && byId.get(map.targetId);
+    if (target && !map.follow) {
+      const point = map.view.toScreen(target.x, target.z);
+      g.beginPath();
+      g.strokeStyle = C.amber;
+      g.lineWidth = 3;
+      g.arc(point.x, point.y, 16 + 3 * Math.sin(c.time * 4), 0, Math.PI * 2);
+      g.stroke();
+      ui.text(`#${target.id}`, point.x + 22, point.y - 18, { size: 16, bold: true, color: C.amber });
+    } else map.targetId = undefined;
     if (on("nets")) drawTrains(g, map.view, map.feeds, byId, c.time);
     if (on("nets")) drawDrones(g, map.view, map, byId, c.time);
     if (on("players")) {

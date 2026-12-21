@@ -40,27 +40,23 @@ export class BeltSim {
       if (b.tier === 3) this.conduitDelivered?.();
     },
   });
-
   constructor(
     private readonly machines: MachineSim,
     private readonly research?: ResearchSink,
     private readonly conduitDelivered?: () => void,
   ) {}
-
   /** The belt on port `port` of machine `id` (a port holds one belt at most). */
   at(id: number, port: number): BeltState | undefined {
     for (const b of this.all.values())
       if ((b.from === id && b.fromPort === port) || (b.to === id && b.toPort === port)) return b;
     return undefined;
   }
-
   add(ends: BeltEnds, length: number, cost: number, tier: BeltTier = 1, style?: RouteStyle): BeltState {
     const b: BeltState = { id: this.nextId++, ...ends, length, cost, items: [], ...tiered(tier) };
     if (style === "straight") b.style = style;
     this.all.set(b.id, b);
     return view(b);
   }
-
   remove(id: number) {
     this.all.delete(id);
     this.dirty.delete(id);
@@ -140,6 +136,7 @@ export class BeltSim {
     const head = b.items[0];
     if (to.type !== "merger" && head && head.d + move >= b.length - 1e-6 && accept(to, head.item, this.research)) {
       b.items.shift();
+      if (to.type === "nexus" || isStore(to.type)) this.machines.industry.received = true;
       if (b.tier === 3) this.conduitDelivered?.();
       this.machines.touch(to.id);
       limit = head.d + move - BELT.ITEM_SPACING;

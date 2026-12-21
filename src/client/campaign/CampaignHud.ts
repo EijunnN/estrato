@@ -9,7 +9,7 @@ import type { FirstJob } from "../../shared/net/campaignMsgs";
 import type { Session } from "../session/Session";
 import { escapeHtml } from "../ui/hud/HUD";
 import { showCard } from "../ui/hud/TechHud";
-import { cargoPct, completeLine, objectiveCount, phaseTag } from "./campaignText";
+import { cargoPct, guidance, objectiveCount, phaseTag } from "./campaignText";
 import { assigned, projection } from "./signal/projection";
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
@@ -31,8 +31,10 @@ export class CampaignHud {
   set(room: Session, jobs: FirstJob[] = []) {
     const { campaign: s, tech, gear, inventory } = room;
     const sandbox = tech.sandbox;
+    const stage = guidance(s, room.industry?.step);
     const hint =
-      sandbox || s.completed
+      stage ??
+      (sandbox || s.completed
         ? ""
         : nextStep({
             campaign: s,
@@ -45,11 +47,11 @@ export class CampaignHud {
             cables: room.machines.cableStates(),
             pipes: [...room.pipes.laid.values()].map((p) => p.state),
             train: room.railway.trains.hasRoute(),
-          });
+          }));
     const r = room.industry;
     const industry =
       r && (s.phase >= 3 || r.active)
-        ? `[I] ${s.industryPending && r ? t(contract(r.step).name) : t("industry.title")}${r.active ? ` · ${r.streak}/${contract(r.step).minutes} min` : ""}`
+        ? `[I] ${s.industryPending && r ? t(contract(r.step, r.classic).name) : t("industry.title")}${r.active ? ` · ${r.streak}/${contract(r.step, r.classic).minutes} min` : ""}`
         : "";
     const key = sandbox
       ? ""
@@ -60,8 +62,8 @@ export class CampaignHud {
     showCard();
     if (sandbox) return;
     this.phase.textContent = phaseTag(s);
-    this.count.textContent = s.completed ? "" : objectiveCount(s);
-    this.name.textContent = s.completed ? t("hud.projectName") : phaseDef(s).name;
+    this.count.textContent = s.completed ? "" : `${objectiveCount(s)} · [P]`;
+    this.name.textContent = phaseDef(s).name;
     this.goals.innerHTML = s.completed ? "" : goalRows(s, hint);
     this.cargo.innerHTML =
       cargoRows(s, jobs, room.self.id) + (industry ? `<div class="industry-hint">${industry}</div>` : "");
@@ -72,7 +74,9 @@ export class CampaignHud {
 function goalRows(s: CampaignState, step: string): string {
   let hinted = false;
   const rows = phaseDef(s)
-    .objectives.map((o) => {
+    .objectives.filter((o) => !s.done.includes(o.id))
+    .slice(0, 1)
+    .map((o) => {
       const done = s.done.includes(o.id);
       const hint = !done && !hinted ? `<small>${escapeHtml(step)}</small>` : "";
       hinted ||= !done;
@@ -83,14 +87,17 @@ function goalRows(s: CampaignState, step: string): string {
 }
 
 function cargoRows(s: CampaignState, jobs: FirstJob[], self: number): string {
-  if (s.completed) return `<div class="badge">★ ${completeLine()}</div>`;
+  if (s.completed) return `<div class="ready">${escapeHtml(guidance(s) ?? "")}</div>`;
   if (phaseReady(s)) return `<div class="ready">${t("hud.readyLaunch")}</div>`;
-  const rows = cargoNeeds(s).map(([item, need, got]) => {
-    const done = got >= need ? ' class="done"' : "";
-    const from = got < need ? itemSource(item) : null; // where a missing material is made
-    const hint = from ? `<small>${escapeHtml(from)}</small>` : "";
-    return `<div${done}><span>${escapeHtml(ITEMS[item].short)}${s.phase === 1 ? assigned(jobs, item, self) : hint}</span><b>${got}/${need}</b></div>`;
-  });
+  const rows = cargoNeeds(s)
+    .filter(([, n, g]) => g < n)
+    .slice(0, s.phase === 1 ? 2 : 1)
+    .map(([item, need, got]) => {
+      const done = got >= need ? ' class="done"' : "";
+      const from = got < need ? itemSource(item) : null; // where a missing material is made
+      const hint = from ? `<small>${escapeHtml(from)}</small>` : "";
+      return `<div${done}><span>${escapeHtml(ITEMS[item].short)}${s.phase === 1 ? assigned(jobs, item, self) : hint}</span><b>${got}/${need}</b></div>`;
+    });
   const share = cargoNeeds(s).reduce((a, [, n, g]) => a + Math.min(n, g), 0);
   const total = cargoNeeds(s).reduce((a, [, n]) => a + n, 0);
   const bar = `<div class="cargo-bar"><i style="transform: scaleX(${total ? share / total : 1})"></i></div>`;

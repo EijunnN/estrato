@@ -73,7 +73,7 @@ export class Game {
     if (this.session) this.session.rig.baseFov = s.fov;
   }
 
-  loadWorld(seed: number) {
+  async loadWorld(seed: number) {
     const w = new WorldScene(this.scene, this.renderer, this.quality, seed);
     this.world = w;
     w.day.set(0.504); // Dusk on the title screen. Join restores the room clock.
@@ -81,7 +81,7 @@ export class Game {
     const frameMs = () => this.loop.frameMs;
     const day = () => w.day.time;
     this.presenter = new HudPresenter(this.hud, this.renderer, w.chunks, this.remotes, frameMs, this.audio, day);
-    this.renderer.gl.compile(this.scene, this.camera);
+    await this.renderer.gl.compileAsync(this.scene, this.camera);
   }
 
   start() {

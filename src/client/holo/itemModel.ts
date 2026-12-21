@@ -4,6 +4,7 @@ import { MACHINE_FOR_ITEM } from "../../shared/data/machines";
 import { STRUCTURE_FOR_ITEM } from "../../shared/data/structures";
 import { itemGeometry } from "../items/itemLibrary";
 import { MachineView } from "../machines/MachineView";
+import { previewReady } from "../machines/machineLibrary";
 import { structureGeometry } from "../structures/structureLibrary";
 
 export interface ItemModel {
@@ -20,6 +21,7 @@ export interface ItemModel {
 export function buildItemModel(id: ItemId, material: THREE.Material): ItemModel | null {
   const type = MACHINE_FOR_ITEM[id];
   if (type) {
+    if (!previewReady(type)) return null;
     const machine = new MachineView(type, material, material);
     machine.group.traverse((o) => {
       o.frustumCulled = false;

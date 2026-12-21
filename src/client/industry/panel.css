@@ -150,6 +150,13 @@
 #industry strong {
   color: #ff9966;
 }
+#industry footer[hidden],
+#industry button[hidden] {
+  display: none;
+}
+#industry header {
+  flex-wrap: wrap;
+}
 @media (max-width: 690px) {
   #industry article {
     grid-template-columns: 1fr;

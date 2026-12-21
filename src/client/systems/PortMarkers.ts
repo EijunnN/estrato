@@ -1,8 +1,10 @@
 import * as THREE from "three";
 import { type ItemPort, MACHINES, type MachineType } from "../../shared/data/machines";
 import { machinePorts, portName, portSummary } from "../../shared/data/ports";
+import { FLUIDS } from "../../shared/fluids/kinds";
 import { outlets } from "../../shared/hydraulics/lines";
-import { t } from "../../shared/i18n/t";
+import { t as op, t } from "../../shared/i18n/t";
+import { fluidOf, fluidRole } from "../../shared/refining/fluids";
 import { disposeSprite, textSprite } from "../render/textSprite";
 
 const LOOK = {
@@ -51,9 +53,21 @@ export class PortMarkers {
     machinePorts(owner).forEach((port, i) => {
       this.add(port, portName(owner, i), LOOK[port.kind].color);
     });
-    for (const pipe of outlets(type))
-      if (pipe?.yaw !== undefined)
-        this.add({ ...pipe, yaw: pipe.yaw, kind: def.tank > 0 ? "in" : "out" }, t("prompts.portWater"), WATER);
+    for (const [i, pipe] of outlets(type).entries()) {
+      if (pipe?.yaw === undefined) continue;
+      const flange = def.fluidPorts?.[i];
+      const flow = flange?.flow ?? (fluidRole(type) === "source" ? "out" : fluidRole(type) === "sink" ? "in" : "any");
+      const kind = flange?.accepts?.length === 1 ? flange.accepts[0] : fluidOf({ type });
+      const name = kind ? FLUIDS[kind].upper : op("operator.fluid");
+      const label = flow === "any" ? "↔" : t(flow === "in" ? "hud.inputPort" : "hud.outputPort");
+      if (flow === "any") {
+        const tag = textSprite(`${label} ${name}`, WATER, 0.5);
+        tag.position.set(pipe.x, pipe.y + 1, pipe.z);
+        this.labels.push(tag);
+        this.group.add(tag);
+      } else
+        this.add({ ...pipe, yaw: pipe.yaw, kind: flow }, `${label} · ${name}`, flow === "in" ? "#499bff" : "#58ffd1");
+    }
     if (def.ports.length > 2) {
       const summary = textSprite(portSummary(owner).toUpperCase(), "#e8f6ff", 0.55);
       summary.position.y = def.height + 1.1;

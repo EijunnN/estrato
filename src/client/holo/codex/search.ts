@@ -51,6 +51,8 @@ export function searchView({ ui, time }: HoloContext, list: ScrollList, query: s
   list.draw(ui);
   if (!results.length) ui.text(t("holo.cxNoMatch"), 220, 244, { size: 22 });
 }
+
+import { t as op } from "../../../shared/i18n/t";
 export function cargoView({ ui, campaign }: HoloContext, n: number) {
   const phase = ALL_PHASES[n - 1]!;
   ui.text(t("holo.cxCargo", { n, name: phase.name }), 220, 133, { size: 26, bold: true });
@@ -65,6 +67,7 @@ export function cargoView({ ui, campaign }: HoloContext, n: number) {
         : n === campaign.phase
           ? (campaign.cargo[item] ?? 0)
           : 0;
+    ui.button(`plan:${item}`, op("operator.plan"), 800, 257 + i * 90, 205, 64, true, C.cyan, 17);
     ui.itemIcon(item, 36, 257 + i * 90, 64);
     ui.button(`codex:${id}`, `${ITEMS[item].name}    ${got} / ${count}`, 120, 257 + i * 90, 660, 64);
   }

@@ -29,14 +29,13 @@ import { radarScan } from "../utility/radarScan";
 import type { WorldScene } from "../world/WorldScene";
 import { spawnPoint } from "./spawnPoint";
 import { createTools, holoActionHandler, type Tools } from "./tools";
-
 export type Welcome = Extract<ServerMsg, { t: "welcome" }>;
-
 /** Everything that only exists once the local player has joined a room. */
 export interface Session extends Tools, Pick<Welcome, "industry"> {
   audio: Audio;
   net: NetClient;
   self: PlayerInfo;
+  hasCrew: () => boolean;
   room: string;
   player: PlayerController;
   rig: CameraRig;
@@ -66,7 +65,6 @@ export interface Session extends Tools, Pick<Welcome, "industry"> {
   /** A short HUD message. */
   toast: (text: string, color: string) => void;
 }
-
 export interface SessionDeps {
   camera: THREE.PerspectiveCamera;
   scene: WorldScene;
@@ -88,7 +86,6 @@ export interface SessionDeps {
   hue: number;
   fov: number;
 }
-
 /** Spawn the local player (where they left, or facing the starter ore field) with its first-person rig and systems. */
 export function createSession(d: SessionDeps): Session {
   const { camera, scene, audio, net, welcome: w } = d;
@@ -170,6 +167,7 @@ export function createSession(d: SessionDeps): Session {
     ...tools,
     net,
     self,
+    hasCrew: () => d.remotes.list().length > 0,
     room: w.room,
     player,
     rig,

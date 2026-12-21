@@ -10,6 +10,7 @@ Type=simple
 User=estrato
 WorkingDirectory=/opt/estrato
 Environment=NODE_ENV=production
+Environment=ESTRATO_WEB=/opt/estrato/dist/site
 Environment=HOST=127.0.0.1
 Environment=PORT=3000
 Environment=TRUST_PROXY=1

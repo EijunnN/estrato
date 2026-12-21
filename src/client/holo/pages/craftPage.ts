@@ -1,22 +1,24 @@
 import { ITEMS } from "../../../shared/data/items";
-import { CATEGORIES, QUEUE_MAX, RECIPE_BY_ID, type RecipeCategory } from "../../../shared/data/recipes";
+import { QUEUE_MAX, RECIPE_BY_ID, type RecipeCategory } from "../../../shared/data/recipes";
 import { isTechId } from "../../../shared/data/tech";
-import { t } from "../../../shared/i18n/t";
+import { t as op, t } from "../../../shared/i18n/t";
+import { catalog, focus, sections } from "../../operator/catalog";
+import { suggest } from "../../operator/suggest";
 import { engineeringLink } from "../engineering/pump";
 import { C } from "../HoloUI";
 import { drawPreviewFrame, glyph, label } from "./chrome";
-import { affordable, craftAction, type HoloContext, type Page, recipeById, visibleRecipes } from "./context";
+import { affordable, craftAction, type HoloContext, type Page, recipeById } from "./context";
 import { BLUEPRINTS, blueprints, catName, lockedBy } from "./craft/blueprints";
 import { requirements } from "./craft/requirements";
 import { stats } from "./recipeStats";
 
 /**
  * Fabricar: categories → blueprints → detail with costs, buttons and the
- * fabrication queue. Blueprints the room has not researched yet stay listed,
- * marked with what unlocks them, so players see what is ahead.
+ * fabrication queue. Search and the full view also include later technologies.
  */
 export const craftPage: Page = {
   draw(c) {
+    focus(c.sel, c.tech);
     categories(c);
     blueprints(c);
     detail(c);
@@ -27,10 +29,21 @@ export const craftPage: Page = {
     if (c.map?.tasks?.click(id, `r:${sel.recipe}`)) return null;
     if (BLUEPRINTS.click(id)) return null;
     const [kind, arg = ""] = id.split(":");
+    if (id === "catalog") {
+      sel.allPlans = !sel.allPlans;
+      sel.search = "";
+      focus(sel, c.tech);
+      return null;
+    }
+    if (kind === "suggest") {
+      const r = recipeById(arg);
+      if (r) Object.assign(sel, { category: r.category, recipe: r.id, search: "" });
+      return null;
+    }
     if (kind === "cat") {
       sel.category = arg as RecipeCategory;
       sel.search = "";
-      sel.recipe = visibleRecipes(sel)[0]?.id ?? sel.recipe;
+      sel.recipe = catalog(sel, c.tech)[0]?.id ?? sel.recipe;
     } else if (kind === "recipe") sel.recipe = arg;
     else if (kind === "search") sel.searching = !sel.searching;
     else if (kind === "q") return { t: "cancel", slot: Number(arg) };
@@ -49,15 +62,20 @@ export const craftPage: Page = {
   },
 };
 
-function categories({ ui, sel, time }: HoloContext) {
+function categories(c: HoloContext) {
+  const { ui, sel, time } = c;
+  const rec =
+    c.campaign && c.machines
+      ? suggest(c.campaign, c.tech, c.machines(), c.inventory, c.map?.feeds?.structures?.())
+      : undefined;
   label(ui, t("holoPages.categories"), 36, 110);
-  CATEGORIES.forEach((cat, i) => {
-    const y = 136 + i * 66;
+  sections(sel, c.tech).forEach(({ cat, rows }, i) => {
+    const y = 136 + i * 58;
     const active = !sel.search && sel.category === cat.id;
     const hot = ui.region(`cat:${cat.id}`, 32, y, 220, 56);
     ui.fill(32, y, 220, 56, active ? "rgba(79,224,255,0.2)" : hot ? "rgba(79,224,255,0.1)" : "rgba(79,224,255,0.03)");
     if (active) ui.fill(32, y, 4, 56, C.cyan);
-    const n = visibleRecipes({ ...sel, category: cat.id, search: "" }).length;
+    const n = rows.length;
     glyph(ui, cat.id, 62, y + 28, n ? C.cyan : C.dim);
     ui.text(catName(cat.id), 92, y + 22, { size: 18, bold: true, color: n ? C.text : C.dim });
     ui.text(n ? t("holoPages.plansCount", { n }) : t("holoPages.soon"), 92, y + 41, {
@@ -65,6 +83,19 @@ function categories({ ui, sel, time }: HoloContext) {
       color: n ? C.dim : C.amber,
     });
   });
+  if (rec) ui.button(`suggest:${rec.id}`, `★ ${ITEMS[rec.output].short}`, 32, 545, 220, 32, true, C.amber, 14);
+  if (!c.tech.sandbox)
+    ui.button(
+      "catalog",
+      sel.allPlans ? op("operator.myStage") : op("operator.showAll"),
+      32,
+      582,
+      220,
+      30,
+      true,
+      C.cyan,
+      14,
+    );
   const y = 620;
   const hot = ui.region("search", 32, y, 220, 44);
   ui.stroke(32, y, 220, 44, sel.searching ? C.cyan : hot ? C.dim : C.faint, sel.searching ? 2 : 1.5);
@@ -99,6 +130,7 @@ function detail(c: HoloContext) {
     y += 28;
   }
   requirements(c, r);
+  ui.button(`plan:${r.output}`, op("operator.plan"), 798, 388, 125, 31, true, C.cyan, 14);
   engineeringLink(ui, r.output);
   c.map?.tasks?.buttons(ui, `r:${r.id}`, 1090, 388);
   const tech = lockedBy(r, c);

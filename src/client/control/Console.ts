@@ -2,9 +2,10 @@ import { ITEMS, type ItemId } from "../../shared/data/items";
 import { RECIPES } from "../../shared/data/recipes";
 import { t } from "../../shared/i18n/t";
 import type { Input } from "../core/Input";
-import { craftAction, inventoryItem, visibleRecipes } from "../holo/pages/context";
+import { craftAction, inventoryItem } from "../holo/pages/context";
 import { BLUEPRINTS } from "../holo/pages/craft/blueprints";
 import { IndustryPanel } from "../industry/IndustryPanel";
+import { catalog } from "../operator/catalog";
 import type { Session, Welcome } from "../session/Session";
 import { stopModes } from "../session/tools";
 import { placeMode } from "../ui/hotbar/hotbarSlots";
@@ -90,7 +91,8 @@ export function controls(s: Session, input: Input, w: Welcome) {
     const recipe = (e.shiftKey || e.altKey) && RECIPES.find((a) => a.output === r.item);
     if (!recipe) return menu.book.openCodex(r.item);
     Object.assign(sel, { page: "craft", category: recipe.category, recipe: recipe.id, search: "" });
-    const rows = visibleRecipes(sel);
+    if (recipe.tech && !s.tech.unlocked.includes(recipe.tech)) sel.allPlans = true;
+    const rows = catalog(sel, s.tech);
     BLUEPRINTS.fit(recipe.category, rows.length, 5);
     BLUEPRINTS.first = Math.min(rows.indexOf(recipe), BLUEPRINTS.max);
   }
@@ -123,6 +125,14 @@ export function controls(s: Session, input: Input, w: Welcome) {
       if (previous?.(e)) return true;
       if (e.code === "KeyI" && !menu.isOpen && !e.altKey && !e.ctrlKey) {
         if (!e.repeat) industry.open();
+        return true;
+      }
+      if (e.code === "KeyP" && !menu.isOpen && !e.altKey && !e.ctrlKey && !industry.isOpen) {
+        if (!e.repeat) {
+          stopModes(s);
+          menu.toggle();
+          menu.book.operations();
+        }
         return true;
       }
       if (e.code === "KeyN") {

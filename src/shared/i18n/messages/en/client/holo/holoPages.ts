@@ -41,7 +41,7 @@ export const holoPages: Messages<typeof es> = {
   kPin: "Pin / unpin hand item, Inventory or search",
   kBarsKey: "ALT + WHEEL",
   kBars: "Switch hotbars 1 / 2 / 3",
-  kSearch: "Search and calculate · Tab close · ↵ open entry",
+  kSearch: "Search and calculate · Close · Operations and plans",
   kSearchingKey: "SEARCHING",
   kSearching: "Shift ↵ recipe · Alt ↵ craft ×1 · Ctrl ↵ build",
   kFirstJob: "Phase 1 · Cycle shared task / release",

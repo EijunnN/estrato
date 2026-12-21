@@ -39,10 +39,9 @@ export function runProcess(m: MachineState, factor: number, dt: number, produced
   return done || Math.floor(m.progress * 10) !== before;
 }
 
-/** True if a plant (not paused) stands with a fluid outlet full: a by-product nobody stores, burns, cracks or treats. */
-export function clogged(machines: Iterable<MachineState>): boolean {
+/** First plant id if a plant (not paused) stands with a fluid outlet full: a by-product nobody stores, burns, cracks or treats. */
+export function clogged(machines: Iterable<MachineState>, eligible?: (m: MachineState) => boolean): number | undefined {
   for (const m of machines) {
-    if (isPlant(m.type) && !m.standby && stall(m)?.why === "outlet") return true;
+    if (isPlant(m.type) && !m.standby && stall(m)?.why === "outlet" && (!eligible || eligible(m))) return m.id;
   }
-  return false;
 }

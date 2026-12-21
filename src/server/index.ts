@@ -2,6 +2,7 @@ import index from "../client/index.html";
 import studio from "../studio/index.html";
 import { apiRoutes } from "./http/api";
 import { serveAsset } from "./http/assets";
+import { staticSite } from "./http/site";
 import { RoomStore } from "./persist/RoomStore";
 import { RoomManager } from "./RoomManager";
 import { manifest } from "./studio/manifest";
@@ -25,12 +26,13 @@ const rooms = new RoomManager(store);
 const firstRun = !hot.__estrato;
 hot.__estrato = { rooms, store };
 
+const site = process.env.ESTRATO_WEB ? staticSite(process.env.ESTRATO_WEB) : null;
 const server = Bun.serve({
   port: Number(process.env.PORT ?? 3000),
   hostname: process.env.HOST ?? "0.0.0.0",
   development: isDev ? { hmr: true, console: true } : false,
   routes: {
-    "/": index,
+    "/": site ? (req: Request) => site(req)! : index,
     "/studio": isDev ? studio : false,
     "/studio/catalog": isDev ? manifest : false,
     ...apiRoutes(rooms, store),
@@ -45,7 +47,7 @@ const server = Bun.serve({
       if (srv.upgrade(req, { data })) return;
       return new Response("WebSocket upgrade failed", { status: 400 });
     }
-    return serveAsset(req) ?? new Response("Not found", { status: 404 });
+    return site?.(req) ?? serveAsset(req) ?? new Response("Not found", { status: 404 });
   },
   websocket: {
     data: {} as SocketData,

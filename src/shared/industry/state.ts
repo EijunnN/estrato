@@ -2,6 +2,10 @@ import type { Inventory } from "../net/protocol";
 import type { Minute, Transport } from "./contracts";
 
 export interface Progress extends Minute {
+  integrated?: boolean;
+  classic?: boolean;
+  opened?: boolean;
+  service?: number;
   step: number;
   revision: number;
   active: boolean;
@@ -37,6 +41,9 @@ export type Sample = { made: Inventory; sent: Inventory } & Record<Transport, nu
 export const sample = (): Sample => ({ made: {}, sent: {}, rail: 0, road: 0, drone: 0 });
 export interface Report extends Progress {
   running: number;
+  lastService?: number;
+  received?: boolean;
+  blockedBy?: number;
   lastParallel: number;
   recent: Sample;
   history: Inventory[];

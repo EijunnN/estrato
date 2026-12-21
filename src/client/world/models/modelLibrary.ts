@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { InstancePool } from "../../render/InstancePool";
+import { asset } from "../../startup/assets";
 
 /** Served by the game server (server/http/assets.ts: gzipped, revalidated by ETag). */
 const atlasUrl = "/assets/world/foliage.webp";
@@ -39,17 +40,23 @@ let atlas: THREE.Texture | null = null;
 
 /** Load (once) and index world.glb by mesh name. */
 export function loadModels(): Promise<ModelLibrary> {
-  library ??= new GLTFLoader().loadAsync(worldUrl).then((gltf) => {
-    const meshes = new Map<string, THREE.BufferGeometry>();
-    gltf.scene.traverse((o) => {
-      if (o instanceof THREE.Mesh) meshes.set(o.name, o.geometry);
+  library ??= new GLTFLoader()
+    .loadAsync(asset(worldUrl))
+    .then((gltf) => {
+      const meshes = new Map<string, THREE.BufferGeometry>();
+      gltf.scene.traverse((o) => {
+        if (o instanceof THREE.Mesh) meshes.set(o.name, o.geometry);
+      });
+      return (name: string) => {
+        const geo = meshes.get(name);
+        if (!geo) throw new Error(`world.glb is missing "${name}" (rebuild with tools/blender/build.py)`);
+        return geo;
+      };
+    })
+    .catch((error) => {
+      library = null;
+      throw error;
     });
-    return (name: string) => {
-      const geo = meshes.get(name);
-      if (!geo) throw new Error(`world.glb is missing "${name}" (rebuild with tools/blender/build.py)`);
-      return geo;
-    };
-  });
   return library;
 }
 
@@ -69,7 +76,7 @@ export function bindModel(pool: InstancePool, name: string, onReady?: (geo: THRE
 /** Leaf/flower atlas shared by every foliage material; glTF UVs, so not flipped. */
 export function foliageAtlas(): THREE.Texture {
   if (atlas) return atlas;
-  atlas = new THREE.TextureLoader().load(atlasUrl);
+  atlas = new THREE.TextureLoader().load(asset(atlasUrl));
   atlas.flipY = false;
   atlas.colorSpace = THREE.SRGBColorSpace;
   atlas.anisotropy = 4;

@@ -39,7 +39,7 @@ export const holoPages = {
   kPin: "Fijar / soltar ítem de mano, Inventario o buscador",
   kBarsKey: "ALT + RUEDA",
   kBars: "Alternar barras rápidas 1 / 2 / 3",
-  kSearch: "Buscar y calcular · Tab cerrar · ↵ abrir ficha",
+  kSearch: "Buscar y calcular · Cerrar · Operaciones y planes",
   kSearchingKey: "EN BÚSQUEDA",
   kSearching: "Mayús ↵ receta · Alt ↵ fabricar ×1 · Ctrl ↵ construir",
   kFirstJob: "Fase 1 · Cambiar tarea compartida / soltar",

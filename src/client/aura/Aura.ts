@@ -3,6 +3,7 @@ import { t } from "../../shared/i18n/t";
 import type { Settings } from "../app/settings";
 import { PowerCoach } from "../control/engineering/PowerCoach";
 import type { Input } from "../core/Input";
+import { induction, Operations } from "../operator/coach/Operations";
 import type { Session } from "../session/Session";
 import type { WorldScene } from "../world/WorldScene";
 import { crewHint, discovery, guidance, phaseHint, training, warning } from "./context";
@@ -26,15 +27,12 @@ export class Aura {
   private since = 0;
   private current?: Hint;
   private last?: Hint;
-  private warning = "";
-  private warningAt = 0;
   private spoken = new Map<Line, number>();
   private mode = "";
-  private zone = "";
-  private zoneAt = 0;
   private phase = "";
   private phaseAt = 0;
   private boot = -1;
+  private operations = new Operations();
   private coach = new PowerCoach();
   constructor(
     private s: Session,
@@ -53,7 +51,7 @@ export class Aura {
     this.crew = s.machines.placed.size >= 2 || s.campaign.phase > 1;
   }
   announce(line: Line, action = t("auraDo.orbital")) {
-    if (this.settings.auraMode === "off") return;
+    if (this.settings.auraMode === "off" || this.settings.auraMode === "veteran") return;
     this.voice.volume(this.settings.auraVolume);
     this.display({ line, action }, false);
   }
@@ -89,6 +87,7 @@ export class Aura {
     if (mode === "off") return;
     this.time += dt;
     this.voice.volume(this.settings.auraVolume);
+    if (s.menu.book.current?.desk) this.mark("ops");
     if (s.scanner.age < this.age) this.mark("scan");
     this.age = s.scanner.age;
     if (s.menu.isOpen && s.menu.sel.machine !== null && s.menu.sel.page === "machine") this.mark("visit");
@@ -138,16 +137,14 @@ export class Aura {
       this.scene,
       s.machines.aim(this.camera.position, this.camera.getWorldDirection(this.dir), 5.2),
     );
-    const key = problem?.action ?? "";
-    if (this.warning !== key) {
-      this.warning = key;
-      this.warningAt = this.time;
-    }
-    const elapsed = this.time - this.warningAt;
-    if (problem && (problem.line === "danger" || (elapsed > 2 && elapsed < 10))) return problem;
+    const veteran = this.settings.auraMode === "veteran";
+    if (this.operations.alert(problem, this.time, veteran)) return problem;
     const energy = this.coach.check(this.time, s.tech, s.map.monitor.alerts, guided);
     if (energy) return energy;
-    if (!guided) return;
+    if (!guided || (this.flags.has("intro") && (s.campaign.phase > 1 || this.flags.has("success")))) {
+      const tip = this.operations.check(s, this.time, veteran);
+      if (tip || !guided) return tip;
+    }
     if (!this.flags.has("intro")) {
       if (this.boot < 0) this.boot = this.time;
       const age = this.time - this.boot;
@@ -156,14 +153,14 @@ export class Aura {
       if (age < 11 || this.voice.busy) return { line: this.crew ? "crew" : "intro", action: t("auraDo.walk") };
       this.mark("intro");
     }
+    if (this.crew && (s.campaign.phase > 1 || s.campaign.done.includes("first_belt"))) {
+      const lesson = induction(s, this.flags);
+      if (lesson) return lesson;
+    }
     const job = crewHint(s);
     if (job) return job;
-    const found = discovery(s, this.scene);
-    if (this.zone !== (found?.line ?? "")) {
-      this.zone = found?.line ?? "";
-      this.zoneAt = this.time;
-    }
-    if (found && this.time - this.zoneAt < 12) return found;
+    const found = this.operations.discover(discovery(s, this.scene), this.time);
+    if (found) return found;
     const ms = [...s.machines.footprints()];
     const pos = s.player.pos;
     const keyPhase = s.campaign.completed ? "complete" : `phase${s.campaign.phase}`;
@@ -171,9 +168,13 @@ export class Aura {
       this.phase = keyPhase;
       this.phaseAt = this.time;
     }
-    const done = this.flags.has("success") || s.campaign.phase >= 5;
+    const done = this.flags.has("success");
+    if (!done && !this.crew && s.campaign.done.includes("first_belt")) {
+      this.mark("success");
+      return { line: "success", action: t("auraDo.success") };
+    }
     const established = s.campaign.phase > 1 || s.campaign.done.includes("first_belt");
-    if (!done && (!established || (this.crew && !this.flags.has("visit") && ms.length))) {
+    if (!done && !established) {
       ms.sort((a, b) => Math.hypot(a.x - pos.x, a.z - pos.z) - Math.hypot(b.x - pos.x, b.z - pos.z));
       const hint = training(s, ms, this.flags, this.crew);
       if (hint.line === "success") this.mark("success");

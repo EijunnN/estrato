@@ -1,22 +1,16 @@
-import { type MsgKey, t } from "../shared/i18n/t";
+import { t } from "../shared/i18n/t";
 import { roomSeed, sanitizeRoom } from "../shared/util/math";
 import { getOperatorToken } from "./app/identity";
 import { rememberRoom, roomKey, stashJoin, takeInviteKey, takeJoin } from "./app/roomKeys";
 import { loadSettings, saveSettings } from "./app/settings";
-import { Audio } from "./audio/Audio";
 import { auraControls } from "./aura/controls";
-import { loadCharacter } from "./character/characterLibrary";
-import { Game } from "./Game";
 import { mark } from "./i18n/dom";
 import { startLanguage } from "./i18n/language";
-import { loadItems } from "./items/itemLibrary";
-import { LocalWorlds } from "./local/LocalWorlds";
-import { joinLocal } from "./local/playLocal";
-import { indexedDb } from "./local/saveDb";
-import { loadMachines } from "./machines/machineLibrary";
 import { NetClient } from "./net/NetClient";
-import { detectQuality, QUALITY, type QualityLevel, type QualitySettings } from "./render/Quality";
-import { loadStructures } from "./structures/structureLibrary";
+import { canPrefetch, once } from "./startup/assets";
+import { localJoin, localPanel, localWorlds } from "./startup/local";
+import { menuAudio, pickLevel, qualityWithOverrides } from "./startup/options";
+import { progress, setLoading } from "./startup/progress";
 import { byId } from "./ui/dom";
 import { bindHudToggle } from "./ui/hudToggle";
 import { LocalPanel, startMode } from "./ui/menu/localPanel";
@@ -27,7 +21,6 @@ import { bindReportPanel } from "./ui/menu/reportPanel";
 import { SavedRooms } from "./ui/menu/savedRooms";
 import { ServerStatus } from "./ui/menu/serverStatus";
 import { bindSettingsPanel } from "./ui/menu/settingsPanel";
-import { loadModels } from "./world/models/modelLibrary";
 
 // An invite's password (#key=…) is kept for its room and wiped from the address bar before anything else.
 takeInviteKey(location, (url) => history.replaceState(null, "", url));
@@ -42,26 +35,14 @@ const room = sanitizeRoom(
     ? (params.get("local") ?? localStorage.getItem("estrato.local") ?? "mi-mundo")
     : (params.get("room") ?? localStorage.getItem("estrato.room") ?? "default"),
 );
-const level = pickLevel();
-const audio = new Audio();
-for (const key of ["pointerdown", "keydown"])
-  window.addEventListener(
-    key,
-    (event) => {
-      if (event.isTrusted) audio.init();
-    },
-    { capture: true },
-  );
-window.addEventListener("pagehide", (event) => {
-  if (!event.persisted) audio.dispose();
+const level = pickLevel(params, settings.quality);
+const audio = menuAudio();
+const runtime = once(() => import("./startup/runtime"));
+const ready = once(async () => {
+  await new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+  const engine = await runtime();
+  return engine.start(qualityWithOverrides(params, level), audio, settings, roomSeed(room));
 });
-const game = new Game(byId("game", HTMLCanvasElement), qualityWithOverrides(level), audio, settings);
-window.__game = game;
-
-/** Trees & props would pop in otherwise (their failures are logged elsewhere); the suit is required. */
-const loadAssets = () =>
-  Promise.all([loadModels().catch(() => undefined), loadCharacter(), loadMachines(), loadItems(), loadStructures()]);
-
 // ---------------------------------------------------------------- menu
 bindMenuNav(play);
 bindHudToggle(params);
@@ -77,24 +58,27 @@ const status = new ServerStatus(
   },
 );
 const panel = new PlayPanel(settings, room, () => modes?.mode !== "local" && status.refresh());
-const worlds = new LocalWorlds(indexedDb());
-const modes: LocalPanel = new LocalPanel(worlds, panel, startLocal ? "local" : "net", (mode) => {
+
+const modes: LocalPanel = new LocalPanel(localPanel, panel, startLocal ? "local" : "net", (mode) => {
   if (mode === "net") return void status.refresh();
   status.stop();
   byId("srv-dot").className = "dot ok";
   mark(byId("srv-text"), "lobbyMore.localStatus");
-  void loadAssets().catch(() => undefined); // ready to play even if the server goes away
+  void ready()
+    .then(() => runtime())
+    .then((m) => m.assets(true))
+    .catch(() => undefined); // ready to play even if the server goes away
 });
-bindSettingsPanel(settings, level, (s) => game.applySettings(s));
+bindSettingsPanel(settings, level, (s) => window.__game?.applySettings(s));
 bindReportPanel(() => {
-  const s = game.session;
+  const s = window.__game?.session;
   const p = s?.player.pos;
   return {
     player: settings.name || panel.name.value.trim() || t("lobbyMore.anon"),
     room: s?.room ?? panel.selectedRoom(),
     context: {
       ...(p ? { x: p.x, y: p.y, z: p.z } : {}),
-      day: game.world?.day.time,
+      day: window.__game?.world?.day.time,
       quality: level,
       screen: `${innerWidth}x${innerHeight}@${devicePixelRatio}`,
       ua: navigator.userAgent,
@@ -103,17 +87,19 @@ bindReportPanel(() => {
     },
   };
 });
-if (modes.mode === "net") status.refresh();
 panel.playButton.addEventListener("click", play);
-// Build the world after first paint so the menu shows instantly.
-requestAnimationFrame(() =>
-  setTimeout(() => {
-    game.loadWorld(roomSeed(room));
-    game.start();
-    document.body.classList.add("world-ready");
-    if (params.has("autoplay")) play();
-  }, 30),
-);
+performance.mark("estrato:menu");
+void ready()
+  .then(() => {
+    if (modes.mode === "net" && canPrefetch())
+      void runtime()
+        .then((m) => m.assets(false))
+        .catch(() => undefined);
+  })
+  .catch((error) => {
+    panel.error.textContent = String(error);
+  });
+if (params.has("autoplay")) void play();
 
 // ---------------------------------------------------------------- join
 
@@ -134,26 +120,53 @@ async function play() {
     location.href = `${home}${free}&autoplay`;
     return;
   }
-  if (!game.world) return; // still generating; autoplay retries once ready
+  performance.mark("estrato:play");
   panel.playButton.disabled = true;
   panel.error.textContent = "";
   setLoading("lobbyMore.loadAssets");
+  let connection: NetClient | undefined;
   try {
-    await loadAssets();
+    const engine = await runtime();
+    const [game] = await Promise.all([ready(), engine.assets(local || panel.sandbox.checked, progress)]);
     setLoading(local ? "lobbyMore.loadLocal" : "lobbyMore.loadNet");
     game.applySettings(settings);
-    const mine = local ? await joinLocal(worlds, target, panel.sandbox.checked, settings.name, settings.hue) : null;
+    const mine = local
+      ? await (await localJoin()).joinLocal(
+          await localWorlds(),
+          target,
+          panel.sandbox.checked,
+          settings.name,
+          settings.hue,
+        )
+      : null;
     const net = mine?.net ?? new NetClient();
+    connection = net;
+    const gate = new engine.RoomGate(() => {
+      net.close();
+      net.emit("disconnected", { reason: t("room.lost"), code: 1011 });
+    });
+    if (!mine) net.afterWelcome = gate.accept;
     const pass = asked.pass || roomKey(target)?.pass;
     const access = { token: getOperatorToken(), private: asked.private, ...(pass ? { pass } : {}) };
     const welcome =
       mine?.welcome ?? (await net.connect(target, settings.name, settings.hue, panel.sandbox.checked, access));
+    if (!engine.complete() && engine.advanced(welcome)) {
+      setLoading("lobbyMore.loadAssets");
+      await engine.assets(true, progress);
+    }
+    performance.mark("estrato:models");
+    if (net.closed) throw Error(t("room.lost"));
     const kept = welcome.access;
     if (kept?.private || kept?.locked)
       rememberRoom({ room: target, ...(kept.locked && pass ? { pass } : {}), sandbox: welcome.tech.sandbox === true });
     history.replaceState(null, "", home);
     game.join(net, welcome, settings.name, settings.hue);
-    game.pauseSync = bindPausePanel(settings, (s) => game.applySettings(s), {
+    gate.open();
+    performance.mark("estrato:joined");
+    performance.measure("estrato:play-to-join", "estrato:play", "estrato:joined");
+    engine.firstFrame();
+    void engine.background();
+    game.pauseSync = bindPausePanel(settings, (s) => window.__game?.applySettings(s), {
       resume: () => game.input.requestLock(),
       ...(mine ? { save: mine.save } : {}),
       leave: async () => {
@@ -168,32 +181,10 @@ async function play() {
     game.input.requestLock();
     status.stop();
   } catch (e) {
+    connection?.close();
     panel.error.textContent = e instanceof Error ? e.message : String(e);
     panel.playButton.disabled = false;
   } finally {
     setLoading(null);
   }
-}
-
-function setLoading(key: MsgKey | null) {
-  byId("loading").hidden = key === null;
-  if (key) mark(byId("loading-text"), key);
-}
-
-function pickLevel(): QualityLevel {
-  const q = params.get("quality");
-  if (q === "low" || q === "medium" || q === "high") return q;
-  return settings.quality ?? detectQuality();
-}
-
-/** Dev overrides, e.g. ?pr=1&bloom=0&shadow=1024&grass=4 */
-function qualityWithOverrides(l: QualityLevel): QualitySettings {
-  const q = { ...QUALITY[l] };
-  const num = (k: string) => (params.has(k) ? Number(params.get(k)) : null);
-  q.maxPixelRatio = num("pr") ?? q.maxPixelRatio;
-  q.shadowMapSize = num("shadow") ?? q.shadowMapSize;
-  q.grassDensity = num("grass") ?? q.grassDensity;
-  if (params.has("bloom")) q.bloom = params.get("bloom") === "1";
-  if (params.has("aa")) q.antialias = params.get("aa") === "1";
-  return q;
 }

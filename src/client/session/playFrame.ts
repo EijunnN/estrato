@@ -3,6 +3,7 @@ import { MACHINES } from "../../shared/data/machines";
 import { t } from "../../shared/i18n/t";
 import { PlayerFlags } from "../../shared/net/protocol";
 import type { Input } from "../core/Input";
+import { indicators } from "../operator/field/Beacons";
 import { machineHint } from "../pipes/pumpHint";
 import { updateQuickKeys } from "../quick/eyedropper";
 import { zipPrompt } from "../quick/zipFrame";
@@ -132,6 +133,7 @@ export function updatePlay(s: Session, input: Input, camera: THREE.Camera, dt: n
   s.frontier.update(dt, s);
   camera.getWorldPosition(_o);
   s.machines.update(dt, s.tech, _o);
+  indicators(s, dt);
   floodlights.update(_o);
   s.legs.update(dt);
   s.smoke.update(dt, _o);

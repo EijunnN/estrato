@@ -4,7 +4,7 @@ import { type Settings, saveSettings } from "../app/settings";
 import { mark } from "../i18n/dom";
 
 type Mode = Settings["auraMode"];
-const MODES = ["guided", "context", "off"] as const;
+const MODES = ["guided", "context", "veteran", "off"] as const;
 const rows: HTMLElement[] = [];
 
 function show(mode: Mode) {
@@ -51,5 +51,5 @@ export function auraControls(settings: Settings) {
   onLocale(() => show(settings.auraMode)); // the description under the switch follows the language
 }
 export function cycle(s: Settings) {
-  return choose(s, ({ guided: "context", context: "off", off: "guided" } as const)[s.auraMode]);
+  return choose(s, ({ guided: "context", context: "veteran", veteran: "off", off: "guided" } as const)[s.auraMode]);
 }

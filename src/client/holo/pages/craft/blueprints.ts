@@ -3,9 +3,10 @@ import { CATEGORIES, type Recipe, type RecipeCategory } from "../../../../shared
 import { recipeUnlocked, TECH_BY_ID } from "../../../../shared/data/tech";
 import { badge } from "../../../../shared/engineering/power";
 import { t } from "../../../../shared/i18n/t";
+import { catalog } from "../../../operator/catalog";
 import { C } from "../../HoloUI";
 import { label } from "../chrome";
-import { affordable, type HoloContext, searchMatch, visibleRecipes } from "../context";
+import { affordable, type HoloContext, searchMatch } from "../context";
 import { ScrollList } from "../scroll/scrollList";
 
 /** The research a recipe still waits for (null: it can be made). */
@@ -32,7 +33,7 @@ export function blueprints(c: HoloContext) {
     276,
     110,
   );
-  const list = visibleRecipes(sel);
+  const list = catalog(sel, c.tech);
   const first = BLUEPRINTS.fit(sel.search ? `?${sel.search}` : sel.category, list.length, VISIBLE);
   if (!list.length) {
     ui.stroke(272, 136, 360, 120, C.faint);

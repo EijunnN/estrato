@@ -8,18 +8,24 @@ COPY package.json bun.lock tsconfig.json ./
 # Every dependency, types included: --aot type-checks the program before it compiles it.
 RUN bun install --frozen-lockfile
 COPY src ./src
-# Server and bundled client compiled to machine code ahead of time (Bun 1.5 AOT). It cannot cross-compile,
+# Compile the server for the target CPU (Bun 1.5 AOT). It cannot cross-compile,
 # so it is built here, on the platform that runs it.
 RUN bun build --compile --aot src/server/index.ts --outfile /app/estrato
+
+COPY tools/web ./tools/web
+COPY assets ./assets
+RUN bun tools/web/build.ts
 
 FROM oven/bun:${BUN_VERSION}-slim
 WORKDIR /app
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=3000 \
+    ESTRATO_WEB=/app/site \
     TRUST_PROXY=1 \
     ESTRATO_DB=/app/data/estrato.sqlite
 COPY --from=build /app/estrato ./estrato
+COPY --from=build /app/dist/site ./site
 # Models are read from disk at run time, relative to the working directory.
 COPY assets ./assets
 # Saved rooms and player reports live here: mount a volume so they survive new images.

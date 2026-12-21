@@ -1,3 +1,4 @@
+import { LAST_EXPANSION } from "../../../shared/campaign/expansions";
 import { onLocale } from "../../../shared/i18n/locale";
 import { t } from "../../../shared/i18n/t";
 import { roomKeys } from "../../app/roomKeys";
@@ -27,7 +28,11 @@ function mode(r: RoomRow) {
   const s = r.saved;
   if (!s) return t("lobbyMore.unsaved");
   if (s.sandbox) return t("lobby.sandbox");
-  return s.completed ? t("lobbyMore.completed") : t("lobbyMore.phaseN", { n: s.phase ?? 1 });
+  return s.completed && s.phase !== LAST_EXPANSION
+    ? t("operator.sealed", { n: s.phase ?? 1 })
+    : s.completed
+      ? t("lobbyMore.completed")
+      : t("lobbyMore.phaseN", { n: s.phase ?? 1 });
 }
 
 /**

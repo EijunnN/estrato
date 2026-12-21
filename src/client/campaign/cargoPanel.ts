@@ -7,7 +7,7 @@ import { itemLink } from "../holo/codex/links";
 import { C } from "../holo/HoloUI";
 import { label } from "../holo/pages/chrome";
 import type { HoloAction, HoloContext } from "../holo/pages/context";
-import { cargoPct, completeLine, objectiveCount } from "./campaignText";
+import { cargoPct, completeLine, guidance, objectiveCount, phaseTag } from "./campaignText";
 import { docks } from "./signal/projection";
 
 /**
@@ -46,27 +46,17 @@ export function chip(c: HoloContext, item: ItemId, need: number, got: number, x:
 export function cargoPanel(c: HoloContext, top: number) {
   const { ui, campaign: s } = c;
   if (s.completed) {
-    label(ui, t("hud.cargoTitleDone"), 36, top);
-    ui.text(`★ ${completeLine()}`, 36, top + 46, { size: 24, bold: true, color: C.ok });
-    ui.wrap(
-      s.phase === 4
-        ? t("hud.doneQuantum")
-        : s.phase === 5
-          ? t("hud.doneCores")
-          : s.phase === 6
-            ? t("hud.doneReserves")
-            : s.phase === 7
-              ? t("hud.doneEngines")
-              : t("hud.doneHorizon"),
-      36,
-      top + 84,
-      596,
-      22,
-      {
-        size: 15,
-        color: C.dim,
-      },
-    );
+    label(ui, phaseTag(s), 36, top);
+    ui.text(s.phase < LAST_EXPANSION ? phaseDef(s).name : `★ ${completeLine()}`, 36, top + 46, {
+      maxW: 590,
+      size: 24,
+      bold: true,
+      color: C.ok,
+    });
+    ui.wrap(guidance(s) ?? "", 36, top + 84, 596, 22, {
+      size: 15,
+      color: C.dim,
+    });
     if (s.phase < LAST_EXPANSION)
       ui.button("phase:begin", t("hud.beginPhase", { n: s.phase + 1 }), 36, top + 140, 254, 52, true, C.ok);
     ui.button(
@@ -100,16 +90,18 @@ export function cargoPanel(c: HoloContext, top: number) {
     any ||= got < need && (c.inventory[item] ?? 0) > 0;
     chip(c, item, need, got, x, y, `phase:deliver:${item}`);
   });
-  const y = top + 128;
+  const compact = cargoNeeds(s).length > 4;
+  const y = top + (compact ? 162 : 128);
   if (phaseReady(s)) {
     const pulse = 0.55 + 0.45 * Math.sin(c.time * 5);
-    ui.fill(30, y - 6, 608, 76, `rgba(255,192,74,${0.12 * pulse})`);
-    ui.button("phase:launch", t("hud.sealLaunch", { n: s.phase }), 36, y, 596, 64, true, C.amber);
+    ui.fill(30, y - 6, 608, compact ? 50 : 76, `rgba(255,192,74,${0.12 * pulse})`);
+    ui.button("phase:launch", t("hud.sealLaunch", { n: s.phase }), 36, y, 596, compact ? 38 : 64, true, C.amber);
     return;
   }
   ui.button("phase:deliver", t("hud.deliverPhase"), 36, y, 280, 40, any, C.ok);
   const why = s.industryPending ? t("industry.gate") : met ? t("hud.fillCargo") : t("hud.needObjectives");
   ui.wrap(why, 332, y + 12, 300, 18, { size: 13, color: met ? C.amber : C.dim });
+  if (compact) return;
   ui.wrap(t("hud.alsoByBelt"), 36, y + 58, 596, 18, {
     size: 13,
     color: C.dim,

@@ -34,13 +34,25 @@ function wet(c: Contract, m: Minute, done: boolean) {
   return fluids.join("") + kw + clog;
 }
 export function order(r: Report) {
-  const c = contract(r.step);
+  const c = contract(r.step, r.classic);
   const rate = r.certified ? c.rate : r.batch;
   const pace = r.certified ? t("industry.certified") : `${60 - r.elapsed} s`;
   const misses = entries(c.rate)
     .filter(([id, n]) => (r.last?.[id] ?? 0) < n)
     .map(([id, n]) => `${ITEMS[id].short} −${n - (r.last?.[id] ?? 0)}`);
-  if (r.last && r.lastMinute && !minuteMet(c, r.lastMinute)) misses.push(t("petro.indMissed"));
+  if (c.specialty && r.integrated && (r.lastService ?? 0) < PARALLEL_SECONDS - 1e-8) misses.push(t("operator.service"));
+  if (r.last && r.lastMinute && !minuteMet(c, r.lastMinute)) {
+    const m = r.lastMinute;
+    for (const [key, n] of Object.entries(c.wet ?? {})) {
+      const id = key as FluidKind,
+        short = n - (m.wet?.[id] ?? 0);
+      if (short > 1e-6) misses.push(`${FLUIDS[id].name} −${Math.ceil(short)} L`);
+    }
+    const power = (c.burnKW ?? 0) * 60 - (m.burned ?? 0);
+    if (power > 1e-6) misses.push(`${t("petro.indPower")} −${Math.ceil(power / 60)} kW`);
+    if ((m.blocked ?? 0) > CLOG_SECONDS)
+      misses.push(`${t("petro.indClog")} · ${Math.ceil((m.blocked ?? 0) * 10) / 10} s`);
+  }
   if (r.lastParallel < PARALLEL_SECONDS - 1e-8)
     misses.push(`${t("industry.parallel")} −${Math.ceil(PARALLEL_SECONDS - r.lastParallel)} s`);
   const warning =
@@ -56,18 +68,22 @@ export function order(r: Report) {
     : "";
   return `<section><h3>${t("industry.output")} / min · ${pace}</h3>
  ${list(c.rate, rate)}${wet(c, r, r.certified)}
+ ${c.specialty && (r.integrated || !r.active) ? `<p>${t(`operator.${c.specialty}`)}</p>${row(t("operator.service"), r.certified ? PARALLEL_SECONDS : Math.min(PARALLEL_SECONDS, Math.floor((r.service ?? 0) + 1e-8)), PARALLEL_SECONDS)}` : ""}
+ ${r.blockedBy !== undefined && ((r.blocked ?? 0) > 0 || (r.lastMinute?.blocked ?? 0) > 0) ? `<strong>${t("operator.blocked", { id: r.blockedBy })}</strong>` : ""}
  ${r.certified ? "" : row(t("industry.runningMachines"), r.running, c.machines) + row(`${t("industry.parallel")} (s)`, Math.min(PARALLEL_SECONDS, Math.floor(r.parallel + 1e-8)), PARALLEL_SECONDS)}
  <p>${t("industry.parallelHint", { n: c.machines, s: PARALLEL_SECONDS, p: Math.round(MIN_SUPPLY * 100) })}</p>
  <h3>${t("industry.streak")} · ${r.streak}/${c.minutes}</h3>
  <div class="ticks">${Array.from({ length: c.minutes }, (_, i) => `<i class="${i < r.streak ? "lit" : ""}"></i>`).join("")}</div>
+ ${r.integrated ? `<p>${t("operator.runningHint")}</p>` : ""}
  ${warning}<p>${t("industry.timing")}</p>
  ${rail ? `<h3>${t("industry.haul")}</h3>${rail}` : ""}</section>
  <section><h3>${t("industry.nexus")}</h3>${list(c.cargo, r.cargo)}
+ ${r.integrated && c.rail ? `<p><b>${t(r.opened || r.certified ? "operator.openHint" : "operator.reserveHint")}</b></p>` : ""}
  <p>${t("industry.priority")}</p>${orbit}</section>`;
 }
 export function stats(r: Report, machines: Iterable<MachineState>) {
   const plant = lines(machines, r.step);
-  const target = contract(r.step).rate;
+  const target = contract(r.step, r.classic).rate;
   const ids = new Set<ItemId>();
   for (const inv of [target, r.recent.made, ...r.history]) for (const [id] of entries(inv)) ids.add(id);
   for (const id of plant.keys()) ids.add(id);

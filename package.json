@@ -4,9 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build:web": "bun tools/web/build.ts",
+    "bench:web": "bun tools/web/bench.ts",
     "dev": "bun --hot src/server/index.ts",
     "studio": "bun src/server/studio/start.ts",
-    "start": "NODE_ENV=production bun src/server/index.ts",
+    "start": "bun run build:web && NODE_ENV=production ESTRATO_WEB=dist/site bun src/server/index.ts",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "lint": "biome check .",

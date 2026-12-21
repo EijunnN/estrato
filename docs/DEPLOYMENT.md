@@ -2,7 +2,7 @@
 
 One Bun process serves the client, the models, `/api` and the WebSocket. Put HTTPS in front of it and mount a volume for the saves.
 
-**With Docker (recommended).** The `Dockerfile` compiles the server and the client ahead of time with Bun 1.5 (`bun build --compile --aot`) and starts that executable in production; saved rooms and reports live in the `estrato-data` volume (`/app/data`), so they survive every new image, and `docker compose stop` saves all rooms before exiting. The container only listens on `127.0.0.1:3000` of the VPS: HTTPS goes in front of it.
+**With Docker (recommended).** The `Dockerfile` compiles the server with Bun 1.5 (`bun build --compile --aot`) and bundles the client separately (`bun run build:web`) and starts that executable in production; saved rooms and reports live in the `estrato-data` volume (`/app/data`), so they survive every new image, and `docker compose stop` saves all rooms before exiting. The container only listens on `127.0.0.1:3000` of the VPS: HTTPS goes in front of it.
 
 ```bash
 git clone https://github.com/EijunnN/estrato.git /opt/estrato && cd /opt/estrato
@@ -31,10 +31,14 @@ update is coming (it opens no endpoint; the seconds it states are `ESTRATO_DEPLO
 docker compose kill -s USR2 estrato && sleep 30 && git pull && docker compose up -d --build
 ```
 
+**Production web assets.** Run `bun run build:web` on each release before restarting the service. Docker and `bun start` do this automatically. Keep `dist/site` and the executable from the same revision. Set `ESTRATO_WEB` to that directory. The proxy should pass through Content-Encoding, Vary and Cache-Control. Revalidate the HTML on each visit and keep versioned files under `/web/` for a year. Development and Studio still use original assets.
+
+`bun run bench:web` totals the generated response bodies at each stage using gzip or Brotli. The initial figure covers a fresh multiplayer room. Background prefetch, API traffic and the on-device simulation are separate. Browser User Timing marks include `estrato:menu`, `estrato:engine`, `estrato:world`, `estrato:play`, `estrato:models`, `estrato:joined` and `estrato:frame`. Inspect `performance.getEntriesByType("measure")` for click-to-join and click-to-frame timings.
+
 **Without Docker.** A single Bun process serves the client, the models, `/api` and the WebSocket; an HTTPS proxy goes in front. `deploy/` contains the systemd unit (`estrato.service`: `NODE_ENV=production`, listens on `127.0.0.1:3000`, `TRUST_PROXY=1`, database at `/opt/estrato/data/estrato.sqlite`) and the site for Caddy (`Caddyfile`) or nginx (`nginx.conf`, with the WebSocket headers). On Cloudflare, the subdomain is an A record pointing to the VPS IP (proxied or not; WebSockets get through either way).
 
 ```bash
-git clone https://github.com/EijunnN/estrato.git /opt/estrato && cd /opt/estrato && bun install --production
+git clone https://github.com/EijunnN/estrato.git /opt/estrato && cd /opt/estrato && bun install --production && bun run build:web
 sudo cp deploy/estrato.service /etc/systemd/system/ && sudo systemctl enable --now estrato
 ```
 

@@ -51,7 +51,10 @@ export class MachineSim {
     };
     this.out.speed = () => this.industry.speed;
     this.out.gave = (kind, litres) => this.industry.flow(kind, litres);
-    this.out.burned = (g, kJ) => isBurner(g.type) && this.industry.burn(kJ);
+    this.out.burned = (g, kJ) =>
+      isBurner(g.type) &&
+      (g.type === "combined" || this.industry.target.specialty !== "combined") &&
+      this.industry.burn(kJ);
   }
 
   add(
@@ -151,6 +154,7 @@ export class MachineSim {
   /** Advance the simulation; returns machines to broadcast (batched). */
   tick(dt: number): MachineState[] {
     this.out.running = 0;
+    this.out.eligible = this.industry.eligible;
     this.groups ??= this.topology();
     const sun = this.sun();
     for (const ids of this.groups) {
@@ -162,7 +166,11 @@ export class MachineSim {
       if (extra > 0) for (const id of ids) if (this.loads.has(id) || this.portLoad === id) this.cover.set(id, share);
     }
     this.industry.running = this.out.running;
-    if (this.industry.watching && clogged(this.all.values())) this.industry.clog(dt);
+    this.industry.service(this.all.values(), dt);
+    if (this.industry.watching) {
+      const id = clogged(this.all.values(), this.out.eligible);
+      if (id !== undefined) this.industry.clog(dt, id);
+    }
     this.flushIn -= dt;
     if (this.flushIn > 0 || !this.dirty.size) return [];
     this.flushIn = 0.4;

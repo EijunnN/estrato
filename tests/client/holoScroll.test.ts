@@ -54,7 +54,7 @@ const regions = (calls: Call[], prefix: string) =>
 const wheel = (steps: number, x: number, y: number) => ({ x, y, wheel: steps }) as HoloPointer;
 
 test("FABRICAR: Logística's 14 blueprints scroll inside y 136..656 and go back to the top on another category", () => {
-  const sel: Selection = { ...FIRST_SELECTION, category: "logistics" };
+  const sel: Selection = { ...FIRST_SELECTION, allPlans: true, category: "logistics" };
   const logistics = RECIPES.filter((r) => r.category === "logistics");
   expect(logistics.length).toBeGreaterThanOrEqual(14);
   let { c, calls } = context(sel);

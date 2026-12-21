@@ -1,11 +1,13 @@
 import type { FluidKind } from "../fluids/kinds";
 import type { Inventory } from "../net/protocol";
+import { challenge, type Specialty } from "./continuity";
 
 export const PARALLEL_SECONDS = 45;
 export const MIN_SUPPLY = 0.9;
 export type Transport = "rail" | "drone" | "road";
 export const distance = { rail: 120, drone: 60, road: 80 };
 export interface Contract {
+  specialty?: Specialty;
   name: `industry.${"corridor" | "terminal" | "petro" | "freight" | "fusion" | "shipyard" | "beacon"}`;
   phase: number;
   machines: number;
@@ -113,11 +115,11 @@ export const projects: Contract[] = [
 ];
 /** How many projects the list holds up to `phase`: the step of a colony that has certified them all. */
 export const through = (phase: number) => projects.filter((c) => c.phase <= phase).length;
-export function contract(step: number): Contract {
+export function contract(step: number, classic = false): Contract {
   const fixed = projects[step];
   if (fixed) return fixed;
   const n = step - projects.length + 1;
-  return {
+  const base = {
     ...projects[projects.length - 1]!,
 
     minutes: 5,
@@ -126,6 +128,7 @@ export function contract(step: number): Contract {
     rail: 900,
     drone: 300,
   };
+  return classic ? base : challenge(base, n);
 }
 export const unlocked = (step: number, phase: number, completed: boolean, sandbox: boolean) =>
   sandbox || (phase >= contract(step).phase && (step < projects.length || completed));

@@ -13,7 +13,7 @@ export interface Settings {
   effectsVolume: number;
   ambientVolume: number;
   auraVolume: number;
-  auraMode: "guided" | "context" | "off";
+  auraMode: "guided" | "context" | "veteran" | "off";
   musicVolume: number; // 0..1
   invertY: boolean;
   /** null = never chosen: follows the browser (client/i18n/language.ts). */

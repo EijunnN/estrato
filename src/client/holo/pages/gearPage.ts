@@ -30,7 +30,7 @@ const KEYS: Array<[string, PlainKey]> = [
   ["M · P", "holoPages.kMap"],
   ["ALT + 1–8", "holoPages.kPin"],
   ["holoPages.kBarsKey", "holoPages.kBars"],
-  ["N · TAB", "holoPages.kSearch"],
+  ["N · TAB · P", "holoPages.kSearch"],
   ["holoPages.kSearchingKey", "holoPages.kSearching"],
   ["Y", "holoPages.kFirstJob"],
   ["U / SHIFT + U", "holoPages.kAura"],

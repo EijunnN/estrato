@@ -3,6 +3,7 @@ import type { PortEnd } from "../../shared/rules/beltCurve";
 
 const AMBER = new THREE.Color("#ff9f2e");
 const CYAN = new THREE.Color("#4fe0ff");
+const INLET = new THREE.TorusGeometry(0.23, 0.054, 6, 20);
 const GEO = new THREE.OctahedronGeometry(0.2, 0);
 
 /**
@@ -12,7 +13,7 @@ const GEO = new THREE.OctahedronGeometry(0.2, 0);
  */
 export class PortHighlights {
   readonly group = new THREE.Group();
-  private readonly pool: THREE.Mesh<THREE.OctahedronGeometry, THREE.MeshBasicMaterial>[] = [];
+  private readonly pool: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[] = [];
   private time = 0;
 
   show(ports: Array<PortEnd & { kind: "in" | "out" }>, dt: number) {
@@ -30,7 +31,8 @@ export class PortHighlights {
       if (!p) return;
       const bob = Math.sin(this.time * 3 + i) * 0.08;
       mesh.position.set(p.x + p.dx * 0.5, p.y + 0.45 + bob, p.z + p.dz * 0.5);
-      mesh.rotation.y = this.time * 1.5;
+      mesh.geometry = p.kind === "in" ? INLET : GEO;
+      mesh.rotation.y = p.kind === "in" ? Math.atan2(p.dx, p.dz) : this.time * 1.5;
       mesh.material.color.copy(p.kind === "in" ? AMBER : CYAN);
       mesh.material.opacity = 0.55 + 0.35 * Math.sin(this.time * 5 + i);
     });

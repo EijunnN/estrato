@@ -187,7 +187,7 @@ export class HoloMenu {
     drawChrome(c, this.message, this.book.page(this.sel).hint);
     this.book.page(this.sel).draw(c);
     if (this.guide && !this.book.current) highlight(this.ui, this.guide);
-    this.preview.show(this.book.current ? null : previewItem(this.sel, c));
+    this.preview.show(this.book.current ? (this.book.current.planner?.preview ?? null) : previewItem(this.sel, c));
     this.texture.needsUpdate = true;
   }
 

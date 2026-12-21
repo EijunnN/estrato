@@ -24,13 +24,14 @@ export const techPage: Page = {
     const { ui, tech } = c;
     label(ui, tr("holoGuide.tTree", { done: doneLine(tech).toUpperCase() }), 36, 110);
     if (tech.sandbox) ui.text(tr("holoGuide.tFree"), 632, 110, { size: 13, bold: true, color: C.ok, align: "right" });
-    drawTree(ui, tech, c.sel.tech, c.time);
+    drawTree(ui, tech, c.sel.tech, c.time, c.sel.allPlans);
     detail(c);
   },
   pointer(_, p) {
     return { redraw: results.wheel(p) };
   },
   click(id, c) {
+    if (id === "catalog") c.sel.allPlans = !c.sel.allPlans;
     results.click(id);
     const picked = nodeClick(id);
     if (picked) c.sel.tech = picked;

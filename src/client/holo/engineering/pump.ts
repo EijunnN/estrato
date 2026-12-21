@@ -10,9 +10,9 @@ export function engineeringLink(ui: HoloUI, item: ItemId) {
   ui.button(
     water ? "installation" : `electricity:${item}`,
     water ? t("engineering.installation") : t("engineering.compare"),
-    808,
+    930,
     388,
-    266,
+    150,
     32,
     true,
     C.cyan,

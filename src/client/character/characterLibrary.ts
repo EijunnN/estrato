@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { asset } from "../startup/assets";
 
 /** Served by the game server (server/http/assets.ts: gzipped, revalidated by ETag). */
 const characterUrl = "/assets/character/character.glb";
@@ -36,11 +37,16 @@ const parts = new Map<string, THREE.BufferGeometry>();
 /** Loads the model once. `file` hands over its bytes instead of fetching them (the tests read it from disk). */
 export function loadCharacter(file?: ArrayBuffer): Promise<void> {
   const loader = new GLTFLoader();
-  loading ??= (file ? loader.parseAsync(file, "") : loader.loadAsync(characterUrl)).then((gltf) => {
-    gltf.scene.traverse((o) => {
-      if (o instanceof THREE.Mesh) parts.set(o.name, o.geometry);
+  loading ??= (file ? loader.parseAsync(file, "") : loader.loadAsync(asset(characterUrl)))
+    .then((gltf) => {
+      gltf.scene.traverse((o) => {
+        if (o instanceof THREE.Mesh) parts.set(o.name, o.geometry);
+      });
+    })
+    .catch((error) => {
+      loading = null;
+      throw error;
     });
-  });
   return loading;
 }
 

@@ -44,7 +44,7 @@ export class LocalPanel {
   private doomed: string | null = null;
 
   constructor(
-    private readonly worlds: LocalWorlds,
+    private readonly worlds: Pick<LocalWorlds, "list" | "remove" | "exportJson" | "importJson">,
     private readonly play: PlayPanel,
     start: PlayMode,
     private readonly onMode: (mode: PlayMode) => void,

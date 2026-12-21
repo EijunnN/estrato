@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { isRoof, isWall, type StructureType } from "../../shared/data/structures";
+import { asset } from "../startup/assets";
 
 /** Served by the game server (server/http/assets.ts: gzipped, revalidated by ETag). */
 const structuresUrl = "/assets/structures/structures.glb";
@@ -39,13 +40,19 @@ let loading: Promise<void> | null = null;
 const geometries = new Map<string, THREE.BufferGeometry>();
 
 export function loadStructures(): Promise<void> {
-  loading ??= new GLTFLoader().loadAsync(structuresUrl).then((gltf) => {
-    gltf.scene.traverse((o) => {
-      if (!(o instanceof THREE.Mesh)) return;
-      if (o.name === SKYLIGHT_GLASS) skylightFit.copy(o.matrix);
-      else geometries.set(o.name, o.geometry);
+  loading ??= new GLTFLoader()
+    .loadAsync(asset(structuresUrl))
+    .then((gltf) => {
+      gltf.scene.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        if (o.name === SKYLIGHT_GLASS) skylightFit.copy(o.matrix);
+        else geometries.set(o.name, o.geometry);
+      });
+    })
+    .catch((error) => {
+      loading = null;
+      throw error;
     });
-  });
   return loading;
 }
 

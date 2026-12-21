@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { ItemId } from "../../shared/data/items";
 import { createSuitMaterial } from "../character/suitMaterial";
+import { asset } from "../startup/assets";
 
 /** Served by the game server (server/http/assets.ts: gzipped, revalidated by ETag). */
 const itemsUrl = "/assets/items/items.glb";
@@ -129,11 +130,17 @@ const geometries = new Map<string, THREE.BufferGeometry>();
 let material: THREE.MeshStandardMaterial | null = null;
 
 export function loadItems(): Promise<void> {
-  loading ??= new GLTFLoader().loadAsync(itemsUrl).then((gltf) => {
-    gltf.scene.traverse((o) => {
-      if (o instanceof THREE.Mesh) geometries.set(o.name, o.geometry);
+  loading ??= new GLTFLoader()
+    .loadAsync(asset(itemsUrl))
+    .then((gltf) => {
+      gltf.scene.traverse((o) => {
+        if (o instanceof THREE.Mesh) geometries.set(o.name, o.geometry);
+      });
+    })
+    .catch((error) => {
+      loading = null;
+      throw error;
     });
-  });
   return loading;
 }
 

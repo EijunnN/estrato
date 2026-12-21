@@ -9,7 +9,8 @@ import {
   techDone,
   techFraction,
 } from "../../../shared/data/tech";
-import { type MsgKey, t as tr } from "../../../shared/i18n/t";
+import { type MsgKey, t as op, t as tr } from "../../../shared/i18n/t";
+import { frontier } from "../../operator/catalog";
 import { C, type HoloUI } from "../HoloUI";
 import { pct } from "./techText";
 
@@ -41,10 +42,10 @@ const STATE: Record<TechMark, MsgKey> = {
 const at = (t: TechDef) => ({ x: X0 + t.col * DX, y: Y0 + t.row * DY });
 
 /** Dependency lines (behind the nodes): green once done, cyan where the next step is open, grey further on. */
-function links(ui: HoloUI, s: TechState, tree: TechDef["tree"]) {
+function links(ui: HoloUI, s: TechState, tree: TechDef["tree"], visible: (id: TechId) => boolean) {
   const g = ui.ctx;
-  for (const t of TECHS.filter((x) => x.tree === tree))
-    for (const r of t.requires.filter((id) => TECH_BY_ID[id].tree === tree)) {
+  for (const t of TECHS.filter((x) => x.tree === tree && visible(x.id)))
+    for (const r of t.requires.filter((id) => TECH_BY_ID[id].tree === tree && visible(id))) {
       const a = at(TECH_BY_ID[r]);
       const b = at(t);
       const [x1, y1, x2, y2] = [a.x + NW, a.y + NH / 2, b.x, b.y + NH / 2];
@@ -86,14 +87,17 @@ function node(ui: HoloUI, s: TechState, t: TechDef, picked: boolean, time: numbe
 }
 
 /** The whole tree with its legend, in the page's left column. */
-export function drawTree(ui: HoloUI, s: TechState, picked: TechId, time: number) {
+export function drawTree(ui: HoloUI, s: TechState, picked: TechId, time: number, all = false) {
   // Two pages of one tree: the main one, and the petrochemical industry that hangs from "Refinado y Gases".
   const tree = TECH_BY_ID[picked].tree;
-  links(ui, s, tree);
-  for (const t of TECHS.filter((x) => x.tree === tree)) node(ui, s, t, t.id === picked, time);
+  const visible = (id: TechId) => all || id === picked || frontier(s, id) || TECH_BY_ID[picked].requires.includes(id);
+  links(ui, s, tree, visible);
+  for (const t of TECHS.filter((x) => x.tree === tree && visible(x.id))) node(ui, s, t, t.id === picked, time);
   const other = tree ? "logistics" : "oil_survey";
   const turn = tree ? `‹ ${tr("petro.treeMain")}` : `${tr("petro.treePetro")} ›`;
-  ui.button(`node:${other}`, turn, 452, 628, 176, 28, true, tree ? C.cyan : "#ffd24a", 12);
+  if (visible(other)) ui.button(`node:${other}`, turn, 452, 628, 176, 28, true, tree ? C.cyan : "#ffd24a", 12);
+  if (!s.sandbox)
+    ui.button("catalog", all ? op("operator.myStage") : op("operator.showAll"), 458, 94, 170, 30, true, C.cyan, 13);
   const legend: Array<[MsgKey, string]> = [
     ["holoGuide.nLegDone", DONE],
     ["holoGuide.nLegActive", C.cyan],

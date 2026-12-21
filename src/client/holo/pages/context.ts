@@ -28,6 +28,7 @@ export type PageId = "craft" | "inventory" | "gear" | "map" | "tech" | "guide" |
 
 /** What the player has selected in the wrist menu (survives closing it). */
 export interface Selection {
+  allPlans?: boolean;
   gridPage?: number;
   wirePage?: number;
   atlas?: number;
@@ -74,6 +75,8 @@ export interface HoloContext {
   map: MapSource;
   /** The room's research and co-op campaign. */
   tech: TechState;
+  project?: number;
+  classic?: boolean;
   campaign: CampaignState;
 }
 

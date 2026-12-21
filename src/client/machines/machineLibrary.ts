@@ -1,12 +1,12 @@
 import * as THREE from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { MachineType } from "../../shared/data/machines";
 import { FRONTIER_CABLE_PORTS, type FRONTIER_EXTRA, FRONTIER_PARTS } from "../frontier/frontierModels";
-import { type ANOMALY_PARTS, type HOVER_PARTS, LATE_CABLES, LATE_PARTS, LATE_URLS } from "../gravity/parts";
+import { type ANOMALY_PARTS, type HOVER_PARTS, LATE_CABLES, LATE_PARTS } from "../gravity/parts";
 import { GRID_PARTS, GRID_PORTS } from "../grid/parts";
 import { MANUFACTURING_CABLE_PORTS, MANUFACTURING_PARTS } from "../manufacturing/manufacturingModels";
 import { PETRO_CABLE_PORTS, PETRO_PARTS } from "../petro/petroModels";
 import { REFINING_CABLE_PORTS, REFINING_PARTS } from "../refining/refiningModels";
+import { core, extra, packs, parts, requestModel } from "../startup/library";
 import { UTILITY_CABLE_PORTS, UTILITY_PARTS } from "../utility/utilityModels";
 import { ASSEMBLER_PARTS } from "./shape/assembler";
 import { MILL_PARTS, MILL_PORTS } from "./shape/mills";
@@ -172,24 +172,12 @@ export const CABLE_PORTS: Record<MachineType, THREE.Vector3 | null> = {
   containment: new THREE.Vector3(-1.91, 2.24, -1.78),
   quantum_fab: new THREE.Vector3(-1.91, 2.24, -1.78),
 };
-let loading: Promise<void> | null = null;
-const parts = new Map<string, THREE.BufferGeometry>();
-export function loadMachines(): Promise<void> {
-  loading ??= Promise.all(
-    [
-      ...["machines", "mills", "hydraulics", "storage", "hydro", "petro", "grid", "assembler", "splitter", "nexus"].map(
-        (n) => `/assets/machines/${n}.glb`,
-      ),
-      "/assets/machines/utility.glb",
-      ...LATE_URLS,
-    ].map((u) => new GLTFLoader().loadAsync(u)),
-  ).then((all) => {
-    for (const gltf of all)
-      gltf.scene.traverse((o) => {
-        if (o instanceof THREE.Mesh) parts.set(o.name, o.geometry);
-      });
-  });
-  return loading;
+export const loadMachines = () => packs([...core, ...extra]);
+export const machineReady = (type: MachineType) => parts.has(MACHINE_PARTS[type][0]);
+export function previewReady(type: MachineType) {
+  if (machineReady(type)) return true;
+  requestModel(type);
+  return false;
 }
 export function machineGeometry(name: MachinePart): THREE.BufferGeometry {
   const geo = parts.get(name);

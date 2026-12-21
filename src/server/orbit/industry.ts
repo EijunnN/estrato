@@ -1,6 +1,7 @@
 import { MACHINES } from "../../shared/data/machines";
 import { t } from "../../shared/i18n/t";
 import type { Inventory, MachineState } from "../../shared/net/protocol";
+import { orbitalMW, orbitalSeconds } from "../../shared/operator/orbital";
 import { cost, type Deed, entries, fits, modules, pay, processes } from "../../shared/orbit/catalog";
 import type { rocks } from "../../shared/orbit/model";
 import { type Command, distance, type Piece, type Pilot, type State, step } from "../../shared/orbit/model";
@@ -79,10 +80,13 @@ export function industry(s: State, dt: number, belt: ReturnType<typeof rocks>, n
     const recipe = recipes?.[b.target % recipes.length];
     const item = recipe?.[0] ?? ore.ore,
       bill = recipe?.[1] ?? {};
-    if (s.kw < 2 || s.heat >= 100 || !fits(s.stock, bill) || (s.stock[item] ?? 0) > (drone ? 9996 : 9998)) continue;
-    s.kw -= 2;
+    if (s.kw < orbitalMW || s.heat >= 100 || !fits(s.stock, bill) || (s.stock[item] ?? 0) > (drone ? 9996 : 9998))
+      continue;
+    s.kw -= orbitalMW;
     s.heat += dt * 0.8;
-    b.cycle += dt / (drone ? 8 + distance(ore, b.remote ? { x: 0, y: 0, z: 0 } : { ...b, y: 0 }) / 10 : 8);
+    b.cycle +=
+      dt /
+      (drone ? orbitalSeconds + distance(ore, b.remote ? { x: 0, y: 0, z: 0 } : { ...b, y: 0 }) / 10 : orbitalSeconds);
     if (b.cycle < 1) continue;
     b.cycle = 0;
     pay(s.stock, bill);
